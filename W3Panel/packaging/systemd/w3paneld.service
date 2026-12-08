@@ -1,7 +1,7 @@
 [Unit]
 Description=W3Panel : mesures du serveur pour le tableau de bord (w3paneld)
 Documentation=file:///usr/share/doc/w3panel/README.md
-# Écrit chaque minute les mesures du serveur (tables instance_*) ; doc_decisions.md G-034.
+# Écrit chaque minute les mesures du serveur (tables instance_*) ; decisions.md G-034.
 After=local-fs.target
 
 [Service]

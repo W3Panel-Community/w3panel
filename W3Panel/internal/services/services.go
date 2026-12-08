@@ -1,6 +1,6 @@
 // Package services assemble les cas d'usage de W3Panel partagés par la CLI (wpanelctl) et
 // l'API REST (w3panel-api) : une seule construction, donc les mêmes effets par les deux
-// chemins (doc_decisions.md G-037).
+// chemins (decisions.md G-037).
 package services
 
 import (

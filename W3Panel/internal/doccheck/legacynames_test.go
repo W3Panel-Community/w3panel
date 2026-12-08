@@ -46,21 +46,15 @@ var legacyNameExceptions = map[string]string{
 	"packaging/packaging_test.go": "ancienne adresse du contrôle de version, lien de l'ancienne commande",
 	// Lien de l'ancienne commande pour les scripts des administrateurs.
 	"packaging/build-deb.sh": "lien de l'ancienne commande",
-	// Seul document qui décrit le passage d'un serveur d'avant 0.40.0 (table des anciens noms).
-	"docs/doc_passage-w3panel.md": "passage aux noms W3Panel",
+	// Dossiers locaux, jamais commités (.git/info/exclude) : todo_*, décisions, documents de travail.
+	"todo/":       "documents locaux, hors dépôt",
+	"docs_local/": "documents locaux, hors dépôt",
 	// Matrices de référence produites par une bibliothèque tierce pour ces textes exacts
 	// (TestMatchesReferenceQRCode) : les changer les invaliderait.
 	"internal/qrcode/testdata/reference-m.txt": "données de référence tierces",
 }
 
 func legacyExcepted(relative string) bool {
-	// Documents locaux, jamais commités (todo_, lot_, audit_, comparaisons) : hors dépôt.
-	if strings.HasPrefix(relative, "docs/") {
-		name := strings.TrimPrefix(relative, "docs/")
-		if !strings.HasPrefix(name, "doc_") || strings.HasPrefix(name, "doc_comparaison-") {
-			return true
-		}
-	}
 	for prefix := range legacyNameExceptions {
 		if relative == prefix || (strings.HasSuffix(prefix, "/") && strings.HasPrefix(relative, prefix)) {
 			return true

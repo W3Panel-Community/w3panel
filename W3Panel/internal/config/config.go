@@ -42,7 +42,7 @@ type Config struct {
 	API      API      `toml:"api"`
 }
 
-// API règle le service w3panel-api (doc_decisions.md G-037). Même certificat et même mode
+// API règle le service w3panel-api (decisions.md G-037). Même certificat et même mode
 // HTTPS/HTTP que le panneau (server.tls, server.plain_http).
 type API struct {
 	// Listen : adresse d'écoute, par exemple ":8444".

@@ -1,4 +1,4 @@
-// Package routes : modules de l'API REST (doc_decisions.md G-037). Chaque module décrit ses
+// Package routes : modules de l'API REST (decisions.md G-037). Chaque module décrit ses
 // routes et appelle les cas d'usage de W3Panel, comme le panneau et la CLI.
 package routes
 

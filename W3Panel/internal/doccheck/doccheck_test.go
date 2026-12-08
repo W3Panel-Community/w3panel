@@ -42,17 +42,26 @@ func TestDocumentedTestsExist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Toute la documentation suivie : docs/ et ses sous-dossiers.
 	var missing []string
-	for _, doc := range []string{"doc_compatibilite.md", "doc_avancement.md", "doc_architecture.md", "doc_limites-et-constats.md", "doc_decisions.md"} {
-		b, err := os.ReadFile(filepath.Join(root, "docs", doc))
-		if err != nil {
-			t.Fatal(err)
+	err = filepath.WalkDir(filepath.Join(root, "docs"), func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".md") {
+			return err
 		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		doc, _ := filepath.Rel(root, path)
 		for _, m := range citedRe.FindAllStringSubmatch(string(b), -1) {
 			if !defined[m[1]] {
-				missing = append(missing, doc+" : "+m[1])
+				missing = append(missing, filepath.ToSlash(doc)+" : "+m[1])
 			}
 		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 	sort.Strings(missing)
 	if len(missing) > 0 {

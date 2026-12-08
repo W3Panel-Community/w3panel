@@ -5,9 +5,9 @@
 **Panneau d'hébergement web pour serveurs Debian 13 et Ubuntu 26.04, écrit en Go.**
 
 [![CI](https://github.com/Goldron/w3panel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Goldron/w3panel/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.39.0-blue)](https://github.com/Goldron/w3panel/releases/tag/w3panel-v0.39.0)
+[![Version](https://img.shields.io/badge/version-0.40.1-blue)](https://github.com/Goldron/w3panel/releases/tag/w3panel-v0.40.1)
 [![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](W3Panel/go.mod)
-![Licence](https://img.shields.io/badge/licence-non_publiée-lightgrey)
+[![Licence](https://img.shields.io/badge/licence-GPL--3.0--only-blue)](LICENSE)
 
 [![Debian](https://img.shields.io/badge/Debian-13-A81D33?logo=debian&logoColor=white)](#systèmes-pris-en-charge)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-26.04_LTS-E95420?logo=ubuntu&logoColor=white)](#systèmes-pris-en-charge)
@@ -20,7 +20,7 @@
 ![OWASP CRS](https://img.shields.io/badge/OWASP_CRS-4.30.0-000000?logo=owasp&logoColor=white)
 ![ClamAV](https://img.shields.io/badge/antivirus-ClamAV-5C2D91)
 ![Let's Encrypt](https://img.shields.io/badge/Let's_Encrypt-HTTP--01_%7C_DNS--01-003A70?logo=letsencrypt&logoColor=white)
-[![OpenAPI](https://img.shields.io/badge/API-OpenAPI_3.1-6BA539?logo=openapiinitiative&logoColor=white)](W3Panel/docs/doc_api.md)
+[![OpenAPI](https://img.shields.io/badge/API-OpenAPI_3.1-6BA539?logo=openapiinitiative&logoColor=white)](W3Panel/docs/api/doc_api-rest.md)
 ![Langues](https://img.shields.io/badge/langues-33-informational)
 
 Sites PHP, WordPress, Node.js, Python, statiques et proxy inverse · MariaDB et PostgreSQL · Let's Encrypt · cache de pages nginx · pare-feu applicatif · antivirus · API REST · CLI
@@ -48,15 +48,15 @@ Il propose aussi :
 - un antivirus ClamAV facultatif ;
 - un modèle de privilèges resserré.
 
-Depuis la 0.40.0, tout porte le nom W3Panel : paquet Debian et programmes `w3panel`, services, chemins (`/opt/w3panel`, `/etc/w3panel`), compte `wpanel`, commande `wpanelctl`, module Go `w3panel`, dossier `W3Panel/` du dépôt. Un serveur installé avant (projet sous son ancien nom) passe une fois sous ces noms par la commande de mise à jour habituelle : voir [`W3Panel/docs/doc_passage-w3panel.md`](W3Panel/docs/doc_passage-w3panel.md).
+Depuis la 0.40.0, tout porte le nom W3Panel : paquet Debian et programmes `w3panel`, services, chemins (`/opt/w3panel`, `/etc/w3panel`), compte `wpanel`, commande `wpanelctl`, module Go `w3panel`, dossier `W3Panel/` du dépôt. Un serveur installé avant (projet sous son ancien nom) passe une fois sous ces noms par la commande de mise à jour habituelle : voir [`doc_installation.md`](W3Panel/docs/installation/doc_installation.md).
 
 Le panneau est **un seul binaire qui sert lui-même HTTPS** sur le port 8443, sans nginx devant. Toutes ses ressources (gabarits, CSS, JavaScript, traductions) sont intégrées au binaire.
 
-> **État** : version **0.40.0** (8 déc. 2026, non publiée) : tout sous le nom W3Panel (paquet, programmes, services, chemins, compte `wpanel`, commande `wpanelctl`), passage depuis la 0.39.0 par la commande de mise à jour ; 0.39.0, publiée le 7 déc. 2026 : module MCP : jeton en lecture seule (case cochée d'office), interface traduite dans toutes les langues ; 0.38.0 : module MCP : bases de données du site (avec sauvegarde avant toute modification), journaux, vhost (gestionnaires), informations du site, version de Node.js et Redis ; module Git : dépôt local du site envoyé vers le dépôt du client (push, pull, retour arrière), onglet Git en deux zones ; 0.37.0 : module MCP : l'assistant ne peut plus supprimer le site et ne fait que baisser les droits ; 0.36.1 : accordéon « Sites » par module dans la page Modules ; 0.36.0 : module MCP (fichiers d'un site ouverts à un assistant IA comme Claude Code, par jeton propre au site), alertes fiables (envois repris, problèmes suivis), suspension des sites ; 0.35.0 : suivi automatique des actions des sites, adresse du visiteur lue derrière le proxy de Cloudflare ; 0.34.0 : bases SQLite3 existantes liées à un site et ouvertes dans Adminer ; 0.33.1 : choix du dossier des actions des sites dans une liste ; 0.33.0 : Login Protection (protections natives des connexions au lieu de Fail2ban), commandes après la mise à jour Git, actions personnalisées des sites, Paramètres avec la navigation des sites. Historique des versions : [`doc_avancement.md`](W3Panel/docs/doc_avancement.md).
+> **État** : version **0.40.1** (8 déc. 2026) : documentation réorganisée (`W3Panel/docs/`) ; 0.40.0 : tout sous le nom W3Panel (paquet, programmes, services, chemins, compte `wpanel`, commande `wpanelctl`), passage depuis la 0.39.0 par la commande de mise à jour ; 0.39.0, publiée le 7 déc. 2026 : module MCP : jeton en lecture seule (case cochée d'office), interface traduite dans toutes les langues ; 0.38.0 : module MCP : bases de données du site (avec sauvegarde avant toute modification), journaux, vhost (gestionnaires), informations du site, version de Node.js et Redis ; module Git : dépôt local du site envoyé vers le dépôt du client (push, pull, retour arrière), onglet Git en deux zones ; 0.37.0 : module MCP : l'assistant ne peut plus supprimer le site et ne fait que baisser les droits ; 0.36.1 : accordéon « Sites » par module dans la page Modules ; 0.36.0 : module MCP (fichiers d'un site ouverts à un assistant IA comme Claude Code, par jeton propre au site), alertes fiables (envois repris, problèmes suivis), suspension des sites ; 0.35.0 : suivi automatique des actions des sites, adresse du visiteur lue derrière le proxy de Cloudflare ; 0.34.0 : bases SQLite3 existantes liées à un site et ouvertes dans Adminer ; 0.33.1 : choix du dossier des actions des sites dans une liste ; 0.33.0 : Login Protection (protections natives des connexions au lieu de Fail2ban), commandes après la mise à jour Git, actions personnalisées des sites, Paramètres avec la navigation des sites.
 > Les constats élevés du dernier audit global (3 déc. 2026 au soir) sont corrigés depuis la 0.30.0, sauf l'absence d'essai de bout en bout.
 > Le projet a été essayé sur de vraies machines, sous Debian 13 et Ubuntu 26.04 (amd64), y compris la reprise complète d'un serveur depuis sa sauvegarde distante (4 déc. 2026).
 > Les sites créés avant la 0.6.8 gardent leurs droits (770 et 660) et leurs anciens comptes SSH, SFTP et FTP tant qu'un administrateur ne les convertit pas en un seul compte par site.
-> Il est encore jeune : gardez des sauvegardes. Les limites connues sont listées dans [`doc_limites-et-constats.md`](W3Panel/docs/doc_limites-et-constats.md).
+> Il est encore jeune : gardez des sauvegardes.
 
 ---
 
@@ -164,7 +164,7 @@ curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update
 
 Les bases du panneau et l'ancien paquet sont copiés avant. Si l'installation ou un contrôle échoue, les bases sont remises et l'ancien paquet réinstallé.
 
-L'installation détaillée, la mise à jour, la désinstallation et le pare-feu sont décrits dans [`doc_installation.md`](W3Panel/docs/doc_installation.md).
+L'installation détaillée, la mise à jour, la désinstallation et le pare-feu sont décrits dans [`doc_installation.md`](W3Panel/docs/installation/doc_installation.md).
 
 ---
 
@@ -195,7 +195,7 @@ L'installation détaillée, la mise à jour, la désinstallation et le pare-feu 
 - Les suppressions exigent une confirmation explicite.
 
 **Audit**
-- Les limites connues sont dans [`doc_limites-et-constats.md`](W3Panel/docs/doc_limites-et-constats.md) ; le reste à faire et les lots de correction sont suivis hors du dépôt.
+- Le reste à faire, les limites connues et les décisions sont suivis hors du dépôt.
 
 Pour signaler une vulnérabilité, ne pas ouvrir d'issue publique : contacter directement le mainteneur du dépôt.
 
@@ -241,27 +241,29 @@ Pour signaler une vulnérabilité, ne pas ouvrir d'issue publique : contacter di
 - Gabarits gonja ; front compilé par Vite (Tailwind, Flowbite, Alpine en version CSP).
 - Paquet Debian pour amd64 et arm64.
 
-Le détail est dans [`doc_architecture.md`](W3Panel/docs/doc_architecture.md).
+Le détail est dans [`doc_vue-ensemble.md`](W3Panel/docs/architecture/doc_vue-ensemble.md).
 
 ---
 
 ## Documentation
 
+Sommaire complet : [`W3Panel/docs/README.md`](W3Panel/docs/README.md).
+
 | Document | Contenu |
 |---|---|
-| [`doc_installation.md`](W3Panel/docs/doc_installation.md) | installer, mettre à jour, désinstaller, pare-feu |
-| [`doc_architecture.md`](W3Panel/docs/doc_architecture.md) | processus, privilèges, données, code, front, tests |
-| [`doc_flux-creation-site.md`](W3Panel/docs/doc_flux-creation-site.md) | création d'un site PHP pas à pas : ports, sockets, bases, passages en root |
-| [`doc_api.md`](W3Panel/docs/doc_api.md) | API REST : clés, portées, tâches, routes |
-| [`doc_wpanelctl-wrapper.md`](W3Panel/docs/doc_wpanelctl-wrapper.md) | chaîne d'appel de `wpanelctl` et ses constats |
-| [`doc_module-git.md`](W3Panel/docs/doc_module-git.md) | module Git : utilisation, sécurité, limites, essais |
-| [`doc_console.md`](W3Panel/docs/doc_console.md) | module Console : confinement, outils (Composer, Node.js), limites |
-| [`doc_domaines-multiples.md`](W3Panel/docs/doc_domaines-multiples.md) | plusieurs domaines par site, domaine principal |
-| [`doc_compatibilite.md`](W3Panel/docs/doc_compatibilite.md) | comportements garantis et choix de conception |
-| [`doc_decisions.md`](W3Panel/docs/doc_decisions.md) | décisions d'architecture |
-| [`doc_glossaire.md`](W3Panel/docs/doc_glossaire.md) | termes de l'interface, en anglais et en français |
-| [`doc_limites-et-constats.md`](W3Panel/docs/doc_limites-et-constats.md) | limites connues et questions ouvertes |
-| [`doc_avancement.md`](W3Panel/docs/doc_avancement.md) | lots livrés et historique des versions |
+| [`doc_vue-ensemble.md`](W3Panel/docs/architecture/doc_vue-ensemble.md) | objectifs, fonctionnalités, technologies, prérequis |
+| [`doc_composants.md`](W3Panel/docs/architecture/doc_composants.md) | répertoires du dépôt, binaires, paquets Go |
+| [`doc_flux.md`](W3Panel/docs/architecture/doc_flux.md) | communications entre processus, cycle de vie, d'une requête aux opérations root |
+| [`doc_installation.md`](W3Panel/docs/installation/doc_installation.md) | installer, mettre à jour, désinstaller, retour arrière |
+| [`doc_configuration.md`](W3Panel/docs/configuration/doc_configuration.md) | paramètres de `config.toml`, variables, réglages en base |
+| [`doc_api-rest.md`](W3Panel/docs/api/doc_api-rest.md) | API REST : clés, portées, tâches, routes |
+| [`doc_cli.md`](W3Panel/docs/api/doc_cli.md) | `wpanelctl` et commandes d'exploitation |
+| [`doc_sites.md`](W3Panel/docs/modules/doc_sites.md) | sites : création, domaines, vhosts, PHP-FPM, comptes, applications |
+| [`doc_modules-optionnels.md`](W3Panel/docs/modules/doc_modules-optionnels.md) | modules Git, Console, MCP |
+| [`doc_modele-donnees.md`](W3Panel/docs/donnees/doc_modele-donnees.md) | bases, tables, migrations |
+| [`doc_securite.md`](W3Panel/docs/securite/doc_securite.md) | modèle de sécurité, privilèges, secrets |
+| [`doc_exploitation.md`](W3Panel/docs/exploitation/doc_exploitation.md) | journaux, santé, maintenance, dépannage |
+| [`doc_developpement.md`](W3Panel/docs/developpement/doc_developpement.md) | compiler, tester, CI, publier |
 
 ---
 
@@ -301,7 +303,7 @@ W3Panel/
 ├── web/          sources du front (gabarits, Vite, Tailwind, Alpine)
 ├── resources/    modèles de vhost, de pools PHP-FPM, de sshd et de ProFTPD (FTPS), squelettes, configurations installées sur le serveur
 ├── packaging/    paquet Debian, installeur, systemd, sudoers, cron, scripts root, règles CRS
-└── docs/         documentation, audit, feuille de route
+└── docs/         documentation technique
 ```
 
 ---

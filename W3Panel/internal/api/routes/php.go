@@ -129,7 +129,7 @@ func (d *Deps) applyPHP(c *api.Ctx, st *site.Site, cur *site.PHPSettings, in Sit
 		if !siteops.OnlyOldPoolLeft(err) {
 			return nil, err
 		}
-		// Enregistré, site en service ; l'ancien pool reste à retirer (L27, doc_decisions.md).
+		// Enregistré, site en service ; l'ancien pool reste à retirer (L27, decisions.md).
 		d.Log.Warn("api : ancien pool PHP-FPM non supprimé", "site", st.DomainName, "erreur", err)
 		c.Message = "réglages enregistrés ; l'ancien pool PHP-FPM n'a pas pu être supprimé (à retirer à la main)"
 	}

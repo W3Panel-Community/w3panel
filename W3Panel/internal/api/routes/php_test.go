@@ -82,7 +82,7 @@ func TestPHPSettings(t *testing.T) {
 	if countEvents(e, "SITE_PHP_SETTINGS_UPDATE") != 2 {
 		t.Fatal("événements d'audit")
 	}
-	// L27 (doc_decisions.md) : ancien pool non supprimé après la bascule : succès, avertissement, base à jour.
+	// L27 (decisions.md) : ancien pool non supprimé après la bascule : succès, avertissement, base à jour.
 	e.fake.Responses = map[string]system.FakeResponse{"rm": {Err: errors.New("occupé")}}
 	status, env = e.call("PATCH", "/api/v1/sites/php.example.test/php", e.admin, `{"phpVersion":"8.3"}`)
 	if status != 200 || !strings.Contains(metaMessage(env), "ancien pool") {

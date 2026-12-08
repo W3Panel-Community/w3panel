@@ -1,5 +1,5 @@
 // Package adminer relaie /adminer/ vers Adminer (PHP) par FastCGI, sur le port du panneau
-// et derrière sa connexion (doc_decisions.md G-036). Il remplace phpMyAdmin et son pont de
+// et derrière sa connexion (decisions.md G-036). Il remplace phpMyAdmin et son pont de
 // connexion (SitesController::phpMyAdmin) :
 //
 //   - le serveur SQL autorisé est imposé par le panneau (W3PANEL_ADMINER_SERVER) : Adminer

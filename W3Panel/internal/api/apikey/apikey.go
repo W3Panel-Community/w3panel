@@ -1,4 +1,4 @@
-// Package apikey gère les clés de l'API REST (doc_decisions.md G-037) dans la base propre à
+// Package apikey gère les clés de l'API REST (decisions.md G-037) dans la base propre à
 // l'API : création (secret montré une seule fois), authentification, portées, révocation.
 //
 // Format d'une clé : lpk_<identifiant>_<secret>. Seule l'empreinte SHA-256 du secret est

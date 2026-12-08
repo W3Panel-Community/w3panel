@@ -1,0 +1,390 @@
+# Modules optionnels : système de modules, Git, Console, MCP
+
+Un module est un paquet Go compilé dans les binaires de W3Panel. Il est désactivé par défaut et ne parle au cœur que par un contrat (`internal/module`). Trois modules existent : Git (`internal/modules/git`), Console (`internal/modules/console`) et MCP (`internal/modules/mcp`).
+
+Ce document décrit le contrat, la façon dont le cœur le met en œuvre, la façon d'écrire un nouveau module, puis l'architecture interne des trois modules. L'usage côté administrateur est décrit dans [docs/modules/doc_modules-optionnels.md](doc_modules-optionnels.md), [docs/modules/doc_modules-optionnels.md](doc_modules-optionnels.md) et [docs/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
+
+## Sommaire
+
+1. [Principes](#1-principes)
+2. [Le contrat : internal/module](#2-le-contrat--internalmodule)
+3. [Mise en œuvre par le cœur](#3-mise-en-œuvre-par-le-cœur)
+4. [Écrire un nouveau module](#4-écrire-un-nouveau-module)
+5. [Module Git](#5-module-git)
+6. [Module Console](#6-module-console)
+7. [Module MCP](#7-module-mcp)
+8. [Écarts constatés](#8-écarts-constatés)
+
+## 1. Principes
+
+Ces règles sont écrites en tête de `internal/module/module.go` et vérifiées par `internal/module/imports_test.go` (`TestImportBoundaries`) :
+
+- **Le cœur n'importe jamais un module.** Chaque binaire assemble ses modules par un import anonyme dans `cmd/<binaire>/modules_<nom>.go`. Le module s'enregistre dans son `init()` par `module.Register`.
+- **Le contrat n'importe que la bibliothèque standard et `internal/store`** : tout le cœur peut l'importer sans cycle.
+- **Un module n'importe que le contrat, ses propres paquets et quelques paquets feuilles** : `internal/store`, `internal/secret`, `internal/sitelock`, `internal/validate`, `internal/taskstate`, `internal/siteshell` (liste `moduleAllowed` du test).
+- **Un module compilé est toujours enregistré, mais n'agit que s'il est activé.** L'état est la clé `module.<nom>.enabled` de la table `config` (`"1"` : activé ; absente : désactivé). Chaque page, route d'API et commande passe par une garde qui relit cet état à chaque appel, sans redémarrage. Désactivé, le module ne lance rien et ne touche à aucune table ; ses données restent.
+- **Un module à onglet de site est permis site par site.** Il n'est utilisable sur un site que s'il est activé **et** coché pour ce site (table `w3panel_module_site`). Sans case, il répond comme désactivé (404) pour tout le monde, administrateur compris. Aucun site n'est coché par défaut.
+
+## 2. Le contrat : internal/module
+
+### Fichiers
+
+| Fichier | Contenu |
+|---|---|
+| `module.go` | interfaces du contrat, types d'échange, registre (`Registry`, `Default`, `Register`), contrôles de nommage (`Check…`) |
+| `state.go` | activation et migrations : `Manager`, `Enabled`, `EnabledKey`, `Migrate`, `MissingError`, `Info`, `Applied` |
+| `siteaccess.go` | modules permis par site : `PerSite`, `SiteAllowed`, `SiteUsable`, `SiteUsableByDomain`, `SitesAllowed`, `SetSiteAllowed`, `ReplaceSiteAccess`, `SiteDataModule` |
+| `root.go` | `RootDispatch` (aiguillage de `w3panel-root module <nom> <op>`) et `RootRefused = 2` |
+
+### Interface de base
+
+```go
+type Module interface {
+	Name() string               // ^[a-z][a-z0-9]{1,30}$ ; préfixe adresses, commandes, portées, réglages
+	Title() string              // libellé de la page Modules (anglais)
+	Description() string        // une phrase pour la même page
+	Requirements() []Requirement // programmes exigés, vérifiés à l'activation
+	Migrations() []Migration     // migrations propres, numérotées à partir de 1, ajouts seulement
+}
+```
+
+`Requirement{Program, Package}` : chemin absolu d'un programme et paquet Debian qui le fournit. `Migration{Version, Name, SQL}` : une migration du module.
+
+### Capacités facultatives
+
+Le cœur détecte chaque capacité par une assertion de type.
+
+| Interface | Méthodes | Effet dans le cœur |
+|---|---|---|
+| `PanelModule` | `RegisterPanel(h PanelHost)` | pages du panneau |
+| `SiteTabsModule` | `SiteTabs() []Tab` | onglets des sites ; rend le module **permis site par site** (`PerSite`) |
+| `SettingsModule` | `HasSettings() bool` | lien vers `/admin/modules/<nom>` depuis la page Modules |
+| `SiteDataModule` | `SitesWithData(ctx, db) (map[int64]bool, error)` | la page Modules signale les sites qui ont déjà des données du module |
+| `APIModule` | `Scopes() []string`, `APIRoutes() []APIRoute` | routes de l'API REST sous `/api/v1` |
+| `CLIModule` | `Commands() []Command` | commandes `wpanelctl` |
+| `RootModule` | `RootOps() map[string]RootOp` | opérations de `w3panel-root module <nom> <op>` |
+| `EndpointModule` | `Endpoint(h EndpointHost) http.Handler` | adresse publique `/<nom>` hors session ; réservée aux noms de la liste fermée `endpointModules` (aujourd'hui `mcp` seul) |
+
+### Ce que le cœur prête au module
+
+| Type | Contexte | Services fournis |
+|---|---|---|
+| `PanelHost` | pages du panneau | `HandleFunc`, `Site`, `User`, `RenderSite`, `RenderSiteWithStyleNonce`, `Render`, `ValidCSRF`, `Flash`, `Translate`, `Audit`, `DB`, `Encrypt`/`Decrypt` (secret de l'application, `internal/secret`), `Root`, `RootCommand`, `Recheck` (connexion longue) |
+| `APIRequest` | route d'API | `R`, `Actor`, `RequestID`, `Site`, `Decode` (champs inconnus refusés), `Audit`, `DB`, `Param`, `Root`, `Encrypt`, `Decrypt`, `Submit` (tâche de l'API, réponse 202) |
+| `CLIRequest` | commande wpanelctl | `Out`, `Err`, `In`, `Caller` (SUDO_USER), `DB`, `Now`, `Opt`, `Has`, `IsTTY`, `Site`, `Audit`, `Root`, `Encrypt`, `Decrypt` |
+| `RootHost` | opération root | `SiteAccount(nom)` : compte d'un site relu par root dans `/etc/passwd` et `/etc/group` (groupe `w3panel-sites`, jamais un compte du système) ; mis en œuvre par `rootop.Host.SiteAccount` (`internal/rootop/account.go`) |
+| `EndpointHost` | point d'entrée public | `DB`, `Access` (compte, site, accès, activation relus à chaque appel), `Audit`, `ClientIP`, `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `Settings` |
+
+Types d'échange : `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Erreurs typées : `Error` (API : `Status`, `Code`, `Message`), `ActionError` et `FileError` (point d'entrée, codes `Action…` et `File…`). Les interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` et `SiteSettings` sont mises en œuvre par le panneau dans `internal/panel/modulefiles.go`, `modulesite.go` et `modulesettings.go`. Constante utile : `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, valeur de `IPAddressDeny=` pour les unités lancées sous un compte de site.
+
+### Contrôles de nommage
+
+Ils sont appliqués au démarrage. Une violation est une erreur de programmation : le binaire panique, ce que les tests voient.
+
+| Fonction | Règle |
+|---|---|
+| `ValidName` | `^[a-z][a-z0-9]{1,30}$` |
+| `CheckPagePattern` | `MÉTHODE /site/{domainName}/<nom>[/…]` ou `MÉTHODE /admin/modules/<nom>[/…]`, sans `..` |
+| `CheckAPIPath` | `/sites/{site}/<nom>[/…]` ou `/modules/<nom>[/…]` |
+| `CheckCommandName` | `<nom>:…` ou `site:<nom>:…` |
+| `CheckScope` | `<nom>:…` |
+| `CheckErrorCode` | `<NOM>_…` en majuscules, chiffres et `_` |
+
+`Registry.Add` refuse aussi un nom déjà pris, une migration sans numéro positif, sans nom ou sans SQL, et un `EndpointModule` hors de `endpointModules`.
+
+### Activation et migrations (`state.go`)
+
+`Manager{DB, Registry, Now, Executable}` :
+
+- `List` rend l'état de chaque module compilé (`Info` : activé, programmes requis, programmes manquants). Les programmes ne sont vérifiés que sur cette demande.
+- `Enable(nom)` : programmes vérifiés (sinon `MissingError`, dont `Packages()` donne les paquets à installer), migrations manquantes appliquées, puis `module.<nom>.enabled = 1`.
+- `Disable(nom)` : réglage à `0`. Rien n'est supprimé.
+- `MigrateEnabled` applique les migrations manquantes des seuls modules activés. Elle est appelée par `app.DBMigrate` (`w3panel db migrate`, lancée par `w3panel-setup` à chaque mise à jour).
+- `Migrate(ctx, db, mod, now)` applique chaque migration manquante dans sa propre transaction et l'inscrit dans `w3panel_module_migration` (`module`, `version`, `name`, `applied_at` ; migration 36 du cœur).
+
+Les tables des modules vivent dans la base du panneau, à côté de celles du cœur.
+
+## 3. Mise en œuvre par le cœur
+
+### Où chaque garde est appliquée
+
+| Surface | Fichier | Garde |
+|---|---|---|
+| Pages | `internal/panel/modules.go`, `moduleHost.HandleFunc` | `CheckPagePattern` à l'enregistrement ; à chaque requête : `module.Enabled`, puis pour une page de site d'un module `PerSite`, `SiteUsableByDomain` ; sinon `http.NotFound` |
+| Site d'une page | `moduleHost.Site` | `loadSite` du panneau (accès de l'utilisateur), puis `SiteUsable` |
+| Onglets | `Panel.moduleSiteTabs` | onglet affiché seulement si `SiteUsableByDomain` et si le type du site est dans `Tab.Types` |
+| API | `internal/api/routes/modules.go`, `registerModules` et `moduleHandler` | `CheckScope`, `CheckAPIPath`, `CheckErrorCode` à l'enregistrement ; à chaque requête : `Enabled` (sinon 404 `MODULE_DISABLED`), `SiteAllowed` pour une route de site |
+| wpanelctl | `internal/cli/modules.go`, `moduleCommands` et `moduleRun` | `CheckCommandName` ; `Enabled` ; `SiteUsableByDomain` si `--domainName` est donné |
+| Root | `cmd/w3panel-root/main.go`, cas `module` → `module.RootDispatch` | module présent dans le binaire et opération connue, sinon code 2. **`w3panel-root` ne lit pas la base** : l'activation est contrôlée par l'appelant |
+| Point d'entrée public | `internal/panel/moduleendpoint.go`, `Panel.moduleEndpoints` | servi avant l'authentification HTTP, la session et le CSRF ; `Enabled` à chaque requête ; `endpointHost.Access` relit compte, site, accès et case |
+
+### Opérations root d'un module
+
+`PanelHost.Root(ctx, op, args, stdin, timeout)` lance `w3panel-root module <nom> <op> [args…]` par sudo (`system.ProgRoot`, `system.AsRoot`). La demande passe sur l'entrée standard, jamais en argument. `RootCommand` prépare la même commande sans la lancer, pour un module qui branche lui-même un terminal (Console). Les équivalents côté API et wpanelctl sont `Deps.moduleRoot` et `Env.moduleRoot`.
+
+### Page Modules et commandes
+
+- **Page** `/admin/modules` (administrateurs, `internal/panel/modules.go`) : liste, activation, désactivation, accordéon « Sites » des modules `PerSite`. L'ancienne adresse `/admin/settings/modules` redirige en 301. Événements d'audit : `MODULE_ENABLE`, `MODULE_DISABLE`, `MODULE_SITE_ACCESS`.
+- **wpanelctl** (root, `internal/cli/modules.go`) :
+
+```sh
+wpanelctl module:list
+wpanelctl module:enable --name=git
+wpanelctl module:disable --name=git
+wpanelctl module:site:list --name=console
+wpanelctl module:site:enable --name=console --domainName=www.example.com
+wpanelctl module:site:disable --name=console --domainName=www.example.com
+```
+
+### Assemblage dans les binaires
+
+| Binaire | Fichiers | Modules |
+|---|---|---|
+| `cmd/w3panel` (panneau et wpanelctl) | `modules_git.go`, `modules_console.go`, `modules_mcp.go` | git, console, mcp |
+| `cmd/w3panel-api` | `modules_git.go` | git |
+| `cmd/w3panel-root` | `modules_git.go`, `modules_console.go` | git, console |
+
+Chaque fichier porte une étiquette de construction qui permet d'exclure le module :
+
+```go
+//go:build !w3panel_nogit
+
+package main
+
+import _ "w3panel/internal/modules/git"
+```
+
+Étiquettes : `w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`. Exemple : `go build -tags w3panel_noconsole ./cmd/w3panel`.
+
+## 4. Écrire un nouveau module
+
+Les étapes ci-dessous reprennent ce que font les trois modules existants. Les extraits sont des exemples : le module `exemple` n'existe pas.
+
+### 4.1 Le paquet et l'enregistrement
+
+Créer `internal/modules/<nom>/module.go` :
+
+```go
+package exemple
+
+import (
+	_ "embed"
+
+	"w3panel/internal/module"
+)
+
+const Name = "exemple"
+
+//go:embed migrations/0001_exemple.sql
+var migration0001 string
+
+type Module struct{}
+
+func init() { module.Register(&Module{}) }
+
+func (m *Module) Name() string        { return Name }
+func (m *Module) Title() string       { return "Example" }
+func (m *Module) Description() string { return "One sentence shown on the Modules page." }
+func (m *Module) Requirements() []module.Requirement {
+	return []module.Requirement{{Program: "/usr/bin/exemple", Package: "exemple"}}
+}
+func (m *Module) Migrations() []module.Migration {
+	return []module.Migration{{Version: 1, Name: "exemple", SQL: migration0001}}
+}
+```
+
+Modèles : `internal/modules/git/module.go`, `internal/modules/console/module.go`, `internal/modules/mcp/module.go`. Un module sans programme requis rend `nil` (MCP) ; un module sans table rend `nil` dans `Migrations` (Console).
+
+### 4.2 Les migrations
+
+- Fichiers SQL dans `internal/modules/<nom>/migrations/000N_<nom>.sql`, intégrés par `//go:embed`, numérotés à partir de 1.
+- **Ajouts seulement** (`CREATE TABLE`, `ALTER TABLE … ADD COLUMN`) : une migration déjà appliquée n'est jamais rejouée.
+- Préfixer les tables par `w3panel_<nom>_` ou `w3panel_site_<nom>`, comme `w3panel_git_key` et `w3panel_mcp_token`.
+- Rattacher toute donnée d'un site par `REFERENCES site (id) ON DELETE CASCADE` : la suppression du site efface ses données, même si le module est désactivé ou absent du binaire (voir `internal/modules/git/migrations/0001_git.sql`).
+- Réglages simples : clés `module.<nom>.*` de la table `config` (exemples : `module.git.allowedHosts`, `module.console.sessions_per_site`).
+
+Les migrations s'appliquent à l'activation (`Manager.Enable`), puis par `w3panel db migrate` tant que le module est activé.
+
+### 4.3 L'assemblage
+
+Ajouter `cmd/<binaire>/modules_<nom>.go` dans chaque binaire concerné (voir §3) :
+
+- **`cmd/w3panel`** dès que le module a des pages, des onglets, un point d'entrée ou des commandes wpanelctl (le registre de `wpanelctl` est celui de ce binaire) ;
+- **`cmd/w3panel-api`** s'il a des routes d'API ;
+- **`cmd/w3panel-root`** s'il a des opérations root.
+
+Mettre à jour la liste du commentaire de `cmd/<binaire>/modules.go` et l'arborescence du `README.md`, qui cite `internal/modules/git/` et `internal/modules/console/`. Le test `TestReadmeListsEveryPackage` (`internal/doccheck`) ne contrôle que le premier niveau de `internal/` : il ne signale pas un module oublié.
+
+### 4.4 Pages et onglets
+
+```go
+func (m *Module) SiteTabs() []module.Tab {
+	return []module.Tab{{Key: "exemple", Label: "Example", Icon: "link", Page: "exemple"}}
+}
+
+func (m *Module) RegisterPanel(h module.PanelHost) {
+	h.HandleFunc("GET /site/{domainName}/exemple", func(w http.ResponseWriter, r *http.Request) {
+		s, ok := h.Site(w, r) // accès de l'utilisateur et case du site contrôlés
+		if !ok {
+			return
+		}
+		h.RenderSite(w, r, "Module/Exemple/site.html.twig", s, map[string]any{})
+	})
+	h.HandleFunc("POST /site/{domainName}/exemple", func(w http.ResponseWriter, r *http.Request) {
+		s, ok := h.Site(w, r)
+		if !ok {
+			return
+		}
+		if !h.ValidCSRF(r, "exemple", r.PostFormValue("_token")) {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		h.Audit(r, "EXEMPLE_UPDATE", map[string]any{"site": s.Domain})
+		h.Flash(r, "success", "Saved.")
+		http.Redirect(w, r, "/site/"+s.Domain+"/exemple", http.StatusFound)
+	})
+}
+```
+
+Règles :
+
+- Toute page d'un site appelle `h.Site` d'abord. La garde de `HandleFunc` contrôle l'activation et la case, mais pas l'accès de l'utilisateur au site.
+- Les gabarits sont dans `web/templates/Module/<Nom>/`. `RenderSite` utilise la mise en page des sites et fournit `site`. Le JavaScript propre au module se charge à la demande depuis `web/src/main.js` (exemple : `import('./console.js')` pour la Console).
+- Les libellés (`Title`, `Description`, `Tab.Label`, messages) sont en anglais et passent par le catalogue du panneau (`internal/i18n/translations/messages.*.xlf`). Les traductions se font sur demande.
+- Une page de réglages réservée aux administrateurs se déclare sous `/admin/modules/<nom>` avec `HasSettings() bool { return true }`.
+- Une connexion longue (WebSocket) appelle `h.Recheck(r, s)` à intervalle régulier : la Console le fait toutes les 60 s.
+
+### 4.5 API, wpanelctl, root
+
+- **API** : déclarer des portées `<nom>:read` et `<nom>:write` (`Scopes`), puis des `APIRoute` avec `Scope`, `Access` (`module.AccessUser`, `AccessManager`, `AccessAdmin` ; vide : administrateur) et les codes d'erreur `<NOM>_…` dans `Errors`. Un code d'erreur non déclaré est rendu en erreur interne. Une opération longue passe par `c.Submit(kind, site, fn)` : tâche exclusive sur le site, suivie par `GET /api/v1/jobs/{id}`. Exemple complet : `internal/modules/git/api.go`. Les portées des modules sont ajoutées à celles du cœur par `apikey.AllScopes` (`internal/api/apikey/apikey.go`).
+- **wpanelctl** : `Command{Name, Description, Profiles, Options, Run}`. Profils : `module.ProfileRoot` (défaut si vide), `ProfileLpanel`, `ProfileUser`. Une commande de site prend l'option `domainName` et résout le site par `c.Site(domaine)`. Exemple : `internal/modules/git/cli.go`.
+- **Root** : `RootOps()` rend `map[op]RootOp`. Une opération lit sa demande sur stdin, relit le compte par `h.SiteAccount(nom)` et ne fait jamais confiance au panneau pour un chemin ou un compte. Elle rend `module.RootRefused` (2) pour une demande refusée. Exemples : `gitexec.Serve` (Git), `console.Module.rootOpen` (Console).
+
+### 4.6 Tests
+
+- Les tests du contrat (`internal/module/module_test.go`) et de l'assemblage (`imports_test.go`) doivent rester verts.
+- Chaque module a ses tests à côté de son code. Les essais d'intégration peuvent monter le panneau (`internal/modules/mcp/mcp_test.go`, `internal/modules/console/panel_test.go`). Le registre et les exécuteurs se remplacent par les champs du `Module` (`Runner`, `Resolver`, `Shell`, `Exec`, `Now`).
+- Lancer `make test` avant de commiter (voir [doc_developpement.md](../developpement/doc_developpement.md)).
+
+## 5. Module Git
+
+Usage, sécurité et limites : [docs/modules/doc_modules-optionnels.md](doc_modules-optionnels.md). Ce document est en retard sur le code pour la publication vers le dépôt du client (§8).
+
+### Rôle
+
+Relier un dossier d'un site à un dépôt Git distant (GitHub, GitLab, Bitbucket ou serveur personnel), le cloner ou le reprendre, mettre le site à jour en avance rapide, revenir en arrière, changer de branche, lancer des commandes après une mise à jour. Il gère aussi un dépôt local du dossier du site (add, commit, retour arrière local) et la publication de ses commits vers le dépôt du client (push, pull). Programmes requis : `/usr/bin/git` (paquet `git`) et `/usr/bin/ssh` (`openssh-client`). Onglet : `Tab{Key: "git", Page: "git"}`. Présent dans les trois binaires.
+
+### Organisation
+
+| Partie | Fichiers | Rôle |
+|---|---|---|
+| Enregistrement | `module.go`, `sitedata.go`, `settings.go` | `Module`, migrations 1 à 4, `SiteTabs`, `RootOps` (`run`), `SitesWithData`, page `/admin/modules/git` (hôtes permis sur un réseau privé, clé `module.git.allowedHosts`) |
+| Opérations communes | `service.go`, `commands.go`, `identity.go` | type `host` : `Update`, `Rollback`, `Branches`, `ChangeBranch`, `Test`, `Disconnect`, `CreateKey`, `RemoveKey`, `SaveIdentity`. Toute opération qui écrit prend le verrou du site (`internal/sitelock`), s'inscrit dans l'historique et dans le journal d'audit. Commandes après mise à jour : `CommandsRunning` (état en mémoire du panneau) |
+| Base | `store.go`, `keystore.go` | `Link`, `LinkOf`, `SaveLink`, `Operation`, `RecordOperation` (200 dernières par site, `KeepOperations`), `StoredKey`, `SaveKey`, `DeleteKey` (5 clés par site, `MaxKeys`) |
+| Panneau | `panel.go`, `connect.go`, `manage.go`, `local.go`, `remote.go` | pages sous `/site/{domainName}/git` (voir ci-dessous) |
+| API | `api.go` | portées `git:read`, `git:write` ; routes sous `/sites/{site}/git` |
+| wpanelctl | `cli.go` | `site:git:status`, `key:create`, `key:show`, `key:delete`, `connect`, `branches`, `branch`, `pull`, `rollback`, `commands`, `log`, `disconnect` (root seulement) |
+| Clés | `keys/` | Ed25519 générées en Go au format OpenSSH (`keys.Generate`, `keys.Unlock`), jamais par `ssh-keygen` ; passphrase facultative jamais gardée |
+| Fournisseurs | `provider/` | hôtes et clés d'hôte épinglées de GitHub, GitLab, Bitbucket (`provider/known_hosts`, `provider.KnownHosts`) |
+| Partie root | `gitexec/` | voir ci-dessous |
+
+Pages du panneau :
+
+| Groupe | Routes |
+|---|---|
+| Onglet, clés, connexion | `GET /site/{domainName}/git`, `POST …/git/keys`, `POST …/git/keys/{id}/delete`, `GET …/git/connect`, `POST …/git/connect/check`, `POST …/git/connect` |
+| Site relié | `POST …/git/update`, `GET/POST …/git/rollback`, `GET …/git/branch`, `POST …/git/branch/list`, `POST …/git/branch`, `POST …/git/test`, `POST …/git/disconnect`, `POST …/git/commands` |
+| Dépôt local | `GET …/git/local`, `POST …/git/local/preview`, `POST …/git/local`, `POST …/git/add`, `POST …/git/unstage`, `POST …/git/commit`, `POST …/git/identity`, `GET/POST …/git/local/rollback` |
+| Dépôt distant du client | `GET …/git/remote`, `POST …/git/remote/check`, `POST …/git/remote`, `POST …/git/push`, `POST …/git/push/stop` |
+
+Le dépôt local et la publication n'existent que dans le panneau : l'API et wpanelctl n'ont pas de route ni de commande pour eux.
+
+### Chemin d'une opération
+
+```text
+page, API ou wpanelctl
+  └─ host (service.go) : verrou du site, clé déchiffrée (Decrypt + passphrase), gitexec.Request en JSON
+       └─ Root("run", nil, demande) → sudo w3panel-root module git run
+            └─ gitexec.Serve : ReadRequest (opération connue, CheckDir, CheckBranch, ParseURL)
+                 └─ RootHost.SiteAccount : compte relu par root
+                 └─ Ops.Serve : dossier ouvert sans suivre de lien, hôte résolu et épinglé,
+                    git lancé par systemd-run sous l'uid du site (SystemdRunner)
+            └─ gitexec.Response en JSON sur stdout (Failure pour un échec git ou réseau, code 0)
+  └─ historique (w3panel_git_operation), journal d'audit, réponse
+```
+
+### Partie root (`gitexec/`)
+
+| Fichier | Rôle |
+|---|---|
+| `request.go` | `Request` (JSON, 64 Kio au plus, champs inconnus refusés), `Response`, opérations `OpInspect`, `OpRemote`, `OpClone`, `OpAttach`, `OpInit`, `OpUpdate`, `OpRollback`, `OpBranch`, `OpCommands`, `OpLocalPreview`, `OpLocalInit`, `OpStatus`, `OpAdd`, `OpUnstage`, `OpCommit`, `OpLocalRollback`, `OpRemoteCheck`, `OpLink`, `OpPush`, `OpPull` ; `CheckDir` (relatif au dossier du site, ni caché ni `logs`, `tmp`, `backups`), `CheckBranch` |
+| `serve.go`, `ops.go` | `Serve`, `Ops` (dispatch, connexion au dépôt) |
+| `exec.go` | `hardening` (options `-c` imposées à chaque appel : hooks, fsmonitor, aides aux identifiants neutralisés ; protocoles `file` et `ext` refusés ; sous-modules non suivis ; `core.fileMode=false`), `Env`, `SystemdRunner.Argv` |
+| `network.go`, `url.go` | `ParseURL` (https, ssh, `user@hôte:chemin` ; ni identifiant, ni `file://`, `ext::`, `git://`, ni adresse IP écrite), `Network` (adresse épinglée, clé et clés d'hôte confiées par `LoadCredential`), `ScanHostKeys` |
+| `inspect.go` | `StatDir` : dossier ouvert sans suivre aucun lien |
+| `update.go` | mise à jour (avance rapide seule), retour arrière (`reset --keep`), changement de branche (`checkout` sans `-f`) |
+| `local.go`, `localrules.go`, `localrollback.go` | dépôt local, permis seulement dans `htdocs/<nom>` (`CheckSiteDir`) ; retour arrière local par `reset --keep`, ou par `revert` si un commit retiré a déjà été envoyé |
+| `sync.go` | `remote-check`, `link`, `push` (`pushArgs` : seule fonction qui écrit la commande, jamais forcée), `pull` (avance rapide ou rebase, tout annulé en cas de conflit) |
+| `commands.go` | commandes après mise à jour, confinées par `internal/siteshell` |
+
+Le test `TestNoDestructiveGit` (`gitexec/update_test.go`) parcourt le code et refuse `--hard`, `clean`, `-f`, `--force`, `stash`, `gc`, `--mirror`, `--delete`… Il refuse aussi `push`, sauf dans `pushArgs` et la constante `OpPush`.
+
+### Tables
+
+`w3panel_git_key` (clé privée chiffrée par le secret de l'application, en plus par la passphrase ; `write_access` pour une clé d'envoi), `w3panel_site_git` (un dépôt par site : `provider`, `private`, `url`, `key_id`, `directory`, `branch`, `known_hosts`, `commands`, `owner`, `public`…), `w3panel_git_operation` (historique), `w3panel_git_identity` (auteur des commits faits depuis le panneau ; défaut `W3Panel <noreply@domaine du site>`). Migrations : `internal/modules/git/migrations/0001_git.sql` à `0004_publication.sql`.
+
+## 6. Module Console
+
+Usage, réglages et confinement : [docs/modules/doc_modules-optionnels.md](doc_modules-optionnels.md). Ce document a été comparé au code (limites par défaut, bornes, propriétés de l'unité, événements) : il est exact.
+
+### Rôle
+
+Ouvrir un terminal Bash dans le navigateur, sous le compte du site, dans une unité systemd transitoire confinée. Programmes requis : `systemd-run` (paquet `systemd`) et `bash`. Aucune migration : les sessions sont en mémoire du panneau. Présent dans `w3panel` et `w3panel-root`.
+
+### Organisation
+
+| Fichier | Rôle |
+|---|---|
+| `module.go` | `Module` (champs `Exec` et `Run` remplaçables dans les tests, registre `sessions`), `RootOps` : `open`, `stop` |
+| `root.go` | côté root : `ParseOpen` (compte relu par `SiteAccount`), `OpenRequest.Argv` (`systemd-run --pty --collect --unit=w3panel-console-<compte>-<session> --uid --gid --slice=user-<uid>.slice` et les propriétés de confinement : `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome=tmpfs` avec `BindPaths` du dossier du site, `PrivateDevices`, `RestrictNamespaces`, `CapabilityBoundingSet=`, `IPAddressDeny=` `module.MetadataDeny`, `RuntimeMaxSec`…), `UnitName`, `WorkDir`, `rootStop` |
+| `pty.go` | terminal ouvert par le panneau : maître gardé, esclave branché sur `sudo -n w3panel-root module console open …` (`PanelHost.RootCommand`) |
+| `terminal.go` | pont WebSocket (`golang.org/x/net/websocket`) entre la page et le terminal ; contrôle des droits toutes les 60 s (`recheckEvery`, `PanelHost.Recheck`) ; événements `CONSOLE_OPEN`, `CONSOLE_CLOSE`, `CONSOLE_KILL` |
+| `session.go` | `Manager` (sessions ouvertes), `Limits`, `DefaultLimits` (2 par site, 4 par utilisateur, 20 au total, 30 min d'inactivité, 8 h au plus, 1 Mio/s, trame de 64 Kio), `ReadLimits` |
+| `panel.go` | `GET /site/{domainName}/console`, `GET …/console/ws`, `POST …/console/sessions/{id}/close` ; page rendue par `RenderSiteWithStyleNonce` (xterm.js insère ses styles) |
+| `settings.go` | `/admin/modules/console` : clés `module.console.sessions_per_site`, `sessions_per_user`, `sessions_total`, `idle_minutes`, `max_hours` ; événement `CONSOLE_SETTINGS` |
+
+Le JavaScript du terminal est `web/src/console.js`, chargé à la demande par `web/src/main.js` quand la page contient `[data-console]`, avec `web/src/xterm.js`.
+
+## 7. Module MCP
+
+Usage, outils, sécurité et suivi : [docs/modules/doc_modules-optionnels.md](doc_modules-optionnels.md). Ce document a été comparé au code (préfixe et durées des jetons, limites, corps maximal, révocation qui efface le jeton) : il est exact. Il présente la section 4.4 avant la 4.1, ce qui n'est qu'une question d'ordre.
+
+### Rôle
+
+Donner à un client MCP (Claude Code, Cursor, VS Code…) l'accès à un seul site par un jeton propre à ce site. Le point d'entrée est `/mcp`, seul `EndpointModule` permis. Aucun programme requis. Présent dans `w3panel` seulement : pas d'API REST, pas d'opération root, pas de commande wpanelctl propre. Le travail sur les fichiers, les bases, les journaux et le vhost passe par l'`EndpointHost` du panneau, sous le compte du site.
+
+### Organisation
+
+| Fichier | Rôle |
+|---|---|
+| `module.go` | `Module` (`Now`, `host`, `reveals`, `limits`, `tools`), migrations 1 à 3, onglet `Tab{Key: "mcp", Label: "MCP Access", Page: "mcp"}` |
+| `token.go` | `Store` : `Create`, `List`, `Get`, `Revoke` (supprime la ligne), `Verify`, `MarkUsed`, `purge`. Jeton `lpmcp_<12 hex>_<43 car.>`, seule l'empreinte SHA-256 du secret est gardée. Durées `Durations = 7, 30, 90, 365` jours (défaut 30). Jetons expirés effacés 90 jours après leur expiration |
+| `endpoint.go` | `Endpoint(h)` : jeton `Bearer` seulement (`bearer`), `Authenticate` (jeton, expiration, `EndpointHost.Access`), corps de 12 Mio au plus (`maxBody`), en-tête `Origin` d'un autre site refusé (`sameOrigin`) |
+| `protocol.go` | JSON-RPC : `initialize` (versions `2025-11-25`, `2025-06-18`, `2025-03-26`), `ping`, `tools/list`, `tools/call` ; `Tool` (`Name`, `InputSchema`, `Handle`, `Managers`, `ReadOnly`) ; un jeton en lecture seule ne voit et n'appelle que les outils `ReadOnly` |
+| `tools.go` | outils de fichiers, par `EndpointHost.Files` |
+| `sitetools.go` | bases, journaux, vhost (`Databases`, `Logs`, `Vhost`) |
+| `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
+| `limits.go` | 120 appels par minute et par jeton ; 20 refus depuis une adresse en 10 min bloquent l'adresse 15 min ; état en mémoire |
+| `journal.go` | `Journal` : historique des appels (`w3panel_mcp_log`) |
+| `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke` |
+| `sitedata.go` | `SitesWithData` : sites qui ont des jetons non révoqués |
+
+Tables : `w3panel_mcp_token` (colonne `read_only` ajoutée par la migration 3) et `w3panel_mcp_log`. Migrations : `internal/modules/mcp/migrations/0001_tokens.sql`, `0002_log.sql`, `0003_read_only.sql`.
+
+## 8. Écarts constatés
+
+- **`docs/modules/doc_modules-optionnels.md` est en retard sur le code.** Il est daté du 4 déc. 2026 (0.31.0) et affirme que le module « ne pousse jamais rien vers le dépôt distant » et qu'il n'y a « ni `push` » parmi les commandes. Le code contient le dépôt local (lots L1 et L3a : `local.go`, `gitexec/local.go`) et la publication vers le dépôt du client (lots L2 et L3b : `remote.go`, `gitexec/sync.go`, `OpPush`, `OpPull`, migration `0004_publication.sql`). Le push n'est jamais forcé. Ces fonctions ne sont pas décrites dans ce document d'usage.
+- **Commentaires d'en-tête anciens** : `internal/modules/git/module.go` ne décrit que le lot G1, `internal/modules/console/module.go` annonce sessions et WebSocket « avec les lots C2 et C3 », `internal/modules/mcp/module.go` présente le module comme un accès « aux fichiers » seulement. Le code va plus loin dans les trois cas.
+- **README** : l'arborescence de `README.md` ne cite pas `internal/modules/mcp/`.
+- **Commentaires des modules** : plusieurs parlent de « Paramètres > Modules ». La page est `/admin/modules`, dans le menu principal, depuis G-355 (`internal/panel/modules.go`).
+- **Non vérifié** : le comportement de la Console et du MCP sur une machine réelle. La vérification a porté sur le code et sur les documents d'usage seulement.

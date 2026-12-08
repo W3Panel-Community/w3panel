@@ -398,7 +398,7 @@ func TestDaemonRun(t *testing.T) {
 	}
 }
 
-// Contrat ADR (doc_decisions.md G-034) : le démon de métriques n'envoie rien à l'extérieur.
+// Contrat ADR (decisions.md G-034) : le démon de métriques n'envoie rien à l'extérieur.
 // Aucun fichier du paquet ni de cmd/w3paneld n'importe de paquet réseau, et w3paneld
 // n'importe que la configuration, la base et ce paquet.
 func TestNoNetworkImports(t *testing.T) {

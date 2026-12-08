@@ -1,4 +1,4 @@
-// Commande w3panel-api : API REST de W3Panel (doc_decisions.md G-037, docs/doc_api.md).
+// Commande w3panel-api : API REST de W3Panel (decisions.md G-037, docs/doc_api.md).
 //
 // Service indépendant du panneau : l'arrêter ne change rien au panneau ni à wpanelctl. Il
 // appelle les mêmes cas d'usage que le panneau et la CLI, sous le compte wpanel.

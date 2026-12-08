@@ -1,5 +1,5 @@
 // Package api est le serveur de l'API REST de W3Panel (binaire w3panel-api,
-// doc_decisions.md G-037, docs/doc_api.md). Chaque route est décrite une seule fois (Route) : la
+// decisions.md G-037, docs/doc_api.md). Chaque route est décrite une seule fois (Route) : la
 // même table sert au routage, au contrôle des portées et à la spécification OpenAPI 3.1.
 //
 // Les modules (sites, utilisateurs, bases…) appellent les mêmes cas d'usage que le panneau

@@ -2,7 +2,7 @@
 // lues par le tableau de bord (internal/dashboard) : une mesure par minute, disques « / » et
 // « /home ».
 //
-// Règles (docs/doc_compatibilite.md, doc_decisions.md G-034) :
+// Règles (docs/doc_compatibilite.md, decisions.md G-034) :
 //   - aucun envoi vers l'extérieur : ce paquet n'ouvre aucune connexion réseau ;
 //   - CPU : tout le temps non inactif (ni idle, ni iowait) est compté, sur la minute
 //     écoulée, et non le seul temps « user » ;
