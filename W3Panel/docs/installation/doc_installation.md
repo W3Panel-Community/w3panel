@@ -70,7 +70,7 @@ Ordre des opérations de `build-deb.sh` :
    `w3panel-api` (avec `-X main.version=<version>`) dans `/usr/bin` ; `w3panel-chown-tree`, `w3panel-root`,
    `w3panel-restore-files`, `w3panel-acmedns` dans `/usr/lib/w3panel/libexec` ;
 3. scripts : `wpanelctl` et `wpanelctlWrapper` (`/usr/bin`), lien `/usr/lib/w3panel/wpanelctl` → `../../bin/w3panel` ;
-   lien de l'ancien nom de `wpanelctl` vers lui dans `/usr/bin` (serveurs d'avant la 0.40.0, `doc_passage-w3panel.md`), `w3panel-setup` et `w3panel-rebuild` (`/usr/lib/w3panel`), les
+   lien de l'ancien nom de `wpanelctl` vers lui dans `/usr/bin` (serveurs d'avant la 0.40.0, voir « Mettre à jour »), `w3panel-setup` et `w3panel-rebuild` (`/usr/lib/w3panel`), les
    douze scripts de `packaging/libexec/` (`/usr/lib/w3panel/libexec`) ;
 4. crochets d'apt, règles du pare-feu applicatif (`packaging/waf/stage-rules.sh`, qui refuse une archive modifiée ;
    détail dans `../../doc_installation.md`), Adminer, configurations système, ressources (`resources/` sans les `*.go`),
@@ -245,7 +245,7 @@ Fichiers livrés par le paquet (propriétaire `root:root`, `dpkg-deb --root-owne
 | `/usr/bin/w3panel`, `/usr/bin/w3paneld`, `/usr/bin/w3panel-api` | binaires du panneau, du démon de mesures et de l'API | 0755 |
 | `/usr/bin/wpanelctl`, `/usr/bin/wpanelctlWrapper` | point d'entrée de la CLI (sudo) et enveloppe (runuser `wpanel`) | 0755 |
 | `/usr/lib/w3panel/wpanelctl` | lien vers `/usr/bin/w3panel` | lien |
-| ancien nom de `wpanelctl` dans `/usr/bin` | lien vers `wpanelctl`, gardé jusqu'à la fin de la compatibilité (`doc_passage-w3panel.md`) | lien |
+| ancien nom de `wpanelctl` dans `/usr/bin` | lien vers `wpanelctl`, gardé jusqu'à la fin de la compatibilité (voir « Mettre à jour ») | lien |
 | `/usr/lib/w3panel/w3panel-setup`, `w3panel-rebuild` | scripts d'installation et de reprise | 0755 |
 | `/usr/lib/w3panel/libexec/w3panel-root`, `w3panel-chown-tree`, `w3panel-restore-files`, `w3panel-acmedns` | binaires root ou de service | 0755 |
 | `/usr/lib/w3panel/libexec/w3panel-{db-export,db-import,pg-export,pg-import,rclone,journal,zfs,php,postgresql,nginx-modules,clamav,php-fpm}` | scripts root autorisés par le sudoers | 0755 |
@@ -439,9 +439,13 @@ curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update
 curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update --version 0.39.0
 ```
 
-Serveurs installés avant la 0.40.0 : la même commande les passe une fois sous les noms W3Panel (nouveau paquet,
-comptes, chemins, services et tables renommés, sans retour arrière automatique) ; déroulement, reprise et retour arrière à
-la main dans `doc_passage-w3panel.md`.
+Serveurs en 0.39.0 : la même commande les passe une fois sous les noms W3Panel (nouveau paquet, comptes, chemins,
+services et tables renommés, sans retour arrière automatique), par `w3panel migrate-name`, lancé en premier par
+`w3panel-setup` (`internal/legacyname`). Copie de sécurité dans `/var/backups/w3panel-avant-0.40.0` ; étapes notées dans
+`/var/lib/w3panel-migrate-name/etat` : après un échec, corriger la cause puis relancer `/usr/lib/w3panel/w3panel-setup`
+(ou `dpkg --configure -a`), la migration reprend à l'étape interrompue. Les fichiers des sites ne sont jamais réécrits :
+si un site a son Redis, l'ancien chemin des sockets reste valable par un lien (`/etc/tmpfiles.d/w3panel-legacy-redis.conf`),
+pour les applications qui l'ont recopié.
 `w3panel-setup` remplace ensuite l'ancienne adresse par défaut de `version_check_url`.
 
 Refus : paquet `w3panel` absent ou non configuré ; version demandée plus ancienne que celle installée

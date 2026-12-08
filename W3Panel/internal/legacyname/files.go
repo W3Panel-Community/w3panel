@@ -32,7 +32,20 @@ var scanDirs = []string{
 	"/etc/systemd/system/*.d", "/etc/systemd/system.control", "/etc/php/*/*/conf.d",
 	"/etc/php/*/fpm/pool.d", "/etc/postgresql/*/main", "/etc/redis", "/etc/clamav",
 	"/etc/apparmor.d/local", "/var/lib", "/var/log", "/var/backups", "/var/spool/cron/crontabs",
+	// Cache de pages de nginx (sinon nginx -t échoue : dossier parent absent) et signatures de
+	// Linux Malware Detect (sinon chargées deux fois) : relevé R6 du 8 déc. 2026.
+	"/var/cache/nginx", "/var/lib/clamav",
 }
+
+// obsoleteLinks : liens posés par l'ancien w3panel-setup dans un dossier de l'ancien paquet
+// (PHP-FPM d'Adminer) : retirés, sinon dpkg --purge laisse le dossier.
+var obsoleteLinks = []string{"/usr/lib/" + Product + "/php-fpm"}
+
+// redisCompatFile : lien /run/<ancien>-redis → /run/w3panel-redis recréé à chaque démarrage. Le
+// panneau affichait le chemin du socket Redis de chaque site, que le client a pu recopier dans
+// son application (wp-config.php, .env) ; les fichiers des sites ne sont jamais réécrits. Retiré
+// avec la fin de la compatibilité (D8).
+const redisCompatFile = "/etc/tmpfiles.d/w3panel-legacy-redis.conf"
 
 // siteCacheDir : dossier du cache de pages dans le dossier de chaque site (contrôleur PHP et
 // réglages, écrits par le panneau) : renommé et réécrit. Avec siteRestoreDir, seules entrées des
@@ -115,6 +128,14 @@ func (m *Migrator) stopUnits(ctx context.Context) error {
 func (m *Migrator) renamePaths(ctx context.Context) error {
 	var renamed []string
 	add := func(p string) { renamed = append(renamed, p) }
+	for _, p := range obsoleteLinks {
+		if info, err := os.Lstat(m.path(p)); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			if err := os.Remove(m.path(p)); err != nil {
+				return err
+			}
+			m.logf("%s retiré (lien de l'ancien paquet)", p)
+		}
+	}
 	for _, dir := range topDirs {
 		if err := m.moveEntry(dir, Map(dir), add); err != nil {
 			return err
@@ -329,7 +350,7 @@ func (m *Migrator) mappableDir(p string) bool {
 }
 
 // noMapPrefixes : jamais réécrits.
-var noMapPrefixes = []string{"/opt/", "/var/log/", "/var/backups/", "/home/wpanel/", "/var/spool/"}
+var noMapPrefixes = []string{"/opt/", "/var/log/", "/var/backups/", "/home/wpanel/", "/var/spool/", "/var/cache/", "/var/lib/clamav/"}
 
 // mappable : fichier texte écrit par le panneau. Exclus : données (/opt), journaux, sauvegardes,
 // secrets, clés et certificats, gros fichiers.
@@ -387,6 +408,9 @@ func (m *Migrator) rewrite(p string, mapping func(string) string) (bool, error) 
 // ensuite par w3panel-setup.
 func (m *Migrator) restart(ctx context.Context) error {
 	if _, err := m.Run(ctx, "systemctl", "daemon-reload"); err != nil {
+		return err
+	}
+	if err := m.redisCompat(ctx); err != nil {
 		return err
 	}
 	active, err := m.recorded(unitsFile)
@@ -507,4 +531,24 @@ func copyFile(src, dst string, mode fs.FileMode) error {
 		return err
 	}
 	return out.Close()
+}
+
+// redisCompat : si un site a son Redis, l'ancien chemin des sockets reste valable (lien recréé
+// par systemd-tmpfiles à chaque démarrage), pour les applications qui l'ont recopié.
+func (m *Migrator) redisCompat(ctx context.Context) error {
+	if len(m.glob("/etc/w3panel/redis/*.conf")) == 0 {
+		return nil
+	}
+	if err := os.MkdirAll(m.path(filepath.Dir(redisCompatFile)), 0o755); err != nil {
+		return err
+	}
+	line := "# Écrit par W3Panel : ancien chemin des sockets Redis des sites (passage à 0.40.0).\nL /run/" + Product + "-redis - - - - /run/w3panel-redis\n"
+	if err := os.WriteFile(m.path(redisCompatFile), []byte(line), 0o644); err != nil {
+		return err
+	}
+	if _, err := m.Run(ctx, "systemd-tmpfiles", "--create", redisCompatFile); err != nil {
+		m.logf("lien de l'ancien chemin Redis non créé (au prochain démarrage) : %v", err)
+	}
+	m.logf("ancien chemin des sockets Redis gardé : /run/%s-redis → /run/w3panel-redis", Product)
+	return nil
 }

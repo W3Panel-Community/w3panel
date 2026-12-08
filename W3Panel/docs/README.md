@@ -2,7 +2,7 @@
 
 Documentation de référence pour les développeurs et les administrateurs qui interviennent sur W3Panel : architecture, modules, installation, configuration, API, données, sécurité, exploitation et développement. Elle décrit le logiciel tel qu'il est dans le code source de `W3Panel/` (version 0.39.0, `packaging/VERSION`) ; chaque document cite les fichiers, fonctions et types sur lesquels il s'appuie. Ce qui n'a pas pu être vérifié est marqué « **Non vérifié** ».
 
-Le produit s'appelle W3Panel partout depuis la 0.40.0 (G-430) : module Go, paquet Debian, binaires, services systemd, chemins (`/opt/w3panel`, `/etc/w3panel`), tables `w3panel_*`, compte système `wpanel`, CLI `wpanelctl`. Site de distribution : w3panel.siladel.fr. Serveurs installés avant : `doc_passage-w3panel.md`.
+Le produit s'appelle W3Panel partout depuis la 0.40.0 (G-430) : module Go, paquet Debian, binaires, services systemd, chemins (`/opt/w3panel`, `/etc/w3panel`), tables `w3panel_*`, compte système `wpanel`, CLI `wpanelctl`. Site de distribution : w3panel.siladel.fr. Serveurs installés avant : [passage aux noms W3Panel](installation/doc_installation.md#mettre-à-jour).
 
 ## Par où commencer
 

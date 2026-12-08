@@ -35,8 +35,10 @@ func TestMap(t *testing.T) {
 			t.Errorf("Map(%q) = %q, attendu %q", in, got, want)
 		}
 	}
-	vhost := "server_name lightpanel.example.com;\nfastcgi_pass unix:/run/lightpanel-php-fpm/a.sock;\nset $t $lpanel_purge_token;\n"
-	want := "server_name lightpanel.example.com;\nfastcgi_pass unix:/run/w3panel-php-fpm/a.sock;\nset $t $wpanel_purge_token;\n"
+	vhost := "server_name lightpanel.example.com;\nfastcgi_pass unix:/run/lightpanel-php-fpm/a.sock;\nset $t $lpanel_purge_token;\n" +
+		"access_log /var/log/lightpanel/nginx/a/access.log lightpanel;\naccess_log /x/access.log lightpanel buffer=32k;\n# Domaines associés redirigés vers a.example (LightPanel)\n"
+	want := "server_name lightpanel.example.com;\nfastcgi_pass unix:/run/w3panel-php-fpm/a.sock;\nset $t $wpanel_purge_token;\n" +
+		"access_log /var/log/w3panel/nginx/a/access.log w3panel;\naccess_log /x/access.log w3panel buffer=32k;\n# Domaines associés redirigés vers a.example (W3Panel)\n"
 	if got := legacyname.MapTokens(vhost); got != want {
 		t.Errorf("MapTokens : %q", got)
 	}
@@ -306,7 +308,14 @@ func legacyServer(t *testing.T) (string, *fakeHost) {
 	w("/etc/sudoers.d/w3panel", "paquet\n")
 	w("/etc/nginx/conf.d/lightpanel-cache.conf", "map $host $lpanel_purge_token {\n}\n")
 	w("/etc/nginx/conf.d/autre.conf", "# réglage de l'administrateur : lpanel\n")
-	w("/etc/nginx/sites-enabled/site.conf", "server_name lightpanel.example.com;\nfastcgi_pass unix:/run/lightpanel-php-fpm/site.sock;\nset $t $lpanel_purge_token;\n")
+	w("/etc/nginx/sites-enabled/site.conf", "server_name lightpanel.example.com;\nfastcgi_pass unix:/run/lightpanel-php-fpm/site.sock;\nset $t $lpanel_purge_token;\naccess_log /var/log/lightpanel/nginx/site/access.log lightpanel;\n")
+	// Relevé R6 (8 déc. 2026) : cache de pages de nginx, signatures LMD, lien de l'ancien
+	// setup, Redis d'un site.
+	w("/var/cache/nginx/lightpanel/site/0/ab/cle", "page en cache : lightpanel\n")
+	w("/var/lib/clamav/lightpanel-rfxn.hdb", "signature:lightpanel\n")
+	w("/var/lib/clamav/main.cvd", "")
+	link(t, root, "/usr/lib/lightpanel/php-fpm", "/usr/sbin/php-fpm8.4")
+	w("/etc/lightpanel/redis/site.conf", "MAXMEMORY=64mb\n")
 	w("/etc/apparmor.d/local/usr.sbin.clamd", "/run/lightpanel-clamav/** rw,\n")
 	w("/etc/apparmor.d/usr.sbin.clamd", "profil\n")
 	w("/etc/systemd/system/lightpanel-php-fpm@8.4-site.service", "[Service]\nExecStart=/usr/sbin/php-fpm8.4 --fpm-config /etc/lightpanel/php-fpm-main/8.4-site.conf\n")
@@ -404,7 +413,7 @@ func TestMigrateLegacyServer(t *testing.T) {
 	if c := read(t, root, "/etc/nginx/conf.d/w3panel-cache.conf"); c != "map $host $wpanel_purge_token {\n}\n" {
 		t.Errorf("cache nginx : %q", c)
 	}
-	if v := read(t, root, "/etc/nginx/sites-enabled/site.conf"); v != "server_name lightpanel.example.com;\nfastcgi_pass unix:/run/w3panel-php-fpm/site.sock;\nset $t $wpanel_purge_token;\n" {
+	if v := read(t, root, "/etc/nginx/sites-enabled/site.conf"); v != "server_name lightpanel.example.com;\nfastcgi_pass unix:/run/w3panel-php-fpm/site.sock;\nset $t $wpanel_purge_token;\naccess_log /var/log/w3panel/nginx/site/access.log w3panel;\n" {
 		t.Errorf("vhost : %q", v)
 	}
 	if read(t, root, "/etc/nginx/conf.d/autre.conf") != "# réglage de l'administrateur : lpanel\n" {
@@ -415,6 +424,21 @@ func TestMigrateLegacyServer(t *testing.T) {
 	}
 	if a := read(t, root, "/etc/apparmor.d/local/usr.sbin.clamd"); a != "/run/w3panel-clamav/** rw,\n" {
 		t.Errorf("AppArmor : %q", a)
+	}
+	// Relevé R6 : cache de pages et signatures renommés sans être réécrits (sinon nginx -t
+	// échoue, signatures chargées deux fois) ; lien de l'ancien setup retiré ; ancien chemin des
+	// sockets Redis gardé par systemd-tmpfiles.
+	if c := read(t, root, "/var/cache/nginx/w3panel/site/0/ab/cle"); c != "page en cache : lightpanel\n" || exists(root, "/var/cache/nginx/lightpanel") {
+		t.Errorf("cache de pages : %q", c)
+	}
+	if c := read(t, root, "/var/lib/clamav/w3panel-rfxn.hdb"); c != "signature:lightpanel\n" || exists(root, "/var/lib/clamav/lightpanel-rfxn.hdb") || !exists(root, "/var/lib/clamav/main.cvd") {
+		t.Errorf("signatures : %q", c)
+	}
+	if _, err := os.Lstat(root + "/usr/lib/lightpanel/php-fpm"); err == nil {
+		t.Error("lien /usr/lib/lightpanel/php-fpm gardé")
+	}
+	if c := read(t, root, "/etc/tmpfiles.d/w3panel-legacy-redis.conf"); !strings.Contains(c, "\nL /run/lightpanel-redis - - - - /run/w3panel-redis\n") {
+		t.Errorf("lien Redis : %q", c)
 	}
 	// Unités : renommées, réécrites, activation et limites suivent.
 	if u := read(t, root, "/etc/systemd/system/w3panel-php-fpm@8.4-site.service"); !strings.Contains(u, "/etc/w3panel/php-fpm-main/8.4-site.conf") {
@@ -439,6 +463,7 @@ func TestMigrateLegacyServer(t *testing.T) {
 		"runuser -u postgres -- psql -X -At -v ON_ERROR_STOP=1 -d postgres -c ALTER ROLE lightpanel RENAME TO w3panel",
 		"nginx -t", "systemctl reload-or-restart nginx.service", "sshd -t",
 		"apparmor_parser -r -W /etc/apparmor.d/usr.sbin.clamd",
+		"systemd-tmpfiles --create /etc/tmpfiles.d/w3panel-legacy-redis.conf",
 	} {
 		if !slices.Contains(f.calls, want) {
 			t.Errorf("commande absente : %s\n%s", want, strings.Join(f.calls, "\n"))

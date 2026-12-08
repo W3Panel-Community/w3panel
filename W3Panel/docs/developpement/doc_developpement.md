@@ -364,9 +364,9 @@ Processus technique tel que les scripts du dépôt le font :
 4. **Tag** : `w3panel-v<version>`, sur le commit publié sur GitHub ; il doit porter un dossier `W3Panel/`
    identique à celui de `HEAD`, et la CI de ce commit doit avoir réussi.
 5. **Site de distribution** w3panel.siladel.fr : `packaging/release-site/publish-release.sh` (sans root ; dossier
-   `/var/www/w3panel.siladel.fr/htdocs/release`, dépôt GitHub `Goldron/w3panel` pour le contrôle du tag et de la CI ;
+   `/var/www/w3panel.siladel.fr/htdocs/release`, dépôt GitHub `W3Panel-Community/w3panel` pour le contrôle du tag et de la CI ;
    préparé une fois par `packaging/release-site/setup-vhost.sh`, en root, qui installe aussi la redirection 301 de
-   l'ancienne adresse, `doc_passage-w3panel.md`, et y recopie une fois les versions déjà publiées, G-429) :
+   l'ancienne adresse, et y recopie une fois les versions déjà publiées, G-429) :
    - refuse si `W3Panel/` a des modifications non commitées, si le tag est absent de GitHub, si son arbre
      `W3Panel/` diffère de `HEAD:W3Panel` ou si aucune exécution réussie de la CI n'existe pour ce commit
      (`gh api`, `gh` connecté) ; `--force-without-ci` saute ce contrôle ;

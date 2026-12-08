@@ -55,6 +55,11 @@ var tokenReplacer = strings.NewReplacer(
 	"lightpanel-", "w3panel-", "lightpanel_", "w3panel_",
 	".lpanel-cache", ".wpanel-cache", "lpanel_", "wpanel_", "lpcache_", "w3cache_", "lpsite_", "w3site_",
 	"X-Lpanel-", "X-Wpanel-", "Écrit par LightPanel", "Écrit par W3Panel",
+	// Format du journal d'accès, seul en fin de ligne (« access_log …/access.log lightpanel; ») :
+	// nginx refuse la configuration si le nom n'est plus défini (R6, 8 déc. 2026). Commentaire
+	// du bloc des domaines associés.
+	"access.log lightpanel;", "access.log w3panel;", "access.log lightpanel ", "access.log w3panel ",
+	"(LightPanel)", "(W3Panel)",
 )
 
 // MapTokens remplace les anciens noms d'un texte que l'utilisateur peut avoir modifié (vhost) :

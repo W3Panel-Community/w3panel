@@ -25,6 +25,8 @@ if [ "$1" = "purge" ]; then
     rm -f "$root/etc/w3panel/app_secret"
   fi
   rmdir "$root/etc/w3panel" 2>/dev/null || true
+  # Ancien chemin des sockets Redis, posé par w3panel migrate-name (passage à 0.40.0).
+  rm -f "$root/etc/tmpfiles.d/w3panel-legacy-redis.conf"
 fi
 # Tâches planifiées posées par w3panel-setup (G-267), retirées dès « remove » (OPS-15, G-382) :
 # elles appelaient toutes les 5 minutes un wpanelctl absent ; une réinstallation les repose.

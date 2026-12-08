@@ -37,8 +37,10 @@ var vendorNameExceptions = map[string]string{
 	"packaging/waf/sources/coreruleset-4.25.2-minimal.tar.gz": "données compressées de CRS",
 }
 
-// skippedDirectories : dossiers produits ou téléchargés, absents du dépôt.
-var skippedDirectories = map[string]bool{"node_modules": true, "dist": true, "build": true, ".git": true}
+// skippedDirectories : dossiers produits ou téléchargés, et dossiers locaux jamais commités
+// (.git/info/exclude : todo_*, décisions, script d'export qui garde les anciens chemins du
+// dépôt pour ses anciens commits), absents du dépôt.
+var skippedDirectories = map[string]bool{"node_modules": true, "dist": true, "build": true, ".git": true, "todo": true, "docs_local": true}
 
 // TestNoVendorNames : aucun fichier de W3Panel (contenu ou nom) ne contient un nom de
 // l'ancien éditeur, hors exceptions documentées.

@@ -27,7 +27,7 @@ Ce document décrit les commandes des binaires de W3Panel, telles que le code le
 | `/usr/bin/w3panel-api` | `cmd/w3panel-api` | API REST et gestion des clés |
 | `/usr/bin/w3paneld` | `cmd/w3paneld` | démon des mesures |
 | `/usr/lib/w3panel/libexec/w3panel-acmedns` | `cmd/w3panel-acmedns` | serveur ACME-DNS |
-| ancien nom de `wpanelctl` dans `/usr/bin` | lien posé par `packaging/build-deb.sh` | gardé pour les scripts des serveurs installés avant la 0.40.0, jusqu'à la fin de la compatibilité (`doc_passage-w3panel.md`) : même chaîne `sudo` (le lien vise le lanceur `/usr/bin/wpanelctl`, le binaire voit donc toujours le nom `wpanelctl`) |
+| ancien nom de `wpanelctl` dans `/usr/bin` | lien posé par `packaging/build-deb.sh` | gardé pour les scripts des serveurs installés avant la 0.40.0, jusqu'à la fin de la compatibilité ([passage aux noms W3Panel](../installation/doc_installation.md#mettre-à-jour)) : même chaîne `sudo` (le lien vise le lanceur `/usr/bin/wpanelctl`, le binaire voit donc toujours le nom `wpanelctl`) |
 
 Chaque binaire reçoit sa version à la compilation (`-ldflags "-X main.version=…"`, `dev` sinon). Ceux qui lisent la configuration prennent `--config FICHIER`, sinon la variable `W3PANEL_CONFIG`, sinon `/etc/w3panel/config.toml` (`config.DefaultPath`, `config.Load`).
 

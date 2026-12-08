@@ -35,7 +35,7 @@ done
 # avec une CI rouge : les paquets sont construits sur ce poste, où des essais sont sautés (nginx
 # absent). Le tag est sur le commit filtré : on compare l'arbre W3Panel/, que l'export garde
 # tel quel, puis on demande les exécutions réussies de la CI pour ce commit.
-readonly REPO=${W3PANEL_GITHUB_REPO:-Goldron/w3panel}
+readonly REPO=${W3PANEL_GITHUB_REPO:-W3Panel-Community/w3panel}
 check_ci() {
   command -v gh >/dev/null || die "gh absent : la CI ne peut pas être vérifiée (--force-without-ci pour passer outre)"
   [[ -z $(git status --porcelain -- .) ]] || die "W3Panel/ contient des modifications non commitées : la version construite n'est pas celle du commit"
