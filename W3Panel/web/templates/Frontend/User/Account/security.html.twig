@@ -1,0 +1,29 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}account{% endblock %}
+{% block pageTitle %}{{ t("Two-Factor Authentication") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  {% with title=t("Account") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with active='security' %}{% include "Frontend/User/Account/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Two-Factor Authentication") }}</h2>
+      {% if user.mfa == true %}
+        <span class="badge badge-green">{{ icon('success', 'me-1 size-3.5') }}{{ t("Active") }}</span>
+      {% endif %}
+    </div>
+    <div class="card-body space-y-5">
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        {{ t("Two-Factor authentication adds an extra layer of security to your account. Whenever you sign in, you’ll need to enter both your password and also a security code.") }}
+      </p>
+      {% if user.mfa == true %}
+        <a href="{{ path('wpanel_user_security_disable_mfa') }}" class="btn btn-danger">{{ t("Disable Two-Factor Authentication") }}</a>
+      {% else %}
+        <a href="{{ path('wpanel_user_security_enable_mfa') }}" class="btn btn-primary">{{ icon('security', 'size-4') }}{{ t("Enable Two-Factor Authentication") }}</a>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{#- Sous-navigation des pages Protection, du site et du serveur (G-108) : entrées [rubrique, adresse, libellé, icône]
+    calculées par le panneau selon les droits du compte (protectionNav), rubrique active dans
+    protectionSection, son entrée dans protectionCurrent. Ordinateur et tablette : onglets en ligne ; mobile : liste déroulante
+    Flowbite (data-dropdown-toggle). -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% set current = protectionCurrent %}
+<div data-protection-nav>
+  <div class="sm:hidden">
+    <button type="button" id="protection-nav-button" class="flex w-full items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800" data-dropdown-toggle="protection-nav-menu" data-dropdown-placement="bottom-start" aria-label="{{ t("Protection") }} : {{ t(current[2]) }}">
+      <span class="flex min-w-0 items-center gap-2">{{ icon(current[3], 'size-5 shrink-0') }}<span class="truncate">{{ t(current[2]) }}</span></span>
+      {{ icon('chevron-down', 'size-4 shrink-0') }}
+    </button>
+    <div id="protection-nav-menu" class="z-40 hidden w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-gray-200 bg-white shadow-dropdown dark:border-gray-800 dark:bg-gray-900">
+      <ul class="p-1.5 text-sm" aria-labelledby="protection-nav-button">
+        {% for item in protectionNav %}
+        <li><a class="nav-item" href="{{ item[1] }}"{% if item[0] == protectionSection %} aria-current="page"{% endif %}>{{ icon(item[3]) }}{{ t(item[2]) }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <nav class="hidden flex-wrap gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1 sm:flex dark:border-gray-800 dark:bg-gray-900/60" aria-label="{{ t("Protection") }}">
+    {% for item in protectionNav %}
+    <a class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-white hover:text-gray-900 aria-[current=page]:bg-white aria-[current=page]:text-primary-700 aria-[current=page]:shadow-sm dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white dark:aria-[current=page]:bg-gray-800 dark:aria-[current=page]:text-primary-400" href="{{ item[1] }}"{% if item[0] == protectionSection %} aria-current="page"{% endif %}>{{ icon(item[3], 'size-4') }}{{ t(item[2]) }}</a>
+    {% endfor %}
+  </nav>
+</div>

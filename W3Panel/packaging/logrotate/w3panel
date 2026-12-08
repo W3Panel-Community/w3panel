@@ -1,0 +1,34 @@
+# Journaux nginx au premier niveau de /var/log/w3panel/nginx (anciens journaux du domaine
+# personnalisé du panneau, qui n'a plus de vhost nginx depuis G-079), installé en
+# /etc/logrotate.d/w3panel. Les journaux des sites, dans les sous-dossiers
+# /var/log/w3panel/nginx/<utilisateur>/, ont chacun leur fichier /etc/logrotate.d/<utilisateur>.
+/var/log/w3panel/nginx/*.log {
+    daily
+    missingok
+    notifempty
+    rotate 7
+    dateext
+    dateformat -%Y-%m-%d
+    compress
+    delaycompress
+    create 0640 root root
+    sharedscripts
+    postrotate
+      systemctl reload nginx > /dev/null 2>&1 || true
+    endscript
+}
+
+# Journaux d'audit du pare-feu applicatif, un par site (G-099, lots W1-W2). libmodsecurity
+# garde le fichier ouvert d'un rechargement de nginx à l'autre : rotation par copie, sans
+# rechargement.
+/var/log/w3panel/modsecurity/*.log {
+    daily
+    missingok
+    notifempty
+    rotate 7
+    dateext
+    dateformat -%Y-%m-%d
+    compress
+    delaycompress
+    copytruncate
+}

@@ -1,0 +1,6 @@
+{#- En-tête des pages d'un hébergeur (24 nov. 2026) : fonction, puis hébergeur choisi. cloudNav
+    vient du Go (cloudNav). -#}
+<div>
+  <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">{{ t("Cloud Snapshots") }}</h1>
+  {% if cloudNav %}<p class="mt-1 flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">{% if cloudNav.local %}<span class="badge badge-primary">{{ t(cloudNav.label) }}</span>{{ t("Local, on this server") }}{% else %}{{ t("Provider:") }} <span class="badge badge-primary">{{ cloudNav.label }}</span>{% endif %}</p>{% endif %}
+</div>

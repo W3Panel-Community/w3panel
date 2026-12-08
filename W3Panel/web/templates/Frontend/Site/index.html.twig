@@ -1,0 +1,95 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}sites{% endblock %}
+{% block pageTitle %}{{ t("Sites") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ t("Sites") }}</h1>
+    {% if user.role != constant('App\\Entity\\User::ROLE_USER') %}
+      <a class="btn btn-primary" href="{{ path('wpanel_site_new') }}">{{ icon('plus', 'size-4') }}{{ t("+ Add Site")|replace('+ ', '') }}</a>
+    {% endif %}
+  </div>
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% if sites|length %}
+    {#- Mobile et tablette (sous lg) : une carte par site, mêmes informations et action que la
+        ligne du tableau ; grand écran : tableau. Colonne « User » (G-144) : comptes du panneau
+        rattachés au site, pour l'administrateur et le gestionnaire de sites seulement. -#}
+    <ul class="grid gap-3 sm:grid-cols-2 lg:hidden">
+      {% for site in sites %}
+        <li class="card flex flex-col gap-4 p-4">
+          <a class="flex min-w-0 items-center gap-3 font-medium text-gray-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-400" href="{{ path('wpanel_site', {'domainName': site.domainName}) }}">
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">{{ icon('sites', 'size-4') }}</span>
+            <span class="min-w-0 break-words">{{ site.domainName }}</span>
+            {% if site.aliases %}<span class="badge badge-gray shrink-0" data-site-aliases title="{{ site.aliases|join(', ') }}">+{{ site.aliases|length }}</span>{% endif %}
+          </a>
+          <dl class="grid grid-cols-2 gap-3 text-sm">
+            <div class="min-w-0">
+              <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Site User") }}</dt>
+              <dd class="mt-1 truncate font-mono text-xs text-gray-700 dark:text-gray-300">{{ site.user }}</dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("App") }}</dt>
+              <dd class="mt-1"><span class="badge badge-gray">{{ site.type|upper }}</span>{% if site.down is defined %} <span class="badge badge-red" data-site-down title="{{ site.down }}{% if site.downSince is defined %} · {{ t("since") }} {{ site.downSince }}{% endif %}">{{ t("Down") }}</span>{% endif %}{% if site.suspended %} <span class="badge badge-amber" data-site-suspended title="{{ t("Suspended by an administrator: visitors receive a 503 page.") }}">{{ t("Suspended") }}</span>{% endif %}</dd>
+            </div>
+            {% if showLinkedUsers %}
+            <div class="col-span-2 min-w-0" data-site-linked-users>
+              <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Customer") }}</dt>
+              <dd class="mt-1 text-gray-700 dark:text-gray-300">{% if site.linkedUsers|length %}{{ site.linkedUsers|join(', ') }}{% else %}-{% endif %}</dd>
+            </div>
+            {% endif %}
+          </dl>
+          <div class="mt-auto flex gap-2">
+            {% if canSuspend %}{% with extra='flex-1' %}{% include "Frontend/Site/Partial/suspend-button.html.twig" %}{% endwith %}{% endif %}
+            <a class="btn btn-secondary flex-1" href="{{ path('wpanel_site', {'domainName': site.domainName}) }}">{{ t("Manage") }}</a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="card hidden overflow-hidden lg:block">
+      <div class="overflow-x-auto">
+        <table class="table-modern">
+          <thead>
+            <tr>
+              <th scope="col">{{ t("Domain") }}</th>
+              <th scope="col">{{ t("Site User") }}</th>
+              {% if showLinkedUsers %}<th scope="col">{{ t("Customer") }}</th>{% endif %}
+              <th scope="col">{{ t("App") }}</th>
+              <th scope="col" class="text-end">{{ t("Action") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for site in sites %}
+            <tr>
+              <td>
+                <a class="flex items-center gap-3 font-medium text-gray-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-400" href="{{ path('wpanel_site', {'domainName': site.domainName}) }}">
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">{{ icon('sites', 'size-4') }}</span>
+                  {{ site.domainName }}
+                  {% if site.aliases %}<span class="badge badge-gray" data-site-aliases title="{{ site.aliases|join(', ') }}">+{{ site.aliases|length }}</span>{% endif %}
+                </a>
+              </td>
+              <td class="font-mono text-xs">{{ site.user }}</td>
+              {% if showLinkedUsers %}<td data-site-linked-users>{% if site.linkedUsers|length %}{{ site.linkedUsers|join(', ') }}{% else %}-{% endif %}</td>{% endif %}
+              <td><span class="badge badge-gray">{{ site.type|upper }}</span>{% if site.down is defined %} <span class="badge badge-red" data-site-down title="{{ site.down }}{% if site.downSince is defined %} · {{ t("since") }} {{ site.downSince }}{% endif %}">{{ t("Down") }}</span>{% endif %}{% if site.suspended %} <span class="badge badge-amber" data-site-suspended title="{{ t("Suspended by an administrator: visitors receive a 503 page.") }}">{{ t("Suspended") }}</span>{% endif %}</td>
+              <td class="text-end">
+                <div class="inline-flex items-center gap-2">
+                  {% if canSuspend %}{% with extra='' %}{% include "Frontend/Site/Partial/suspend-button.html.twig" %}{% endwith %}{% endif %}
+                  <a class="btn btn-secondary btn-sm" href="{{ path('wpanel_site', {'domainName': site.domainName}) }}">{{ t("Manage") }}</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="card overflow-hidden">
+      <div class="flex flex-col items-center px-6 py-16 text-center">
+        <span class="flex size-12 items-center justify-center rounded-none bg-gray-100 text-gray-400 dark:bg-gray-800">{{ icon('sites', 'size-6') }}</span>
+        <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">{{ t("No sites found.") }}</p>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

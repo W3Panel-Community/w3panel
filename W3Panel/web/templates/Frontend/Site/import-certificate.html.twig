@@ -1,0 +1,21 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Import Certificate") }}{% endblock %}
+{% block siteTab %}certificates{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import field %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{{ form_start(form) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Import Certificate") }}</h2></div>
+  <div class="card-body space-y-5 [&_textarea]:font-mono [&_textarea]:text-xs">
+    {{ field(form.privateKey) }}
+    {{ field(form.certificate) }}
+    {{ field(form.certificateChain) }}
+  </div>
+  <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+    <a href="{{ path('wpanel_site_certificates', {'domainName': site.domainName}) }}" class="btn btn-secondary">{{ t("Back") }}</a>
+    {{ form_widget(form.submit) }}
+  </div>
+</section>
+{{ form_end(form) }}
+{% endblock %}

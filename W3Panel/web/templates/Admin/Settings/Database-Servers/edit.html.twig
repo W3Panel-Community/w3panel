@@ -1,0 +1,29 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}settings{% endblock %}
+{% block pageTitle %}{{ t("Edit Database Server") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle, icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"><form method="post" action="{{ path('wpanel_admin_database_server_delete', {'id': databaseServer.id}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('database-server') }}"><button type="submit" class="btn btn-danger" data-confirm="{{ t("Delete") }}">{{ icon('trash', 'size-4') }}{{ t("Delete") }}</button></form>{% include "UI/tab-nav-toggle.html.twig" %}</div>
+  </div>
+  {% with active='database-servers' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{{ form_start(form) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Edit Database Server") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">{{ fieldHelp(form.engine, t("PostgreSQL listens on port 5432 by default, MySQL and MariaDB on port 3306.")) }}</div>
+    {{ field(form.host) }}
+    {{ field(form.userName) }}
+    {{ field(form.password) }}
+    {{ field(form.port) }}
+    <div class="sm:col-span-2">{{ field(form.certificate) }}</div>
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(form.submit) }}</div>
+</section>
+{{ form_end(form) }}
+</div>
+{% endblock %}

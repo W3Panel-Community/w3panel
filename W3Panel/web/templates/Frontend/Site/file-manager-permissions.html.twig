@@ -1,0 +1,27 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("File Manager") }}{% endblock %}
+{% block siteTab %}file-manager{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon %}
+{#- Confirmation de la conversion d'un site aux droits 640 et 750 (G-250) : simulation, rien n'est
+    encore changé ; la confirmation lance la conversion en arrière-plan. -#}
+<section class="card overflow-hidden" data-site-conversion>
+  <div class="card-header"><h2 class="card-title">{{ t("Convert the permissions to 640 / 750") }}</h2></div>
+  <div class="card-body space-y-4">
+    <p class="text-sm text-gray-600 dark:text-gray-400">{{ t("Simulation: nothing has been changed yet. Here is what the conversion will do for %domain%:", {'%domain%': site.domainName}) }}</p>
+    <ul class="list-disc space-y-1 ps-5 text-sm" data-conversion-plan>{% for l in lines %}<li>{{ t(l.msg, l.params) }}</li>{% endfor %}</ul>
+    {% if webAccessError is defined %}<div class="alert alert-danger">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The access of nginx cannot be converted:") }} <span class="font-mono text-xs">{{ webAccessError }}</span></div></div>{% endif %}
+    {% if openClose %}<div class="alert alert-warning">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("People who used these accounts will connect with the site account (SSH key) or with an FTPS account of the SSH / FTP tab.") }}</div></div>{% endif %}
+    <p class="text-sm text-gray-600 dark:text-gray-400">{{ t("The site stays online. It takes up to one or two minutes; on a problem with nginx, the access of nginx is put back as it was.") }}</p>
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+    <a class="btn btn-secondary" href="{{ back }}">{{ t("Cancel") }}</a>
+    {% if webAccessError is not defined %}
+    <form method="post" action="{{ action }}" class="contents"><input type="hidden" name="_token" value="{{ token }}">
+      {#- Clés des anciens comptes SFTP enfermés (G-263) : reprises seulement sur confirmation. -#}
+      {% if sftpKeys %}<label class="flex items-center gap-2 text-sm" data-conversion-sftp-keys><input type="checkbox" name="keepSftpKeys" value="1" class="checkbox">{{ t("Also move the %count% SSH key(s) of the former SFTP accounts to the site account (whole site, with a shell if the site has one)", {'%count%': sftpKeys}) }}</label>{% endif %}
+      <button type="submit" class="btn btn-primary" data-conversion-confirm>{{ icon('lock', 'size-4') }}{{ t("Convert") }}</button></form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

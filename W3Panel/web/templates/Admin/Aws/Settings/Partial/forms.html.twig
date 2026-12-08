@@ -1,0 +1,23 @@
+{#- Formulaires des réglages du fournisseur (accès, instantanés automatiques), inclus par sa page. -#}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle, icon %}
+{{ form_start(accessKeysForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("AWS Credentials") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    {{ field(accessKeysForm.accessKey) }}
+    {{ field(accessKeysForm.secretAccessKey) }}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(accessKeysForm.submit) }}</div>
+</section>
+{{ form_end(accessKeysForm) }}
+{{ form_start(imagesSettingsForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Images Settings") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">{{ toggle(imagesSettingsForm.automaticImages) }}</div>
+    {{ field(imagesSettingsForm.frequency) }}
+    {{ field(imagesSettingsForm.retentionPeriod) }}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(imagesSettingsForm.submit) }}</div>
+</section>
+{{ form_end(imagesSettingsForm) }}

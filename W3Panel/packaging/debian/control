@@ -1,0 +1,19 @@
+Package: w3panel
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: W3Panel <root@localhost>
+Depends: sudo, util-linux, ca-certificates, curl, coreutils, findutils, gzip, tar, libarchive-tools, nginx, cron | cron-daemon, logrotate, procps, passwd, acl, quota
+Conflicts: lightpanel
+Replaces: lightpanel
+Recommends: php-fpm, php-mysql, mariadb-client | default-mysql-client, rclone, age, ufw, proftpd-core, libnginx-mod-http-modsecurity, libnginx-mod-http-cache-purge, git, openssh-client
+Section: admin
+Priority: optional
+Description: Panneau d'hébergement W3Panel
+ Panneau web servi directement en HTTPS sur :8443 (sans nginx), CLI wpanelctl, gestionnaire
+ de fichiers, gestion des bases par Adminer (PHP-FPM dédié) et démon de métriques w3paneld
+ (aucun envoi de données). Installation sur une
+ machine neuve par w3panel-install, livré à côté du paquet : dépôts signés (PHP,
+ MariaDB 11.8, Redis), nginx et son module ModSecurity pris dans la distribution, services
+ des sites, puis ce paquet. Utilisateur wpanel, certificat auto-signé, base et services
+ créés par /usr/lib/w3panel/w3panel-setup.
+ Debian 13 et Ubuntu 26.04 ; amd64, arm64.

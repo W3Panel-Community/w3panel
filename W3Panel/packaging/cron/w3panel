@@ -1,0 +1,83 @@
+# Tâches planifiées de W3Panel (/etc/cron.d/w3panel). cron lance /bin/sh : sorties et
+# erreurs envoyées au journal du système (LP-AUDIT-202 : elles partaient vers /dev/null, et
+# une tâche en échec ne laissait aucune trace) : « journalctl -t w3panel-cron ».
+MAILTO=""
+10 3 * * * wpanel /usr/bin/wpanelctl monitoring:data:clean 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+15 3 * * * wpanel /usr/bin/nice -n 10 /usr/bin/ionice -c2 -n7 /usr/bin/wpanelctl db:backup --retentionPeriod=7 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+15 4 * * * wpanel /usr/bin/w3panel --config /etc/w3panel/config.toml db backup --dir /opt/w3panel/backups --keep 3 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+30 4 * * * wpanel /usr/bin/w3panel --config /etc/w3panel/config.toml db purge-events --keep-days 365 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Fraîcheur des tâches importantes (G-267, LP-AUDIT-016) : notification pour chaque sauvegarde,
+# renouvellement ou passe de nuit qui n'a pas réussi depuis 2 jours.
+5 7 * * * wpanel /usr/bin/wpanelctl tasks:check 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Seuils (disque, inodes, mémoire) et services arrêtés (G-267, LP-AUDIT-014, 015) : notification.
+*/5 * * * * wpanel /usr/bin/wpanelctl monitor:check 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Place occupée par le dossier de chaque site (du sous l'identité du site, G-068) ; sans effet
+# quand les quotas de disque sont actifs, relevés par quota:check.
+40 3 * * * wpanel /usr/bin/nice -n 10 /usr/bin/ionice -c2 -n7 /usr/bin/w3panel --config /etc/w3panel/config.toml metrics site-disk 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Quotas de disque des sites (G-303) : usage, bandeau du site plein, notifications à 90 % du
+# seuil, au dépassement et au blocage. Sans effet tant que les quotas sont inactifs (défaut).
+*/5 * * * * wpanel /usr/bin/wpanelctl quota:check 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+5 5 * * * wpanel /usr/bin/wpanelctl nginx:config:check 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Accès de nginx par ACL (todo_compte-unique-par-site.md, lot 1) : sur les sites que nginx ne
+# lit plus par leur groupe, ses ACL sont reposées (un fichier amené à la main dans une racine
+# web est alors servi) et les sites sans compte dans leur groupe reviennent à 640 et 750.
+25 4 * * * wpanel /usr/bin/nice -n 10 /usr/bin/ionice -c2 -n7 /usr/bin/wpanelctl site:web-access:apply 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Comptes FTPS (LP-AUDIT-145, 153) : fichier de ProFTPD réécrit depuis la base ; rattrape une
+# révocation dont l'écriture avait échoué.
+35 4 * * * wpanel /usr/bin/wpanelctl ftps:users:sync 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Fichiers cron des sites (ARCH-3) : réécrits depuis la base s'ils en diffèrent ; rattrape une
+# écriture qui a échoué après l'enregistrement d'une tâche.
+40 4 * * * wpanel /usr/bin/wpanelctl cron:files:sync 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Antivirus des sites (G-221) : incrémentale chaque nuit, complète le dimanche, analyses
+# demandées depuis le panneau toutes les cinq minutes. Sans effet tant que l'antivirus est
+# désactivé (défaut) ; « --queued » ne lance rien sans demande en attente.
+30 1 * * 1-6 wpanel /usr/bin/wpanelctl antivirus:scan 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+30 1 * * 0 wpanel /usr/bin/wpanelctl antivirus:scan --full 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+*/5 * * * * wpanel /usr/bin/wpanelctl antivirus:scan --queued 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Signatures web de l'antivirus (Linux Malware Detect, G-224) : mises à jour avant les analyses
+# si leur version a changé. Sans effet tant que l'antivirus est désactivé.
+10 1 * * * wpanel /usr/bin/wpanelctl antivirus:signatures:update 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Quarantaine de l'antivirus (G-222) : copies de plus de 30 jours supprimées.
+50 3 * * * wpanel /usr/bin/wpanelctl antivirus:quarantine:purge 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+15 5 * * * wpanel /usr/bin/wpanelctl lets-encrypt:renew:certificates --delay=true 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# FTPS (G-187) : certificat du panneau recopié pour ProFTPD s'il a changé (renouvellement,
+# import), puis ProFTPD rechargé ; sans changement, rien.
+45 5 * * * wpanel /usr/bin/wpanelctl ftps:certificate:refresh 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+15 6 * * * wpanel /usr/bin/wpanelctl vhost-templates:import --delay=true 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+20 6 * * * wpanel /usr/bin/wpanelctl cloudflare:update:ips --delay=true 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+25 6 * * * wpanel /usr/bin/wpanelctl app:clean-up:sessions 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+0 */8 * * * wpanel /usr/bin/wpanelctl announcement:check 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+
+# Instantanés cloud automatiques : une ligne par fournisseur et par fréquence (heures).
+# La commande ne fait rien si ce n'est pas le fournisseur de la machine, si la création
+# automatique n'est pas activée ou si ce n'est pas la fréquence choisie dans le panneau.
+5 * * * * wpanel /usr/bin/wpanelctl hetzner:snapshot:create --frequency=1 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+5 */3 * * * wpanel /usr/bin/wpanelctl hetzner:snapshot:create --frequency=3 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+5 */6 * * * wpanel /usr/bin/wpanelctl hetzner:snapshot:create --frequency=6 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+5 */12 * * * wpanel /usr/bin/wpanelctl hetzner:snapshot:create --frequency=12 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+5 2 * * * wpanel /usr/bin/wpanelctl hetzner:snapshot:create --frequency=24 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+10 */3 * * * wpanel /usr/bin/wpanelctl vultr:snapshot:create --frequency=3 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+10 */6 * * * wpanel /usr/bin/wpanelctl vultr:snapshot:create --frequency=6 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+10 */12 * * * wpanel /usr/bin/wpanelctl vultr:snapshot:create --frequency=12 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+10 2 * * * wpanel /usr/bin/wpanelctl vultr:snapshot:create --frequency=24 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+15 * * * * wpanel /usr/bin/wpanelctl do:snapshot:create --frequency=1 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+15 */3 * * * wpanel /usr/bin/wpanelctl do:snapshot:create --frequency=3 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+15 */6 * * * wpanel /usr/bin/wpanelctl do:snapshot:create --frequency=6 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+15 */12 * * * wpanel /usr/bin/wpanelctl do:snapshot:create --frequency=12 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+15 2 * * * wpanel /usr/bin/wpanelctl do:snapshot:create --frequency=24 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+20 * * * * wpanel /usr/bin/wpanelctl aws:image:create --frequency=1 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+20 */3 * * * wpanel /usr/bin/wpanelctl aws:image:create --frequency=3 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+20 */6 * * * wpanel /usr/bin/wpanelctl aws:image:create --frequency=6 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+20 */12 * * * wpanel /usr/bin/wpanelctl aws:image:create --frequency=12 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+20 2 * * * wpanel /usr/bin/wpanelctl aws:image:create --frequency=24 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+25 * * * * wpanel /usr/bin/wpanelctl gce:snapshot:create --frequency=1 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+25 */3 * * * wpanel /usr/bin/wpanelctl gce:snapshot:create --frequency=3 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+25 */6 * * * wpanel /usr/bin/wpanelctl gce:snapshot:create --frequency=6 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+25 */12 * * * wpanel /usr/bin/wpanelctl gce:snapshot:create --frequency=12 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+25 2 * * * wpanel /usr/bin/wpanelctl gce:snapshot:create --frequency=24 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Instantanés ZFS du dataset de /home (sans effet si /home n'est pas sur ZFS ou si la tâche est désactivée).
+30 * * * * wpanel /usr/bin/wpanelctl zfs:snapshot:create --frequency=1 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+30 */3 * * * wpanel /usr/bin/wpanelctl zfs:snapshot:create --frequency=3 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+30 */6 * * * wpanel /usr/bin/wpanelctl zfs:snapshot:create --frequency=6 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+30 */12 * * * wpanel /usr/bin/wpanelctl zfs:snapshot:create --frequency=12 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+30 2 * * * wpanel /usr/bin/wpanelctl zfs:snapshot:create --frequency=24 2>&1 | /usr/bin/systemd-cat -t w3panel-cron

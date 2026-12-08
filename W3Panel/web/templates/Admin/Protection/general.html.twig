@@ -1,0 +1,64 @@
+{#- Page Protection du serveur, rubrique General (G-108, lot R4) : état du module et des règles,
+    Cloudflare (plages connues, filtrage réseau), commandes de la ligne de commande. -#}
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}{% if isMGT() %}protection{% else %}security{% endif %}{% endblock %}
+{% block pageTitle %}{{ t("Protection") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  {% include "Admin/Protection/Partial/header.html.twig" %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% if defaultModeError %}
+  <div class="alert alert-warning" role="alert" data-protection-default-mode-error>
+    {{ icon('warning', 'size-5 shrink-0') }}
+    <div>
+      {{ t("The mode of new sites could not be applied to %site% (%time% UTC): the site was created without the application firewall.", {'%site%': defaultModeError.Site, '%time%': defaultModeError.Time}) }}
+      <a class="link" href="/site/{{ defaultModeError.Site }}/protection/modsecurity">{{ t("Settings of the site") }}</a>
+      <details class="mt-1"><summary class="cursor-pointer text-xs">{{ t("Details") }}</summary><p class="mt-1 font-mono text-xs break-words">{{ defaultModeError.Error }}</p></details>
+    </div>
+  </div>
+  {% endif %}
+  <section class="card overflow-hidden" data-waf-status>
+    <div class="card-header"><h2 class="card-title">{{ t("Application Firewall") }}</h2></div>
+    <div class="card-body space-y-3 text-sm">
+      {% if rulesLoaded %}
+        <div class="alert alert-success" role="status">{{ icon('success', 'size-5 shrink-0') }}<div>{{ t("ModSecurity module and OWASP Core Rule Set loaded.") }}</div></div>
+      {% elif moduleLoaded %}
+        <div class="alert alert-info" role="status">{{ icon('info', 'size-5 shrink-0') }}<div>{{ t("ModSecurity module loaded. The rules are loaded when a site uses the firewall.") }}</div></div>
+      {% else %}
+        <div class="alert alert-warning" role="alert" data-waf-unavailable>{{ icon('warning', 'size-5 shrink-0') }}<div>{{ t("The application firewall is not available on this server: the sites are served without analysis.") }}</div></div>
+      {% endif %}
+      <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-3">
+        <div><dt class="text-gray-500 dark:text-gray-400">nginx</dt><dd class="font-mono">{{ statusFields.nginx|default('-') }}</dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">ModSecurity</dt><dd class="font-mono">{{ statusFields.modsecurity|default('-') }}</dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">OWASP CRS</dt><dd class="font-mono">{{ statusFields.crs|default('-') }}</dd></div>
+      </dl>
+      {% if statusLine %}<details><summary class="cursor-pointer text-xs text-gray-500 dark:text-gray-400">{{ t("Details") }}</summary><p class="mt-1 font-mono text-xs break-words">{{ statusLine }}</p></details>{% endif %}
+    </div>
+  </section>
+  <div class="grid gap-6 lg:grid-cols-2">
+    <section class="card min-w-0" data-protection-server-cloudflare>
+      <div class="card-header">
+        <h2 class="card-title">Cloudflare</h2>
+        {% if networkCloudflareOnly %}<span class="badge badge-primary">{{ t("Network restricted") }}</span>{% endif %}
+      </div>
+      <div class="card-body space-y-3 text-sm">
+        <dl class="grid grid-cols-2 gap-4">
+          <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Cloudflare IP ranges known") }}</dt><dd class="mt-1 font-medium">{{ cloudflareRanges }}</dd></div>
+          <div><dt class="text-gray-500 dark:text-gray-400">{{ t("HTTP and HTTPS from Cloudflare only") }}</dt><dd class="mt-1 font-medium">{% if networkCloudflareOnly %}{{ t("Enabled") }}{% else %}{{ t("Disabled") }}{% endif %}</dd></div>
+        </dl>
+        <p class="text-gray-500 dark:text-gray-400">{{ t("Network restriction for every site of the server (UFW). The option « Allow traffic from Cloudflare only » of a site is set in the Protection tab of the site.") }}</p>
+      </div>
+      <div class="flex justify-end border-t border-gray-200 px-5 py-3 dark:border-gray-800"><a class="btn btn-secondary btn-sm" href="{{ path('wpanel_admin_firewall') }}">{{ t("Network Firewall") }}</a></div>
+    </section>
+    <section class="card min-w-0" data-protection-server-cli>
+      <div class="card-header"><h2 class="card-title">{{ t("Command Line") }}</h2></div>
+      <div class="card-body space-y-3 text-sm">
+        <p class="text-gray-500 dark:text-gray-400">{{ t("As root on the server:") }}</p>
+        <pre class="bg-gray-50 p-3 font-mono text-xs break-all whitespace-pre-wrap dark:bg-gray-900/60">wpanelctl waf:status
+wpanelctl waf:mode --domainName=www.domain.com --mode=off|detection|blocking [--profile=none|wordpress|nextcloud|drupal]</pre>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

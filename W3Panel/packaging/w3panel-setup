@@ -1,0 +1,1119 @@
+#!/bin/bash
+# w3panel-setup — prépare et démarre W3Panel sur la machine (installation neuve ou mise à
+# jour). Lancé en root par le postinst du paquet (/usr/lib/w3panel/w3panel-setup) ; peut être
+# relancé à la main : chaque étape vérifie l'état avant d'agir, rien d'existant n'est écrasé.
+#
+#  1. utilisateur système wpanel et arborescence /opt/w3panel (déplacée depuis /home/wpanel une
+#     fois, G-313) ;
+#  2. /etc/w3panel (0751) : configuration (0640 root:wpanel) et secret applicatif généré (0640) ;
+#  3. certificat auto-signé du panneau s'il n'y en a pas (à remplacer par un vrai) ;
+#  4. base SQLite : créée si absente, sinon migrations (ajouts seulement) ; modèles de vhost
+#     système importés ;
+#  5. PHP-FPM d'Adminer : compte w3panel-adminer, version de PHP choisie ;
+#     sudoers contrôlé ; profil AppArmor de ProFTPD complété pour les comptes FTP (L217) ;
+#  6. w3paneld, w3panel-adminer et w3panel activés et (re)démarrés, attente de /healthz :
+#     sortie en erreur si le panneau ne répond pas (G-379 ; dpkg garde le paquet non configuré).
+#     Pour une mise à jour, panneau et API sont arrêtés dès l'étape 4 (migrations).
+#
+# Essai sans root (tests) : W3PANEL_TEST_ROOT préfixe les chemins de fichiers,
+# W3PANEL_TEST_BIN est placé en tête du PATH (commandes simulées).
+set -euo pipefail
+
+readonly R="${W3PANEL_TEST_ROOT:-}"
+export PATH="${W3PANEL_TEST_BIN:+$W3PANEL_TEST_BIN:}/usr/sbin:/usr/bin:/sbin:/bin"
+die() { echo "w3panel-setup : $*" >&2; exit 1; }
+warn() { echo "w3panel-setup : $*" >&2; }
+if [[ -z $R ]]; then [[ $EUID -eq 0 ]] || die "à lancer en root"; fi
+
+# Serveur installé avant 0.40.0 (anciens noms) : passé sous les noms W3Panel avant toute autre
+# étape (todo_renommage-w3panel.md) ; sans effet sur un serveur neuf ou déjà passé. Reprise à
+# l'étape interrompue au lancement suivant. « command » : le programme, pas la fonction w3panel.
+command w3panel migrate-name || die "passage aux noms W3Panel interrompu (voir ci-dessus) : relancer /usr/lib/w3panel/w3panel-setup une fois la cause corrigée"
+
+readonly CONF=/etc/w3panel/config.toml
+readonly SECRET=/etc/w3panel/app_secret
+# Dossier des données du panneau (G-313) : /opt/w3panel ; /home/wpanel des versions d'avant y
+# est déplacé une fois (migrate_data_dir), puis reste un lien vers lui.
+readonly DATA=/opt/w3panel
+readonly LEGACY_DATA=/home/wpanel
+readonly DB=$DATA/htdocs/app/data/db.sq3
+readonly SETUP_TOKEN=$DATA/htdocs/app/data/setup_token
+readonly SSL=$DATA/services/nginx/ssl-certificates
+readonly CERT=$SSL/cert.crt
+readonly KEY=$SSL/private.key
+readonly TRIES="${W3PANEL_HEALTH_TRIES:-30}"
+# API arrêtée avant les migrations alors qu'elle tournait (OPS-10, G-379) : relancée à la fin même
+# si elle n'est pas activée.
+api_was_active=""
+w3panel() { runuser -u wpanel -- /usr/bin/w3panel --config "$CONF" "$@"; }
+
+# panel_port : port du panneau, clé listen de la section [server] seulement ([api] a la sienne).
+panel_port() {
+  local port
+  port=$(awk '/^\[/ { sect = $0 } sect == "[server]" && /^listen *=/' "$R$CONF" 2>/dev/null | sed -n 's/^listen *= *"[^"]*:\([0-9][0-9]*\)".*/\1/p' | tail -n 1)
+  echo "${port:-8443}"
+}
+
+# setup_links [hôte…] : liens de création du premier administrateur, jeton d'installation
+# compris (décision G-048). Le jeton suit « # » : le navigateur ne l'envoie jamais au serveur
+# (ni journal ni Referer) ; la page le recopie dans le champ puis l'efface de la barre
+# d'adresse. Sans hôte donné : adresses de la machine (hors boucle locale et lien local), puis
+# son nom complet s'il en a un. Rien n'est affiché une fois le jeton consommé.
+# as_wpanel <commande…> : sous l'identité de wpanel (telle quelle dans les essais sans root).
+as_wpanel() { if [[ -n $R ]]; then "$@"; else runuser -u wpanel -- "$@"; fi; }
+# Le jeton est dans le dossier de wpanel (LP-AUDIT-180) : lu sous son identité, jamais par root
+# à travers un lien (un wpanel compromis qui remplaçait le fichier par un lien vers /etc/shadow
+# en faisait afficher le contenu à la mise à jour suivante, journal compris), et affiché
+# seulement s'il a la forme exacte d'un jeton (48 chiffres hexadécimaux, écrits plus bas).
+setup_links() {
+  local token port h hosts=()
+  [[ -f "$R$SETUP_TOKEN" && ! -L "$R$SETUP_TOKEN" ]] || return 0
+  token=$(as_wpanel cat -- "$R$SETUP_TOKEN" 2>/dev/null | tr -d ' \n') || return 0
+  [[ $token =~ ^[0-9a-f]{48}$ ]] || return 0
+  port=$(panel_port)
+  if [[ $# -gt 0 ]]; then
+    hosts=("$@")
+  else
+    for h in $(hostname -I 2>/dev/null || true); do
+      case "$h" in 127.* | ::1 | fe80:* | FE80:*) ;; *) hosts+=("$h") ;; esac
+    done
+    h=$(hostname -f 2>/dev/null || true)
+    [[ $h != *.* || $h == localhost.* ]] || hosts+=("$h")
+  fi
+  [[ ${#hosts[@]} -gt 0 ]] || hosts=("<serveur>")
+  echo "Créer le premier administrateur (lien à usage unique, jeton d'installation compris) :"
+  for h in "${hosts[@]}"; do
+    [[ $h != *:* || $h == \[* ]] || h="[$h]" # IPv6 entre crochets dans une URL
+    echo "  https://$h:$port/admin/user/creation#setup=$token"
+  done
+  echo "Jeton seul, pour le champ « Setup Token » : $token"
+}
+
+# w3panel-setup --setup-links [hôte…] : réaffiche les liens, sans rien modifier.
+if [[ ${1:-} == --setup-links ]]; then
+  shift
+  setup_links "$@"
+  exit 0
+fi
+
+echo "W3Panel : utilisateur et dossiers"
+if ! getent passwd wpanel >/dev/null; then
+  useradd --system --user-group --no-create-home --home-dir "$DATA" --shell /usr/sbin/nologin wpanel
+fi
+# Compte du PHP-FPM d'Adminer : aucun accès aux fichiers du panneau ; wpanel rejoint son groupe
+# pour joindre la socket (/run/w3panel-adminer/php-fpm.sock, 0660).
+if ! getent passwd w3panel-adminer >/dev/null; then
+  useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin w3panel-adminer
+fi
+usermod -a -G w3panel-adminer wpanel
+# Adminer SQLite des sites (w3panel-adminer-sqlite@<compte>, sous le compte du site) : sa
+# socket appartient à ce groupe, dont wpanel seul est membre.
+if ! getent group w3panel-adminer-sqlite >/dev/null; then
+  groupadd --system w3panel-adminer-sqlite
+fi
+usermod -a -G w3panel-adminer-sqlite wpanel
+# Serveur ACME-DNS (G-191) : compte propre ; wpanel dans son groupe pour joindre la socket de
+# son API (/run/w3panel-acmedns/api.sock, 0660). Service activé depuis Paramètres > ACME-DNS.
+if ! getent passwd w3panel-acmedns >/dev/null; then
+  useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin w3panel-acmedns
+fi
+usermod -a -G w3panel-acmedns wpanel
+# Groupe secondaire des comptes FTP des sites (siteusers.FTPGroup, useradd -G ftp-user) : sans
+# lui, toute création de compte FTP échouait (L60, vu sur la VM de test).
+if ! getent group ftp-user >/dev/null; then
+  groupadd --system ftp-user
+fi
+# Groupe des comptes FTP des sites réglés en FTP en clair (G-188, rootop.FTPPlainGroup) : ProFTPD
+# exige le chiffrement de tous les autres (<IfGroup !w3panel-ftp-plain>). Rempli par
+# « w3panel-root account ftp-plain ».
+if ! getent group w3panel-ftp-plain >/dev/null; then
+  groupadd --system w3panel-ftp-plain
+fi
+# Groupe des comptes gérés par le panneau (audits AE-7 et AM-19) : comptes des sites, comptes
+# SSH, SFTP et FTP. w3panel-root ne touche qu'à ses membres, et le sudoers n'autorise wpanel
+# à changer d'identité que vers eux. Rempli seulement par w3panel-root, à la création d'un
+# compte (useradd). Jamais d'après la base du panneau, écrite par wpanel (AG-03, G-196) :
+# l'ancienne reprise des comptes créés avant la 0.4.21 laissait un wpanel compromis faire
+# entrer un compte d'une personne dans le groupe, puis en fixer le mot de passe.
+if ! getent group w3panel-sites >/dev/null; then
+  groupadd --system w3panel-sites
+fi
+# Groupe des comptes SFTP des sites (G-130) : le bloc Match de sshd
+# (/etc/ssh/sshd_config.d/w3panel-sftp.conf) ne vise que lui. Clés des comptes SFTP dans
+# /etc/ssh/w3panel-keys/<compte>, lues par sshd en root, écrites par w3panel-root.
+if ! getent group w3panel-sftp >/dev/null; then
+  groupadd --system w3panel-sftp
+fi
+# Groupe des comptes des sites eux-mêmes (G-195, rootop.SiteOwnersGroup) : sshd refuse toute
+# connexion à ses membres (bloc Match de w3panel-sftp.conf). Rempli par w3panel-root à la
+# création d'un site, et plus bas (site:ssh:deny) pour les sites créés avant.
+for login_group in w3panel-site-shell w3panel-site-sftp w3panel-site-password; do
+  # Comptes de sites dont la connexion est ouverte (G-241), et ceux dont le site permet le mot de
+  # passe en SSH et SFTP (G-244), remplis par w3panel-root seul.
+  getent group "$login_group" >/dev/null || groupadd --system "$login_group"
+done
+# Comptes FTPS des sites (G-244) : groupes sans membre système, dont le GID nomme ceux du fichier de
+# ProFTPD ; fichiers d'utilisateurs et de groupes de ProFTPD créés vides (600, root) avant la
+# configuration qui les nomme, remplis par w3panel-root depuis la base (site:ssh:deny, plus bas).
+for ftp_group in w3panel-ftps w3panel-ftps-plain; do
+  getent group "$ftp_group" >/dev/null || groupadd --system "$ftp_group"
+done
+if [[ -d "$R/etc/proftpd" ]]; then
+  for f in w3panel-ftp.passwd w3panel-ftp.group; do
+    [[ -e "$R/etc/proftpd/$f" ]] || install -m 0600 /dev/null "$R/etc/proftpd/$f"
+  done
+fi
+if ! getent group w3panel-site-owners >/dev/null; then
+  groupadd --system w3panel-site-owners
+fi
+# Processus masqués entre comptes (G-308, hidepid, plus bas) : les membres de w3proc voient
+# tous les processus. wpanel (panneau, API, démon de mesures : mesures par site, G-068 ;
+# processus de nginx relus après un rechargement, G-239) et polkitd, qui juge les demandes
+# d'après le processus appelant.
+getent group w3proc >/dev/null || groupadd --system w3proc
+usermod -a -G w3proc wpanel
+if getent passwd polkitd >/dev/null; then
+  usermod -a -G w3proc polkitd
+fi
+if [[ -d "$R/etc/ssh" ]]; then
+  install -d -m 0755 "$R/etc/ssh/w3panel-keys"
+fi
+# Déplacement de /home/wpanel vers /opt/w3panel (G-313, plan docs/todo_deplacement-opt.md).
+# Les deux chemins mènent toujours aux données : le preinst de la mise à jour pose le lien
+# /opt/w3panel → /home/wpanel ; ici, les données sont copiées (propriétaires, droits, ACL),
+# la copie vérifiée fichier par fichier, puis /opt/w3panel devient le dossier et /home/wpanel
+# un lien vers lui ; l'ancien dossier est gardé (root, 0700) jusqu'à la version suivante. Les
+# liens appartiennent à root, dans des dossiers de root : wpanel ne peut pas les rediriger.
+# Place insuffisante ou tâche de wpanel qui ne finit pas : déplacement reporté (avertissement),
+# le lien de transition garde tout en état de marche, la prochaine exécution réessaie. Relançable
+# à toute étape.
+readonly MIGRATION_KEEP=/home/.wpanel-avant-opt
+readonly MIGRATION_MARK=/var/lib/w3panel/data-dir-moved
+# tree_sum <dossier> : liste des entrées (type, droits, propriétaires, taille) et empreintes des
+# fichiers, pour comparer l'original et la copie.
+tree_sum() {
+  (cd "$1" && find . -printf '%y %m %u %g %s %l %P\n' | LC_ALL=C sort && find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum)
+}
+# wpanel_idle : aucun processus de wpanel (tâche cron, opération de l'API) ; 60 s au plus.
+wpanel_idle() {
+  [[ -n $R ]] && return 0
+  local i
+  for ((i = 0; i < 60; i++)); do
+    pgrep -u wpanel >/dev/null 2>&1 || return 0
+    sleep 1
+  done
+  return 1
+}
+# transition_link : lien /opt/w3panel → /home/wpanel tant que les données sont à l'ancien
+# chemin (le preinst le pose aussi ; ici pour une relance à la main). Cibles des liens préfixées
+# par $R dans les essais seulement (vide en service).
+transition_link() {
+  if [[ -d "$R$LEGACY_DATA" && ! -L "$R$LEGACY_DATA" && ! -e "$R$DATA" && ! -L "$R$DATA" ]]; then
+    ln -s "$R$LEGACY_DATA" "$R$DATA"
+  fi
+}
+migrate_data_dir() {
+  local old="$R$LEGACY_DATA" new="$R$DATA" tmp="$R$DATA.migration" need avail before
+  # Installation neuve, ou déjà déplacé (l'ancien chemin est le lien) : rien à faire.
+  if [[ ! -d $old || -L $old ]]; then
+    return 0
+  fi
+  if [[ -d $new && ! -L $new ]]; then
+    warn "$DATA et $LEGACY_DATA existent tous deux en dossiers : déplacement laissé de côté, rien n'est écrasé (garder l'un des deux)"
+    return 0
+  fi
+  install -d -m 0755 "$R/opt"
+  transition_link
+  echo "W3Panel : déplacement de $LEGACY_DATA vers $DATA"
+  need=$(du -sk -- "$old" | cut -f1)
+  avail=$(df -Pk -- "$R/opt" | awk 'NR == 2 {print $4}')
+  if ! [[ $need =~ ^[0-9]+$ && $avail =~ ^[0-9]+$ ]] || ((avail < need + need / 10 + 102400)); then
+    warn "place insuffisante dans /opt pour y copier $LEGACY_DATA ($need Kio) : déplacement reporté, le panneau reste sur l'ancien chemin"
+    return 0
+  fi
+  if [[ -d "$R/run/systemd/system" ]]; then
+    systemctl stop w3panel.service w3panel-api.service w3paneld.service >/dev/null 2>&1 || true
+    # cron arrêté pendant la copie et la bascule (LP-AUDIT-196) : une tâche de wpanel lancée
+    # entre la comparaison et le renommage écrivait dans l'ancien dossier, mis de côté. Relancé
+    # à la fin, ou à la sortie du script s'il s'arrête avant.
+    if systemctl is-active --quiet cron 2>/dev/null; then
+      trap 'systemctl start cron >/dev/null 2>&1 || true' EXIT
+      systemctl stop cron >/dev/null 2>&1 || true
+    fi
+  fi
+  if ! wpanel_idle; then
+    warn "des tâches du compte wpanel tournent encore : déplacement reporté à la prochaine mise à jour"
+    return 0
+  fi
+  rm -rf -- "$tmp"
+  cp -a -- "$old" "$tmp"
+  before=$(tree_sum "$old")
+  if [[ $before != "$(tree_sum "$tmp")" ]]; then
+    warn "copie de $LEGACY_DATA différente de l'original (fichier modifié pendant la copie ?) : déplacement reporté"
+    rm -rf -- "$tmp"
+    return 0
+  fi
+  # Dernier contrôle juste avant la bascule (LP-AUDIT-196) : rien n'a changé dans l'original
+  # depuis la copie.
+  if [[ $before != "$(tree_sum "$old")" ]]; then
+    warn "$LEGACY_DATA modifié pendant la copie : déplacement reporté"
+    rm -rf -- "$tmp"
+    return 0
+  fi
+  # Bascule (services arrêtés) : le lien de transition laisse la place au dossier, puis l'ancien
+  # dossier, mis de côté, laisse la place au lien vers le nouveau.
+  rm -f -- "$new"
+  mv -T -- "$tmp" "$new"
+  rm -rf -- "$R$MIGRATION_KEEP"
+  mv -T -- "$old" "$R$MIGRATION_KEEP"
+  chown root:root "$R$MIGRATION_KEEP" 2>/dev/null || true
+  chmod 0700 "$R$MIGRATION_KEEP"
+  ln -s "$R$DATA" "$old.lien"
+  mv -T -- "$old.lien" "$old"
+  # Configuration : seules les valeurs qui commencent par /home/wpanel/ changent (copie gardée).
+  if [[ -f "$R$CONF" ]] && grep -q '"/home/wpanel/' "$R$CONF"; then
+    cp -p "$R$CONF" "$R$CONF.avant-opt"
+    sed -i -E 's#^([[:space:]]*[a-z_]+[[:space:]]*=[[:space:]]*")/home/wpanel/#\1/opt/w3panel/#' "$R$CONF"
+  fi
+  install -d -m 0755 "$R/var/lib/w3panel"
+  date -u +%Y-%m-%dT%H:%M:%SZ >"$R$MIGRATION_MARK"
+  echo "   données déplacées ; $LEGACY_DATA est un lien vers $DATA ; ancienne copie : $MIGRATION_KEEP"
+}
+# Copie de sûreté du déplacement (lot D6, LP-AUDIT-212 ; décision du 29 nov. 2026 : gardée jusqu'à la
+# version suivante) : retirée à la première mise à jour après celle qui a déplacé les données
+# (marque présente, déplacement pas fait par cette exécution). Elle contenait la base du panneau
+# (secrets chiffrés) et la clé du certificat du panneau.
+moved_now=""
+if [[ -d "$R$LEGACY_DATA" && ! -L "$R$LEGACY_DATA" ]]; then
+  moved_now=1
+fi
+migrate_data_dir
+if [[ -z $moved_now && -d "$R$MIGRATION_KEEP" && -f "$R$MIGRATION_MARK" ]]; then
+  echo "W3Panel : copie de sûreté du déplacement vers $DATA retirée ($MIGRATION_KEEP)"
+  rm -rf -- "$R$MIGRATION_KEEP"
+fi
+# cron relancé après le déplacement (arrêté pendant la bascule, LP-AUDIT-196).
+if [[ -n $(trap -p EXIT) ]]; then
+  systemctl start cron >/dev/null 2>&1 || warn "cron non relancé après le déplacement des données : « systemctl start cron »"
+  trap - EXIT
+fi
+# Liens de passage (/home/wpanel après le déplacement, /opt/w3panel tant qu'il est reporté)
+# détenus par root, remis à chaque passage : le setup d'une version d'avant la 0.8.0, lancé par
+# un retour arrière, donnait /home/wpanel à wpanel (chown -h, vu sur la VM Debian le 29 nov.
+# 2026, LP-AUDIT-190).
+for link in "$R$LEGACY_DATA" "$R$DATA"; do
+  [[ ! -L $link ]] || chown -h root:root "$link"
+done
+# Dossier personnel du compte wpanel : suit le déplacement (refusé tant qu'un de ses processus
+# tourne : refait à la prochaine exécution, le lien couvre l'intervalle).
+if [[ -d "$R$DATA" && ! -L "$R$DATA" ]] && [[ $(getent passwd wpanel | cut -d: -f6) != "$DATA" ]]; then
+  usermod -d "$DATA" wpanel || warn "dossier personnel de wpanel non changé (processus en cours) : refait à la prochaine mise à jour"
+fi
+# Dossier de wpanel : créé en root (son parent, /opt, appartient à root), sans suivre de lien.
+# 0750 (G-148) : fermé aux comptes des sites. Seuls wpanel (panneau, API, démon de mesures) et
+# root y entrent : nginx lit les certificats en root, les défis ACME sont dans
+# /var/lib/w3panel, Adminer n'y a pas accès. Remis à chaque installation ou mise à jour.
+# Déplacement reporté : /opt/w3panel est le lien de transition (root), réglé sur sa cible.
+if [[ -L "$R$DATA" ]]; then
+  install -d -m 0750 "$R$LEGACY_DATA"
+  chown -h wpanel:wpanel "$R$LEGACY_DATA"
+else
+  install -d -m 0750 "$R$DATA"
+  chown -h wpanel:wpanel "$R$DATA"
+fi
+# mkd <dossier> <mode> : sous-dossier du dossier de wpanel, créé et réglé sous son identité
+# (audits AE-7 et AF-38). En root, « install -d » puis « chown wpanel » suivaient un lien : un
+# compte wpanel compromis, qui possède son dossier, pouvait remplacer un de ces dossiers par
+# un lien vers /etc et se le faire donner à la mise à jour suivante. Sous son identité, un
+# tel lien fait échouer l'installation au lieu de changer quoi que ce soit.
+mkd() { as_wpanel install -d -m "$2" "$R$1"; }
+mkd $DATA/htdocs 0755
+mkd $DATA/htdocs/app 0755
+mkd $DATA/htdocs/app/data 0750
+mkd $DATA/htdocs/app/files 0755
+mkd $DATA/htdocs/app/files/public 0755
+mkd $DATA/htdocs/app/files/var 0750
+mkd $DATA/services 0750
+mkd $DATA/services/nginx 0750
+mkd $SSL 0750
+mkd $DATA/services/nginx/basic-auth 0750
+mkd $DATA/backups 0750
+mkd $DATA/.config 0700
+# Journaux nginx écrits par W3Panel (un dossier root:<site> 0750 par site, créé avec le site ;
+# journaux du domaine personnalisé) : hors des dossiers personnels, que nginx ouvre en root.
+install -d -m 0755 "$R/var/log/w3panel" "$R/var/log/w3panel/nginx"
+# Défis Let's Encrypt du domaine personnalisé du panneau (G-088) : servis par nginx sur le port
+# 80 (vhost w3panel-panel-domain.conf), écrits en root par le panneau ; hors du dossier de wpanel,
+# illisible par nginx (cause de l'échec de G-079).
+install -d -m 0755 "$R/var/lib/w3panel" "$R/var/lib/w3panel/acme"
+# Verrou de la configuration de nginx (AM-22) : pris par le panneau, l'API et wpanelctl (compte
+# wpanel) et par w3panel-nginx-modules (root) autour de chaque « écrire, nginx -t, recharger ».
+# Dans un dossier de root : wpanel ne peut que l'ouvrir, pas le remplacer.
+[[ -e "$R/var/lib/w3panel/nginx.lock" ]] || install -m 0660 /dev/null "$R/var/lib/w3panel/nginx.lock"
+chown root:wpanel "$R/var/lib/w3panel/nginx.lock"
+chmod 0660 "$R/var/lib/w3panel/nginx.lock"
+# Verrou des comptes FTPS (LP-AUDIT-153) : synchronisations du fichier d'utilisateurs de ProFTPD
+# jamais croisées entre le panneau, l'API (wpanel) et wpanelctl (root).
+[[ -e "$R/var/lib/w3panel/ftp-users.lock" ]] || install -m 0660 /dev/null "$R/var/lib/w3panel/ftp-users.lock"
+chown root:wpanel "$R/var/lib/w3panel/ftp-users.lock"
+chmod 0660 "$R/var/lib/w3panel/ftp-users.lock"
+# Verrous par site (G-204, AG-26) : suppression, restauration, certificat d'un même site jamais
+# croisés entre le panneau, l'API (wpanel) et wpanelctl (root). Fichiers créés à la demande, en
+# lecture seule pour tous (le verrou flock ne demande pas d'écrire).
+install -d -m 0770 "$R/var/lib/w3panel/site-locks"
+chown root:wpanel "$R/var/lib/w3panel/site-locks"
+chmod 0770 "$R/var/lib/w3panel/site-locks"
+# Mise à niveau des sites existants : journaux créés par nginx en root:root rendus au groupe
+# du site, sinon illisibles par lui (VM de test) ; dossier en 0750, sans setgid (interdit par
+# RestrictSUIDSGID, que les unités du panneau ont eu jusqu'à la 0.4.2, G-061).
+for d in "$R"/var/log/w3panel/nginx/*/; do
+  [[ -d $d ]] || continue
+  g=$(stat -c %G "$d")
+  [[ $g != root ]] || continue
+  chmod 00750 "$d" # deux zéros : sur un dossier, « chmod 0750 » garde le bit setgid
+  find "$d" -maxdepth 1 -type f -name '*.log' -user root -group root -exec chgrp "$g" {} +
+done
+
+echo "W3Panel : configuration et secret applicatif"
+# 0751 : les autres comptes traversent le dossier sans pouvoir le lister. w3panel-adminer
+# doit lire adminer-fpm.conf (0644) ; en 0750, PHP-FPM d'Adminer ne démarrait pas (vu sur la
+# VM de test). Le secret et la configuration restent en 0640 root:wpanel.
+install -d -m 0751 "$R/etc/w3panel"
+# Réglages des Redis propres aux sites (G-083) : /etc/w3panel/redis/<compte>.conf, écrits par
+# le panneau (root, 0644), lus par w3panel-redis@<compte>.
+install -d -m 0755 "$R/etc/w3panel/redis"
+# Extensions PHP interdites (G-090) : liste centrale, vide au départ, écrite par le panneau
+# (Paramètres > PHP) et lue par w3panel-php ; un fichier existant n'est jamais touché.
+[[ -e "$R/etc/w3panel/php-forbidden-extensions" ]] || install -m 0644 /dev/null "$R/etc/w3panel/php-forbidden-extensions"
+chmod 0751 "$R/etc/w3panel"
+chown root:wpanel "$R/etc/w3panel"
+if [[ -f "$R$CONF" ]]; then
+  chown root:wpanel "$R$CONF"
+  chmod 0640 "$R$CONF"
+fi
+# Contrôle de version (G-116) : activé une seule fois sur les installations dont le config.toml
+# (gardé par dpkg à chaque mise à jour) a encore la valeur vide d'origine ; une valeur vide
+# remise ensuite par l'administrateur est respectée (marqueur).
+readonly VERSION_CHECK_MARK=/var/lib/w3panel/version-check-enabled
+if [[ -f "$R$CONF" && ! -e "$R$VERSION_CHECK_MARK" ]]; then
+  sed -i 's|^version_check_url = ""$|version_check_url = "https://w3panel.siladel.fr/release/LATEST"|' "$R$CONF"
+  install -m 0644 /dev/null "$R$VERSION_CHECK_MARK"
+fi
+# Site de distribution déplacé vers w3panel.siladel.fr (G-429) : l'ancienne adresse par défaut est
+# remplacée à chaque passage (l'ancienne redirige encore, mais n'est plus garantie) ; une adresse
+# choisie par l'administrateur, ou vide, ne change pas.
+if [[ -f "$R$CONF" ]]; then
+  sed -i 's|^version_check_url = "https://lightpanel\.siladel\.fr/release/LATEST"$|version_check_url = "https://w3panel.siladel.fr/release/LATEST"|' "$R$CONF"
+fi
+if [[ ! -s "$R$SECRET" ]]; then
+  # 32 octets aléatoires en hexadécimal ; jamais affiché.
+  (umask 0077 && head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$R$SECRET")
+fi
+chown root:wpanel "$R$SECRET"
+chmod 0640 "$R$SECRET"
+
+echo "W3Panel : certificat du panneau"
+if [[ ! -f "$R$CERT" || ! -f "$R$KEY" ]]; then
+  hosts=(--host localhost --host 127.0.0.1)
+  fqdn=$(hostname -f 2>/dev/null || hostname)
+  [[ -z $fqdn ]] || hosts+=(--host "$fqdn")
+  for ip in $(hostname -I 2>/dev/null || true); do hosts+=(--host "$ip"); done
+  w3panel tls selfsigned --cert "$CERT" --key "$KEY" "${hosts[@]}" --force
+  echo "   certificat auto-signé écrit ($CERT) : à remplacer par un certificat reconnu"
+fi
+
+echo "W3Panel : PHP-FPM d'Adminer"
+# Version la plus récente de PHP-FPM dont l'extension mysqli est disponible.
+fpm=""
+while read -r f; do
+  v=${f##*/php-fpm}
+  if [[ -f "$R/etc/php/$v/mods-available/mysqli.ini" ]]; then
+    fpm=/usr/sbin/php-fpm$v
+    break
+  fi
+done < <(ls -1 "$R"/usr/sbin/php-fpm[0-9]* 2>/dev/null | sort -V -r)
+if [[ -n $fpm ]]; then
+  install -d "$R/usr/lib/w3panel"
+  ln -sfn "$fpm" "$R/usr/lib/w3panel/php-fpm"
+  echo "   $fpm"
+  # Bases SQLite liées : l'Adminer SQLite des sites prend le même PHP.
+  if [[ ! -f "$R/etc/php/${fpm##*/php-fpm}/mods-available/sqlite3.ini" ]]; then
+    warn "extension SQLite3 absente de $fpm : bases SQLite liées inaccessibles (paquet php${fpm##*/php-fpm}-sqlite3)"
+  fi
+else
+  warn "aucun PHP-FPM avec mysqli : Adminer indisponible (paquets php-fpm et php-mysql)"
+fi
+
+echo "W3Panel : base de données"
+if [[ -f "$R$DB" ]]; then
+  # OPS-10 (G-379) : panneau et API arrêtés pendant les migrations et les conversions qui
+  # suivent, pour que l'ancien code n'écrive pas dans un schéma qu'il ne connaît pas. Relancés à
+  # la fin (« services ») ; si le script s'arrête avant, ils restent arrêtés : le nouveau code
+  # ne démarre pas sur une base mal migrée.
+  if [[ -d "$R/run/systemd/system" ]]; then
+    if systemctl is-active --quiet w3panel-api.service; then api_was_active=1; fi
+    systemctl stop w3panel.service w3panel-api.service >/dev/null 2>&1 || true
+  fi
+  w3panel db migrate
+else
+  w3panel db migrate --create
+  # Jeton d'installation (audit AE-1) : exigé par la page de création du premier
+  # administrateur, qui le supprime ensuite. Sans lui, un visiteur pouvait créer ce compte.
+  # Écrit sous l'identité de wpanel, dans son dossier : jamais en root à travers un lien (AF-38).
+  # shellcheck disable=SC2016
+  as_wpanel bash -c 'umask 0077 && head -c 24 /dev/urandom | od -An -tx1 | tr -d " \n" > "$1" && chmod 0600 "$1"' w3panel-setup "$R$SETUP_TOKEN"
+  echo "   base neuve : jeton d'installation créé (lien de création de l'administrateur affiché à la fin)"
+fi
+
+# SYS-01 (G-368) : jusqu'à la 0.20.0, w3panel-pg-export laissait le mot de passe du rôle
+# PostgreSQL w3panel à la portée des comptes des sites (variable héritée par le tee lancé sous
+# leur identité). Le rôle peut prendre la main sur toutes les bases des sites : son mot de passe
+# est remplacé une fois, par un mot de passe tiré au hasard (comme w3panel-rebuild pour
+# MariaDB). Le marqueur évite de recommencer ; il est posé aussi quand PostgreSQL n'a pas été
+# installé par le panneau (une installation plus tard tire déjà un mot de passe neuf). Échec :
+# avertissement, pas de marqueur ; le remplacement est retenté au lancement suivant.
+readonly PG_ROTATED=/var/lib/w3panel/pg-password-g368
+rotate_pg_password() {
+  local password
+  [[ -e "$R$PG_ROTATED" ]] && return 0
+  install -d -m 0755 "$R/var/lib/w3panel"
+  if ! w3panel db register-server --engine postgresql --host 127.0.0.1 --port 5432 --user w3panel --check </dev/null >/dev/null 2>&1; then
+    : > "$R$PG_ROTATED"
+    return 0
+  fi
+  echo "W3Panel : mot de passe du rôle PostgreSQL w3panel remplacé (SYS-01)"
+  if ! systemctl is-active --quiet postgresql; then
+    warn "PostgreSQL arrêté : mot de passe du rôle w3panel non remplacé (relancer /usr/lib/w3panel/w3panel-setup une fois PostgreSQL démarré)"
+    return 0
+  fi
+  password=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  if ! runuser -u postgres -- psql -X -q -v ON_ERROR_STOP=1 -d postgres >/dev/null <<SQL; then
+ALTER ROLE w3panel PASSWORD '$password';
+SQL
+    unset password
+    warn "mot de passe du rôle w3panel non remplacé (psql) : relancer /usr/lib/w3panel/w3panel-setup"
+    return 0
+  fi
+  if ! echo "$password" | w3panel db register-server --engine postgresql --host 127.0.0.1 --port 5432 --user w3panel --update >/dev/null; then
+    unset password
+    warn "nouveau mot de passe du rôle w3panel posé dans PostgreSQL mais pas enregistré dans le panneau : les bases PostgreSQL sont inaccessibles au panneau ; relancer /usr/lib/w3panel/w3panel-setup"
+    return 0
+  fi
+  unset password
+  : > "$R$PG_ROTATED"
+}
+rotate_pg_password
+
+
+echo "W3Panel : droits sudo"
+# Contrôlé par le visudo de la machine (sudo, ou sudo-rs, par défaut depuis Ubuntu 25.10, qui
+# refuse les réglages qu'il ne connaît pas, comme requiretty). Un fichier invalide est retiré
+# (un fichier invalide dans sudoers.d peut bloquer tout sudo) et l'installation s'arrête :
+# sans ces droits, aucune opération système du panneau ne marche (création de site refusée
+# par « I'm sorry wpanel. I'm afraid I can't do that », vu sur la VM Ubuntu 26.04).
+# Sortie de visudo jamais liée au terminal (LP-AUDIT-182) : une mise à jour passée dans « | head »
+# lui donnait un tube fermé ; visudo échouait sur SIGPIPE et le fichier, pourtant valide, était
+# supprimé (vu sur la VM Debian le 29 nov. 2026). Fichier refusé ou absent : la copie de
+# référence du paquet est remise (l'ancien gardé dans /var/lib/w3panel). Si visudo refuse
+# aussi la référence, c'est visudo qui ne marche pas : le fichier du paquet est gardé ; un
+# fichier modifié sur le serveur est retiré (il peut bloquer tout sudo). Installation arrêtée.
+sudoers="$R/etc/sudoers.d/w3panel"
+sudoers_ref="$R/usr/share/w3panel/sudoers/w3panel"
+if ! visudo -cf "$sudoers" >/dev/null 2>&1; then
+  install -d -m 0755 "$R/var/lib/w3panel"
+  [[ ! -f $sudoers ]] || cp -p "$sudoers" "$R/var/lib/w3panel/sudoers-w3panel.refuse"
+  if [[ -f $sudoers_ref ]] && visudo -cf "$sudoers_ref" >/dev/null 2>&1; then
+    install -m 0440 "$sudoers_ref" "$sudoers.new" && mv -f "$sudoers.new" "$sudoers"
+    warn "/etc/sudoers.d/w3panel absent ou refusé par visudo : remplacé par la version du paquet (ancien fichier, s'il existait : /var/lib/w3panel/sudoers-w3panel.refuse)"
+  elif [[ -f $sudoers && -f $sudoers_ref ]] && cmp -s "$sudoers" "$sudoers_ref"; then
+    die "visudo refuse le fichier sudoers du paquet lui-même : visudo ne fonctionne pas sur ce serveur ; /etc/sudoers.d/w3panel gardé, installation arrêtée"
+  else
+    rm -f "$sudoers"
+    die "/etc/sudoers.d/w3panel refusé par visudo, retiré (copie : /var/lib/w3panel/sudoers-w3panel.refuse) : le panneau ne peut faire aucune opération système"
+  fi
+fi
+# Tâches planifiées (G-267, LP-AUDIT-150) : /etc/cron.d/w3panel est posé ici, à chaque
+# installation et mise à jour, depuis le modèle du paquet ; ce n'est plus un fichier de
+# configuration du paquet (modifié sur le serveur, dpkg gardait l'ancien, sans les tâches ajoutées
+# depuis : passe des droits, antivirus, comptes FTPS…). Une version modifiée sur le serveur est
+# copiée avant d'être remplacée ; les tâches propres à l'administrateur vont dans
+# /etc/cron.d/w3panel-local, jamais touché.
+cron_src="$R/usr/share/w3panel/cron/w3panel"
+cron_dst="$R/etc/cron.d/w3panel"
+if [[ -f $cron_src ]]; then
+  install -d -m 0755 "$R/etc/cron.d"
+  if [[ -f $cron_dst ]] && ! cmp -s "$cron_src" "$cron_dst"; then
+    # Version précédente gardée pour l'administrateur ; avertissement si dpkg avait laissé la
+    # version du paquet à côté (fichier modifié sur ce serveur).
+    cp -p "$cron_dst" "$R/var/lib/w3panel/cron.d-w3panel.old"
+    if [[ -f "$cron_dst.dpkg-dist" ]]; then
+      warn "/etc/cron.d/w3panel avait été modifié sur ce serveur : remplacé par la version du paquet ; ancienne copie dans /var/lib/w3panel/cron.d-w3panel.old, tâches propres à mettre dans /etc/cron.d/w3panel-local"
+    fi
+  fi
+  install -m 0644 "$cron_src" "$cron_dst.new" && mv -f "$cron_dst.new" "$cron_dst"
+  rm -f "$cron_dst.dpkg-dist" "$cron_dst.dpkg-old"
+fi
+# Sauvegarde distante (G-382) : ligne d'avant réécrite sous la forme de remotebackup.RenderCron,
+# horaire gardé : « &> /dev/null », lu par le sh de cron comme « & > /dev/null » (OPS-15), et
+# priorité réduite pour tar, age et rclone (PERF-09).
+backup_cron="$R/etc/cron.d/wpanel-rclone"
+old_backup_cmd='/usr/bin/bash -c "/usr/bin/wpanelctl remote-backup:create --delay=true" &> /dev/null'
+if [[ -f $backup_cron ]] && grep -qF -- "$old_backup_cmd" "$backup_cron"; then
+  sed 's#/usr/bin/bash -c "/usr/bin/wpanelctl remote-backup:create --delay=true" &> /dev/null#/usr/bin/nice -n 10 /usr/bin/ionice -c2 -n7 /usr/bin/wpanelctl remote-backup:create --delay=true 2>\&1 | /usr/bin/systemd-cat -t w3panel-cron#' \
+    "$backup_cron" >"$backup_cron.new" && chmod 0644 "$backup_cron.new" && mv -f "$backup_cron.new" "$backup_cron" ||
+    warn "tâche de la sauvegarde distante non réécrite : enregistrer les réglages dans Admin > Backups"
+fi
+# Fichier de configuration du paquet : s'il a été modifié sur le serveur, dpkg garde l'ancien à
+# la mise à jour et pose le nouveau à côté (.dpkg-dist). Or un ancien fichier n'autorise pas
+# w3panel-root (audit AE-7) : sudo refuse alors la gestion des comptes des sites, le
+# rechargement de nginx et le pare-feu. Simple avertissement, choix de l'utilisateur
+# (18 nov. 2026) : l'installation continue, le fichier du serveur n'est pas touché.
+sudoers_root=$(grep -E '^Cmnd_Alias W3PANEL_ROOT_COMMANDS[[:space:]]*=' "$sudoers" || true)
+case ", ${sudoers_root#*=}," in
+  *"/usr/lib/w3panel/libexec/w3panel-root,"*)
+    # Ancien fichier qui autorise déjà w3panel-root : le panneau marche, mais les
+    # programmes retirés depuis donnent encore root à un compte wpanel compromis.
+    for old_program in install mv rm chmod ln systemctl nginx ufw timedatectl useradd usermod userdel groupdel chpasswd pkill crontab; do
+      case "$sudoers_root" in
+        *"/$old_program,"* | *"/$old_program")
+          warn "/etc/sudoers.d/w3panel autorise encore $old_program en root (ancienne version gardée par dpkg) : le remplacer par /etc/sudoers.d/w3panel.dpkg-dist"
+          break ;;
+      esac
+    done ;;
+  *) warn "/etc/sudoers.d/w3panel est une ancienne version (fichier modifié sur ce serveur, gardé par dpkg) : elle n'autorise pas w3panel-root, sudo refusera la gestion des comptes des sites, le rechargement de nginx et le pare-feu. Reporter ses modifications dans /etc/sudoers.d/w3panel.dpkg-dist et le mettre à sa place (visudo -cf pour le contrôler)" ;;
+esac
+
+# Vhosts des sites (audit AE-7, lot 3) : w3panel-root écrit désormais les vhosts et en contrôle
+# le contenu (journaux hors du dossier de journaux d'un site, include, certificats d'un autre
+# site, dossiers temporaires… : tout ce qui faisait agir le processus root de nginx sur des
+# fichiers du système). Un vhost écrit librement par un administrateur avant cette version
+# peut donc être refusé à sa prochaine modification depuis le panneau. Rien n'est changé ici :
+# le vhost en place continue de servir ; l'administrateur est seulement prévenu, avec le motif.
+readonly ROOT_HELPER="${W3PANEL_TEST_BIN:-/usr/lib/w3panel/libexec}/w3panel-root"
+# Vhost d'un site : au nom de son domaine (site non migré) ou de son compte (G-358).
+readonly VHOST_NAME_RE='^([a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+|[a-z_][a-z0-9_-]{0,31}|w3panel-panel-domain)\.conf$'
+if [[ -x $ROOT_HELPER ]]; then
+  for f in "$R"/etc/nginx/sites-enabled/*.conf; do
+    [[ -f $f && ${f##*/} =~ $VHOST_NAME_RE ]] || continue
+    # Nom sans point : seulement le vhost d'un compte de site (G-358), pas default.conf ni un
+    # vhost posé à la main.
+    name=${f##*/} name=${name%.conf}
+    if [[ $name != *.* && $name != w3panel-panel-domain ]]; then
+      [[ " $(id -nG "$name" 2>/dev/null) " == *" w3panel-sites "* ]] || continue
+    fi
+    if ! refusal=$("$ROOT_HELPER" file check "/etc/nginx/sites-enabled/${f##*/}" <"$f" 2>&1 >/dev/null); then
+      warn "vhost ${f##*/} : son contenu sera refusé à sa prochaine modification depuis le panneau (${refusal##*refusé : }). Il reste en service tel quel ; le corriger depuis l'éditeur de vhost du site"
+    fi
+  done
+fi
+
+echo "W3Panel : modèles de vhost"
+# Modèles système (/usr/share/w3panel/resources/vhost-templates) importés à chaque
+# installation et mise à jour (L38) : sans eux, toute création de site échoue
+# (« Vhost template "WordPress" not found. ») jusqu'au cron de 06:15. Les modèles
+# personnalisés ne sont pas touchés ; un échec n'arrête pas l'installation. Toujours par
+# /usr/bin/wpanelctl (sudo, puis wpanelctlWrapper) : les commandes permises dépendent de
+# SUDO_USER, absent d'un appel direct de /usr/lib/w3panel/wpanelctl, qui les refuse toutes
+# (« Command "vhost-templates:import" is not defined. », vu sur la VM de test).
+if ! wpanelctl vhost-templates:import >/dev/null; then
+  warn "modèles de vhost non importés : lancer « wpanelctl vhost-templates:import » en root"
+fi
+
+# Zones du cache de pages par nginx (todo_cache-nginx.md, lot C5) : conf.d/w3panel-cache.conf
+# réécrit depuis la base à chaque passage (une zone et un jeton de purge par site dont le cache
+# est activé), avant tout « nginx -t » de la suite : un vhost qui cite la zone de son site serait
+# sinon refusé, et la configuration livrée de nginx avec lui. Par w3panel-root (nginx -t,
+# fichier remis si refusé), puis nginx rechargé. Échec : avertissement.
+if ! wpanelctl cache:zones:sync >/dev/null; then
+  warn "zones du cache de pages non écrites : lancer « wpanelctl cache:zones:sync » en root"
+fi
+
+# Fichiers des sites au nom de leur compte (todo_identifiant-site.md, lot I2, G-359) : chaque
+# site encore sous le nom de son domaine passe, sans coupure ; un site refusé (vhost modifié à la
+# main qui cite un ancien nom) reste sous son domaine et sert comme avant. Rejoué à chaque
+# mise à jour tant qu'il en reste.
+if ! wpanelctl site:names:migrate; then
+  warn "sites restés sous le nom de leur domaine : voir « wpanelctl site:names:migrate --dry-run » en root"
+fi
+
+# Profil AppArmor de ProFTPD (livré par le paquet apparmor d'Ubuntu 26.04, L217) : sous /home,
+# il n'autorise que les fichiers dont le compte connecté est propriétaire (owner @{HOME}/**).
+# Un compte FTP du panneau n'est pas propriétaire des fichiers du site : liste du dossier vide,
+# fichiers ni lisibles ni remplaçables (vu sur la VM de test). Le bloc ajouté dans
+# local/proftpd ouvre les seuls dossiers htdocs des sites, où les droits Unix décident ;
+# .ssh, .bashrc et .profile restent protégés (L187), le dossier du panneau reste interdit.
+# Le reste du fichier local, propre à l'administrateur, est gardé. Profil rechargé seulement
+# s'il est chargé (un profil désactivé le reste) ; refusé par apparmor_parser, le bloc est
+# retiré et le profil d'origine rechargé : la mise à jour ne fait qu'avertir.
+aa_profile=/etc/apparmor.d/proftpd
+aa_local=/etc/apparmor.d/local/proftpd
+aa_begin="# Début du bloc W3Panel (écrit par w3panel-setup, ne pas modifier)"
+aa_end="# Fin du bloc W3Panel"
+# aa_strip : contenu du fichier local sans le bloc W3Panel.
+aa_strip() {
+  [[ -f "$R$aa_local" ]] || return 0
+  awk -v b="$aa_begin" -v e="$aa_end" '$0 == b { skip = 1 } !skip { print } $0 == e { skip = 0 }' "$R$aa_local"
+}
+# aa_reload : recharge le profil s'il est chargé dans le noyau.
+aa_reload() {
+  grep -qs '^proftpd ' "$R/sys/kernel/security/apparmor/profiles" || return 0
+  apparmor_parser -r "$aa_profile" >/dev/null 2>&1
+}
+if [[ -f "$R$aa_profile" ]]; then
+  echo "W3Panel : AppArmor de ProFTPD"
+  install -d -m 0755 "$R/etc/apparmor.d/local"
+  kept=$(aa_strip)
+  {
+    [[ -z $kept ]] || printf '%s\n' "$kept"
+    printf '%s\n' "$aa_begin" \
+      "# Comptes FTP des sites : fichiers des sites accessibles quel qu'en soit le propriétaire (L217)." \
+      "/home/*/htdocs/ r," \
+      "/home/*/htdocs/** rw," \
+      "deny /home/wpanel/** rw," \
+      "deny /opt/w3panel/** rw," \
+      "# Antivirus des envois FTP (G-223) : socket du démon ClamAV (mod_clamav, mode permanent)." \
+      "/run/w3panel-clamav/clamd.sock rw," \
+      "# Login Protection (G-399) : socket de contrôle (ftpdctl) et table des bannissements de" \
+      "# mod_ban, créés par root (le profil ne les ouvre qu'à leur propriétaire)." \
+      "/run/proftpd/proftpd.sock rw," \
+      "/run/proftpd/ban.tab rwk," \
+      "$aa_end"
+  } >"$R$aa_local.new"
+  chmod 0644 "$R$aa_local.new"
+  mv -f "$R$aa_local.new" "$R$aa_local"
+  if ! aa_reload; then
+    kept=$(aa_strip)
+    if [[ -n $kept ]]; then printf '%s\n' "$kept" >"$R$aa_local"; else : >"$R$aa_local"; fi
+    aa_reload || true
+    warn "profil AppArmor de ProFTPD refusé par apparmor_parser : bloc retiré de $aa_local, comptes FTP limités à leurs propres fichiers (L217)"
+  fi
+fi
+
+# Configuration de nginx et de ProFTPD (G-081) posées par w3panel-install : remises à chaque
+# mise à jour, sinon une correction de ces fichiers (disable_symlinks, SITE SYMLINK coupé, pages
+# d'erreur gardées en cache) n'atteignait que les installations neuves. Seulement si le fichier
+# est déjà posé (un fichier retiré par l'administrateur ou par w3panel-install, ProFTPD
+# refusé, le reste) et différent du fichier livré. Refusé par « nginx -t » ou « proftpd -t » :
+# l'ancien fichier est remis, la mise à jour ne fait qu'avertir. Accepté : nginx rechargé
+# (connexions en cours gardées), ProFTPD redémarré (G-399).
+readonly SYSTEM_FILES=/usr/share/w3panel/system
+# refresh_conf <fichier livré> <fichier posé> <service> [contrôle…] : voir ci-dessus. Contrôle
+# par défaut : « <service> -t ».
+# La copie de l'ancien fichier est gardée hors de son dossier : ProFTPD lit tout conf.d/, et sur
+# Ubuntu son profil AppArmor lui interdit d'y lire un autre fichier que *.conf ; une copie posée
+# à côté faisait échouer « proftpd -t », et toute nouvelle configuration de ProFTPD était
+# refusée à la mise à jour (vu sur la VM Ubuntu le 25 nov. 2026, G-243).
+refresh_conf() {
+  local src="$R$SYSTEM_FILES/$1" dst="$R$2" name=$2 unit=$3 old
+  shift 3
+  (($#)) || set -- "$unit" -t
+  [[ -f $src && -f $dst ]] || return 0
+  ! cmp -s "$src" "$dst" || return 0
+  echo "W3Panel : configuration de $unit"
+  old=$(mktemp "${TMPDIR:-/tmp}/w3panel-conf.XXXXXX")
+  cp -p "$dst" "$old"
+  install -m 0644 "$src" "$dst"
+  if ! "$@" >/dev/null 2>&1; then
+    cp -p "$old" "$dst"
+    rm -f "$old"
+    warn "$name livré refusé par « $* » : ancien fichier gardé"
+    return 0
+  fi
+  rm -f "$old"
+  if [[ -d "$R/run/systemd/system" ]]; then
+    # ProFTPD : redémarré s'il tourne, jamais rechargé (G-399 : la 1.3.8c de Debian 13 plante au
+    # rechargement avec mod_ban actif).
+    if [[ $unit == proftpd ]]; then
+      systemctl try-restart "$unit" || warn "$unit non redémarré après la mise à jour de $name"
+    else
+      systemctl reload "$unit" || warn "$unit non rechargé après la mise à jour de $name"
+    fi
+  fi
+}
+
+# Adresse du visiteur derrière Cloudflare (G-107, version 0.4.16) : le contexte http de nginx
+# (conf.d/w3panel.conf) applique real_ip aux plages de Cloudflare et définit
+# $wpanel_cloudflare. Les fichiers de ces plages sont tirés de la liste existante s'ils
+# manquent. Les vhosts écrits avant la 0.4.16 sont convertis en même temps que la configuration
+# est remise : un site « Cloudflare seulement » qui inclut encore la liste allow/deny refuserait
+# tout visiteur, real_ip faisant de $remote_addr l'adresse du visiteur. Conversion identique au
+# rendu du panneau (vhost.CloudflareOnlyRule, adresses bloquées sur $remote_addr, journal au
+# format « w3panel »). Refusé par « nginx -t » : vhosts et configuration remis, et la
+# configuration livrée n'est pas posée (refresh_conf sauté pour nginx).
+readonly CF_DIR=/etc/nginx/cloudflare NGINX_CONF=/etc/nginx/conf.d/w3panel.conf
+readonly OLD_VHOST_RE='include /etc/nginx/cloudflare/ips;|\$http_cf_connecting_ip ~|access\.log (main|cloudflare);'
+skip_nginx_conf=""
+cloudflare_realip() {
+  local dir="$R$CF_DIR" conf="$R$NGINX_CONF" src="$R$SYSTEM_FILES/nginx-w3panel.conf" f
+  [[ -f $conf && -f $src ]] || return 0
+  install -d -m 0755 "$dir"
+  if [[ ! -f $dir/realip.conf ]]; then
+    { [[ ! -f $dir/ips ]] || sed -n 's/^allow \(.*\);$/set_real_ip_from \1;/p' "$dir/ips"; echo "real_ip_header CF-Connecting-IP;"; } >"$dir/realip.conf"
+    chmod 0644 "$dir/realip.conf"
+  fi
+  if [[ ! -f $dir/geo-ranges ]]; then
+    { [[ ! -f $dir/ips ]] || sed -n 's/^allow \(.*\);$/\1 1;/p' "$dir/ips"; } >"$dir/geo-ranges"
+    chmod 0644 "$dir/geo-ranges"
+  fi
+  local -a old=()
+  for f in "$R"/etc/nginx/sites-enabled/*.conf; do
+    [[ -f $f ]] && grep -qE "$OLD_VHOST_RE" "$f" && old+=("$f")
+  done
+  ((${#old[@]})) || return 0
+  echo "W3Panel : vhosts des sites (adresse du visiteur derrière Cloudflare)"
+  for f in "${old[@]}"; do
+    cp -p "$f" "$f.w3panel-old"
+    sed -i -E -e 's|^([[:space:]]*)include /etc/nginx/cloudflare/ips;$|\1if ($wpanel_cloudflare = 0) {\n\1  return 403;\n\1}|' \
+      -e 's/if \(\$http_cf_connecting_ip ~/if ($remote_addr ~/' \
+      -e 's#(access_log [^ ]+/access\.log) (main|cloudflare);#\1 w3panel;#' "$f"
+  done
+  cp -p "$conf" "$conf.w3panel-old"
+  install -m 0644 "$src" "$conf"
+  if nginx -t >/dev/null 2>&1; then
+    rm -f "$conf.w3panel-old"
+    for f in "${old[@]}"; do rm -f "$f.w3panel-old"; done
+    if [[ -d "$R/run/systemd/system" ]]; then
+      systemctl reload nginx || warn "nginx non rechargé après la conversion des vhosts"
+    fi
+  else
+    mv -f "$conf.w3panel-old" "$conf"
+    for f in "${old[@]}"; do mv -f "$f.w3panel-old" "$f"; done
+    skip_nginx_conf=1
+    warn "vhosts convertis refusés par « nginx -t » : anciens vhosts et ancienne configuration de nginx gardés (G-107 non appliqué)"
+  fi
+}
+cloudflare_realip
+[[ -n $skip_nginx_conf ]] || refresh_conf nginx-w3panel.conf /etc/nginx/conf.d/w3panel.conf nginx
+
+# Connexions de nginx (LP-AUDIT-185, choix de l'utilisateur du 29 nov. 2026 : relever à 4096).
+# Le nginx.conf de Debian et d'Ubuntu n'en donne que 768 pour tout le serveur : un seul site
+# lent les prenait toutes (chaque requête WordPress en coûte 4 : visiteur, relais 8080, entrée
+# 8080, FastCGI). Première fois seulement (conf.d/w3panel-limits.conf absent) : 4096 à la
+# place des 768 de la distribution, une autre valeur de l'administrateur gardée ; 100
+# connexions par visiteur et 512 par site. Ensuite, ces valeurs se règlent dans Paramètres >
+# Nginx. Écrit par w3panel-root (nginx -t, tout remis si refusé), puis nginx rechargé.
+nginx_limits() {
+  local main="$R/etc/nginx/nginx.conf" workers
+  [[ -f $main && ! -f "$R/etc/nginx/conf.d/w3panel-limits.conf" && -x $ROOT_HELPER ]] || return 0
+  workers=$(sed -nE 's/^[[:space:]]*worker_connections[[:space:]]+([0-9]+);.*/\1/p' "$main" | head -n 1)
+  [[ $workers =~ ^[0-9]+$ ]] || return 0
+  ((workers != 768)) || workers=4096
+  ((workers >= 256 && workers <= 65536)) || return 0
+  echo "W3Panel : connexions de nginx ($workers, 100 par visiteur, 512 par site)"
+  if ! "$ROOT_HELPER" nginx limits "$workers" 100 512 </dev/null; then
+    warn "connexions de nginx non réglées (refusées par « nginx -t ») : à régler dans Paramètres > Nginx"
+    return 0
+  fi
+  if [[ -d "$R/run/systemd/system" ]]; then
+    systemctl reload nginx || warn "nginx non rechargé après le réglage des connexions"
+  fi
+}
+nginx_limits
+refresh_conf proftpd-w3panel.conf /etc/proftpd/conf.d/w3panel.conf proftpd
+
+# Varnish (todo_cache-nginx.md, lot C5, décision 2 de l'utilisateur) : remplacé par le cache de
+# pages de nginx. Le complément systemd et la VCL posés par w3panel-install avant la 0.10 sont
+# retirés ; s'ils étaient là, Varnish était celui de W3Panel : il est arrêté et retiré du
+# démarrage. Le paquet lui-même ne peut pas être désinstallé d'ici (postinst : apt tient son
+# verrou) : la mise à jour par la commande publique (install --update) le désinstalle dans la même
+# opération d'apt ; une mise à jour faite à la main avec apt le laisse installé, arrêté.
+varnish_retire() {
+  local dropin="$R/etc/systemd/system/varnish.service.d/w3panel.conf" vcl="$R/etc/varnish/w3panel.vcl"
+  [[ -e $dropin || -e $vcl ]] || return 0
+  echo "W3Panel : Varnish retiré (remplacé par le cache de pages de nginx)"
+  local ours=""
+  [[ ! -e $dropin ]] || ours=1
+  rm -f "$dropin" "$vcl"
+  rmdir "$R/etc/systemd/system/varnish.service.d" 2>/dev/null || true
+  [[ -d "$R/run/systemd/system" ]] || return 0
+  systemctl daemon-reload || true
+  if [[ -n $ours && $(dpkg-query -W -f='${Status}' varnish 2>/dev/null || true) == *"ok installed"* ]]; then
+    systemctl disable --now varnish >/dev/null 2>&1 || warn "Varnish non arrêté : « systemctl disable --now varnish », puis « apt-get remove varnish »"
+  fi
+}
+varnish_retire
+
+# IP et robots bloqués des sites sous basic auth (G-109) : les vhosts écrits jusqu'à la 0.4.17
+# les omettaient ; ceux des sites concernés sont réécrits (nginx -t et retour arrière par site,
+# sans effet sur les autres sites). Échec : avertissement, la mise à jour continue.
+if ! wpanelctl site:security:apply >/dev/null; then
+  warn "blocages des sites sous basic auth non réappliqués : lancer « wpanelctl site:security:apply » en root"
+fi
+
+# Contrôleurs du cache de pages des sites (LP-AUDIT-197, todo_cache-nginx.md) : copie reçue à la
+# création remplacée par la version du paquet (anciens contrôleurs de Varnish compris). Échec :
+# avertissement.
+if ! wpanelctl cache:controllers:update >/dev/null; then
+  warn "contrôleurs du cache de pages des sites non mis à jour : lancer « wpanelctl cache:controllers:update » en root"
+fi
+
+# Droits des sites servis par ACL (G-251) : plafond 640 et 750 reposé avec les zones d'exécution
+# (~/.nvm, node_modules, dossiers bin), et, une seule fois, bit d'exécution du propriétaire rendu
+# aux exécutables que la 0.6.8 avait fermés (binaire node compris). Les sites encore lus par leur
+# groupe ne sont pas touchés. Échec : avertissement, la passe de nuit recommence.
+if ! wpanelctl site:web-access:apply >/dev/null; then
+  warn "droits des sites non reposés : lancer « wpanelctl site:web-access:apply » en root"
+fi
+
+# Comptes SFTP des sites (G-130) : bloc Match de sshd remis selon le réglage enregistré
+# (Paramètres > SSH / SFTP), contrôlé par sshd -t (refusé : retiré), puis sshd rechargé. Sans
+# serveur SSH, rien à faire ; échec : avertissement, les comptes SFTP ne se connectent pas.
+if [[ -x "$R/usr/sbin/sshd" && -d "$R/etc/ssh/sshd_config.d" ]]; then
+  if ! wpanelctl sftp:config:apply >/dev/null; then
+    warn "configuration SFTP de sshd non appliquée : lancer « wpanelctl sftp:config:apply » en root"
+  fi
+  # Comptes des sites (G-195, AG-02) : refusés par sshd, sessions SSH ouvertes coupées (PHP,
+  # cron et applications continuent), refus confirmé par sshd -T. On se connecte par les comptes
+  # SSH ou SFTP des sites. Échec : avertissement, le compte d'un site resterait joignable.
+  if ! wpanelctl site:ssh:deny >/dev/null; then
+    warn "SSH non refusé aux comptes des sites : lancer « wpanelctl site:ssh:deny » en root"
+  fi
+fi
+
+# FTPS des comptes FTP (G-187) : configuration TLS de ProFTPD selon le réglage enregistré
+# (Paramètres > SSH / FTP, mode de chaque site) et certificat du panneau, contrôlés par
+# proftpd -t (refusés : anciens fichiers remis). Sans ProFTPD ou sans son module TLS, rien.
+if [[ -x "$R/usr/sbin/proftpd" ]]; then
+  if ! wpanelctl ftps:config:apply >/dev/null; then
+    warn "configuration FTPS de ProFTPD non appliquée : lancer « wpanelctl ftps:config:apply » en root"
+  fi
+fi
+# Sécurité > Login Protection (G-398, G-399) : réglages des protections natives réécrits depuis
+# la base à chaque passage. SSH : sshd_config.d/w3panel-limits.conf, contrôlé par sshd -t,
+# sshd relu (sessions ouvertes gardées) ; valeurs par défaut durcies : 4 essais par connexion,
+# 5 min par connexion ratée, 1 h au plus. FTP et FTPS : conf.d/w3panel-limits.conf de
+# ProFTPD, contrôlé par proftpd -t, ProFTPD redémarré seulement si le fichier change ; valeurs
+# par défaut : 5 mots de passe ratés en 10 min bannissent 1 h. Fichier refusé : l'ancien est
+# remis. Après le bloc AppArmor de ProFTPD (socket de contrôle, table des bannissements).
+# Échec : avertissement.
+if ! wpanelctl login-protection:apply >/dev/null; then
+  warn "protection des connexions non appliquée : lancer « wpanelctl login-protection:apply » en root"
+fi
+# Plafond de connexions des utilisateurs SQL des sites (ARC-17 de l'audit du 3 déc. 2026) :
+# posé sur les utilisateurs créés avant la version qui l'a introduit, et sur tous après un
+# changement fait hors du panneau. Serveur SQL injoignable : avertissement seulement.
+if ! wpanelctl database:users:connections >/dev/null; then
+  warn "plafond de connexions des utilisateurs SQL non appliqué : lancer « wpanelctl database:users:connections » en root"
+fi
+# Pools PHP-FPM des sites remis au modèle intégré au programme (G-190 : open_basedir, tmp du site) :
+# pools différents réécrits, chaque version de PHP touchée rechargée (PHP-FPM contrôle sa
+# configuration avant). Jamais bloquant.
+if ! wpanelctl php:pools:sync >/dev/null; then
+  warn "pools PHP-FPM non remis au modèle : lancer « wpanelctl php:pools:sync » en root"
+fi
+# Vhosts et pools en 0640 root:wpanel (SEC-07 de l'audit du 3 déc. 2026) : ceux écrits en 0644
+# par une version précédente étaient lisibles par les comptes des sites. Après php:pools:sync,
+# qui peut déplacer des pools.
+if ! wpanelctl config:permissions:apply >/dev/null; then
+  warn "droits des vhosts et des pools non reposés : lancer « wpanelctl config:permissions:apply » en root"
+fi
+# Applications Node.js et Python derrière leur socket Unix (G-214, AG-05) : sites existants
+# basculés d'office par la migration 0023, vhost réécrit vers /home/<compte>/run/app.sock ; leur
+# application doit écouter sur ce socket. Un site refusé par nginx est laissé tel quel. Jamais
+# bloquant.
+if ! wpanelctl site:app:socket:sync >/dev/null; then
+  warn "sites Node.js ou Python non passés au socket Unix : lancer « wpanelctl site:app:socket:sync » en root"
+fi
+# Sites autonomes (todo_sites-autonomes.md) : chaque site reçoit ses unités propres dans
+# /etc/systemd/system, que dpkg ne retire jamais (PHP-FPM par php:pools:sync, porte des
+# applications par site:app:socket:sync, ci-dessus ; Redis ici). Aucun service n'est arrêté ni
+# relancé : le lien d'activation est seulement repointé. Jamais bloquant.
+if ! wpanelctl site:redis:sync >/dev/null; then
+  warn "unités des Redis des sites non écrites : lancer « wpanelctl site:redis:sync » en root"
+fi
+# PostgreSQL local (G-219, LP-AUDIT-001) : authentification « peer » du socket local fermée pour
+# les rôles autres que postgres (un compte Linux prenait le rôle PostgreSQL du même nom, sans
+# mot de passe). Sans PostgreSQL local, rien. Jamais bloquant.
+if [[ -d "$R/etc/postgresql" && -x "$R/usr/lib/w3panel/libexec/w3panel-postgresql" ]]; then
+  "$R/usr/lib/w3panel/libexec/w3panel-postgresql" hba || warn "pg_hba.conf de PostgreSQL non durci : lancer « /usr/lib/w3panel/libexec/w3panel-postgresql hba » en root"
+fi
+# Antivirus ClamAV (G-220) : configuration de clamd réécrite (et démon relancé si elle change),
+# unités de la distribution gardées masquées. Sans ClamAV (désactivé par défaut), rien. Jamais
+# bloquant.
+clamav_helper="$R/usr/lib/w3panel/libexec/w3panel-clamav"
+if [[ -x $clamav_helper ]]; then
+  "$clamav_helper" config || warn "configuration de l'antivirus non réécrite : lancer « $clamav_helper config » en root"
+fi
+# Clé SFTP de la sauvegarde distante (G-265, LP-AUDIT-142) : rclone, qui tourne en root,
+# n'accepte plus qu'une clé de /root/.config/rclone/keys. Une sauvegarde déjà réglée avec une clé
+# ailleurs (/root/.ssh/…) garde ses envois : la clé est copiée dans ce dossier (décision de
+# l'utilisateur : copie automatique), rclone.conf et le réglage du panneau suivent. Jamais
+# bloquant.
+rclone_conf="$R/root/.config/rclone/rclone.conf"
+rclone_keys=/root/.config/rclone/keys
+if [[ -f $rclone_conf ]] && grep -qx 'type = sftp' "$rclone_conf"; then
+  old_key=$(sed -n 's/^key_file = //p' "$rclone_conf" | head -n 1)
+  if [[ -n $old_key && $old_key != "$rclone_keys"/* ]]; then
+    base=$(basename -- "$old_key")
+    [[ $base =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || base=backup-key
+    new_key="$rclone_keys/$base"
+    if [[ -e "$R$new_key" ]] && ! cmp -s "$R$old_key" "$R$new_key"; then
+      new_key="$rclone_keys/$base.migrated"
+    fi
+    if [[ -f "$R$old_key" && ! -L "$R$old_key" ]]; then
+      install -d -m 0700 "$R$rclone_keys"
+      install -m 0600 "$R$old_key" "$R$new_key"
+      chown root:root "$R$new_key" 2>/dev/null || true
+      sed -i "s|^key_file = .*|key_file = $new_key|" "$rclone_conf"
+      echo "W3Panel : clé de la sauvegarde distante copiée dans $new_key"
+      wpanelctl remote-backup:key-file --path="$new_key" >/dev/null ||
+        warn "réglage de la clé de la sauvegarde distante non mis à jour : lancer « wpanelctl remote-backup:key-file --path=$new_key » en root"
+    else
+      warn "clé de la sauvegarde distante introuvable ($old_key) : régler de nouveau la sauvegarde SFTP (clé dans $rclone_keys)"
+    fi
+  fi
+fi
+# Proxys inverses vers un nom d'hôte (G-218, LP-AUDIT-006) : vhost réappliqué sous la forme
+# résolue à chaque requête, pour qu'un nom devenu introuvable ne bloque plus « nginx -t » de
+# tout le serveur. Jamais bloquant.
+if ! wpanelctl site:reverse-proxy:sync >/dev/null; then
+  warn "proxys inverses non remis à jour : lancer « wpanelctl site:reverse-proxy:sync » en root"
+fi
+
+# Pool « www » des paquets PHP-FPM (G-134) : son compte, www-data, est aussi celui du nginx de
+# la distribution, membre du groupe de chaque site ; le pool est gardé (PHP-FPM ne démarre pas
+# sans pool) mais sous le compte nobody et avec un socket fermé. OPcache cloisonné entre les
+# sites (G-200, conf.d/99-w3panel.ini de chaque version). Jamais bloquant.
+php_helper="$R/usr/lib/w3panel/libexec/w3panel-php"
+if [[ -x $php_helper ]]; then
+  "$php_helper" default-pool || warn "pool « www » ou OPcache de PHP-FPM : réglage non appliqué à toutes les versions"
+fi
+
+# Pare-feu applicatif : règles chargées si le module ModSecurity de nginx (paquet de la
+# distribution, G-135) est là et que nginx les accepte, sinon retirées
+# (w3panel-nginx-modules). Jamais bloquant.
+nginx_modules="$R/usr/lib/w3panel/libexec/w3panel-nginx-modules"
+if [[ -x $nginx_modules ]]; then
+  echo "W3Panel : règles du pare-feu applicatif"
+  "$nginx_modules" sync || warn "règles du pare-feu applicatif : chargement non vérifié"
+fi
+
+echo "W3Panel : domaine personnalisé du panneau"
+# Plus de vhost nginx pour le domaine personnalisé du panneau (G-079 : certificat importé ou
+# auto-signé, servi par W3Panel lui-même) : celui du port 80 des versions précédentes
+# (défis Let's Encrypt) est retiré, puis nginx rechargé s'il accepte sa configuration. Le
+# panneau ne dépend pas de nginx : un échec ne fait qu'avertir.
+legacy_vhost=/etc/nginx/sites-enabled/custom-domain.conf
+if [[ -f "$R$legacy_vhost" ]]; then
+  rm -f "$R$legacy_vhost"
+  if [[ -d "$R/run/systemd/system" ]] && nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx || warn "nginx non rechargé après le retrait de $legacy_vhost"
+  fi
+fi
+
+# Processus des autres comptes masqués (G-308, AI-20, LP-AUDIT-023 ; décision de l'utilisateur du
+# 29 nov. 2026 : d'office à l'installation et à chaque mise à jour) : /proc monté avec
+# hidepid=invisible,gid=<w3proc>, posé dans /etc/fstab par w3panel-root (copie gardée dans
+# /etc/fstab.w3panel-proc). Pour s'en passer : créer /etc/w3panel/hidepid.disabled
+# (w3panel-install --no-hidepid le fait) puis relancer w3panel-setup, qui retire
+# l'option. Les services de wpanel, redémarrés plus bas, reçoivent le groupe w3proc ; polkit
+# est relancé pour le sien. Jamais bloquant.
+if [[ -x $ROOT_HELPER ]]; then
+  if [[ -e "$R/etc/w3panel/hidepid.disabled" ]]; then
+    echo "W3Panel : processus visibles entre comptes (hidepid désactivé)"
+    "$ROOT_HELPER" proc nohidepid </dev/null || warn "hidepid : option non retirée de /proc (w3panel-root proc status)"
+  else
+    echo "W3Panel : processus des autres comptes masqués (hidepid)"
+    "$ROOT_HELPER" proc hidepid </dev/null || warn "hidepid : /proc non remonté, les comptes des sites voient encore les processus des autres (w3panel-root proc status)"
+  fi
+  if [[ -d "$R/run/systemd/system" ]]; then
+    systemctl try-restart polkit.service 2>/dev/null || true
+  fi
+fi
+
+# Liens physiques et symboliques protégés (SEC-08 de l'audit du 3 déc. 2026) : fichier du paquet
+# /usr/lib/sysctl.d/60-w3panel.conf appliqué tout de suite (au démarrage, systemd-sysctl le
+# relit). Jamais bloquant (conteneur sans droit sur /proc/sys, par exemple).
+if [[ -z $R && -f /usr/lib/sysctl.d/60-w3panel.conf ]] && command -v sysctl >/dev/null; then
+  sysctl -q -p /usr/lib/sysctl.d/60-w3panel.conf >/dev/null 2>&1 ||
+    warn "fs.protected_hardlinks non appliqué : lancer « sysctl -p /usr/lib/sysctl.d/60-w3panel.conf » en root"
+fi
+
+# Surcharge des unités du panneau et de l'API pour les systemd qui imposent NoNewPrivileges
+# avec ces options (voir plus bas, L233).
+readonly NNP_COMPAT_NAME=w3panel-systemd-compat.conf
+readonly NNP_COMPAT_DROPIN="# Posé par w3panel-setup : ce systemd impose NoNewPrivileges avec ces options pour un
+# service non root, et sudo refusait alors tout (L233). Retirer ce fichier après une mise à
+# niveau de systemd pour retrouver le durcissement complet.
+[Service]
+ProtectKernelTunables=no
+ProtectKernelModules=no
+ProtectHostname=no
+ProtectKernelLogs=no
+ProtectClock=no
+RestrictRealtime=no
+RestrictNamespaces=no
+LockPersonality=no
+SystemCallArchitectures="
+# main_no_new_privs <unité> : le processus principal de l'unité a-t-il NoNewPrivs à 1 ?
+# « systemctl restart » rend la main dès le fork : le processus est d'abord celui de systemd,
+# qui n'a pas encore appliqué le bac à sable (NoNewPrivs à 0, vu sur Debian 12) ; on attend
+# qu'il soit devenu le binaire de W3Panel (10 s au plus) avant de lire le drapeau.
+main_no_new_privs() {
+  local pid i
+  for ((i = 0; i < 20; i++)); do
+    pid=$(systemctl show -p MainPID --value "$1" 2>/dev/null) || return 1
+    if [[ $pid =~ ^[1-9][0-9]*$ ]] && [[ $(readlink "$R/proc/$pid/exe" 2>/dev/null) == /usr/bin/w3panel* ]]; then
+      grep -qE '^NoNewPrivs:[[:space:]]*1$' "$R/proc/$pid/status" 2>/dev/null
+      return
+    fi
+    sleep 0.5
+  done
+  return 1
+}
+
+if [[ ! -d "$R/run/systemd/system" ]]; then
+  echo "W3Panel : systemd absent, services non démarrés"
+  exit 0
+fi
+echo "W3Panel : services"
+systemctl daemon-reload
+# Serveur ACME-DNS déjà activé (Paramètres > ACME-DNS) : relancé sur le nouveau programme.
+systemctl try-restart w3panel-acmedns.service || warn "ACME-DNS n'a pas redémarré (journalctl -u w3panel-acmedns)"
+systemctl enable w3paneld.service w3panel-adminer.service w3panel.service >/dev/null
+systemctl restart w3paneld.service
+if [[ -n $fpm ]]; then
+  systemctl restart w3panel-adminer.service || warn "Adminer n'a pas démarré (journalctl -u w3panel-adminer)"
+  # Adminer SQLite des sites qui ont une base liée : relancés sur le PHP et le pool livrés.
+  systemctl try-restart 'w3panel-adminer-sqlite@*.service' || warn "Adminer SQLite d'un site n'a pas redémarré (journalctl -u 'w3panel-adminer-sqlite@*')"
+fi
+# Redémarré après l'ajout de wpanel au groupe w3panel-adminer (groupes lus au démarrage).
+systemctl restart w3panel.service
+# systemd ancien (252 sur Debian 12, sans doute 249 sur Ubuntu 22.04) : chacune des options de
+# durcissement fondées sur seccomp ou sur des montages protégés impose NoNewPrivileges à un
+# service non root ; sudo refuse alors tout (« no new privileges flag ») : le panneau et l'API
+# ne peuvent plus rien faire en root (L233, constaté sur Debian 12). Vérifié sur le processus
+# du panneau lui-même après son démarrage : drapeau posé → surcharge qui coupe ces options pour
+# le panneau et l'API, puis redémarrage. Les systemd récents gardent tout le durcissement.
+if main_no_new_privs w3panel.service; then
+  echo "W3Panel : systemd impose NoNewPrivileges (sudo impossible) : options de durcissement coupées"
+  for unit in w3panel.service w3panel-api.service; do
+    install -d -m 0755 "$R/etc/systemd/system/$unit.d"
+    printf '%s\n' "$NNP_COMPAT_DROPIN" >"$R/etc/systemd/system/$unit.d/$NNP_COMPAT_NAME"
+    chmod 0644 "$R/etc/systemd/system/$unit.d/$NNP_COMPAT_NAME"
+  done
+  systemctl daemon-reload
+  systemctl restart w3panel.service
+  if main_no_new_privs w3panel.service; then
+    warn "le panneau a toujours NoNewPrivileges : sudo refusera les opérations système (journalctl -u w3panel)"
+  fi
+fi
+# API REST : jamais activée d'office (docs/doc_api.md : créer une clé, puis l'activer) ;
+# redémarrée à la mise à jour si elle l'est, ou si elle tournait avant (G-379).
+if systemctl is-enabled --quiet w3panel-api.service || [[ -n $api_was_active ]]; then
+  systemctl restart w3panel-api.service || warn "l'API n'a pas redémarré (journalctl -u w3panel-api)"
+fi
+port=$(panel_port)
+for ((i = 0; i < TRIES; i++)); do
+  if curl -fsSk --max-time 2 "https://127.0.0.1:$port/healthz" >/dev/null 2>&1; then
+    echo "W3Panel prêt : https://<serveur>:$port/"
+    setup_links
+    exit 0
+  fi
+  sleep 1
+done
+# OPS-09 (G-379) : sortie en erreur, pour qu'apt et dpkg signalent l'échec (paquet laissé « non
+# configuré ») au lieu d'un succès avec un panneau en panne.
+warn "le panneau ne répond pas sur le port $port (journalctl -u w3panel) : paquet laissé non configuré, relancer « dpkg --configure -a » une fois le problème corrigé"
+setup_links
+exit 1

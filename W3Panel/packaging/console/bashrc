@@ -1,0 +1,28 @@
+# /usr/share/w3panel/console/bashrc : fichier de démarrage de bash dans la console d'un site
+# (module Console, docs/todo_console.md). Livré par le paquet w3panel, propriété de root.
+# Lancé par « bash --rcfile » sous le compte du site, dans une unité transitoire confinée.
+
+# Réglages du compte, comme en SSH : ~/.bashrc charge /etc/bashrc/bashrc (nvm, locale,
+# invite) et pose le masque 027.
+if [ -f "$HOME/.bashrc" ]; then
+    . "$HOME/.bashrc"
+fi
+
+# Dossier ~/bin du compte en tête du PATH, comme ~/.profile en SSH. La version PHP du site
+# (lien posé par w3panel-root) est déjà en tête du PATH reçu.
+if [ -d "$HOME/bin" ]; then
+    PATH="$HOME/bin:$PATH"
+fi
+
+# Répertoire courant envoyé au navigateur après chaque commande (séquence OSC 7), pour la
+# barre de la console. Affichage seulement : le compte peut le modifier sans effet sur la
+# sécurité.
+__w3panel_osc7() {
+    local p="${PWD//%/%25}"
+    p="${p// /%20}"
+    printf '\033]7;file://%s%s\033\\' "${HOSTNAME:-localhost}" "$p"
+}
+case ";${PROMPT_COMMAND:-};" in
+    *";__w3panel_osc7;"*) ;;
+    *) PROMPT_COMMAND="__w3panel_osc7${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
+esac

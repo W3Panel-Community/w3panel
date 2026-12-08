@@ -1,0 +1,44 @@
+[Unit]
+Description=W3Panel : API REST (HTTPS natif sur :8444)
+Documentation=file:///usr/share/doc/w3panel/doc_api.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wpanel
+Group=wpanel
+ExecStart=/usr/bin/w3panel-api --config /etc/w3panel/config.toml serve
+Restart=on-failure
+RestartSec=3
+# Arrêt (AM-21) : SIGTERM au seul processus principal, qui laisse finir les requêtes en cours
+# (server.shutdown_timeout_secs, 20 s) et leurs commandes système ; sans KillMode=mixed, systemd
+# envoyait aussi SIGTERM aux commandes sudo en cours, coupées en plein milieu à chaque
+# redémarrage ou mise à jour. Les processus restants sont tués à l'échéance. Les tâches de
+# l'API ont ensuite 20 s pour finir, puis sont interrompues et leurs retours arrière (5 min au
+# plus) attendus (AX-10) : échéance de 6 min, au lieu de 45 s qui tuait ces retours arrière.
+KillMode=mixed
+TimeoutStopSec=360
+UMask=0027
+# Mêmes opérations système que le panneau, par le même sudoers fermé : NoNewPrivileges,
+# ProtectSystem ou ProtectHome casseraient sudo. L'API n'est jamais lancée en root.
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+# Durcissement compatible avec sudo (revue AI-16) : les commandes lancées par sudo héritent
+# du bac à sable de l'unité, d'où l'absence de NoNewPrivileges, ProtectSystem, ProtectHome et
+# CapabilityBoundingSet. Pas de RestrictSUIDSGID non plus (G-061) : systemd répond ENOSYS à
+# openat2, qu'il ne peut pas inspecter, et les outils qui l'utilisent sans repli échouaient
+# sous sudo (tar d'Ubuntu 26.04 à l'extraction de WordPress, w3panel-chown-tree).
+ProtectKernelLogs=yes
+ProtectHostname=yes
+ProtectClock=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

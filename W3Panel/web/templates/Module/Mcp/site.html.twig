@@ -1,0 +1,135 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("MCP Access") }}{% endblock %}
+{% block siteTab %}mcp{% endblock %}
+{% block siteBody %}
+{#- Onglet MCP Access d'un site (module MCP, docs/todo_module-mcp.md, lot M1) : adresse de /mcp,
+    jetons du site (un jeton = ce site seul), création (jeton montré une fois), révocation. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<section class="card" data-mcp-access>
+  <div class="card-header"><h2 class="card-title">{{ t("MCP Access") }}</h2></div>
+  <div class="card-body space-y-4">
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("An AI assistant that supports MCP (Claude Code, Cursor…) can work on this site with a token: its files, under its Linux account like the file manager, its databases, its logs, its Node.js version and its Redis. A token opens this site only: no command, no other site, no setting of the panel. A read-only token cannot change anything.") }}</p>
+    <div class="form-modern">
+      <label for="mcp_endpoint">{{ t("Server address") }}</label>
+      <div class="mt-1 flex gap-2">
+        <input type="text" id="mcp_endpoint" class="font-mono" value="{{ endpoint }}" readonly data-mcp-endpoint>
+        <button type="button" class="btn btn-secondary group shrink-0" data-copy="{{ endpoint }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
+      </div>
+    </div>
+    {% if not trusted %}
+    <div class="alert alert-danger" role="alert" data-mcp-untrusted>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The panel has no domain with a valid certificate: MCP clients refuse a self-signed certificate. An administrator can set the domain of the panel and its Let's Encrypt certificate in the settings.") }}</div></div>
+    {% endif %}
+  </div>
+</section>
+
+{% if newToken %}
+<section class="card" data-mcp-new-token>
+  <div class="card-header"><h2 class="card-title">{{ t("New token") }}</h2></div>
+  <div class="card-body space-y-4">
+    <div class="alert alert-info" role="status">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{% if newReadOnly %}{{ t("Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.") }}{% else %}{{ t("Copy the token now: it is shown only once and cannot be read again. Anyone who has it can change the files of this site until it expires or is revoked.") }}{% endif %}</div></div>
+    <div class="form-modern">
+      <label for="mcp_new_token">{{ t("Token") }}</label>
+      <div class="mt-1 flex gap-2">
+        <input type="text" id="mcp_new_token" class="font-mono" value="{{ newToken }}" readonly autocomplete="off" spellcheck="false" data-mcp-token>
+        <button type="button" class="btn btn-secondary group shrink-0" data-copy="{{ newToken }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
+      </div>
+    </div>
+    <div class="form-modern">
+      <label for="mcp_command">{{ t("Command for Claude Code") }}</label>
+      <div class="mt-1 flex gap-2">
+        <input type="text" id="mcp_command" class="font-mono" value="{{ command }}" readonly autocomplete="off" spellcheck="false" data-mcp-command>
+        <button type="button" class="btn btn-secondary group shrink-0" data-copy="{{ command }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
+      </div>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("Other clients: give them the server address and the header Authorization: Bearer followed by the token.") }}</p>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="card overflow-hidden" data-mcp-tokens>
+  <div class="card-header"><h2 class="card-title">{{ t("Tokens") }}</h2></div>
+  {% if tokens %}
+  <div class="overflow-x-auto">
+    <table class="table-modern">
+      <thead><tr><th scope="col">{{ t("Name") }}</th><th scope="col">{{ t("Owner") }}</th><th scope="col">{{ t("Access") }}</th><th scope="col">{{ t("Created") }}</th><th scope="col">{{ t("Expires") }}</th><th scope="col">{{ t("Last Used") }}</th><th scope="col">{{ t("Status") }}</th><th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th></tr></thead>
+      <tbody>
+      {% for tk in tokens %}
+        <tr data-mcp-token-row="{{ tk.publicId }}" data-mcp-state="{{ tk.state }}">
+          <td><span class="font-medium">{{ tk.name }}</span> <code class="font-mono text-xs text-gray-500 dark:text-gray-400">lpmcp_{{ tk.publicId }}_…</code></td>
+          <td>{{ tk.owner }}</td>
+          <td data-mcp-access-mode="{% if tk.readOnly %}read-only{% else %}full{% endif %}">{% if tk.readOnly %}<span class="badge badge-gray">{{ t("Read only") }}</span>{% else %}<span class="badge badge-amber" title="{{ t("Reads and changes the files, databases and settings of the site.") }}">{{ t("Full access") }}</span>{% endif %}</td>
+          <td class="whitespace-nowrap">{{ tk.createdAt }}</td>
+          <td class="whitespace-nowrap">{{ tk.expiresAt }}</td>
+          <td class="whitespace-nowrap">{% if tk.lastUsedAt %}{{ tk.lastUsedAt }}{% else %}—{% endif %}</td>
+          <td>
+            {% if tk.state == 'active' %}<span class="badge badge-green">{{ t("Active") }}</span>
+            {% elif tk.state == 'expired' %}<span class="badge badge-gray">{{ t("Expired") }}</span>
+            {% elif tk.state == 'revoked' %}<span class="badge badge-gray" title="{{ tk.revokedAt }} · {{ tk.revokedBy }}">{{ t("Revoked") }}</span>
+            {% else %}<span class="badge badge-amber" title="{{ t("The owner no longer has access to this site, or the account is disabled: the token is refused.") }}">{{ t("Inactive") }}</span>{% endif %}
+          </td>
+          <td class="text-right">
+            {% if tk.canRevoke and tk.state != 'expired' %}
+            <form method="post" action="/site/{{ site.domainName }}/mcp/tokens/{{ tk.id }}/revoke" class="contents" data-mcp-revoke>
+              <input type="hidden" name="_token" value="{{ csrf_token(csrfTokens) }}">
+              <button type="submit" class="btn btn-danger btn-sm" data-confirm="{{ t("Revoke the token %name%? MCP clients that use it are refused from now on.", {'%name%': tk.name}) }}" data-confirm-label="{{ t("Revoke") }}">{{ t("Revoke") }}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No token yet.") }}</div>
+  {% endif %}
+  <form method="post" action="/site/{{ site.domainName }}/mcp/tokens" class="form-modern grid gap-4 border-t border-gray-200 px-5 py-4 sm:grid-cols-3 dark:border-gray-800" data-mcp-create>
+    <input type="hidden" name="_token" value="{{ csrf_token(csrfTokens) }}">
+    <div>
+      <label class="required" for="mcp_token_name">{{ t("Token name") }}</label>
+      <input type="text" id="mcp_token_name" name="name" required maxlength="{{ maxName }}" autocomplete="off" placeholder="claude-code-laptop">
+    </div>
+    <div>
+      <label class="required" for="mcp_token_days">{{ t("Validity") }}</label>
+      <select id="mcp_token_days" name="days">
+        {% for d in durations %}<option value="{{ d }}"{% if d == defaultDays %} selected{% endif %}>{{ t("%count% days", {'%count%': d}) }}</option>{% endfor %}
+      </select>
+    </div>
+    {#- G-427 : lecture seule cochée d'office ; décochée, le jeton a l'accès complet. -#}
+    <div class="switch flex items-center gap-3 sm:pt-7">
+      <input type="checkbox" id="mcp_token_read_only" name="read_only" value="1" checked aria-describedby="mcp_token_read_only_help">
+      <label for="mcp_token_read_only" class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ t("Read only") }}</label>
+    </div>
+    <p id="mcp_token_read_only_help" class="text-sm text-gray-500 dark:text-gray-400 sm:col-span-2">{{ t("The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.") }}</p>
+    <div class="flex items-end justify-end"><button type="submit" class="btn btn-primary">{{ icon('plus', 'size-4') }}{{ t("Create a token") }}</button></div>
+  </form>
+</section>
+
+{#- Journal des appels d'outils (lot M2) : 100 derniers, 90 jours au plus ; jamais le jeton ni le
+    contenu des fichiers. L'adresse d'un appel n'est montrée au client que pour ses jetons. -#}
+<section class="card overflow-hidden" data-mcp-history>
+  <div class="card-header"><h2 class="card-title">{{ t("Operation history") }}</h2></div>
+  {% if operations %}
+  <div class="overflow-x-auto">
+    <table class="table-modern">
+      <thead><tr><th scope="col">{{ t("Date") }}</th><th scope="col">{{ t("Token") }}</th><th scope="col">{{ t("Owner") }}</th><th scope="col">{{ t("Tool") }}</th><th scope="col">{{ t("Path") }}</th><th scope="col">{{ t("Result") }}</th><th scope="col">{{ t("IP Address") }}</th></tr></thead>
+      <tbody>
+      {% for op in operations %}
+        <tr data-mcp-operation="{{ op.tool }}">
+          <td class="whitespace-nowrap">{{ op.date }}</td>
+          <td><span title="lpmcp_{{ op.tokenId }}_…">{{ op.token }}</span></td>
+          <td>{{ op.owner }}</td>
+          <td><code class="font-mono text-xs">{{ op.tool }}</code></td>
+          <td class="max-w-0"><span class="block truncate font-mono text-xs" title="{{ op.path }}">{{ op.path }}</span></td>
+          <td>{% if op.ok %}<span class="badge badge-green">{{ t("Success") }}</span>{% else %}<span class="badge badge-amber" title="{{ op.result }}">{{ t("Failure") }}</span> <code class="font-mono text-xs">{{ op.result }}</code>{% endif %}</td>
+          <td class="whitespace-nowrap font-mono text-xs">{% if op.ip is defined %}{{ op.ip }}{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No operation yet.") }}</div>
+  {% endif %}
+</section>
+{% endblock %}

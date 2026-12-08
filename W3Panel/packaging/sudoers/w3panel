@@ -1,0 +1,28 @@
+# Droits sudo du panneau Go (utilisateur wpanel), installé en /etc/sudoers.d/w3panel (0440).
+# Remplace « wpanel ALL=(ALL) NOPASSWD: ALL » du paquet d'origine : liste fermée de
+# programmes, aucun shell. La liste root doit rester identique à system.RootPrograms()
+# (test TestSudoersMatchesAllowlist).
+# Audit AE-7 : plus aucun programme générique en root. Les comptes, les services et les fichiers
+# du système passent par w3panel-root, qui refait tous les contrôles en root (useradd,
+# usermod, userdel, groupdel, chpasswd, pkill, crontab, systemctl, nginx, ufw, timedatectl,
+# install, mv, rm, chmod et ln ne sont plus autorisés en root). Les autres entrées sont des
+# programmes fixes qui contrôlent leurs arguments (docs/doc_limites-et-constats.md).
+# Réglages communs à sudo et à sudo-rs (Ubuntu 25.10 et suivantes) : sudo-rs refuse tout le
+# fichier pour un réglage inconnu (requiretty, déjà désactivé par défaut sous Debian et Ubuntu).
+Defaults:wpanel env_reset
+
+Cmnd_Alias W3PANEL_ROOT_COMMANDS = /usr/lib/w3panel/libexec/w3panel-chown-tree, /usr/lib/w3panel/libexec/w3panel-root, /usr/lib/w3panel/libexec/w3panel-db-export, /usr/lib/w3panel/libexec/w3panel-db-import, /usr/lib/w3panel/libexec/w3panel-pg-export, /usr/lib/w3panel/libexec/w3panel-pg-import, /usr/lib/w3panel/libexec/w3panel-rclone, /usr/lib/w3panel/libexec/w3panel-journal, /usr/lib/w3panel/libexec/w3panel-zfs, /usr/lib/w3panel/libexec/w3panel-php, /usr/lib/w3panel/libexec/w3panel-postgresql, /usr/lib/w3panel/libexec/w3panel-nginx-modules, /usr/lib/w3panel/libexec/w3panel-clamav
+wpanel ALL=(root) NOPASSWD: W3PANEL_ROOT_COMMANDS
+
+# Sous l'identité d'un compte géré par le panneau seulement (audit AM-19) : membre du groupe
+# w3panel-sites, que seuls w3panel-root (à la création d'un compte) et w3panel-setup
+# (à la mise à jour) remplissent. Les comptes des personnes et des services n'y sont pas ;
+# root et wpanel restent exclus quoi qu'il arrive. bash y figure pour nvm : wpanel peut donc
+# exécuter n'importe quoi sous l'identité d'un compte géré (pas au-delà).
+Cmnd_Alias W3PANEL_USER_COMMANDS = /usr/bin/install, /usr/bin/mv, /usr/bin/rm, /usr/bin/chmod, /usr/bin/ln, /usr/bin/cat, /usr/bin/bash, /usr/bin/cp, /usr/bin/curl, /usr/bin/tar, /usr/bin/wp, /usr/bin/realpath, /usr/bin/ls, /usr/bin/tail, /usr/bin/find, /usr/bin/base64, /usr/bin/dd, /usr/bin/mkdir, /usr/bin/touch, /usr/bin/test, /usr/bin/bsdtar, /usr/bin/gunzip, /usr/bin/du, /usr/lib/w3panel/libexec/w3panel-restore-files, /usr/bin/clamdscan
+wpanel ALL=(%w3panel-sites, !root, !wpanel) NOPASSWD: W3PANEL_USER_COMMANDS
+
+# Point d'entrée de la CLI pour tout compte local (cron, utilisateurs de site, root) :
+# /usr/bin/wpanelctl → sudo -n /usr/bin/wpanelctlWrapper → runuser wpanel. Le wrapper n'exécute que
+# la CLI de W3Panel ; la CLI filtre les commandes selon SUDO_USER.
+ALL ALL=(root) NOPASSWD: /usr/bin/wpanelctlWrapper

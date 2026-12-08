@@ -1,0 +1,328 @@
+#!/bin/bash
+# w3panel-nginx-modules — règles du pare-feu applicatif de nginx (ModSecurity et OWASP CRS),
+# avec un filet de sécurité : des règles que nginx refuse arrêteraient nginx et tous les
+# sites ; elles sont alors retirées, nginx tourne sans pare-feu applicatif.
+#
+# Usage (root) :
+#   w3panel-nginx-modules sync         charge les règles si le module est là et que nginx
+#                                         les accepte, sinon les retire
+#   w3panel-nginx-modules disable      retire les règles (désinstallation du paquet)
+#   w3panel-nginx-modules status       état du chargement (une ligne)
+#   w3panel-nginx-modules audit <domaine>
+#                                         fin du journal d'audit du site (1 Mo au plus, journal
+#                                         tourné de la veille compris), lu par le panneau
+#
+# Module (G-135) : W3Panel ne compile ni ne livre plus de module. Le module de nginx et la
+# bibliothèque viennent de la distribution (paquets libnginx-mod-http-modsecurity et
+# libmodsecurity3t64, installés par w3panel-install). Le paquet du module pose lui-même son
+# « load_module » dans /etc/nginx/modules-enabled, que le nginx.conf de la distribution
+# inclut, et il dépend de l'ABI de son nginx : apt tient les deux en accord. Ce script ne
+# touche ni à nginx.conf ni à modules-enabled ; il constate seulement si le module est chargé.
+#
+# Règles : module chargé et au moins un site analysé (fichier dans
+# /etc/nginx/modsecurity/sites/, lot W2) : /etc/nginx/conf.d/w3panel-modsecurity.conf
+# (contexte http) charge les règles (/usr/share/w3panel/waf/main.conf : CRS et configuration
+# de base) une seule fois, avec « modsecurity off » : seuls les sites qui le demandent sont
+# analysés. Aucun site analysé : règles non chargées (environ 35 Mo de mémoire pour nginx,
+# mesuré sur la VM). Règles refusées par « nginx -t » : règles retirées. Module non chargé
+# (paquet absent ou désactivé) : ce fichier n'est qu'un commentaire (les directives
+# modsecurity y seraient inconnues).
+# /etc/nginx/modsecurity/settings.conf (réglages globaux) est posé s'il est absent.
+# Sites (lot W2) : le panneau écrit la configuration voulue d'un site dans
+# /etc/nginx/modsecurity/sites/<domaine>.conf ; le vhost du site inclut
+# /etc/nginx/modsecurity/active/<domaine>.conf, que ce script tient à jour : copie du fichier
+# du site quand module et règles sont chargés, sinon un commentaire (le site est servi sans
+# analyse, nginx démarre toujours : « modsecurity on » serait inconnu sans le module). Un
+# fichier de active/ n'est jamais supprimé ici (le vhost l'inclut peut-être encore) : le
+# panneau le retire avec le site. Configuration d'un site refusée par « nginx -t » : copie
+# précédente remise, code de sortie 1 (le panneau remet alors l'ancien fichier du site).
+# nginx est rechargé seulement si ces fichiers ont changé et que nginx tourne.
+# Mises à jour de la distribution : « sync » est relancé après chaque passage de dpkg
+# (/etc/apt/apt.conf.d/90w3panel-nginx-modules). Le fichier des règles porte la version du
+# module et de la bibliothèque : si l'une change, les règles sont recontrôlées par « nginx -t »
+# avec le nouveau moteur. Si le paquet du module a été retiré, les directives du pare-feu sont
+# retirées, et nginx est relancé s'il s'était arrêté sur elles.
+#
+# Essai sans root : W3PANEL_TEST_ROOT préfixe les chemins de fichiers.
+set -euo pipefail
+
+readonly R="${W3PANEL_TEST_ROOT:-}"
+readonly MODULES_ENABLED=/etc/nginx/modules-enabled
+readonly MODULE_PACKAGE=libnginx-mod-http-modsecurity
+readonly MODULE_ABSENT="module ModSecurity de nginx non chargé (paquet $MODULE_PACKAGE absent ou désactivé)"
+readonly HTTP_CONF=/etc/nginx/conf.d/w3panel-modsecurity.conf
+readonly WAF=/usr/share/w3panel/waf
+readonly RULES=$WAF/main.conf
+readonly SETTINGS_DIR=/etc/nginx/modsecurity
+readonly SETTINGS=$SETTINGS_DIR/settings.conf
+readonly SITES_DIR=$SETTINGS_DIR/sites
+readonly ACTIVE_DIR=$SETTINGS_DIR/active
+readonly AUDIT_DIR=/var/log/w3panel/modsecurity
+readonly AUDIT_MAX_BYTES=1048576
+# Nom des fichiers d'un site : son domaine (site non migré) ou son compte (G-358).
+readonly DOMAIN_RE='^([a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+|[a-z_][a-z0-9_-]{0,31})$'
+readonly HTTP_OFF="# Module ModSecurity non chargé (paquet $MODULE_PACKAGE absent ou désactivé) : pare-feu applicatif indisponible."
+readonly HTTP_REFUSED="# Règles du pare-feu applicatif refusées par « nginx -t » : non chargées."
+readonly HTTP_UNUSED="# Aucun site n'utilise le pare-feu applicatif : règles non chargées (mémoire de nginx épargnée)."
+readonly SITE_OFF="# Pare-feu applicatif indisponible (w3panel-nginx-modules status) : site servi sans analyse."
+readonly NGINX_LOCK=/var/lib/w3panel/nginx.lock
+warn() { echo "w3panel-nginx-modules : $*" >&2; }
+
+# lock_nginx : verrou commun à toute séquence « écrire dans la configuration de nginx, nginx -t,
+# recharger » (AM-22), pris aussi par le panneau, l'API et wpanelctl (internal/system/lock.go) :
+# sans lui, « nginx -t » voyait le fichier en transit d'un autre et retirait les règles à
+# tort. Fichier créé par w3panel-setup ; absent : pas de verrou. Tenu jusqu'à la
+# fin du script (descripteur 9) ; 120 s d'attente au plus.
+lock_nginx() {
+  local lock="$R$NGINX_LOCK"
+  [[ -e $lock ]] || return 0
+  exec 9<>"$lock" || return 0
+  flock -w 120 9 || { warn "configuration de nginx occupée par une autre opération"; return 1; }
+}
+
+# module_loaded : le module ModSecurity est chargé par nginx, c'est-à-dire qu'un fichier de
+# modules-enabled porte son « load_module » (fichier posé par le paquet de la distribution).
+module_loaded() {
+  local f
+  for f in "$R$MODULES_ENABLED"/*.conf; do
+    [[ -f $f ]] || continue
+    if grep -qE '^[[:space:]]*load_module[[:space:]]+[^;#]*ngx_http_modsecurity_module\.so' "$f"; then return 0; fi
+  done
+  return 1
+}
+
+# nginx_version : version de nginx installée (1.26.3), vide si nginx est absent.
+nginx_version() {
+  command -v nginx >/dev/null || return 0
+  nginx -v 2>&1 | sed -n 's|^nginx version: nginx/\([0-9.]*\).*|\1|p'
+}
+
+# engine_packages : paquets du moteur installés et leur version, sur une ligne
+# (« libmodsecurity3t64 3.0.14-1+deb13u1, libnginx-mod-http-modsecurity 1.0.3-2+b2 »).
+engine_packages() {
+  dpkg-query -W -f '${db:Status-Abbrev}|${Package} ${Version}\n' 'libmodsecurity3*' "$MODULE_PACKAGE" 2>/dev/null |
+    sed -n 's/^ii |//p' | LC_ALL=C sort | paste -sd, | sed 's/,/, /g'
+}
+
+# library_version : version amont de la bibliothèque (3.0.14), vide si elle est absente.
+library_version() {
+  engine_packages | sed -n 's/.*libmodsecurity3[a-z0-9]* \([0-9]*:\)\{0,1\}\([0-9.]*\).*/\2/p'
+}
+
+# reload_nginx : nginx rechargé s'il tourne. Arrêté sur un échec (paquet du module retiré alors
+# que les directives du pare-feu étaient encore chargées), il est relancé si « nginx -t »
+# accepte la configuration corrigée ; arrêté par l'administrateur, il n'est pas touché.
+reload_nginx() {
+  [[ -d "$R/run/systemd/system" ]] || return 0
+  if systemctl is-active --quiet nginx; then
+    systemctl reload nginx || warn "nginx non rechargé"
+  elif systemctl is-failed --quiet nginx && nginx -t >/dev/null 2>&1; then
+    systemctl restart nginx || warn "nginx non relancé"
+  fi
+}
+
+# write_file <fichier> <contenu> : remplace le fichier ; 0 si son contenu a changé.
+write_file() {
+  local file="$R$1" tmp
+  if [[ -f $file ]] && [[ "$(cat "$file")" == "$2" ]]; then return 1; fi
+  install -d -m 0755 "$(dirname "$file")"
+  tmp=$(mktemp "$(dirname "$file")/.w3panel.XXXXXX")
+  printf '%s\n' "$2" >"$tmp"
+  chmod 0644 "$tmp"
+  mv -f "$tmp" "$file"
+}
+
+# rules_digest : empreinte des règles livrées (/usr/share/w3panel/waf). Écrite dans le
+# fichier http : une mise à jour du paquet qui change les règles change ce fichier, d'où
+# contrôle par « nginx -t » et rechargement (sinon les nouvelles règles n'étaient vues qu'au
+# prochain rechargement, et des règles refusées empêchaient nginx de redémarrer).
+rules_digest() {
+  (cd "$R$WAF" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) | sha256sum | cut -c1-64
+}
+
+# rules_conf : contenu du fichier http quand le module est chargé. La ligne du moteur fait
+# changer ce fichier quand la distribution met à jour le module ou la bibliothèque : les règles
+# sont alors recontrôlées par « nginx -t » (une version de CRS peut demander une bibliothèque
+# plus récente, constat du 20 nov. 2026).
+rules_conf() {
+  if [[ ! -f "$R$RULES" ]]; then
+    echo "# Règles du pare-feu applicatif absentes ($RULES) : non chargées."
+    return
+  fi
+  if ! compgen -G "$R$SITES_DIR/*.conf" >/dev/null; then
+    echo "$HTTP_UNUSED"
+    return
+  fi
+  printf '%s\n' "# Écrit par w3panel-nginx-modules : règles du pare-feu applicatif chargées une fois ;" \
+    "# aucun site n'est analysé sans « modsecurity on » dans son vhost. Ne pas modifier." \
+    "# Empreinte des règles livrées : $(rules_digest)" \
+    "# Moteur de la distribution : $(engine_packages)" \
+    "modsecurity off;" "modsecurity_rules_file $RULES;"
+}
+
+# ensure_waf_files : réglages globaux (modèle du paquet), sans lesquels nginx refuserait les
+# règles, et dossier des journaux d'audit des sites (root 0750 : fermé aux comptes des sites ;
+# nginx refuserait un site dont le dossier du journal manque). Journal de chaque site analysé
+# créé ici en 0600 avant que nginx l'ouvre, et journaux existants (rotations comprises) remis en
+# 0600 (G-107) : libmodsecurity les créait en 0644 ou 0666 selon le masque, et ignore
+# SecAuditLogFileMode dans la configuration d'un site (essai sur la VM, 17 nov. 2026). Seul le
+# processus maître de nginx (root) les ouvre.
+ensure_waf_files() {
+  local name
+  install -d -m 0755 "$R$SETTINGS_DIR" "$R$SITES_DIR" "$R$ACTIVE_DIR"
+  install -d -m 0750 "$R$AUDIT_DIR"
+  if [[ ! -f "$R$SETTINGS" && -f "$R$WAF/settings.conf" ]]; then
+    install -m 0644 "$R$WAF/settings.conf" "$R$SETTINGS"
+  fi
+  while read -r name; do
+    [[ -n $name && -f "$R$SITES_DIR/$name.conf" && ! -e "$R$AUDIT_DIR/$name.log" ]] || continue
+    install -m 0600 /dev/null "$R$AUDIT_DIR/$name.log"
+  done < <(site_names)
+  find "$R$AUDIT_DIR" -maxdepth 1 -type f ! -perm 0600 -exec chmod 0600 {} + 2>/dev/null || true
+}
+
+# site_names : noms des sites (fichiers de sites/ et de active/), un par ligne.
+site_names() {
+  local f
+  for f in "$R$SITES_DIR"/*.conf "$R$ACTIVE_DIR"/*.conf; do
+    [[ -f $f ]] && basename "$f" .conf
+  done | sort -u
+}
+
+# write_active <on|off> : fichiers inclus par les vhosts ; on : copie du fichier du site
+# (commentaire si le site n'a plus de fichier) ; off : commentaire pour tous.
+write_active() {
+  local name want
+  [[ -d "$R$ACTIVE_DIR" ]] || [[ -n "$(site_names)" ]] || return 0
+  install -d -m 0755 "$R$ACTIVE_DIR"
+  while read -r name; do
+    [[ -n $name ]] || continue
+    if [[ $1 == on && -f "$R$SITES_DIR/$name.conf" ]]; then
+      want=$(cat "$R$SITES_DIR/$name.conf")
+    else
+      want=$SITE_OFF
+    fi
+    write_file "$ACTIVE_DIR/$name.conf" "$want" || true
+  done < <(site_names)
+}
+
+# save_active / revert_active : copies d'avant ce passage ; revert_active remet celles qui ont
+# changé et affiche le nom des sites concernés.
+declare -A PREVIOUS_ACTIVE=()
+save_active() {
+  local name
+  while read -r name; do
+    [[ -n $name ]] || continue
+    if [[ -f "$R$ACTIVE_DIR/$name.conf" ]]; then
+      PREVIOUS_ACTIVE[$name]=$(cat "$R$ACTIVE_DIR/$name.conf")
+    else
+      PREVIOUS_ACTIVE[$name]=$SITE_OFF
+    fi
+  done < <(site_names)
+}
+revert_active() {
+  local name previous
+  while read -r name; do
+    [[ -n $name ]] || continue
+    previous=${PREVIOUS_ACTIVE[$name]-$SITE_OFF}
+    if write_file "$ACTIVE_DIR/$name.conf" "$previous"; then echo "$name"; fi
+  done < <(site_names)
+}
+
+# snapshot : contenu actuel des fichiers écrits (rechargement seulement s'il change).
+snapshot() { cat "$R$HTTP_CONF" "$R$ACTIVE_DIR"/*.conf 2>/dev/null || true; }
+
+do_sync() {
+  command -v nginx >/dev/null || return 0
+  [[ -d "$R/etc/nginx" ]] || return 0
+  local before rules refused=0 sites
+  before=$(snapshot)
+  save_active
+  if ! module_loaded; then
+    write_file "$HTTP_CONF" "$HTTP_OFF" || true
+    write_active off
+    if [[ $before != "$(snapshot)" ]]; then warn "$MODULE_ABSENT : sites servis sans pare-feu applicatif"; fi
+  else
+    ensure_waf_files
+    rules=$(rules_conf)
+    write_file "$HTTP_CONF" "$rules" || true
+    if [[ $rules == *modsecurity_rules_file* ]]; then write_active on; else write_active off; fi
+    if [[ $before != "$(snapshot)" ]] && ! nginx -t >/dev/null 2>&1; then
+      refused=1
+      # D'abord la configuration des sites changée par ce passage, puis les règles : chaque
+      # retrait n'est fait que si le précédent ne suffit pas. Le module, lui, appartient à la
+      # distribution : il n'est jamais retiré ici.
+      sites=$(revert_active)
+      if [[ -n $sites ]] && nginx -t >/dev/null 2>&1; then
+        warn "configuration du pare-feu applicatif refusée par « nginx -t » pour : $(echo $sites) ; configuration précédente gardée"
+      else
+        write_file "$HTTP_CONF" "$HTTP_REFUSED" || true
+        write_active off
+        if nginx -t >/dev/null 2>&1; then
+          warn "règles du pare-feu applicatif refusées par « nginx -t » : module chargé, aucune règle"
+        else
+          warn "« nginx -t » refuse encore la configuration une fois les règles du pare-feu applicatif retirées : la cause est ailleurs (lancer « nginx -t »)"
+        fi
+      fi
+    fi
+  fi
+  if [[ $before != "$(snapshot)" ]]; then reload_nginx; fi
+  return $refused
+}
+
+# do_disable : règles retirées (désinstallation du paquet : /usr/share/w3panel/waf va
+# disparaître, nginx ne redémarrerait plus sur un « modsecurity_rules_file » sans fichier).
+do_disable() {
+  [[ -d "$R/etc/nginx" ]] || return 0
+  local before
+  before=$(snapshot)
+  [[ ! -f "$R$HTTP_CONF" ]] || write_file "$HTTP_CONF" "# W3Panel désinstallé : règles du pare-feu applicatif non chargées." || true
+  write_active off
+  [[ $before != "$(snapshot)" ]] || return 0
+  command -v nginx >/dev/null && nginx -t >/dev/null 2>&1 && reload_nginx
+  return 0
+}
+
+status() {
+  if module_loaded; then
+    local rules
+    if grep -q '^modsecurity_rules_file' "$R$HTTP_CONF" 2>/dev/null; then
+      rules="crs=$(sed -n 's/^CRS_VERSION=//p' "$R$WAF/VERSIONS" 2>/dev/null)"
+    elif grep -qxF "$HTTP_UNUSED" "$R$HTTP_CONF" 2>/dev/null; then
+      rules="rules=unused"
+    else
+      rules="rules=unavailable"
+    fi
+    echo "loaded nginx=$(nginx_version) modsecurity=$(library_version) $rules"
+  else
+    echo "unavailable $MODULE_ABSENT"
+  fi
+}
+
+# audit <domaine> : fin du journal d'audit JSON du site (lot W4). Le dossier est fermé aux
+# comptes des sites (root 0750) : le panneau le lit par cette action. Après une rotation
+# (copie puis vidage), le journal courant est vide : le dernier journal tourné non compressé
+# (de la veille, delaycompress) est lu avant lui. Jamais de lien symbolique ; domaine contrôlé
+# (il forme le nom du fichier).
+audit() {
+  local domain=${1:-} log rotated
+  local -a files=()
+  if [[ ! $domain =~ $DOMAIN_RE ]]; then
+    echo "w3panel-nginx-modules : domaine invalide" >&2
+    return 2
+  fi
+  log="$R$AUDIT_DIR/$domain.log"
+  rotated=$(find "$R$AUDIT_DIR" -maxdepth 1 -type f -name "$domain.log-*" ! -name '*.gz' 2>/dev/null | LC_ALL=C sort | tail -n 1)
+  [[ -n $rotated ]] && files+=("$rotated")
+  [[ -f $log && ! -L $log ]] && files+=("$log")
+  ((${#files[@]})) || return 0
+  cat -- "${files[@]}" | tail -c "$AUDIT_MAX_BYTES"
+}
+
+case "${1:-}" in
+  sync) lock_nginx || exit 1; do_sync ;;
+  disable) lock_nginx || true; do_disable ;;
+  status) status ;;
+  audit) audit "${2:-}" ;;
+  *) echo "usage : w3panel-nginx-modules sync|disable|status|audit <domaine>" >&2; exit 2 ;;
+esac

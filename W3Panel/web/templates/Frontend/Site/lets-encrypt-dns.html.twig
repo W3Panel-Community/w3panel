@@ -1,0 +1,95 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("DNS Validation") }}{% endblock %}
+{% block siteTab %}certificates{% endblock %}
+{% block siteBody %}
+{#- Validation DNS-01 manuelle en cours (G-078) : enregistrements TXT à créer chez le
+    fournisseur DNS (copie en un clic), vérification de leur propagation, validation par
+    Let's Encrypt puis installation, ou abandon. Aucune clé privée n'est affichée. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+<section class="card overflow-hidden" id="dns-validation">
+  <div class="card-header">
+    <h2 class="card-title">{{ t("DNS Validation") }}</h2>
+    {% if order.invalid %}<span class="badge badge-primary">{{ t("Refused") }}</span>
+    {% elif order.expired %}<span class="badge badge-primary">{{ t("Expired") }}</span>
+    {% else %}<span class="badge badge-gray">{{ t("Pending") }}</span>{% endif %}
+  </div>
+  <div class="card-body space-y-4">
+    <p class="text-sm text-gray-600 dark:text-gray-400">
+      {% if order.renewal %}{{ t("Renewal of the certificate for:") }}{% else %}{{ t("Certificate for:") }}{% endif %}
+      <span class="font-mono">{{ order.domains|join(', ') }}</span>
+    </p>
+    {% if order.invalid %}
+      <div class="alert alert-danger">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Let's Encrypt refused this validation. Check the TXT records, then start a new request.") }}{% if order.lastError %}<div class="mt-1 font-mono text-xs">{{ order.lastError }}</div>{% endif %}</div></div>
+    {% elif order.expired %}
+      <div class="alert alert-danger">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("This validation has expired: start a new request.") }}</div></div>
+    {% else %}
+      <ol class="list-decimal space-y-1 ps-5 text-sm text-gray-600 dark:text-gray-400">
+        <li>{{ t("Create each TXT record below at your DNS provider (same name, exact value). Two records may share the same name: keep both.") }}</li>
+        <li>{{ t("Check the DNS: the records must be visible on the authoritative name servers of the domain. It may take a few minutes.") }}</li>
+        <li>{{ t("Start the validation: the certificate is then issued and installed. You may delete the TXT records afterwards.") }}</li>
+      </ol>
+      {% if order.hasExpiry %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Valid until") }} {{ order.expiresAt|date('M j, Y H:i') }} UTC</p>{% endif %}
+    {% endif %}
+  </div>
+  <div class="overflow-x-auto">
+    <table class="table-modern" id="dns-records">
+      <thead>
+        <tr>
+          <th scope="col">{{ t("Domain") }}</th>
+          <th scope="col">{{ t("Name") }}</th>
+          <th scope="col">{{ t("Type") }}</th>
+          <th scope="col">{{ t("Value") }}</th>
+          <th scope="col">{{ t("Status") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for record in records %}
+        <tr>
+          <td class="font-mono text-sm">{{ record.domain }}</td>
+          <td class="whitespace-nowrap">
+            <span class="font-mono text-sm">{{ record.record }}</span>
+            <button type="button" class="icon-btn group" data-copy="{{ record.record }}" title="{{ t("Copy") }}" aria-label="{{ t("Copy") }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}</button>
+          </td>
+          <td class="font-mono text-sm">TXT</td>
+          <td class="whitespace-nowrap">
+            <span class="font-mono text-sm">{{ record.value }}</span>
+            <button type="button" class="icon-btn group" data-copy="{{ record.value }}" title="{{ t("Copy") }}" aria-label="{{ t("Copy") }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}</button>
+          </td>
+          <td>
+            {% if not record.checked %}<span class="text-gray-400">—</span>
+            {% elif record.visible %}<span class="badge badge-green">{{ t("Visible") }}</span>
+            {% else %}<span class="badge badge-gray" title="{{ record.detail }}">{{ t("Not visible yet") }}</span><div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ record.detail }}</div>{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-sm text-gray-500 dark:text-gray-400">{{ t("No TXT record is needed: Let's Encrypt has recently validated these names. Start the validation.") }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ path('wpanel_site_certificates', {'domainName': site.domainName}) }}" class="btn btn-secondary">{{ t("Back") }}</a>
+      <form method="post" action="/site/{{ site.domainName }}/lets-encrypt-dns/cancel" class="inline">
+        <input type="hidden" name="_token" value="{{ csrf_token('lets-encrypt-dns') }}">
+        <button type="submit" class="btn btn-secondary" data-confirm="{{ t("Cancel the DNS validation?") }}">{{ t("Cancel") }}</button>
+      </form>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {% if order.invalid or order.expired %}
+        <a href="/site/{{ site.domainName }}/lets-encrypt-dns/new" class="btn btn-primary">{{ t("New Request") }}</a>
+      {% else %}
+        <form method="post" action="/site/{{ site.domainName }}/lets-encrypt-dns/check" class="inline" id="dns-check-form">
+          <input type="hidden" name="_token" value="{{ csrf_token('lets-encrypt-dns') }}">
+          <button type="submit" class="btn btn-secondary">{{ icon('refresh', 'size-4') }}{{ t("Check DNS") }}</button>
+        </form>
+        <form method="post" action="/site/{{ site.domainName }}/lets-encrypt-dns/validate" class="inline" id="dns-validate-form" data-submit-progress="{{ t("Validating") }}">
+          <input type="hidden" name="_token" value="{{ csrf_token('lets-encrypt-dns') }}">
+          <button type="submit" class="btn btn-primary">{{ icon('security', 'size-4') }}{{ t("Validate and Install") }}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

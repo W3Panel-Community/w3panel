@@ -1,0 +1,6 @@
+#!/bin/bash
+# wpanelctl — CLI du panneau W3Panel pour tout compte local.
+# Passe par sudo (règle /etc/sudoers.d/w3panel) : wpanelctlWrapper lance la CLI sous wpanel, et
+# la CLI n'autorise que les commandes permises à l'appelant (SUDO_USER). Arguments
+# transmis tels quels ; -n : jamais de demande de mot de passe (cron, scripts).
+exec /usr/bin/sudo -n /usr/bin/wpanelctlWrapper "$@"

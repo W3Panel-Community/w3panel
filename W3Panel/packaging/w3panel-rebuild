@@ -1,0 +1,152 @@
+#!/bin/bash
+# w3panel-rebuild : reconstruction des sites après la perte du serveur (LP-AUDIT-181).
+#
+# À lancer en root sur une machine neuve, après :
+#   1. l'installation de W3Panel (même version que la sauvegarde) ;
+#   2. la remise de l'archive système (/etc/w3panel, certificats, ACME-DNS, bases du panneau
+#      et de l'API ; doc_installation.md, « Reprendre un serveur depuis la sauvegarde système ») ;
+#   3. w3panel-setup.
+# rclone.conf n'est pas dans l'archive système : host:rebuild le réécrit depuis la base (sauf
+# Custom Rclone et fichier de clé SFTP, à remettre à la main) et lit la liste des sauvegardes
+# avant de recréer quoi que ce soit ; illisible : arrêt (OPS-03, G-372).
+#
+# Usage : w3panel-rebuild [--no-restore] [< clé-privée-age.txt]
+#
+# Étapes :
+#   - compte MariaDB du panneau : la base remise porte le mot de passe de l'ancienne machine ;
+#     un mot de passe neuf, tiré au hasard, est posé dans MariaDB (en root, par le socket local)
+#     et enregistré dans la base remise (décision de l'utilisateur du 29 nov. 2026) ;
+#   - PostgreSQL du panneau, s'il est enregistré : installé s'il manque, puis mot de passe neuf
+#     du rôle w3panel, comme pour MariaDB (G-384) ;
+#   - versions et extensions de PHP (L379, G-385) : la liste des paquets PHP de l'ancien serveur,
+#     remise par l'archive système (/var/lib/w3panel/php-packages.list), est comparée à la
+#     machine ; chaque version (phpX.Y-fpm) puis chaque extension manquante est installée par
+#     w3panel-php, comme depuis PHP > Extensions, avant la reconstruction des sites (leurs
+#     pools démarrent donc avec). Un paquet qui échoue ne bloque pas la suite : il est nommé à
+#     la fin et le code de sortie est 1 ;
+#   - « wpanelctl host:rebuild » : chaque site de la base recréé sur la machine (compte sous le nom
+#     enregistré, dossiers, PHP-FPM ou application, certificats, vhost, accès de nginx, connexion
+#     du compte, bases et utilisateurs SQL, tâches cron, protections, Redis, pare-feu applicatif,
+#     comptes FTPS), puis la dernière archive de chaque site restaurée (sauf --no-restore), avec
+#     repli sur les précédentes (3 au plus) ; la tâche cron de la sauvegarde distante n'est
+#     réécrite qu'à la fin, si tout a réussi. La clé privée age des archives chiffrées est lue
+#     sur l'entrée standard, jamais en argument.
+# Une relance reprend un passage interrompu ou en échec (journal en base, OPS-03, G-372) : site
+# commencé repris, site recréé restauré, site fini laissé ; un site présent que le journal ne
+# connaît pas est sauté.
+#
+# Essai sans root (tests) : W3PANEL_TEST_BIN est placé en tête du PATH (commandes simulées),
+# W3PANEL_TEST_ROOT préfixe les chemins de fichiers.
+set -euo pipefail
+export PATH="${W3PANEL_TEST_BIN:+$W3PANEL_TEST_BIN:}/usr/sbin:/usr/bin:/sbin:/bin"
+readonly R="${W3PANEL_TEST_ROOT:-}"
+die() { echo "w3panel-rebuild : $*" >&2; exit 1; }
+
+restore=1
+for arg in "$@"; do
+  case $arg in
+    --no-restore) restore="" ;;
+    *) die "option inconnue : $arg (usage : w3panel-rebuild [--no-restore] [< clé-privée-age.txt])" ;;
+  esac
+done
+if [[ -z ${W3PANEL_TEST_BIN:-} ]] && ((EUID != 0)); then
+  die "à lancer en root"
+fi
+
+as_wpanel() { runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml "$@"; }
+
+echo "W3Panel : compte MariaDB du panneau"
+# Entrée standard fermée pour ce contrôle : elle porte la clé age, réservée à host:rebuild.
+if as_wpanel db register-server --user w3panel --check </dev/null; then
+  # Mot de passe aléatoire, jamais affiché ni passé en argument : SQL et panneau le lisent sur
+  # leur entrée standard.
+  password=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  mariadb <<SQL || die "mot de passe du compte MariaDB w3panel impossible à poser (mariadb en root)"
+CREATE USER IF NOT EXISTS 'w3panel'@'localhost' IDENTIFIED BY '$password';
+CREATE USER IF NOT EXISTS 'w3panel'@'127.0.0.1' IDENTIFIED BY '$password';
+CREATE USER IF NOT EXISTS 'w3panel'@'::1' IDENTIFIED BY '$password';
+ALTER USER 'w3panel'@'localhost' IDENTIFIED BY '$password';
+ALTER USER 'w3panel'@'127.0.0.1' IDENTIFIED BY '$password';
+ALTER USER 'w3panel'@'::1' IDENTIFIED BY '$password';
+GRANT ALL PRIVILEGES ON *.* TO 'w3panel'@'localhost' WITH GRANT OPTION;
+GRANT ALL PRIVILEGES ON *.* TO 'w3panel'@'127.0.0.1' WITH GRANT OPTION;
+GRANT ALL PRIVILEGES ON *.* TO 'w3panel'@'::1' WITH GRANT OPTION;
+SQL
+  echo "$password" | as_wpanel db register-server --host 127.0.0.1 --port 3306 --user w3panel --update ||
+    die "mot de passe du compte MariaDB non enregistré dans la base du panneau"
+  unset password
+else
+  echo "   aucun serveur MariaDB du panneau enregistré dans la base remise : étape sautée"
+fi
+
+echo "W3Panel : compte PostgreSQL du panneau"
+# Serveur PostgreSQL local enregistré dans la base remise (G-384, essai de reprise du 4 déc. 2026) :
+# installé s'il manque (w3panel-postgresql, sans effet s'il est déjà là), puis mot de passe neuf
+# pour le rôle du panneau, enregistré, comme pour MariaDB. Sans cela, les bases PostgreSQL des
+# sites n'étaient pas recréées (« connection refused », ou mot de passe de l'ancienne machine).
+pg_script=/usr/lib/w3panel/libexec/w3panel-postgresql
+[[ -z ${W3PANEL_TEST_BIN:-} ]] || pg_script=$W3PANEL_TEST_BIN/w3panel-postgresql
+if as_wpanel db register-server --engine postgresql --user w3panel --check </dev/null; then
+  "$pg_script" run install </dev/null >/dev/null ||
+    die "installation de PostgreSQL impossible (journal : /var/lib/w3panel/postgresql/log)"
+  password=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  runuser -u postgres -- psql -X -q -v ON_ERROR_STOP=1 -d postgres <<SQL || die "mot de passe du rôle PostgreSQL w3panel impossible à poser (psql)"
+DO \$\$BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'w3panel') THEN
+    CREATE ROLE w3panel;
+  END IF;
+END\$\$;
+ALTER ROLE w3panel WITH LOGIN CREATEDB CREATEROLE NOSUPERUSER PASSWORD '$password';
+SQL
+  echo "$password" | as_wpanel db register-server --engine postgresql --host 127.0.0.1 --port 5432 --user w3panel --update ||
+    die "mot de passe du rôle PostgreSQL non enregistré dans la base du panneau"
+  unset password
+else
+  echo "   aucun serveur PostgreSQL du panneau enregistré dans la base remise : étape sautée"
+fi
+
+echo "W3Panel : versions et extensions de PHP"
+# L379 (essai de reprise du 4 déc. 2026, siteweb en 500 sans php8.4-sqlite3) : les extensions
+# ajoutées par PHP > Extensions ne sont inscrites que dans dpkg ; la sauvegarde système en joint
+# la liste (G-385). Paquets de la liste seulement, de forme phpX.Y-<nom>, versions prises en
+# charge par w3panel-php ; paquets de base d'une version (cli, fpm, common…) : installés
+# avec elle.
+php_script=/usr/lib/w3panel/libexec/w3panel-php
+[[ -z ${W3PANEL_TEST_BIN:-} ]] || php_script=$W3PANEL_TEST_BIN/w3panel-php
+php_list=$R/var/lib/w3panel/php-packages.list
+php_failed=()
+php_installed() { [[ -x "$R/usr/sbin/php-fpm$1" || -d "$R/etc/php/$1/fpm" ]]; }
+if [[ -f $php_list ]]; then
+  mapfile -t php_packages < <(grep -E '^php(5\.6|7\.[0-4]|8\.[0-5])-[a-z0-9][a-z0-9-]{0,30}$' "$php_list" || true)
+  for pkg in "${php_packages[@]}"; do
+    [[ $pkg == *-fpm ]] || continue
+    v=${pkg#php} v=${v%-fpm}
+    php_installed "$v" && continue
+    echo "   PHP $v"
+    "$php_script" run install "$v" </dev/null || php_failed+=("PHP $v")
+  done
+  for pkg in "${php_packages[@]}"; do
+    v=${pkg#php} v=${v%%-*}
+    ext=${pkg#php"$v"-}
+    case " cli fpm cgi dev phpdbg litespeed embed dbg common " in *" $ext "*) continue ;; esac
+    [[ $ext != *-dbgsym ]] || continue
+    php_installed "$v" || continue # version en échec : déjà nommée
+    [[ $(dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null) != "install ok installed" ]] || continue
+    echo "   $pkg"
+    "$php_script" run ext-install "$v" "$ext" </dev/null || php_failed+=("$pkg")
+  done
+  ((${#php_failed[@]} == 0)) || echo "   ÉCHEC : ${php_failed[*]} (journal : /var/lib/w3panel/php-versions/log) ; reconstruction poursuivie" >&2
+else
+  echo "   aucune liste des paquets PHP dans l'archive système remise (sauvegarde d'avant G-385) : extensions ajoutées à réinstaller à la main (PHP > Extensions)"
+fi
+
+echo "W3Panel : reconstruction des sites"
+args=(host:rebuild)
+[[ -n $restore ]] || args+=(--no-restore)
+rc=0
+wpanelctl "${args[@]}" || rc=$?
+if ((${#php_failed[@]} > 0)); then
+  echo "w3panel-rebuild : paquets PHP non réinstallés : ${php_failed[*]} (journal : /var/lib/w3panel/php-versions/log). Les installer depuis PHP > Extensions (ou relancer w3panel-rebuild une fois la cause corrigée), puis redémarrer le PHP-FPM des sites concernés." >&2
+  ((rc != 0)) || rc=1
+fi
+exit "$rc"

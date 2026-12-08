@@ -1,0 +1,70 @@
+#!/bin/bash
+# w3panel-php-fpm <version>-<domaine> — PHP-FPM d'un seul site (G-268, LP-AUDIT-007 ;
+# décision de l'utilisateur : un PHP-FPM par site). Lancé en root par
+# w3panel-php-fpm@<version>-<domaine>.service : le maître reste root (il prend l'identité du
+# site pour ses processus, comme le PHP-FPM de la distribution), mais tout tourne dans le cgroup
+# du service du site, avec ses limites (MemoryMax, CPUQuota, TasksMax).
+#
+# Le pool, écrit par w3panel-root et contrôlé à l'octet près, est dans
+# /etc/w3panel/php-fpm/<version>/<domaine>.conf ; ce script écrit seulement la section
+# [global] dans le dossier d'exécution du service, puis remplace son processus par php-fpm (même
+# PID : notification à systemd et signaux reçus directement).
+#
+# Essai sans root : W3PANEL_TEST_ROOT préfixe les chemins, W3PANEL_TEST_BIN remplace
+# /usr/sbin (php-fpm simulé), RUNTIME_DIRECTORY est donné par systemd.
+set -euo pipefail
+readonly R="${W3PANEL_TEST_ROOT:-}"
+readonly SBIN="${W3PANEL_TEST_BIN:-/usr/sbin}"
+readonly PROC="${W3PANEL_TEST_PROC:-/proc}"
+# restart-updated (crochet d'apt, après chaque passage de dpkg) : services PHP-FPM des sites dont
+# le programme a été remplacé par une mise à jour (« (deleted) » dans /proc/<pid>/exe) relancés ;
+# apt ne relance que le PHP-FPM de la distribution. Ne fait jamais échouer apt.
+if [ "${1:-}" = restart-updated ]; then
+  systemctl list-units --type=service --state=active --plain --no-legend 'w3panel-php-fpm@*' 2>/dev/null | while read -r unit _; do
+    pid=$(systemctl show -p MainPID --value -- "$unit" 2>/dev/null || echo 0)
+    [ "$pid" -gt 0 ] 2>/dev/null || continue
+    exe=$(readlink "$PROC/$pid/exe" 2>/dev/null || true)
+    case $exe in *" (deleted)") systemctl try-restart -- "$unit" || true ;; esac
+  done
+  exit 0
+fi
+# check <version>-<domaine> (ExecReload, avant le signal ; G-280, LP-AUDIT-169) : pool du site
+# contrôlé par « php-fpm -t » ; refusé, le rechargement échoue et le maître garde sa configuration.
+check=""
+if [ "${1:-}" = check ]; then
+  check=1
+  shift
+fi
+[ "$#" -eq 1 ] || { echo "usage : w3panel-php-fpm [check] <version>-<domaine> | restart-updated" >&2; exit 2; }
+inst=$1
+# Clé du site : son domaine (site non migré) ou son compte (G-358).
+[[ $inst =~ ^(5\.6|7\.[0-4]|8\.[0-5])-([a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+|[a-z_][a-z0-9_-]{0,31})$ ]] ||
+  { echo "w3panel-php-fpm : instance refusée : $inst" >&2; exit 2; }
+version=${BASH_REMATCH[1]} domain=${BASH_REMATCH[2]}
+pool="$R/etc/w3panel/php-fpm/$version/$domain.conf"
+[ -f "$pool" ] && [ ! -L "$pool" ] || { echo "w3panel-php-fpm : pool absent : $pool" >&2; exit 1; }
+bin="$SBIN/php-fpm$version"
+[ -x "$bin" ] || { echo "w3panel-php-fpm : PHP $version absent ($bin)" >&2; exit 1; }
+run="${RUNTIME_DIRECTORY:-/run/w3panel-php-fpm}"
+conf="$run/$inst.conf"
+umask 022
+if [ -n "$check" ]; then
+  conf="$run/$inst.check.conf"
+fi
+cat >"$conf.tmp" <<CONF
+; Écrit par w3panel-php-fpm au démarrage du service du site : ne pas modifier.
+[global]
+pid = $run/$inst.pid
+error_log = syslog
+syslog.ident = php-fpm-$domain
+daemonize = no
+include = $pool
+CONF
+mv -f "$conf.tmp" "$conf"
+if [ -n "$check" ]; then
+  rc=0
+  "$bin" -t --fpm-config "$conf" || rc=$?
+  rm -f "$conf"
+  exit "$rc"
+fi
+exec "$bin" --nodaemonize --fpm-config "$conf"

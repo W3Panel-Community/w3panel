@@ -1,0 +1,58 @@
+# Configuration de W3Panel (/etc/w3panel/config.toml), lue par w3panel et w3paneld.
+# Toutes les clés sont facultatives ; les valeurs indiquées sont les valeurs par défaut.
+# Une clé inconnue est une erreur. Contrôle : w3panel config check ; w3panel tls check.
+
+[server]
+# HTTPS natif, sans nginx ni proxy (G-003).
+listen = ":8443"
+request_timeout_secs = 90
+shutdown_timeout_secs = 20
+
+[server.tls]
+# Certificat et clé du panneau, lisibles par wpanel (auto-signés à l'installation, à remplacer
+# par un vrai certificat) ; rechargés à chaud quand ils changent.
+cert_file = "/opt/w3panel/services/nginx/ssl-certificates/cert.crt"
+key_file = "/opt/w3panel/services/nginx/ssl-certificates/private.key"
+# Domaine personnalisé du panneau (Admin > Réglages), écrit par le panneau.
+custom_domain_cert_file = "/opt/w3panel/services/nginx/ssl-certificates/custom-domain.crt"
+custom_domain_key_file = "/opt/w3panel/services/nginx/ssl-certificates/custom-domain.key"
+
+[database]
+# Base SQLite du panneau (créée à l'installation, écrite aussi par w3paneld).
+path = "/opt/w3panel/htdocs/app/data/db.sq3"
+busy_timeout_ms = 5000
+
+[log]
+level = "info"
+format = "text"
+
+[app]
+# Secret applicatif (chiffrement des secrets en base), généré à l'installation (0640 root:wpanel).
+secret_file = "/etc/w3panel/app_secret"
+autologin_token_dir = "/opt/w3panel/htdocs/app/files/var"
+# Jeton d'installation (création du premier administrateur), écrit par w3panel-setup.
+setup_token_file = "/opt/w3panel/htdocs/app/data/setup_token"
+resources_dir = "/usr/share/w3panel/resources"
+basic_auth_file = "/opt/w3panel/services/nginx/basic-auth/credentials"
+file_manager_max_mb = 512
+http3 = false
+# Contrôle de version (Paramètres > General, G-116) : dernière version publiée sur le site de
+# distribution de W3Panel ; vide = contrôle désactivé, aucune requête sortante (ADR-010).
+version_check_url = "https://w3panel.siladel.fr/release/LATEST"
+# Adminer (gestion des bases, /adminer/) : PHP-FPM dédié du service w3panel-adminer ;
+# adminer_socket vide : désactivé.
+adminer_socket = "/run/w3panel-adminer/php-fpm.sock"
+adminer_script = "/usr/share/w3panel/adminer/index.php"
+
+[system]
+sudo_path = "/usr/bin/sudo"
+dry_run = false
+
+[api]
+# API REST (service w3panel-api, docs/doc_api.md) : HTTPS natif, même certificat que le panneau.
+listen = ":8444"
+database_path = "/opt/w3panel/htdocs/app/data/w3panel-api.sq3"
+rate_limit_per_minute = 120
+audit_retention_days = 90
+# Adresses ou réseaux autorisés (absent : toutes) :
+# allowed_ips = ["203.0.113.0/24"]

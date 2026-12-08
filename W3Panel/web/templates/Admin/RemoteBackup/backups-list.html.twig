@@ -1,0 +1,37 @@
+{#- Catalogue des sauvegardes distantes (G-067) : fragment rendu par le serveur (JSON), inséré
+    par data-fetch-html. Restauration proposée pour les sites qui existent encore. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if sets|length %}
+<div class="overflow-x-auto">
+  <table class="table-modern">
+    <thead>
+      <tr>
+        <th scope="col">{{ t("Date") }}</th>
+        <th scope="col">{{ t("Site") }}</th>
+        <th scope="col">{{ t("Size") }}</th>
+        <th scope="col">{{ t("Encryption") }}</th>
+        <th scope="col" class="text-end">{{ t("Action") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for set in sets %}
+      {% for a in set.archives %}
+      <tr>
+        <td class="whitespace-nowrap">{{ set.date }} {{ set.time|replace('.', ':') }}</td>
+        <td>{% if a.domain %}<span class="font-medium text-gray-900 dark:text-white">{{ a.domain }}</span>{% else %}<span class="text-gray-500 dark:text-gray-400">{{ a.user }} ({{ t("site deleted") }})</span>{% endif %}</td>
+        <td class="whitespace-nowrap">{{ a.size }}</td>
+        <td>{% if a.encrypted %}<span class="inline-flex items-center gap-1.5 text-sm font-medium text-green-700 dark:text-green-400">{{ icon('lock', 'size-4') }}age</span>{% else %}<span class="text-sm text-gray-400 dark:text-gray-500">—</span>{% endif %}</td>
+        <td class="text-end">
+          {% if a.domain and not running %}<a class="btn btn-secondary btn-sm" href="{{ a.restoreUrl }}">{{ t("Restore") }}</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card-body text-sm text-gray-500 dark:text-gray-400">
+  {{ t("No backups found.") }}
+</div>
+{% endif %}

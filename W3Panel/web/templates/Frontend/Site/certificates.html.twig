@@ -1,0 +1,80 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("SSL/TLS") }}{% endblock %}
+{% block siteTab %}certificates{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+<section class="card overflow-hidden">
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Certificates") }}</h2>
+    {#- Type de certificat choisi dans une liste (G-424) ; le serveur renvoie à sa page. -#}
+    <form method="get" action="/site/{{ site.domainName }}/certificates/new" class="form-modern flex flex-wrap items-center gap-2" data-certificate-type>
+      <label for="certificate_type" class="sr-only">{{ t("Type") }}</label>
+      <select id="certificate_type" name="type" class="w-auto">
+        <option value="letsencrypt" selected>{{ t("New Let's Encrypt Certificate") }}</option>
+        <option value="dns">{{ t("New Let's Encrypt Certificate (DNS)") }}</option>
+        <option value="acmedns">{{ t("Let's Encrypt (automatic DNS)") }}</option>
+        <option value="import">{{ t("Import Certificate") }}</option>
+      </select>
+      <button type="submit" class="btn btn-primary">{{ icon('security', 'size-4') }}{{ t("Add") }}</button>
+    </form>
+  </div>
+  {% if dnsOrder %}
+    <div class="card-body border-b border-gray-200 dark:border-gray-800" id="dns-validation-pending">
+      <div class="alert {{ iif(dnsOrder.invalid, 'alert-danger', 'alert-info') }}">{{ icon(iif(dnsOrder.invalid, 'warning', 'info'), 'mt-0.5 size-5 shrink-0') }}
+        <div class="flex flex-1 flex-wrap items-center justify-between gap-3">
+          <span>{% if dnsOrder.renewal %}{{ t("A DNS validation is needed to renew the certificate:") }}{% else %}{{ t("A DNS validation is in progress:") }}{% endif %} <span class="font-mono">{{ dnsOrder.domains|join(', ') }}</span></span>
+          <a class="btn btn-secondary btn-sm" href="/site/{{ site.domainName }}/lets-encrypt-dns">{{ t("Continue") }}</a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  {% if certificates|length %}
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead>
+          <tr>
+            <th scope="col">{{ t("Type") }}</th>
+            <th scope="col">{{ t("Domains") }}</th>
+            <th scope="col">{{ t("Expiration Date") }}</th>
+            <th scope="col">{{ t("Installed") }}</th>
+            <th scope="col" class="text-end">{{ t("Action") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for certificate in certificates %}
+          {% set installed = certificate.uid == installedCertificate.uid %}
+          <tr>
+            <td data-uid="{{ certificate.uid }}">
+              {% if certificate.type == constant('App\\Entity\\Certificate::TYPE_SELF_SIGNED') %}
+                <span class="badge badge-gray">{{ t("Self-Signed") }}</span>
+              {% elif certificate.type == constant('App\\Entity\\Certificate::TYPE_LETS_ENCRYPT') %}
+                <span class="badge badge-primary">Let's Encrypt</span>{% if certificate.dns01 %} <span class="badge badge-gray" title="{{ t("Validated by DNS TXT records: renewal needs new records, unless the names point to this server") }}">DNS-01</span>{% endif %}
+              {% elif certificate.type == constant('App\\Entity\\Certificate::TYPE_IMPORTED') %}
+                <span class="badge badge-gray">{{ t("Imported") }}</span>
+              {% endif %}
+            </td>
+            <td class="max-w-xs truncate" title="{{ certificate.domains|join(', ') }}">{{ certificate.domains|join(', ') }}</td>
+            <td class="whitespace-nowrap">{{ certificate.expiresAt|date('M j, Y') }}</td>
+            <td>
+              {% if installed %}<span class="badge badge-green">{{ t("Yes") }}</span>{% else %}<span class="text-gray-400">{{ t("No") }}</span>{% endif %}
+            </td>
+            <td class="text-end whitespace-nowrap">
+              {% if not installed %}
+                <form method="post" action="{{ path('wpanel_site_certificate_install', {'domainName': site.domainName, 'uid': certificate.uid}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('certificate-install') }}"><button type="submit" class="btn btn-secondary btn-sm">{{ t("Install") }}</button></form>
+                {% if false == certificate.defaultCertificate %}
+                  <form method="post" action="{{ path('wpanel_site_certificate_delete', {'domainName': site.domainName, 'uid': certificate.uid}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('certificate-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}"
+                    data-confirm="{{ t("Delete the certificate for %domains%? It cannot be recovered.", {'%domains%': certificate.domains|join(', ')}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No certificates found.") }}</div>
+  {% endif %}
+</section>
+{% endblock %}

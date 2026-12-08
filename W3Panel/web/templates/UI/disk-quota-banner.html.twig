@@ -1,0 +1,15 @@
+{#- Bandeau d'un site au-delà de son quota de disque (G-303) : diskQuota.full (écriture refusée)
+    ou marge en cours jusqu'à diskQuota.graceUntil (UTC). Optionnel : domain (tableau de bord du
+    client, plusieurs sites). -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if diskQuota.full %}
+<div class="alert alert-danger" role="alert" data-disk-quota-banner="full">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+  <p class="font-medium">{% if domain is defined %}{{ domain }}: {% endif %}{{ t("Disk space full: uploads, updates and new files fail.") }}</p>
+  <p class="text-sm">{{ t("%used% used for a limit of %limit% (hard limit %hard%). Delete files (old backups, caches, logs) to go back under the limit.", {'%used%': diskQuota.used, '%limit%': diskQuota.limit, '%hard%': diskQuota.hard}) }}</p>
+</div></div>
+{% else %}
+<div class="alert alert-warning" role="status" data-disk-quota-banner="over">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+  <p class="font-medium">{% if domain is defined %}{{ domain }}: {% endif %}{{ t("Disk limit exceeded: writes will be refused from %date% UTC.", {'%date%': diskQuota.graceUntil|default('—')}) }}</p>
+  <p class="text-sm">{{ t("%used% used for a limit of %limit%. Go back under the limit before that date; above %hard%, writes are refused at once.", {'%used%': diskQuota.used, '%limit%': diskQuota.limit, '%hard%': diskQuota.hard}) }}</p>
+</div></div>
+{% endif %}

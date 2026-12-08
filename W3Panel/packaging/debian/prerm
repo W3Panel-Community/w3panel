@@ -1,0 +1,34 @@
+#!/bin/sh
+# Suppression : services du panneau arrêtés. Les données (/opt/w3panel, /home/wpanel avant
+# G-313) ne sont jamais supprimées.
+# Services des sites (PHP-FPM, Redis, porte des applications en mode socket) : jamais arrêtés
+# (todo_sites-autonomes.md). Leurs unités propres sont dans /etc/systemd/system, hors du paquet,
+# et ne lancent que des programmes de la distribution : les sites continuent de tourner une fois
+# W3Panel retiré.
+set -e
+if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+  systemctl disable --now w3panel-api.service w3panel.service w3paneld.service w3panel-adminer.service w3panel-acmedns.service w3panel-clamd.service w3panel-clamav-relay.service >/dev/null 2>&1 || true
+  # Mode port des applications (G-266) : le relais est le programme w3panel, qui part avec
+  # le paquet (dépendance acceptée, décision D3) ; activation gardée pour une réinstallation.
+  systemctl stop 'w3panel-app-port@*.socket' 'w3panel-app-port@*.service' >/dev/null 2>&1 || true
+  # Adminer SQLite des sites : il ne sert que par le panneau ; activation gardée aussi.
+  systemctl stop 'w3panel-adminer-sqlite@*.service' >/dev/null 2>&1 || true
+fi
+# Pare-feu applicatif : règles retirées de nginx avant que le paquet ne les supprime ; sinon
+# nginx ne redémarrerait plus (modsecurity_rules_file vers un fichier absent). Le module, lui,
+# appartient à la distribution (G-135) et reste chargé.
+if [ "$1" = "remove" ] && [ -x /usr/lib/w3panel/libexec/w3panel-nginx-modules ]; then
+  /usr/lib/w3panel/libexec/w3panel-nginx-modules disable || true
+fi
+# Login Protection (G-399) : le fichier des bannissements de ProFTPD place sa table et son socket
+# dans /run/proftpd, que crée la surcharge de proftpd.service livrée par le paquet. Le paquet
+# parti, ProFTPD ne démarrerait plus au redémarrage suivant du serveur (G-401) : le fichier est
+# retiré et ProFTPD redémarré, jamais rechargé (L383). Une réinstallation le réécrit. Les
+# réglages de sshd, eux, restent valides sans le paquet et sont gardés.
+if [ "$1" = "remove" ] && [ -f /etc/proftpd/conf.d/w3panel-limits.conf ]; then
+  rm -f /etc/proftpd/conf.d/w3panel-limits.conf
+  if [ -d /run/systemd/system ]; then
+    systemctl try-restart proftpd.service >/dev/null 2>&1 || true
+  fi
+fi
+exit 0

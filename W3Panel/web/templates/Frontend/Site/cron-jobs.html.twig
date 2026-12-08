@@ -1,0 +1,33 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Cron Jobs") }}{% endblock %}
+{% block siteTab %}cron-jobs{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon %}
+<section class="card overflow-hidden">
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Cron Jobs") }}</h2>
+    <a href="{{ path('wpanel_site_cron_job_new', {'domainName': site.domainName}) }}" class="btn btn-primary">{{ icon('plus', 'size-4') }}{{ t("Add Cron Job") }}</a>
+  </div>
+  {% if site.cronJobs|length %}
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead><tr><th scope="col" class="w-44">{{ t("Schedule") }}</th><th scope="col">{{ t("Command") }}</th><th scope="col" class="w-24 text-end">{{ t("Action") }}</th></tr></thead>
+        <tbody>
+        {% for cronJob in site.cronJobs %}
+          <tr>
+            <td><code class="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-800 dark:bg-gray-800 dark:text-gray-200">{{ cronJob.schedule }}</code></td>
+            <td class="max-w-0"><a class="link block truncate font-mono text-xs" href="{{ path('wpanel_site_cron_job_edit', {'domainName': site.domainName, 'id': cronJob.id}) }}" title="{{ cronJob.command }}">{{ cronJob.command }}</a></td>
+            <td class="text-end">
+              <form method="post" action="{{ path('wpanel_site_cron_job_delete', {'domainName': site.domainName, 'id': cronJob.id}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('cronjob-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}"
+                data-confirm="{{ t("Delete") }}: {{ cronJob.schedule }} {{ cronJob.command }}">{{ icon('trash') }}</button></form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No cron jobs found.") }}</div>
+  {% endif %}
+</section>
+{% endblock %}

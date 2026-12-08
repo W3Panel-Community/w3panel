@@ -1,0 +1,43 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Page Cache") }}{% endblock %}
+{% block siteTab %}cache{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, toggle %}
+{#- Cache de pages de nginx (todo_cache-nginx.md) : pages gardées pour les visiteurs non connectés ; contrôleur du site et purge par jeton. -#}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{{ form_start(settingsForm) }}
+<section class="card form-modern">
+  <div class="card-header">{{ toggle(settingsForm.isEnabled) }}</div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <p class="sm:col-span-2 text-sm text-gray-500 dark:text-gray-400">{{ t("Pages are cached by nginx for visitors who are not logged in. Logged-in visitors, forms and shopping carts are never served from the cache; for them, enable the Redis of the site (object cache) in the settings.") }} <a class="link" href="{{ path('wpanel_site_settings', {'domainName': site.domainName}) }}#redis">{{ t("Redis") }}</a></p>
+    {{ fieldHelp(settingsForm.cacheLifetime, t("Cache Lifetime in seconds before being refreshed.")) }}
+    {{ fieldHelp(settingsForm.excludedParams, t("List of GET parameters, separated by a comma, to disable caching.")) }}
+    <div class="sm:col-span-2 [&_textarea]:font-mono [&_textarea]:text-xs">{{ fieldHelp(settingsForm.excludes, t("Urls and files that should never be cached.")) }}</div>
+    {% if admin %}{{ fieldHelp(settingsForm.sizeMiB, t("Maximum size of the cache of this site on disk. Empty: default size of the server (Settings > Nginx).")) }}{% endif %}
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(settingsForm.submit) }}</div>
+</section>
+{{ form_end(settingsForm) }}
+
+{% if cacheEnabled %}
+{{ form_start(purgeCacheForm) }}
+<section class="card form-modern">
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Purge Cache") }}</h2>
+    {#- Relié au formulaire de purge totale, placé hors de celui-ci (formulaire imbriqué ignoré, G-290). -#}
+    <button type="submit" form="page-cache-purge-all-form" class="btn btn-secondary"
+      data-confirm="{{ t("Purge Entire Cache") }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Purge Entire Cache") }}">{{ t("Purge Entire Cache") }}</button>
+  </div>
+  <div class="card-body">
+    <div class="{{ iif(form_errors(purgeCacheForm.value), 'field-error', '') }}">
+      {{ form_widget(purgeCacheForm.value) }}
+      {% if form_errors(purgeCacheForm.value) %}<div class="field-errors">{{ form_errors(purgeCacheForm.value) }}</div>{% endif %}
+      <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("You can purge single urls separated by comma.") }}</p>
+    </div>
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(purgeCacheForm.submit) }}</div>
+</section>
+{{ form_end(purgeCacheForm) }}
+<form id="page-cache-purge-all-form" method="post" action="{{ path('wpanel_site_page_cache_purge', {'domainName': site.domainName}) }}" hidden><input type="hidden" name="_token" value="{{ csrf_token('page-cache-purge') }}"></form>
+{% endif %}
+{% endblock %}

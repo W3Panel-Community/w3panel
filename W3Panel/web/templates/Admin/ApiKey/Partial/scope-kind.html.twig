@@ -1,0 +1,2 @@
+{#- Nature d'une portée (variable sc) : lecture, écriture, identifiants, accès complet. -#}
+{% if sc.kind == 'admin' %}<span class="badge badge-red">{{ t("Full access") }}</span>{% elif sc.kind == 'secret' %}<span class="badge badge-red">{{ t("Credentials") }}</span>{% elif sc.kind == 'write' %}<span class="badge badge-amber">{{ t("Write") }}</span>{% else %}<span class="badge badge-green">{{ t("Read") }}</span>{% endif %}

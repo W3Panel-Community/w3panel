@@ -1,0 +1,29 @@
+{#- Fragment rendu par le serveur et inséré par src/logs.js (journal d'accès nginx). -#}
+{% if logMessages|length %}
+<ul class="divide-y divide-gray-200 dark:divide-gray-800">
+  {% for logMessage in logMessages %}
+    {% if logMessage.httpStatusCode == 200 or logMessage.httpStatusCode == 301 or logMessage.httpStatusCode == 302 %}
+      {% set c = 'bg-green-500' %}{% set tc = 'text-green-700 dark:text-green-400' %}
+    {% elif logMessage.httpStatusCode == 403 or logMessage.httpStatusCode == 404 %}
+      {% set c = 'bg-amber-400' %}{% set tc = 'text-amber-700 dark:text-amber-400' %}
+    {% elif logMessage.httpStatusCode == 500 or logMessage.httpStatusCode == 502 or logMessage.httpStatusCode == 503 or logMessage.httpStatusCode == 504 %}
+      {% set c = 'bg-red-500' %}{% set tc = 'text-red-700 dark:text-red-400' %}
+    {% else %}
+      {% set c = 'bg-gray-400' %}{% set tc = 'text-gray-700 dark:text-gray-300' %}
+    {% endif %}
+    <li class="group flex cursor-pointer gap-3 px-4 py-2 hover:bg-white dark:hover:bg-gray-900" data-log-message>
+      <span class="mt-0.5 w-1 shrink-0 self-stretch rounded-none {{ c }}"></span>
+      <span class="w-36 shrink-0 text-gray-500">{{ logMessage.date }}</span>
+      <span class="min-w-0 truncate break-all text-gray-700 group-[.is-open]:whitespace-normal dark:text-gray-300">
+        <span class="text-primary-700 dark:text-primary-400">{{ logMessage.networkClientIp }}</span>
+        <span class="text-gray-400">- - [{{ logMessage.dateRaw }}]</span>
+        "{{ logMessage.httpMethod }} <span class="text-primary-700 dark:text-primary-400">{{ logMessage.url }}</span> {{ logMessage.httpVersion }}"
+        <span class="font-semibold {{ tc }}">{{ logMessage.httpStatusCode }}</span>
+        <span class="text-gray-400">{{ logMessage.networkBytes }}</span>
+        "{{ logMessage.httpReferer }}"
+        <span class="text-gray-400">"{{ logMessage.httpUserAgent }}"</span>
+      </span>
+    </li>
+  {% endfor %}
+</ul>
+{% endif %}

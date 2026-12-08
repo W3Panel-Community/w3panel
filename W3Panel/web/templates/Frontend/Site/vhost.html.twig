@@ -1,0 +1,25 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Vhost") }}{% endblock %}
+{% block siteTab %}vhost{% endblock %}
+{% block siteBody %}
+{% if canEditVhost %}
+<form name="vhost-update" id="vhost-update-form" method="post" action="{{ path('wpanel_site_vhost', {'domainName': site.domainName}) }}">
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">{{ t("Vhost Editor") }}</h2></div>
+    <div class="h-[65vh] min-h-96" data-code-editor="vhost-template" data-mode="nginx" hidden></div>
+    <textarea name="vhost-template" id="vhost-template" rows="30" spellcheck="false" class="block w-full border-0 bg-white p-4 font-mono text-xs text-gray-900 focus:ring-0 dark:bg-gray-950 dark:text-gray-100">{{ site.vhostTemplate }}</textarea>
+    <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <input type="hidden" name="token" value="{{ csrf_token('vhost-update') }}">
+      <button class="btn btn-primary" id="save-vhost-template" type="submit">{{ t("Save") }}</button>
+    </div>
+  </section>
+</form>
+{% else %}
+<section class="card overflow-hidden">
+  <div class="card-header"><h2 class="card-title">{{ t("Vhost") }}</h2></div>
+  <p class="border-b border-gray-200 px-5 py-3 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400">{{ t("Only administrators and site managers can edit the vhost.") }}</p>
+  <div class="h-[65vh] min-h-96" data-code-editor="vhost-template" data-mode="nginx" hidden></div>
+  <textarea id="vhost-template" rows="30" spellcheck="false" readonly class="block w-full border-0 bg-white p-4 font-mono text-xs text-gray-900 focus:ring-0 dark:bg-gray-950 dark:text-gray-100">{{ site.vhostTemplate }}</textarea>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{#- Page Protection du serveur, rubrique Sites (G-108, lot R4) : sites qui ont des réglages du
+    pare-feu applicatif, avec un lien vers leur rubrique ModSecurity. -#}
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}{% if isMGT() %}protection{% else %}security{% endif %}{% endblock %}
+{% block pageTitle %}{{ t("Protection") }}{% endblock %}
+{% block body %}
+<div class="space-y-6">
+  {% include "Admin/Protection/Partial/header.html.twig" %}
+  <section class="card overflow-hidden" data-protection-server-sites>
+    <div class="card-header"><h2 class="card-title">{{ t("Sites") }}</h2></div>
+    {% if sites|length %}
+      <div class="overflow-x-auto">
+        <table class="table-modern">
+          <thead><tr><th scope="col">{{ t("Domain Name") }}</th><th scope="col">{{ t("Mode") }}</th><th scope="col" class="max-sm:hidden">{{ t("Site Application") }}</th><th scope="col" class="max-sm:hidden">{{ t("Rule Exclusions") }}</th></tr></thead>
+          <tbody>
+          {% for s in sites %}
+            <tr>
+              <td class="break-all"><a class="link" href="/site/{{ s.domainName }}/protection/modsecurity">{{ s.domainName }}</a></td>
+              <td>{% if s.mode == 'blocking' %}<span class="badge badge-red">{{ t("Blocking") }}</span>{% elif s.mode == 'detection' %}<span class="badge badge-amber">{{ t("Detection only") }}</span>{% else %}<span class="badge badge-gray">{{ t("Off") }}</span>{% endif %}</td>
+              <td class="max-sm:hidden">{{ s.profile|trans }}</td>
+              <td class="max-sm:hidden">{{ s.exclusions }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No site uses the application firewall.") }}</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

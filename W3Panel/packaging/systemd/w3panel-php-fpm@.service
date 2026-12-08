@@ -1,0 +1,60 @@
+# PHP-FPM d'un seul site (G-268, LP-AUDIT-007 ; décision de l'utilisateur : un PHP-FPM par
+# site). Instance : <version>-<domaine>. Pool écrit par W3Panel dans
+# /etc/w3panel/php-fpm/<version>/<domaine>.conf ; limites de ressources du site posées par
+# w3panel-root (systemctl set-property : MemoryMax, CPUQuota, TasksMax), gardées par systemd.
+# Un site qui dépasse sa mémoire voit ses propres processus arrêtés, jamais ceux des autres.
+[Unit]
+Description=PHP-FPM du site %i (W3Panel)
+After=network.target
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/w3panel/libexec/w3panel-php-fpm %i
+# Pool contrôlé (php-fpm -t) avant le signal : refusé, le rechargement échoue et le maître garde
+# sa configuration (G-280, LP-AUDIT-169).
+ExecReload=/usr/lib/w3panel/libexec/w3panel-php-fpm check %i
+ExecReload=/bin/kill -USR2 $MAINPID
+RuntimeDirectory=w3panel-php-fpm/%i
+RuntimeDirectoryMode=0755
+Restart=on-failure
+RestartSec=5
+# Processus arrêté par le noyau pour la limite de mémoire : seul lui meurt, le maître en relance
+# un autre (par défaut, systemd arrêtait tout le service du site, essai VM du 26 nov. 2026).
+OOMPolicy=continue
+# Limites par défaut d'un site (remplacées par celles du site, set-property) : jamais sans
+# plafond, même avant que W3Panel ne les pose.
+MemoryMax=1G
+CPUQuota=100%
+TasksMax=200
+PrivateTmp=yes
+ProtectSystem=full
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# Durcissement (LP-AUDIT-189 : 8,4 EXPOSED pour systemd-analyze security) : c'est l'unité qui
+# reçoit tout le trafic PHP. Une faille d'un CMS donne l'exécution sous le compte du site ;
+# depuis PHP, plus de binaire setuid (su et ses essais de mots de passe), ni d'espace de noms,
+# ni de /dev entier, ni de familles réseau exotiques. Le maître (root) garde seulement ce qu'il
+# lui faut pour passer au compte du site, poser son socket et gérer ses processus.
+# NoNewPrivileges : PHP ne peut plus lancer un programme setgid ; un sendmail de Postfix
+# (postdrop setgid) installé plus tard par l'administrateur ne marcherait pas depuis mail() :
+# envoyer par SMTP (aucun serveur de messagerie n'est installé par W3Panel).
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_KILL CAP_SYS_RESOURCE
+RestrictSUIDSGID=yes
+PrivateDevices=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictRealtime=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# Service de métadonnées de l'hébergeur (SYS-02, G-375) : injoignable depuis PHP, y compris par
+# une requête forcée de l'extérieur (SSRF d'une extension) ; il peut livrer les secrets
+# d'amorçage du serveur ou des clés d'accès au compte cloud. Le reste du réseau est permis.
+IPAddressDeny=169.254.0.0/16 fd00:ec2::254/128
+
+[Install]
+WantedBy=multi-user.target

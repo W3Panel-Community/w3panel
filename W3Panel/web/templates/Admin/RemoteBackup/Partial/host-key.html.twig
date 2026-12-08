@@ -1,0 +1,25 @@
+{#- Clé du serveur SFTP (G-067) : lue par « Fetch Host Key » (remotebackup.js, [data-host-key]),
+    vérifiée par l'administrateur à son empreinte, épinglée à l'enregistrement (known_hosts de
+    rclone). formName : nom du formulaire (identifiants des champs hôte, port et clé). -#}
+<div class="sm:col-span-2 {{ iif(form_errors(form.hostKey), 'field-error', '') }}" data-host-key data-url="/admin/remote-backup/host-key" data-token="{{ csrf_token('remote-backup-host-key') }}" data-host-input="{{ formName }}_host" data-port-input="{{ formName }}_port" data-target="{{ formName }}_hostKey">
+  {{ form_label(form.hostKey) }}
+  {{ form_widget(form.hostKey) }}
+  {% if form_errors(form.hostKey) %}<div class="field-errors">{{ form_errors(form.hostKey) }}</div>{% endif %}
+  <div class="mt-2 flex flex-wrap items-center gap-3">
+    <button type="button" class="btn btn-secondary btn-sm" data-host-key-fetch><span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" data-spinner aria-hidden="true" hidden></span>{{ t("Fetch Host Key") }}</button>
+  </div>
+  <ul class="mt-2 space-y-1 font-mono text-xs text-gray-700 dark:text-gray-300" data-host-key-fingerprints>{% for fp in hostKeyFingerprints %}<li>{{ fp }}</li>{% endfor %}</ul>
+  <p class="field-errors" data-host-key-error hidden></p>
+  {#- Explication détaillée (demande de l'utilisateur, 24 nov. 2026). -#}
+  <div class="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300" data-host-key-help>
+    <p>{{ t("The host key identifies the SFTP server. It is pinned when you save: each backup checks that the server still presents this key, so that nobody can pose as the server and receive the backups or the password.") }}</p>
+    <ol class="mt-2 list-decimal space-y-1 pl-5">
+      <li>{{ t("Enter the remote host and the remote port, then click “Fetch Host Key”: the keys presented by the server and their fingerprints (SHA256:…) are shown.") }}</li>
+      <li>{{ t("On the SFTP server itself (or from its hosting provider), display its fingerprints with the command below, and check that the fingerprint of the same type is identical, character for character.") }}
+        <code class="mt-1 block break-all rounded border border-gray-200 bg-white px-2 py-1 font-mono text-xs text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100">for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done</code></li>
+      <li>{{ t("If they match, save. If not, do not save: the server reached is not the expected one (wrong address, or interception).") }}</li>
+    </ol>
+    <p class="mt-2">{{ t("The key can also be pasted by hand, one key per line in the “type base64” format, for example: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA… (content of /etc/ssh/ssh_host_ed25519_key.pub on the server; a final comment is ignored).") }}</p>
+    <p class="mt-2">{{ t("If the server is reinstalled or its keys are regenerated, the backups stop with an error: fetch the key again and check it before saving.") }}</p>
+  </div>
+</div>

@@ -1,0 +1,31 @@
+{#- Champs du formulaire d'ajout d'un compte (form, sites, user), partagés par la page « New User »
+    et la fenêtre « Add User » de la liste des comptes. Les sites ne s'affichent que pour le rôle
+    Utilisateur ; les cases cochées sont rassemblées dans le champ caché admin_user_sites. -#}
+{% from 'UI/ui.html.twig' import field, password %}
+<div class="grid gap-5 sm:grid-cols-2">
+  {{ field(form.userName) }}
+  {{ field(form.email) }}
+  {{ field(form.firstName) }}
+  {{ field(form.lastName) }}
+  {{ password(form.plainPassword, 'admin_user_plainPassword') }}
+  {{ field(form.status) }}
+  {{ field(form.role) }}
+  {{ field(form.timezone) }}
+  {#- Sites : seulement pour le rôle Utilisateur ; les cases cochées sont rassemblées dans
+      le champ caché du formulaire (admin_user_sites). -#}
+  <div id="site-selection-container" class="sm:col-span-2" data-show-when="admin_user_role" data-show-values="ROLE_USER" data-clear-when-hidden>
+    <label id="sites-label" class="required">{{ t("Sites") }}</label>
+    {% if sites|length %}
+      <div class="grid gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-2 lg:grid-cols-3 dark:border-gray-700" data-collect-into="admin_user_sites">
+        {% for site in sites %}
+          <label class="mb-0 flex items-center gap-2 font-normal" for="site-{{ site.id }}">
+            <input name="sites[]" type="checkbox" value="{{ site.domainName }}" id="site-{{ site.id }}"{% if true == user.hasSite(site) %} checked{% elif site.client %} disabled{% endif %}>
+            <span class="truncate">{{ site.domainName }}</span>{% if site.client %}<span class="badge {{ 'badge-amber' if user.hasSite(site) else 'badge-gray' }} shrink-0" title="{{ t("A site has only one client.") }}" data-site-client>{{ site.client }}</span>{% endif %}
+          </label>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="alert alert-danger">{{ t("No sites found.") }}</div>
+    {% endif %}
+  </div>
+</div>

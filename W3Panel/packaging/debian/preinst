@@ -1,0 +1,31 @@
+#!/bin/sh
+# Mise à jour refusée sur un serveur installé avec le nginx de nginx.org (G-134) ; lien de
+# transition des données du panneau vers /opt/w3panel (G-313).
+# Jusqu'à la 0.4.23, w3panel-install prenait nginx dans le dépôt de nginx.org (compte
+# « nginx », module ModSecurity livré par le paquet). nginx vient maintenant de la distribution
+# (compte « www-data », module de la distribution). Installé par-dessus une ancienne version,
+# ce paquet ajouterait www-data au groupe des sites alors que nginx tourne sous « nginx », et
+# ne trouverait pas le module : les sites ne seraient plus servis correctement. Passer de l'un
+# à l'autre demande une machine neuve ; dpkg garde alors la version installée, rien n'est
+# modifié.
+# Signe d'une ancienne installation : le fichier du dépôt nginx.org écrit par « w3panel
+# repos setup ». Essai sans root : W3PANEL_TEST_ROOT préfixe le chemin (jamais en root).
+set -e
+root=""
+if [ -n "${W3PANEL_TEST_ROOT:-}" ] && [ "$(id -u)" -ne 0 ]; then
+  root=$W3PANEL_TEST_ROOT
+fi
+if [ "$1" = "upgrade" ] && [ -e "$root/etc/apt/sources.list.d/w3panel-nginx.sources" ]; then
+  echo "w3panel : ce serveur a été installé avec le nginx de nginx.org (W3Panel ${2:-0.4.23 ou plus ancien})." >&2
+  echo "w3panel : cette version utilise le nginx de la distribution et ne s'installe que sur une machine neuve (Debian 13 ou Ubuntu 26.04)." >&2
+  echo "w3panel : mise à jour refusée, la version installée est gardée." >&2
+  exit 1
+fi
+# Déplacement des données (G-313) : dès la mise à jour, /opt/w3panel mène aux données encore
+# dans /home/wpanel (lien de root) ; le nouveau paquet les trouve avant que w3panel-setup ne
+# les déplace. Rien d'autre : ni arrêt de service, ni copie.
+if [ "$1" = "upgrade" ] && [ -d "$root/home/wpanel" ] && [ ! -L "$root/home/wpanel" ] && [ ! -e "$root/opt/w3panel" ] && [ ! -L "$root/opt/w3panel" ]; then
+  mkdir -p "$root/opt"
+  ln -s /home/wpanel "$root/opt/w3panel"
+fi
+exit 0

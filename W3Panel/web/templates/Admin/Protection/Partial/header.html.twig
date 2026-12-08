@@ -1,0 +1,10 @@
+{#- En-tête des pages Protection du serveur (G-111, G-114) : onglet « Application Firewall (WAF) »
+    de la page Security ; page à part, sous son propre titre, en mode MGT (pas de page Security).
+    Pages réservées à l'administrateur depuis G-115. Adresses /protection inchangées. -#}
+{% if not isMGT() %}
+  {% with title=t("Security") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with active='protection' %}{% include "Admin/Security/Partial/tab-container.html.twig" %}{% endwith %}
+{% else %}
+  {% with title=t("Protection") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+{% endif %}
+{% include "UI/protection-nav.html.twig" %}

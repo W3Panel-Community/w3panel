@@ -1,0 +1,9 @@
+{#- Bascule Liste/Tuiles de la navigation par onglets (UI/tab-nav.html.twig, G-405) : choix gardé
+    dans le cookie site_nav, commun aux sites et à Paramètres. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% set siteNav = app.request.cookies.get('site_nav') %}
+{% if siteNav != 'list' and siteNav != 'cards' %}{% set siteNav = 'auto' %}{% endif %}
+<div class="inline-flex shrink-0 border border-gray-200 dark:border-gray-800" role="group" aria-label="{{ t("Display") }}">
+  <button type="button" class="icon-btn aria-pressed:bg-primary-50 aria-pressed:text-primary-600 dark:aria-pressed:bg-primary-500/10 dark:aria-pressed:text-primary-400" data-site-nav-view="list" aria-pressed="{{ 'true' if siteNav == 'list' else 'false' }}" title="{{ t("List view") }}" aria-label="{{ t("List view") }}">{{ icon('list') }}</button>
+  <button type="button" class="icon-btn aria-pressed:bg-primary-50 aria-pressed:text-primary-600 dark:aria-pressed:bg-primary-500/10 dark:aria-pressed:text-primary-400" data-site-nav-view="cards" aria-pressed="{{ 'true' if siteNav == 'cards' else 'false' }}" title="{{ t("Card view") }}" aria-label="{{ t("Card view") }}">{{ icon('dashboard') }}</button>
+</div>

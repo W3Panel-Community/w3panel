@@ -1,0 +1,147 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}Git{% endblock %}
+{% block siteTab %}git{% endblock %}
+{% block siteBody %}
+{#- Assistant de connexion d'un dépôt (module Git, lot G3, G-335) : formulaire, clé d'hôte d'un
+    serveur personnel à accepter, puis confirmation (branche, opération). La passphrase d'une clé
+    est redemandée à chaque étape, jamais gardée ni renvoyée dans la page. -#}
+{% from 'UI/ui.html.twig' import icon %}
+
+
+{% if hostKeys %}
+{#- Serveur personnel : clé d'hôte à accepter. -#}
+<form method="post" action="/site/{{ site.domainName }}/git/connect/check" class="form-modern" data-git-hostkeys>
+  <input type="hidden" name="_token" value="{{ csrf_token(csrfConnect) }}">
+  <input type="hidden" name="choice" value="{{ form.choice }}">
+  <input type="hidden" name="url" value="{{ form.url }}">
+  <input type="hidden" name="dir" value="{{ form.dir }}">
+  <input type="hidden" name="keyId" value="{{ form.keyId }}">
+  <input type="hidden" name="present" value="{{ 'yes' if form.present else 'no' }}">
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Identity of the Git server") }}</h2></div>
+    <div class="card-body space-y-4">
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("This server is not known yet. Compare the fingerprint below with the one given by the administrator of the server, then accept it: any later change of this key will be refused.") }}</p>
+      <p class="font-mono text-sm">{{ host }}</p>
+      {% for k in hostKeys %}
+      <label class="flex items-center gap-2"><input type="radio" name="acceptFingerprint" value="{{ k.fingerprint }}" required{% if loop.first %} checked{% endif %}> <span class="font-mono text-sm">{{ k.type }} {{ k.fingerprint }}</span></label>
+      {% endfor %}
+      <input type="hidden" name="passphrase" value="" data-passphrase="{{ '1' if needsPassphrase else '0' }}">
+    </div>
+    <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git">{{ t("Cancel") }}</a>
+      <button type="submit" class="btn btn-primary">{{ t("Accept this key and continue") }}</button>
+    </div>
+  </section>
+</form>
+
+{% elif confirm %}
+{#- Confirmation : opération, branche, confirmations. -#}
+<form method="post" action="/site/{{ site.domainName }}/git/connect" class="form-modern" data-git-confirm="{{ plan }}">
+  <input type="hidden" name="_token" value="{{ csrf_token(csrfConnect) }}">
+  <input type="hidden" name="choice" value="{{ form.choice }}">
+  <input type="hidden" name="url" value="{{ form.url }}">
+  <input type="hidden" name="dir" value="{{ form.dir }}">
+  <input type="hidden" name="keyId" value="{{ form.keyId }}">
+  <input type="hidden" name="present" value="{{ 'yes' if form.present else 'no' }}">
+  <input type="hidden" name="plan" value="{{ plan }}">
+  {% if form.acceptFingerprint %}<input type="hidden" name="acceptFingerprint" value="{{ form.acceptFingerprint }}">{% endif %}
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Connect the repository") }}</h2><span class="badge badge-green">{{ t("Access verified") }}</span></div>
+    <div class="card-body space-y-4">
+      <dl class="grid gap-4 sm:grid-cols-2">
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Repository") }}</dt><dd class="mt-1 break-all font-mono text-sm">{{ form.url }}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Directory") }}</dt><dd class="mt-1 break-all font-mono text-sm" data-git-confirm-path>{{ form.path }}</dd></div>
+      </dl>
+      <div class="alert alert-info" role="status">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+        {% if plan == 'clone' %}{{ t("The repository will be cloned into this directory, which is empty or does not exist yet.") }}
+        {% elif plan == 'attach' %}{{ t("The Git repository already present in this directory will be connected; the selected branch is fetched, no file is changed.") }}
+        {% else %}{{ t("This directory contains files but no Git repository. A repository will be created, then the selected branch checked out: files of the site that are not in the repository stay as they are; if a file would be overwritten, nothing is changed.") }}{% endif %}
+      </div></div>
+      <div>
+        <label class="required" for="git_branch">{{ t("Branch") }}</label>
+        <select id="git_branch" name="branch" required data-git-branches>
+          {% for b in branches %}<option value="{{ b }}"{% if b == defaultBranch %} selected{% endif %}>{{ b }}</option>{% endfor %}
+        </select>
+      </div>
+      {% if originMismatch %}
+      <div class="alert alert-danger" role="alert" data-git-origin-mismatch>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+        <p>{{ t("The repository of this directory points to another URL:") }} <span class="font-mono">{{ originMismatch }}</span></p>
+        <label class="mt-2 flex items-center gap-2"><input type="checkbox" name="replaceOrigin" value="1" required> {{ t("Replace it with the URL above") }}</label>
+      </div></div>
+      {% endif %}
+      {% if plan == 'init' %}
+      <label class="flex items-center gap-2" data-git-confirm-init><input type="checkbox" name="confirmInit" value="1" required> {{ t("Create a Git repository in this directory") }}</label>
+      {% endif %}
+      <input type="hidden" name="passphrase" value="" data-passphrase="{{ '1' if needsPassphrase else '0' }}">
+    </div>
+    <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git">{{ t("Cancel") }}</a>
+      <button type="submit" class="btn btn-primary" data-confirm="{{ t("Connect this repository?") }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Connect") }}">{{ t("Connect") }}</button>
+    </div>
+  </section>
+</form>
+
+{% else %}
+{#- Formulaire. -#}
+<form method="post" action="/site/{{ site.domainName }}/git/connect/check" class="form-modern" data-git-connect-form>
+  <input type="hidden" name="_token" value="{{ csrf_token(csrfConnect) }}">
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Connect a repository") }}</h2></div>
+    <div class="card-body space-y-5">
+      <fieldset>
+        <legend class="mb-2 text-sm font-medium">{{ t("Git provider") }}</legend>
+        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {% for c in choices %}
+          <label class="flex items-center gap-2 border border-gray-200 px-3 py-2 dark:border-gray-800"><input type="radio" name="choice" value="{{ c.id }}" required{% if c.id == form.choice %} checked{% endif %}> {{ c.label }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div>
+        <label class="required" for="git_url">{{ t("Repository URL") }}</label>
+        <input type="text" id="git_url" name="url" value="{{ form.url }}" required maxlength="512" class="font-mono" placeholder="git@github.com:owner/repository.git" autocomplete="off" spellcheck="false">
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("Private repository: SSH URL (git@host:owner/repository.git). Public repository: HTTPS URL (https://host/owner/repository.git).") }}</p>
+      </div>
+      <div>
+        <label class="required" for="git_dir">{{ t("Directory of the repository") }}</label>
+        <select id="git_dir" name="dir" required>
+          {% for d in dirs %}<option value="{{ d.value }}"{% if d.value == form.dirChoice %} selected{% endif %}>{{ d.label }} — {{ d.path }}</option>{% endfor %}
+          <option value="custom"{% if form.dirChoice == 'custom' %} selected{% endif %}>{{ t("Other directory") }}</option>
+        </select>
+        <div class="mt-2 flex items-center gap-2" data-show-when="git_dir" data-show-values="custom">
+          <span class="font-mono text-sm text-gray-500 dark:text-gray-400">{{ home }}/</span>
+          <input type="text" id="git_custom_dir" name="customDir" value="{{ form.customDir }}" required class="font-mono" maxlength="1024" placeholder="htdocs/app" spellcheck="false" aria-label="{{ t("Other directory") }}">
+        </div>
+      </div>
+      <fieldset>
+        <legend class="mb-2 text-sm font-medium">{{ t("Is the repository already on the server?") }}</legend>
+        <label class="flex items-center gap-2"><input type="radio" name="present" value="no"{% if not form.present %} checked{% endif %}> {{ t("No: clone it into the directory (empty or new)") }}</label>
+        <label class="flex items-center gap-2"><input type="radio" name="present" value="yes"{% if form.present %} checked{% endif %}> {{ t("Yes: the directory already contains the repository or the files of the site") }}</label>
+      </fieldset>
+      {#- Clé SSH du site (dépôt privé) : la plus récente est prise d'office, un choix seulement si
+          le site en a plusieurs ; sa passphrase est demandée dans une fenêtre à l'envoi (G-339). -#}
+      <input type="hidden" name="passphrase" value="" data-passphrase="key" data-passphrase-if-field="choice" data-passphrase-if-values="{{ keyChoices }}">
+      {% if keys|length == 1 %}<input type="hidden" name="keyId" value="{{ form.keyId }}" data-passphrase="{{ '1' if keys[0].passphrase else '0' }}">{% endif %}
+      {% if keys|length != 1 %}
+      <div class="space-y-3" data-git-private data-show-when="choice" data-show-values="{{ keyChoices }}">
+        {% if not keys %}
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Generate an SSH key in the Git tab first, then add its public key to the repository.") }}</p>
+        {% else %}
+        <div>
+          <label for="git_key">{{ t("SSH key of the site") }}</label>
+          <select id="git_key" name="keyId">
+            {% for k in keys %}<option value="{{ k.id }}" data-passphrase="{{ '1' if k.passphrase else '0' }}"{% if k.id == form.keyId %} selected{% endif %}>{{ k.name }} — {{ k.fingerprint }}</option>{% endfor %}
+          </select>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git">{{ t("Cancel") }}</a>
+      <button type="submit" class="btn btn-primary">{{ t("Check access") }}</button>
+    </div>
+  </section>
+</form>
+{% endif %}
+{% include 'Module/Git/passphrase-dialog.html.twig' %}
+{% endblock %}

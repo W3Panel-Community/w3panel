@@ -1,0 +1,6 @@
+{#- Onglets des instantanés ZFS (propres à W3Panel) : partiel commun des Snapshots cloud depuis
+    G-234 (vue d'ensemble, liste, réglages). -#}
+{% if active is not defined %}
+  {% set active = 'settings' %}
+{% endif %}
+{% include "Admin/CloudSnapshots/Partial/tabs.html.twig" %}

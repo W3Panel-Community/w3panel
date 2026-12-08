@@ -1,0 +1,6 @@
+// Pare-feu applicatif (G-135) : après chaque passage de dpkg, les règles sont recontrôlées
+// (/usr/lib/w3panel/libexec/w3panel-nginx-modules sync). Le module ModSecurity de nginx
+// et sa bibliothèque viennent de la distribution : une mise à jour de l'un d'eux, ou le
+// retrait du paquet du module, change ce que nginx accepte. Sans changement, « sync » ne fait
+// rien. Ne fait jamais échouer apt.
+DPkg::Post-Invoke { "if [ -x /usr/lib/w3panel/libexec/w3panel-nginx-modules ]; then /usr/lib/w3panel/libexec/w3panel-nginx-modules sync; fi || true"; };

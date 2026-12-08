@@ -1,0 +1,212 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Databases") }}{% endblock %}
+{% block siteTab %}databases{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon, field, password %}
+<section class="card overflow-hidden">
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Databases") }}</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      {#- Base SQLite3 existante du site (fichier lié, jamais copié ni modifié par le panneau). -#}
+      {% if sqliteBases|length < sqliteMax %}
+        <button type="button" class="btn btn-secondary" data-dialog-open="sqlite-link-dialog">{{ icon('link', 'size-4') }}{{ t("Link SQLite3 database") }}</button>
+      {% else %}
+        <button type="button" class="btn btn-secondary" disabled title="{{ t("A site has 20 linked SQLite databases at most.") }}">{{ icon('link', 'size-4') }}{{ t("Link SQLite3 database") }}</button>
+      {% endif %}
+      <a href="{{ path('wpanel_site_database_new', {'domainName': site.domainName}) }}" class="btn btn-primary">{{ icon('plus', 'size-4') }}{{ t("Add Database") }}</a>
+    </div>
+  </div>
+  {% if databases|length or sqliteBases|length %}
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead>
+          <tr>
+            <th scope="col">{{ t("Database") }}</th>
+            <th scope="col">{{ t("Engine") }}</th>
+            <th scope="col">{{ t("Host") }}</th>
+            <th scope="col" class="w-24 text-end">{{ t("Action") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for database in databases %}
+          <tr>
+            <td>
+              <span class="flex items-center gap-3 font-medium text-gray-900 dark:text-white">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">{{ icon('database', 'size-4') }}</span>
+                {{ database.name }}
+              </span>
+            </td>
+            <td><span class="badge {{ iif(database.postgresql, 'badge-primary', 'badge-gray') }}">{{ database.engine }}</span></td>
+            <td class="font-mono text-xs">{{ database.host }}:{{ database.port }}</td>
+            <td class="text-end">
+              <form method="post" action="{{ path('wpanel_site_database_delete', {'domainName': site.domainName, 'databaseName': database.name}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('database-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ database.name }}"
+                data-confirm="{{ t("Delete the database %name% and all its data? This cannot be undone.", {'%name%': database.name}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+            </td>
+          </tr>
+        {% endfor %}
+        {% for base in sqliteBases %}
+          <tr>
+            <td>
+              <span class="flex items-center gap-3 font-medium text-gray-900 dark:text-white">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">{{ icon('document', 'size-4') }}</span>
+                <span class="min-w-0">
+                  <span class="block">{{ base.name }}</span>
+                  <span class="block max-w-xs truncate font-mono text-xs font-normal text-gray-500 dark:text-gray-400" title="{{ base.path }}">{{ base.path }}</span>
+                </span>
+              </span>
+            </td>
+            <td><span class="badge badge-primary">SQLite3</span></td>
+            <td class="text-xs">
+              <span class="badge {{ base.badge }}"{% if base.message %} title="{{ base.message }}"{% endif %}>{{ base.stateLabel }}</span>
+              {% if base.usable %}<span class="ms-1 font-mono text-gray-500 dark:text-gray-400">{{ base.size }}</span>{% endif %}
+            </td>
+            <td class="text-end whitespace-nowrap">
+              {% if base.usable %}
+                <a class="icon-btn" target="_blank" rel="noopener" href="/site/{{ site.domainName }}/databases/sqlite/{{ base.id }}/adminer" title="{{ t("Open in Adminer") }}" aria-label="{{ t("Open in Adminer") }} {{ base.name }}">{{ icon('external') }}</a>
+              {% endif %}
+              <form method="post" action="/site/{{ site.domainName }}/databases/sqlite" class="contents"><input type="hidden" name="_token" value="{{ csrf_token(sqliteCSRF) }}"><input type="hidden" name="action" value="unlink"><input type="hidden" name="id" value="{{ base.id }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Unlink") }}" aria-label="{{ t("Unlink") }} {{ base.name }}"
+                data-confirm="{{ t("Unlink the SQLite database %name%? The file stays on the site, unchanged.", {'%name%': base.name}) }}" data-confirm-label="{{ t("Unlink") }}">{{ icon('link-off') }}</button></form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No databases found.") }}</div>
+  {% endif %}
+</section>
+
+{#- Utilisateurs SQL : seulement quand le site a une base MariaDB ou PostgreSQL (G-424). -#}
+{% if databases|length %}
+<section class="card overflow-hidden">
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Database Users") }}</h2>
+    <a href="{{ path('wpanel_site_database_user_new', {'domainName': site.domainName}) }}" class="btn btn-secondary"{% if addUserForm %} data-dialog-open="database-user-dialog"{% endif %}>{{ icon('plus', 'size-4') }}{{ t("Add Database User") }}</a>
+  </div>
+  {% if numberOfDatabaseUsers or sqliteBases|length %}
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead>
+          <tr>
+            <th scope="col">{{ t("User Name") }}</th>
+            <th scope="col">{{ t("Database") }}</th>
+            <th scope="col">{{ t("Permissions") }}</th>
+            <th scope="col">Adminer</th>
+            <th scope="col" class="w-24 text-end">{{ t("Action") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for database in databases %}
+          {% for databaseUser in database.users %}
+            <tr>
+              <td>
+                <a class="link" href="{{ path('wpanel_site_database_user_edit', {'domainName': site.domainName, 'databaseUserName': databaseUser.userName}) }}">{{ databaseUser.userName }}</a>
+              </td>
+              <td class="font-mono text-xs">{{ databaseUser.database.name }}</td>
+              <td>
+                {% if databaseUser.permissions == constant('App\\Entity\\DatabaseUser::PERMISSIONS_READ_WRITE') %}
+                  <span class="badge badge-green">{{ t("Read and Write") }}</span>
+                {% else %}
+                  <span class="badge badge-gray">{{ t("Read Only") }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <a class="inline-flex items-center gap-1 link" target="_blank" rel="noopener" href="{{ path('wpanel_database_phpmyadmin', {'domainName': site.domainName, 'databaseUserName': databaseUser.userName}) }}">{{ t("Manage") }}{{ icon('external', 'size-3.5') }}</a>
+              </td>
+              <td class="text-end">
+                <form method="post" action="{{ path('wpanel_site_database_user_delete', {'domainName': site.domainName, 'databaseUserName': databaseUser.userName}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('database-user-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ databaseUser.userName }}"
+                  data-confirm="{{ t("Delete the database user %name%? Applications that use it can no longer connect.", {'%name%': databaseUser.userName}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+              </td>
+            </tr>
+          {% endfor %}
+        {% endfor %}
+        {#- Bases SQLite liées : pas d'utilisateur SQL ; Adminer les ouvre sous le compte du site. -#}
+        {% for base in sqliteBases %}
+          <tr>
+            <td><span class="font-mono text-xs">{{ site.user }}</span> <span class="badge badge-gray ms-1">{{ t("Site account") }}</span></td>
+            <td class="font-mono text-xs">{{ base.name }}</td>
+            <td>
+              {% if base.state == 'ok' %}
+                <span class="badge badge-green">{{ t("Read and Write") }}</span>
+              {% elif base.state == 'readonly' %}
+                <span class="badge badge-gray">{{ t("Read Only") }}</span>
+              {% else %}
+                <span class="badge {{ base.badge }}">{{ base.stateLabel }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if base.usable %}
+                <a class="inline-flex items-center gap-1 link" target="_blank" rel="noopener" href="/site/{{ site.domainName }}/databases/sqlite/{{ base.id }}/adminer">{{ t("Manage") }}{{ icon('external', 'size-3.5') }}</a>
+              {% endif %}
+            </td>
+            <td></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No database users found.") }}</div>
+  {% endif %}
+</section>
+{% endif %}
+{#- Ajout d'un utilisateur SQL dans une fenêtre (même formulaire et même adresse que la page
+    d'ajout, qui reste pour un lien direct ou sans JavaScript) ; refus : fenêtre rouverte avec la
+    saisie (mot de passe à ressaisir) et les erreurs. -#}
+{% if addUserForm %}
+<dialog id="database-user-dialog" class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="database-user-dialog-title"{% if addUserDialogOpen %} data-dialog-show{% endif %}>
+  <div class="form-modern">
+  {{ form_start(addUserForm) }}
+  <div class="max-h-[70vh] space-y-5 overflow-y-auto p-6 outline-none">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="database-user-dialog-title" class="text-base font-semibold">{{ t("New Database User") }}</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {{ field(addUserForm.userName) }}
+      {{ password(addUserForm.password, 'site_database_user_password') }}
+      {{ field(addUserForm.database) }}
+      {{ field(addUserForm.permissions) }}
+    </div>
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+    {{ form_widget(addUserForm.submit) }}
+  </div>
+  {{ form_end(addUserForm) }}
+  </div>
+</dialog>
+{% endif %}
+{#- Liaison d'une base SQLite3 : explorateur limité au dossier du site (src/sqlitepicker.js, API du
+    gestionnaire de fichiers) ; le panneau contrôle ensuite le fichier sous le compte du site. -#}
+{% if sqliteBases|length < sqliteMax %}
+<dialog id="sqlite-link-dialog" class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="sqlite-link-dialog-title">
+  <form method="post" action="/site/{{ site.domainName }}/databases/sqlite" data-sqlite-picker data-backend="/site/{{ site.domainName }}/file-manager/backend/files" data-extensions="{{ sqliteExtensions }}">
+    <input type="hidden" name="_token" value="{{ csrf_token(sqliteCSRF) }}">
+    <input type="hidden" name="action" value="link">
+    <input type="hidden" name="file" value="">
+    <template data-sqlite-icon-folder>{{ icon('folder', 'size-4 shrink-0 text-primary-500') }}</template>
+    <template data-sqlite-icon-file>{{ icon('database', 'size-4 shrink-0 text-gray-500 dark:text-gray-400') }}</template>
+    <div class="space-y-4 p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="sqlite-link-dialog-title" class="text-base font-semibold">{{ t("Link SQLite3 database") }}</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Choose an existing SQLite 3 file of the site (.sqlite, .sqlite3 or .db). The file is not copied, moved or changed.") }}</p>
+      <div data-sqlite-crumbs class="flex flex-wrap items-center gap-1 text-gray-500 dark:text-gray-400"></div>
+      <div class="max-h-80 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-800">
+        <ul data-sqlite-list class="p-1"></ul>
+        <p data-sqlite-status class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400" data-label-loading="{{ t("Loading…") }}" data-label-empty="{{ t("No SQLite file in this folder.") }}" data-label-error="{{ t("The folder could not be read.") }}" hidden></p>
+      </div>
+      <p class="text-sm">{{ t("Selected file:") }} <span data-sqlite-selected class="font-mono text-xs"></span></p>
+    </div>
+    <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+      <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+      <button type="submit" class="btn btn-primary" data-sqlite-submit disabled>{{ icon('link', 'size-4') }}{{ t("Link") }}</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

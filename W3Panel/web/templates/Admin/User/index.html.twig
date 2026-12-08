@@ -1,0 +1,80 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}users{% endblock %}
+{% block pageTitle %}{{ t("Users") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Users") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <a href="{{ path('wpanel_admin_user_new') }}" class="btn btn-primary" data-dialog-open="user-dialog">{{ icon('plus', 'size-4') }}{{ t("Add User") }}</a>
+  </div>
+  {% if not addDialogOpen %}{% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}{% endif %}
+  <section class="card overflow-hidden">
+    {% if users|length %}
+      <div class="overflow-x-auto">
+        <table class="table-modern">
+          <thead>
+            <tr>
+              <th scope="col">{{ t("User Name") }}</th>
+              <th scope="col">{{ t("E-Mail") }}</th>
+              <th scope="col">{{ t("Sites") }}</th>
+              <th scope="col">{{ t("Role") }}</th>
+              <th scope="col">{{ t("Status") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for user in users %}
+            <tr>
+              <td>
+                <a class="flex items-center gap-3 font-medium text-gray-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-400" href="{{ path('wpanel_admin_user_edit', {'id': user.id}) }}">
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-none bg-primary-500 text-xs font-semibold text-white">{{ (user.firstName|first ~ user.lastName|first)|upper }}</span>
+                  {{ user.userName }}
+                </a>
+              </td>
+              <td>{{ user.email }}</td>
+              <td>
+                {% if user.role == constant('App\\Entity\\User::ROLE_USER') %}
+                  {% if user.sites|length %}
+                    <div class="flex max-w-xs flex-wrap gap-1">{% for site in user.sites %}<span class="badge badge-gray">{{ site.domainName }}</span>{% endfor %}</div>
+                  {% endif %}
+                {% else %}
+                  <span class="text-gray-500 dark:text-gray-400">{{ t("All") }}</span>
+                {% endif %}
+              </td>
+              <td><span class="badge badge-primary">{{ user.roleName|trans }}</span></td>
+              <td>
+                {% if user.status %}<span class="badge badge-green">{{ t("Active") }}</span>{% else %}<span class="badge badge-gray">{{ t("Not Active") }}</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No users found.") }}</div>
+    {% endif %}
+  </section>
+</div>
+{#- Ajout d'un compte dans une fenêtre (même formulaire et même adresse que la page « New User »,
+    qui reste pour un lien direct ou sans JavaScript) ; refus : fenêtre rouverte avec la saisie
+    (mot de passe à ressaisir) et les messages. -#}
+<dialog id="user-dialog" class="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="user-dialog-title"{% if addDialogOpen %} data-dialog-show{% endif %}>
+  <div class="form-modern">
+  {{ form_start(form) }}
+  <div class="max-h-[70vh] space-y-5 overflow-y-auto p-6 outline-none">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="user-dialog-title" class="text-base font-semibold">{{ t("New User") }}</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    {% if addDialogOpen %}{% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}{% endif %}
+    {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+    {% include "Admin/User/Partial/new-fields.html.twig" %}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+    <div hidden>{{ form_widget(form.sites) }}</div>{{ form_widget(form.submit) }}
+  </div>
+  {{ form_end(form) }}
+  </div>
+</dialog>
+{% endblock %}

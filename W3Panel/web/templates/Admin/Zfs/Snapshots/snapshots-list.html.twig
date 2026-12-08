@@ -1,0 +1,35 @@
+{#- Fragment rendu par le serveur (JSON), inséré par data-fetch-html. Les instantanés qui ne
+    sont pas « w3panel-… » (outil tiers, administrateur) sont listés sans suppression. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if snapshots|length %}
+<div class="overflow-x-auto">
+  <table class="table-modern">
+    <thead>
+      <tr>
+        <th scope="col">{{ t("Created At") }}</th>
+        <th scope="col">{{ t("Snapshot Name") }}</th>
+        <th scope="col">{{ t("Size") }}</th>
+        <th scope="col" class="text-end">{{ t("Action") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for snapshot in snapshots %}
+      <tr>
+        <td>{{ snapshot.createdAt|date('M j, Y H:i:s', user.timezone) }}</td>
+        <td>{{ snapshot.name }}</td>
+        <td>{{ snapshot.size }}</td>
+        <td class="text-end">
+          {% if not snapshot.isDeleteProtected %}
+            <form method="post" action="/admin/zfs/snapshot/delete/{{ snapshot.id }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('zfs-snapshot-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}" data-confirm="{{ t("Delete this snapshot? It cannot be recovered.") }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card-body text-sm text-gray-500 dark:text-gray-400">
+  {{ t("No snapshots found.") }}
+</div>
+{% endif %}

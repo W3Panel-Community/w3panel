@@ -1,0 +1,109 @@
+package mcp
+
+// Limites de /mcp (lot M2, D8) : 120 appels par minute et par jeton (protège le serveur d'une
+// boucle d'un assistant) ; 20 authentifications refusées par adresse en 10 minutes, puis refus de
+// cette adresse pendant 15 minutes (les jetons, de 256 bits, ne se devinent pas : la limite
+// coupe surtout le bruit). En mémoire du panneau : un redémarrage les remet à zéro.
+
+import (
+	"sync"
+	"time"
+)
+
+const (
+	callsPerMinute = 120
+	failuresMax    = 20
+	failuresWindow = 10 * time.Minute
+	blockFor       = 15 * time.Minute
+	// sweepEvery : entrées périmées retirées au plus une fois par cet intervalle.
+	sweepEvery = time.Minute
+)
+
+type window struct {
+	start time.Time
+	count int
+}
+
+type failures struct {
+	start        time.Time
+	count        int
+	blockedUntil time.Time
+}
+
+// limiter : compteurs des jetons et des adresses.
+type limiter struct {
+	mu        sync.Mutex
+	calls     map[int64]*window
+	fails     map[string]*failures
+	lastSweep time.Time
+}
+
+func (l *limiter) sweep(now time.Time) {
+	if now.Sub(l.lastSweep) < sweepEvery {
+		return
+	}
+	l.lastSweep = now
+	for k, w := range l.calls {
+		if now.Sub(w.start) >= time.Minute {
+			delete(l.calls, k)
+		}
+	}
+	for k, f := range l.fails {
+		if now.Sub(f.start) >= failuresWindow && !now.Before(f.blockedUntil) {
+			delete(l.fails, k)
+		}
+	}
+}
+
+// allowCall compte un appel du jeton ; faux au-delà de callsPerMinute dans la minute en cours
+// (fenêtre fixe) ; retry : attente avant la fenêtre suivante.
+func (l *limiter) allowCall(tokenID int64, now time.Time) (ok bool, retry time.Duration) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.sweep(now)
+	if l.calls == nil {
+		l.calls = map[int64]*window{}
+	}
+	w := l.calls[tokenID]
+	if w == nil || now.Sub(w.start) >= time.Minute {
+		w = &window{start: now}
+		l.calls[tokenID] = w
+	}
+	if w.count >= callsPerMinute {
+		return false, w.start.Add(time.Minute).Sub(now)
+	}
+	w.count++
+	return true, 0
+}
+
+// blocked : adresse refusée, et pour combien de temps encore.
+func (l *limiter) blocked(ip string, now time.Time) (bool, time.Duration) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if f := l.fails[ip]; f != nil && now.Before(f.blockedUntil) {
+		return true, f.blockedUntil.Sub(now)
+	}
+	return false, 0
+}
+
+// fail compte une authentification refusée de l'adresse ; vrai si elle vient d'être bloquée.
+func (l *limiter) fail(ip string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.sweep(now)
+	if l.fails == nil {
+		l.fails = map[string]*failures{}
+	}
+	f := l.fails[ip]
+	if f == nil || now.Sub(f.start) >= failuresWindow {
+		f = &failures{start: now}
+		l.fails[ip] = f
+	}
+	f.count++
+	if f.count >= failuresMax {
+		f.blockedUntil = now.Add(blockFor)
+		f.start, f.count = now, 0
+		return true
+	}
+	return false
+}

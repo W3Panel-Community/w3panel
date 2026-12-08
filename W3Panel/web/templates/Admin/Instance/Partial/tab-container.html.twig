@@ -1,0 +1,10 @@
+{#- Onglets (nouvelle interface, G-038). -#}
+{% if active is not defined %}
+  {% set active = 'services' %}
+{% endif %}
+<div class="border-b border-gray-200 dark:border-gray-800">
+  <nav class="flex gap-6" aria-label="Tabs">
+    <a class="tab" href="{{ path('wpanel_admin_services') }}"{% if active == 'services' %} aria-current="page"{% endif %}>{{ t("Services") }}</a>
+    <a class="tab" href="{{ path('wpanel_admin_instance_settings') }}"{% if active == 'settings' %} aria-current="page"{% endif %}>{{ t("Settings") }}</a>
+  </nav>
+</div>

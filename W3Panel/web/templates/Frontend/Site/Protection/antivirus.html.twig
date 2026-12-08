@@ -1,0 +1,134 @@
+{#- Onglet Protection, rubrique Antivirus (G-221, lot A2) : dernières analyses ClamAV du site,
+    détections (signalement seul : rien n'est supprimé d'office), « analyser maintenant » (analyse
+    complète mise en file), exclusions (administrateur et gestionnaire de sites). Quarantaine
+    (G-222, lot A3) : mettre en quarantaine, ignorer, supprimer la copie (administrateur et
+    gestionnaire de sites), restaurer (administrateur). Antivirus désactivé (défaut) : la
+    rubrique le dit ; les copies en quarantaine se restaurent ou se suppriment toujours. -#}
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Antivirus") }}{% endblock %}
+{% block siteTab %}protection{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon %}
+{% include "UI/protection-nav.html.twig" %}
+{% if not antivirusEnabled %}
+<div class="alert alert-info" role="status" data-antivirus-disabled>
+  {{ icon('info', 'mt-0.5 size-5 shrink-0') }}
+  <div>{{ t("The antivirus is disabled.") }}{% if isAdmin %} <a class="font-medium underline" href="/admin/security/clamav">{{ t("Security") }} &gt; ClamAV</a>{% endif %}</div>
+</div>
+{% endif %}
+
+<section class="card" data-antivirus-summary>
+  <div class="card-header flex flex-wrap items-center justify-between gap-3">
+    <h2 class="card-title">{{ t("Antivirus") }}</h2>
+    {% if antivirusEnabled %}
+    <form method="post" action="/site/{{ site.domainName }}/protection/antivirus/scan">
+      <input type="hidden" name="_token" value="{{ csrf_token('site-antivirus') }}">
+      <button type="submit" class="btn btn-primary" data-antivirus-scan-now{% if scanPending %} disabled{% endif %}>{{ icon('search', 'size-4') }}{{ t("Scan now") }}</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="card-body space-y-3 text-sm text-gray-600 dark:text-gray-400">
+    <p>{{ t("ClamAV scans the htdocs and tmp folders of the site: every night the files changed since the last scan, every week all the files. Detections are reported, never deleted automatically.") }}</p>
+    <p>{{ t("A scan without detection does not prove that a site is clean: recent or obfuscated PHP web shells are often missed.") }}</p>
+    <p>{{ t("A file moved to quarantine leaves the site and is kept for 30 days, then deleted. Check that the site still works after moving a file.") }}</p>
+    {% if scanPending %}<p class="font-medium text-gray-900 dark:text-gray-100" data-antivirus-pending>{{ t("A scan of this site is queued or running.") }}</p>{% endif %}
+  </div>
+</section>
+
+<section class="card overflow-hidden" data-antivirus-findings>
+  <div class="card-header flex items-center gap-3">
+    <h2 class="card-title">{{ t("Detections") }}</h2>
+    {% if openFindings %}<span class="badge badge-red">{{ openFindings }}</span>{% endif %}
+  </div>
+  {% if findings|length %}
+  <div class="overflow-x-auto">
+    <table class="table-modern">
+      <thead><tr><th>{{ t("File") }}</th><th>{{ t("Signature") }}</th><th>{{ t("Status") }}</th><th>{{ t("First seen") }}</th><th>{{ t("Last seen") }}</th>{% if canHandleFindings %}<th class="text-right">{{ t("Actions") }}</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for f in findings %}
+        <tr data-antivirus-finding>
+          <td class="font-mono text-xs break-all">{{ f.path }}{% if f.sha256 %}<p class="mt-1 text-gray-500 dark:text-gray-400" title="SHA-256">{{ f.sha256 }}</p>{% endif %}</td>
+          <td class="font-mono text-xs">{{ f.signature }}</td>
+          <td>
+            {% if f.status == 'detected' %}<span class="badge badge-red">{{ t("Detected") }}</span>
+            {% elif f.status == 'quarantined' %}<span class="badge badge-amber">{{ t("In quarantine") }}</span>
+            {% elif f.status == 'restored' %}<span class="badge badge-gray">{{ t("Restored") }}</span>
+            {% elif f.status == 'deleted' %}<span class="badge badge-gray">{{ t("Deleted") }}</span>
+            {% elif f.status == 'ignored' %}<span class="badge badge-gray">{{ t("Ignored") }}</span>
+            {% else %}<span class="badge badge-gray">{{ f.status }}</span>{% endif %}
+          </td>
+          <td class="whitespace-nowrap text-xs">{{ f.firstSeen }}</td>
+          <td class="whitespace-nowrap text-xs">{{ f.lastSeen }}</td>
+          {% if canHandleFindings %}
+          <td class="whitespace-nowrap text-right">
+            {% set findingURL = '/site/' ~ site.domainName ~ '/protection/antivirus/findings/' ~ f.id %}
+            {% if f.status == 'detected' %}
+            <form method="post" action="{{ findingURL }}/quarantine" class="inline"><input type="hidden" name="_token" value="{{ csrf_token('site-antivirus') }}"><button type="submit" class="btn btn-secondary btn-sm" data-antivirus-quarantine data-confirm="{{ t("Move %file% to quarantine? It leaves the site.", {'%file%': f.path}) }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Quarantine") }}">{{ icon('lock', 'size-4') }}{{ t("Quarantine") }}</button></form>
+            <form method="post" action="{{ findingURL }}/ignore" class="inline"><input type="hidden" name="_token" value="{{ csrf_token('site-antivirus') }}"><button type="submit" class="btn btn-secondary btn-sm" data-antivirus-ignore data-confirm="{{ t("Ignore this detection? %file% will no longer be reported for this signature.", {'%file%': f.path}) }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Ignore") }}">{{ t("Ignore") }}</button></form>
+            {% elif f.status == 'quarantined' %}
+            {% if canRestore %}<form method="post" action="{{ findingURL }}/restore" class="inline"><input type="hidden" name="_token" value="{{ csrf_token('site-antivirus') }}"><button type="submit" class="btn btn-secondary btn-sm" data-antivirus-restore data-confirm="{{ t("Restore %file%? It will no longer be reported for this signature.", {'%file%': f.path}) }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Restore") }}">{{ icon('refresh', 'size-4') }}{{ t("Restore") }}</button></form>{% endif %}
+            <form method="post" action="{{ findingURL }}/delete" class="inline"><input type="hidden" name="_token" value="{{ csrf_token('site-antivirus') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}: {{ f.path }}" data-antivirus-delete data-confirm="{{ t("Delete %file% from quarantine? It cannot be recovered.", {'%file%': f.path}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash', 'size-4') }}</button></form>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No detection.") }}</div>
+  {% endif %}
+</section>
+
+<section class="card overflow-hidden" data-antivirus-scans>
+  <div class="card-header"><h2 class="card-title">{{ t("Recent Scans") }}</h2></div>
+  {% if scans|length %}
+  <div class="overflow-x-auto">
+    <table class="table-modern">
+      <thead><tr><th>{{ t("Date") }}</th><th>{{ t("Type") }}</th><th>{{ t("Status") }}</th><th>{{ t("Files") }}</th><th>{{ t("Detections") }}</th></tr></thead>
+      <tbody>
+      {% for sc in scans %}
+        <tr data-antivirus-scan-row>
+          <td class="whitespace-nowrap text-xs">{% if sc.finished %}{{ sc.finished }}{% else %}{{ sc.created }}{% endif %}</td>
+          <td>{% if sc.kind == 'full' %}{{ t("Full") }}{% else %}{{ t("Incremental") }}{% endif %}</td>
+          <td>
+            {% if sc.status == 'clean' %}<span class="badge badge-green">{{ t("Clean") }}</span>
+            {% elif sc.status == 'infected' %}<span class="badge badge-red">{{ t("Detected") }}</span>
+            {% elif sc.status == 'queued' %}<span class="badge badge-gray">{{ t("Queued") }}</span>
+            {% elif sc.status == 'running' %}<span class="badge badge-primary">{{ t("Running") }}</span>
+            {% elif sc.status == 'postponed' %}<span class="badge badge-amber">{{ t("Postponed") }}</span>
+            {% else %}<span class="badge badge-amber">{{ t("Failed") }}</span>{% endif %}
+            {% if sc.message %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ sc.message }}</p>{% endif %}
+          </td>
+          <td>{{ sc.files }}{% if sc.skipped %} <span class="text-xs text-gray-500 dark:text-gray-400">(+{{ sc.skipped }} {{ t("not scanned") }})</span>{% endif %}</td>
+          <td>{{ sc.found }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No scan yet.") }}</div>
+  {% endif %}
+</section>
+
+<section class="card form-modern" data-antivirus-exclusions>
+  <div class="card-header"><h2 class="card-title">{{ t("Exclusions") }}</h2></div>
+  {% if canEditExclusions %}
+  <form method="post" action="/site/{{ site.domainName }}/protection/antivirus/exclusions">
+    <input type="hidden" name="_token" value="{{ csrf_token('site-antivirus') }}">
+    <div class="card-body space-y-2">
+      <label for="antivirus-exclusions" class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ t("Folders not scanned") }}</label>
+      <textarea id="antivirus-exclusions" name="exclusions" rows="4" class="font-mono text-sm" placeholder="htdocs/{{ site.domainName }}/node_modules">{{ exclusions }}</textarea>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("One path per line, under htdocs or tmp of the site (%max% at most).", {"%max%": maxExclusions}) }}</p>
+    </div>
+    <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800"><button type="submit" class="btn btn-primary">{{ t("Save") }}</button></div>
+  </form>
+  {% else %}
+  <div class="card-body text-sm">
+    {% if exclusions %}<pre class="font-mono text-xs">{{ exclusions }}</pre>{% else %}<span class="text-gray-500 dark:text-gray-400">{{ t("None") }}</span>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{#- En-tête des sous-onglets de Sécurité > Login Protection (G-397) : titre, onglets de Sécurité,
+    messages, sous-onglets (protection-nav) et bandeau quand l'adresse de l'administrateur n'est
+    pas une exception (quelques échecs depuis elle le bloqueraient aussi). back : sous-onglet où
+    revenir après l'ajout. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% with title=t("Security") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+{% with active='login-protection' %}{% include "Admin/Security/Partial/tab-container.html.twig" %}{% endwith %}
+{% include "UI/protection-nav.html.twig" %}
+{% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+{% if clientIP and not clientExempt and not clientLocal %}
+<div class="alert alert-warning" role="alert" data-lp-not-exempt>
+  {{ icon('warning', 'mt-0.5 size-5 shrink-0') }}
+  <div class="flex flex-1 flex-wrap items-center justify-between gap-3">
+    <span>{{ t("Your address %ip% is not in the exceptions: repeated failed logins from it block you like anyone else.", {'%ip%': clientIP}) }}</span>
+    <form method="post" action="/admin/security/login-protection/exceptions/add" class="contents">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfID) }}">
+      <input type="hidden" name="address" value="{{ clientIP }}">
+      <input type="hidden" name="back" value="{{ back }}">
+      <button type="submit" class="btn btn-secondary">{{ icon('plus', 'size-4') }}{{ t("Add my IP") }}</button>
+    </form>
+  </div>
+</div>
+{% endif %}

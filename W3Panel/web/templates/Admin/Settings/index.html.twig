@@ -1,0 +1,119 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}settings{% endblock %}
+{% block pageTitle %}{{ t("Settings") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle, icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2">{% include "UI/tab-nav-toggle.html.twig" %}</div>
+  </div>
+  {% with active='settings' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{#- Version de W3Panel (G-116) : version installée et dernière version publiée, demandée par
+    la page à /admin/app/version/check (data-version-check) ; mise à jour disponible : commande à
+    copier et notes de version. Page réservée aux administrateurs. -#}
+<section class="card" data-version-check="{{ path('wpanel_admin_app_version_check') }}" data-version-state="{% if versionCheck.enabled %}loading{% else %}disabled{% endif %}">
+  <div class="card-header"><h2 class="card-title">{{ t("W3Panel Version") }}</h2></div>
+  <div class="card-body space-y-4 text-sm">
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Installed version") }}</dt><dd class="mt-1 font-mono font-medium">{{ app_version }}</dd></div>
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Latest version") }}</dt><dd class="mt-1 font-mono font-medium" data-version-latest>{% if versionCheck.enabled %}…{% else %}—{% endif %}</dd></div>
+    </dl>
+    <div class="alert alert-warning" role="status" data-version-show="update" hidden>
+      {{ icon('download', 'mt-0.5 size-5 shrink-0') }}
+      <div class="min-w-0 flex-1 space-y-2">
+        <p class="font-medium">{{ t("An update of W3Panel is available.") }}</p>
+        {% if versionCheck.command %}
+        <p>{{ t("Run as root on the server:") }}</p>
+        <div class="flex items-start gap-2">
+          <code class="min-w-0 flex-1 rounded-md bg-white px-2 py-1.5 font-mono text-xs break-all text-gray-900 dark:bg-gray-950 dark:text-gray-100" data-update-command>{{ versionCheck.command }}</code>
+          <button type="button" class="btn btn-secondary btn-sm group shrink-0" data-copy="{{ versionCheck.command }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
+        </div>
+        {% endif %}
+        <p><a class="link inline-flex items-center gap-1" href="https://github.com/Goldron/w3panel/releases/latest" target="_blank" rel="noopener">{{ t("Release notes") }} {{ icon('external', 'size-3.5') }}</a></p>
+      </div>
+    </div>
+    <p class="text-green-700 dark:text-green-400" data-version-show="current" hidden>{{ t("W3Panel is up to date.") }}</p>
+    <p class="text-gray-500 dark:text-gray-400" data-version-show="error" hidden>{{ t("The latest version could not be checked.") }}</p>
+    {% if not versionCheck.enabled %}<p class="text-gray-500 dark:text-gray-400">{{ t("The update check is disabled: version_check_url is empty in /etc/w3panel/config.toml.") }}</p>{% endif %}
+  </div>
+</section>
+<div data-submit-progress="{{ t("Requesting") }}">
+{{ form_start(customDomainForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("W3Panel Custom Domain") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2 {{ iif(form_errors(customDomainForm.domainName), 'field-error', '') }}">
+      {{ form_label(customDomainForm.domainName) }}
+      <div class="flex">
+        <span class="inline-flex items-center rounded-s-lg border border-e-0 border-gray-300 bg-gray-50 px-3 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">https://</span>
+        <div class="flex-1 [&_input]:rounded-s-none">{{ form_widget(customDomainForm.domainName) }}</div>
+      </div>
+      {% if form_errors(customDomainForm.domainName) %}<div class="field-errors">{{ form_errors(customDomainForm.domainName) }}</div>{% endif %}
+      <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("The panel is served by W3Panel itself on its port, never through nginx: https://<domain>:<port>. Leave empty to remove the custom domain.")|forceescape }}</p>
+    </div>
+    <div class="sm:col-span-2">{{ field(customDomainForm.certificateSource) }}</div>
+    <div class="sm:col-span-2" data-show-when="admin_custom_domain_settings_certificateSource" data-show-values="letsencrypt">
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("The domain must point to this server (A or AAAA record) and port 80 must be reachable from the Internet. W3Panel adds an nginx vhost for this domain on port 80 only, for the validation and a redirection to the panel port; the panel itself never goes through nginx. The certificate is renewed automatically; the IP address of the panel keeps its own certificate.") }}</p>
+    </div>
+    {#- DNS-01 automatique (G-193) : « _acme-challenge.<domaine> » délégué par CNAME au serveur
+        ACME-DNS de cette machine ; « Save » crée le compte, contrôle le CNAME et émet le
+        certificat dès qu'il est vu. Identifiants ACME-DNS jamais affichés. -#}
+    <div class="space-y-4 sm:col-span-2" data-show-when="admin_custom_domain_settings_certificateSource" data-show-values="letsencrypt-dns" data-custom-domain-dns>
+      {% if not customDomainDNS.enabled %}
+        <div class="alert alert-warning" data-acmedns-disabled>
+          {{ icon('warning', 'mt-0.5 size-5 shrink-0') }}
+          <div>{{ t("DNS validation needs the ACME-DNS server of this machine, which is not enabled.") }} <a class="link" href="/admin/settings/acme-dns">{{ t("Settings") }} &gt; ACME-DNS</a></div>
+        </div>
+      {% else %}
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Neither port 80 nor nginx is used for the validation. On the first save, W3Panel shows a CNAME record to create once at the DNS provider of the domain: it delegates the validation to the ACME-DNS server of this machine. Save again once it is created: the certificate is issued, then renewed automatically. The IP address of the panel keeps its own certificate.") }}</p>
+        {% if customDomainDNS.target %}
+          <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+            <table class="table-modern" id="custom-domain-cname">
+              <thead><tr><th scope="col">{{ t("Name") }}</th><th scope="col">{{ t("Type") }}</th><th scope="col">{{ t("Target") }}</th><th scope="col">{{ t("Status") }}</th></tr></thead>
+              <tbody>
+                <tr data-acmedns-record="{{ customDomainDNS.record }}">
+                  <td class="whitespace-nowrap">
+                    <span class="font-mono text-sm">{{ customDomainDNS.record }}</span>
+                    <button type="button" class="icon-btn group" data-copy="{{ customDomainDNS.record }}" title="{{ t("Copy") }}" aria-label="{{ t("Copy") }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}</button>
+                  </td>
+                  <td class="font-mono text-sm">CNAME</td>
+                  <td class="whitespace-nowrap">
+                    <span class="font-mono text-sm">{{ customDomainDNS.target }}</span>
+                    <button type="button" class="icon-btn group" data-copy="{{ customDomainDNS.target }}" title="{{ t("Copy") }}" aria-label="{{ t("Copy") }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}</button>
+                  </td>
+                  <td>
+                    {% if customDomainDNS.ok %}<span class="badge badge-green" data-cname-ok>{{ t("Seen") }}</span>
+                    {% else %}<span class="badge badge-amber" data-cname-missing>{{ t("Not seen yet") }}</span>{% if customDomainDNS.detail %}<div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ customDomainDNS.detail }}</div>{% endif %}{% endif %}
+                    {% if customDomainDNS.checkedAt %}<div class="mt-1 text-xs text-gray-400">{{ customDomainDNS.checkedAt|date('M j, Y H:i') }} UTC</div>{% endif %}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+    <div class="space-y-4 sm:col-span-2" data-show-when="admin_custom_domain_settings_certificateSource" data-show-values="imported">
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("PEM format. The certificate must cover the domain name (a wildcard certificate is accepted) and must not be expired. The private key is stored for the panel only and is never displayed again. Renewing the certificate is up to you: W3Panel notifies before it expires.") }}</p>
+      {{ field(customDomainForm.certificate) }}
+      {{ field(customDomainForm.privateKey) }}
+      {{ field(customDomainForm.certificateChain) }}
+    </div>
+  </div>
+  {% if customDomain %}
+    <div class="border-t border-gray-200 px-5 py-4 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400" id="custom-domain-certificate">
+      <span class="font-mono">{{ customDomain.domain }}</span> :
+      {% if customDomain.source == 'self-signed' %}<span class="badge badge-gray">{{ t("Self-signed") }}</span>{% elif customDomain.source == 'letsencrypt' %}<span class="badge badge-green">Let's Encrypt</span>{% elif customDomain.source == 'letsencrypt-dns' %}<span class="badge badge-green">Let's Encrypt (DNS)</span>{% else %}<span class="badge badge-primary">{{ t("Imported") }}</span>{% endif %}
+      {% if customDomain.hasExpiry %}{{ t("Expiration Date") }} {{ customDomain.expiresAt|date('M j, Y') }}{% endif %}
+      {% if customDomain.names|length %} — <span class="font-mono">{{ customDomain.names|join(', ') }}</span>{% endif %}
+    </div>
+  {% endif %}
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(customDomainForm.submit) }}</div>
+</section>
+{{ form_end(customDomainForm) }}
+</div>
+</div>
+{% endblock %}

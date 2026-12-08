@@ -1,0 +1,96 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Let's Encrypt Certificate (automatic DNS)") }}{% endblock %}
+{% block siteTab %}certificates{% endblock %}
+{% block siteBody %}
+{#- DNS-01 automatique par ACME-DNS (G-191) : noms du certificat (jokers admis), CNAME à créer une
+    fois chez le fournisseur DNS du domaine (« _acme-challenge.<nom> » vers le serveur ACME-DNS
+    de cette machine), contrôle des CNAME, émission ; ensuite renouvellement sans intervention.
+    Les identifiants ACME-DNS ne sont jamais affichés. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if not enabled %}
+  <section class="card" data-acmedns-disabled>
+    <div class="card-header"><h2 class="card-title">{{ t("Let's Encrypt Certificate (automatic DNS)") }}</h2></div>
+    <div class="card-body space-y-3 text-sm text-gray-600 dark:text-gray-400">
+      <p>{{ t("Automatic DNS validation needs the ACME-DNS server of this machine, which is not enabled.") }}</p>
+      {% if isAdmin %}<p><a class="link" href="/admin/settings/acme-dns">{{ t("Settings") }} &gt; ACME-DNS</a></p>{% else %}<p>{{ t("Ask an administrator to enable it.") }}</p>{% endif %}
+    </div>
+    <div class="flex justify-start border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a href="{{ path('wpanel_site_certificates', {'domainName': site.domainName}) }}" class="btn btn-secondary">{{ t("Back") }}</a>
+    </div>
+  </section>
+{% else %}
+<form method="post" action="/site/{{ site.domainName }}/lets-encrypt-acmedns" class="form-modern" data-submit-progress="{{ t("Please wait") }}">
+  <input type="hidden" name="_token" value="{{ csrf_token('lets-encrypt-acmedns') }}">
+  <section class="card overflow-hidden" data-acmedns-site>
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Let's Encrypt Certificate (automatic DNS)") }}</h2>
+      <span class="badge badge-gray">ACME-DNS : {{ zone }}</span>
+    </div>
+    <div class="card-body space-y-5">
+      {% if current %}
+        <div class="alert alert-success" data-acmedns-current><div>{{ t("The active certificate was issued by automatic DNS validation. It expires on %date% and is renewed automatically from %renew%.", {'%date%': current.expiresAt|date('M j, Y'), '%renew%': current.renewAt|date('M j, Y')}) }}</div></div>
+      {% endif %}
+      <ol class="list-decimal space-y-1 ps-5 text-sm text-gray-600 dark:text-gray-400">
+        <li>{{ t("Enter the domain names of the certificate (wildcards such as *.domain.com are allowed), then prepare them.") }}</li>
+        <li>{{ t("Create each CNAME record below at your DNS provider, once: it delegates the DNS validation to this server. The domain does not need to point to this server.") }}</li>
+        <li>{{ t("When every CNAME is seen, issue the certificate. It is then renewed automatically, without any action.") }}</li>
+      </ol>
+      <div>
+        <label>{{ t("Domain Names") }}</label>
+        <div id="certificate-domains" class="space-y-2">
+          {% for domain in domains %}
+            <div class="flex gap-2" data-list-item>
+              <input type="text" class="input font-mono" name="domains[]" value="{{ domain }}">
+              <button type="button" class="icon-btn shrink-0 hover:text-red-600" data-list-remove aria-label="{{ t("Delete") }}">{{ icon('close') }}</button>
+            </div>
+          {% endfor %}
+          <template>
+            <div class="flex gap-2" data-list-item>
+              <input type="text" class="input font-mono" name="domains[]" placeholder="*.domain.com">
+              <button type="button" class="icon-btn shrink-0 hover:text-red-600" data-list-remove aria-label="{{ t("Delete") }}">{{ icon('close') }}</button>
+            </div>
+          </template>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm mt-3" data-list-add="certificate-domains">{{ icon('plus', 'size-4') }}{{ t("Add Domain") }}</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto border-t border-gray-200 dark:border-gray-800">
+      <table class="table-modern" id="acmedns-records">
+        <thead><tr><th scope="col">{{ t("Name") }}</th><th scope="col">{{ t("Type") }}</th><th scope="col">{{ t("Target") }}</th><th scope="col">{{ t("Status") }}</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr data-acmedns-record="{{ row.record }}">
+            <td class="whitespace-nowrap">
+              <span class="font-mono text-sm">{{ row.record }}</span>
+              <button type="button" class="icon-btn group" data-copy="{{ row.record }}" title="{{ t("Copy") }}" aria-label="{{ t("Copy") }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}</button>
+            </td>
+            <td class="font-mono text-sm">CNAME</td>
+            <td class="whitespace-nowrap">
+              {% if row.registered %}
+                <span class="font-mono text-sm">{{ row.target }}</span>
+                <button type="button" class="icon-btn group" data-copy="{{ row.target }}" title="{{ t("Copy") }}" aria-label="{{ t("Copy") }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}</button>
+              {% else %}<span class="text-sm text-gray-500 dark:text-gray-400">{{ t("Prepare to get the target") }}</span>{% endif %}
+            </td>
+            <td>
+              {% if not row.registered %}<span class="text-gray-400">—</span>
+              {% elif row.ok %}<span class="badge badge-green" data-cname-ok>{{ t("Seen") }}</span>
+              {% else %}<span class="badge badge-amber" data-cname-missing>{{ t("Not seen yet") }}</span>{% if row.detail %}<div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ row.detail }}</div>{% endif %}{% endif %}
+              {% if row.checkedAt %}<div class="mt-1 text-xs text-gray-400">{{ row.checkedAt|date('M j, Y H:i') }} UTC</div>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a href="{{ path('wpanel_site_certificates', {'domainName': site.domainName}) }}" class="btn btn-secondary">{{ t("Back") }}</a>
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" name="action" value="prepare" class="btn btn-secondary">{{ t("Prepare") }}</button>
+        <button type="submit" name="action" value="check" class="btn btn-secondary">{{ icon('refresh', 'size-4') }}{{ t("Check DNS") }}</button>
+        <button type="submit" name="action" value="issue" class="btn btn-primary"{% if not allOk %} disabled{% endif %}>{{ icon('security', 'size-4') }}{{ t("Issue Certificate") }}</button>
+      </div>
+    </div>
+  </section>
+</form>
+{% endif %}
+{% endblock %}

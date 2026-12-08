@@ -1,0 +1,28 @@
+# Relais de l'application Node.js ou Python d'un site (décision G-217, audit LP-AUDIT-002) :
+# lancé par w3panel-app@%i.socket à la première connexion, sous le compte du site (%i). Il
+# transmet les octets vers /home/%i/run/app.sock, que l'application crée elle-même. Un lien
+# posé par le site vers le socket d'un autre site est suivi avec les droits du site, donc
+# refusé : avant, nginx (membre de tous les groupes) le suivait. Arrêt après 5 min sans
+# connexion ; relancé par la porte à la connexion suivante.
+[Unit]
+Description=Relais vers l'application du site %i (W3Panel)
+Requires=w3panel-app@%i.socket
+After=w3panel-app@%i.socket
+
+[Service]
+User=%i
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=5min /home/%i/run/app.sock
+# Durcissement : rien à écrire, aucun accès réseau IP (ProtectHome absent : le socket de
+# l'application est dans /home).
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=128M
+TasksMax=32

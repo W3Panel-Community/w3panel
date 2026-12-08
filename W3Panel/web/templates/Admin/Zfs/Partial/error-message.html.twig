@@ -1,0 +1,5 @@
+{#- Erreur de w3panel-zfs ou de zfs (nouvelle interface). -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="card-body">
+  <div class="alert alert-danger" role="alert">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("An error has occurred, error message: %errorMessage%", {}, {'%errorMessage%': errorMessage}) }}</div></div>
+</div>

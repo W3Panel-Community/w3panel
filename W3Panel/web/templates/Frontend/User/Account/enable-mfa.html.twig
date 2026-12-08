@@ -1,0 +1,40 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}account{% endblock %}
+{% block pageTitle %}{{ t("Enable Two-Factor Authentication") }}{% endblock %}
+{% block body %}
+<div class="space-y-6">
+  {% with title=t("Account") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with active='security' %}{% include "Frontend/User/Account/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Enable Two-Factor Authentication") }}</h2></div>
+    <div class="card-body grid gap-8 md:grid-cols-[auto_1fr]">
+      <div class="flex flex-col items-center gap-3">
+        <img class="rounded-lg border border-gray-200 bg-white p-2 dark:border-gray-700" width="220" height="220" alt="QR code" src="{{ qr_code_data_uri(qrCodeLink) }}">
+        <details class="w-full max-w-[220px] text-sm text-gray-600 dark:text-gray-400">
+          <summary class="cursor-pointer text-center link">{{ t("Having trouble scanning the code?") }}</summary>
+          <p class="mt-2 break-all">{{ t("Select manual entry on your app, and enter your user name: \"%userName%\" and the code: %secret%", {}, {'%userName%': user.userName, '%secret%': user.mfaSecret}) }}</p>
+        </details>
+      </div>
+      <div class="space-y-4">
+        <h3 class="font-semibold text-gray-900 dark:text-white">{{ t("Connect your app") }}</h3>
+        {#- Paramètres de t() échappés (view.go) : noms en texte, liens à part (C211). -#}
+        <p class="text-sm text-gray-600 dark:text-gray-400">
+          {{ t("Using an authenticator app like %googleAuthenticatorLink% or %duoLink%, scan the QR code. It will display a 6 digit code which you need to enter below.", {}, {'%googleAuthenticatorLink%': 'Google Authenticator', '%duoLink%': 'Duo'}) }}
+        </p>
+        <p class="flex gap-4 text-sm">
+          <a class="link" target="_blank" rel="noopener noreferrer" href="https://support.google.com/accounts/answer/1066447?hl=en">Google Authenticator</a>
+          <a class="link" target="_blank" rel="noopener noreferrer" href="https://duo.com/product/trusted-users/two-factor-authentication/duo-mobile">Duo</a>
+        </p>
+        {{ form_start(form) }}
+        <div class="form-modern flex flex-wrap items-start gap-3">
+          <div class="{{ iif(form_errors(form.mfaCode), 'field-error', '') }} w-64 [&_input]:text-center [&_input]:font-mono [&_input]:tracking-[0.3em] [&_input]:placeholder:font-sans [&_input]:placeholder:tracking-normal">{{ form_widget(form.mfaCode) }}</div>
+          {{ form_widget(form.submit) }}
+        </div>
+        {{ form_end(form) }}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

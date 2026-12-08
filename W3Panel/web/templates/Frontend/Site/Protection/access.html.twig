@@ -1,0 +1,28 @@
+{#- Onglet Protection, rubrique Protected Access (G-108, lot R2) : authentification HTTP du site,
+    formulaire de la page Security (mot de passe jamais réaffiché). -#}
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Protected Access") }}{% endblock %}
+{% block siteTab %}protection{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon, field, toggle, fieldHelp %}
+{% include "UI/protection-nav.html.twig" %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{{ form_start(basicAuthForm) }}
+<section class="card form-modern" data-protection-access>
+  <div class="card-header w-full">{{ toggle(basicAuthForm.isActive) }}</div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    {{ field(basicAuthForm.userName) }}
+    {{ field(basicAuthForm.password) }}
+    <div class="sm:col-span-2 flex items-start gap-2">
+      <div class="min-w-0 flex-1">{{ fieldHelp(basicAuthForm.whitelistedIps, t("List of IPs to bypassing the basic authentication, comma separated.")) }}</div>
+      {% if clientIP %}<button type="button" class="icon-btn mt-7" data-append-to="site_basic_auth_whitelistedIps" data-append-value="{{ clientIP }}" title="{{ t("Add my IP") }} ({{ clientIP }})" aria-label="{{ t("Add my IP") }} ({{ clientIP }})">{{ icon('plus', 'size-5') }}</button>{% endif %}
+    </div>
+    <div class="sm:col-span-2 flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-900/60" data-protection-access-note>
+      {{ icon('info', 'size-5 shrink-0 text-gray-500 dark:text-gray-400') }}
+      <div>{{ t("The blocked IPs and bots of the site are refused before the login is asked, even when an address is in the whitelisted IPs.") }}</div>
+    </div>
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(basicAuthForm.submit) }}</div>
+</section>
+{{ form_end(basicAuthForm) }}
+{% endblock %}

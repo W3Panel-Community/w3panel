@@ -1,0 +1,26 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("New Database") }}{% endblock %}
+{% block siteTab %}databases{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import field, password, fieldHelp %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+<div>
+{{ form_start(form) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("New Database") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+      {% if engineChoice %}<div class="sm:col-span-2">{{ field(form.engine) }}</div>{% endif %}
+      <div class="sm:col-span-2">{{ field(form.name) }}</div>
+      {{ field(form.userName) }}
+      {{ password(form.userPassword, 'site_database_userPassword') }}
+      {#- Interclassement : MySQL/MariaDB seulement (masqué quand PostgreSQL est choisi). -#}
+      <div class="sm:col-span-2"{% if engineChoice %} data-show-when="site_database_engine" data-show-values="mysql"{% endif %}>{{ fieldHelp(form.collation, t("Server default: the collation set on the database server (utf8mb4_uca1400_ai_ci on MariaDB 11). utf8mb4_unicode_ci suits most applications, WordPress included. utf8mb4_0900_ai_ci exists on MySQL 8 only.")) }}</div>
+  </div>
+  <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+    <a href="{{ path('wpanel_site_databases', {'domainName': site.domainName}) }}" class="btn btn-secondary">{{ t("Back") }}</a>
+    {{ form_widget(form.submit) }}
+  </div>
+</section>
+{{ form_end(form) }}
+</div>
+{% endblock %}

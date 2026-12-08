@@ -1,0 +1,82 @@
+{#- Onglet Protection, rubrique du pare-feu applicatif (G-108, lot R3 ; adresse « modsecurity »,
+    affichée « Application Firewall » depuis G-141) : mode, application du site et exclusions de
+    règles. Réservée au droit du pare-feu applicatif ; formulaires envoyés aux adresses POST de
+    l'ancien onglet Application Firewall, qui reviennent ici. -#}
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Application Firewall") }}{% endblock %}
+{% block siteTab %}protection{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon, field, fieldHelp %}
+{% include "UI/protection-nav.html.twig" %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{% include "Frontend/Site/Protection/Partial/waf-unavailable.html.twig" %}
+{{ form_start(settingsForm) }}
+<section class="card form-modern" data-protection-waf-settings>
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Settings") }}</h2>
+    {% if mode == 'blocking' %}<span class="badge badge-red">{{ t("Blocking") }}</span>{% elif mode == 'detection' %}<span class="badge badge-amber">{{ t("Detection only") }}</span>{% else %}<span class="badge badge-gray">{{ t("Off") }}</span>{% endif %}
+  </div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    {{ fieldHelp(settingsForm.mode, t("Detection only: attacks are recorded in the events, nothing is blocked. Blocking: attacks are refused. Start with detection, check the events, then switch to blocking.")) }}
+    {{ fieldHelp(settingsForm.profile, t("Choose the application installed on this site. The firewall then avoids blocking its normal actions, such as saving a post in WordPress. Protection against attacks stays active in every case.")) }}
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(settingsForm.submit) }}</div>
+</section>
+{{ form_end(settingsForm) }}
+
+<section class="card overflow-hidden" data-protection-exclusions>
+  <div class="card-header"><h2 class="card-title">{{ t("Rule Exclusions") }}</h2></div>
+  <details class="group border-b border-gray-200 dark:border-gray-800"{% if exclusionFormOpen %} open{% endif %} data-protection-exclusion-add>
+    <summary class="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-medium text-primary-600 hover:bg-gray-50 dark:text-primary-400 dark:hover:bg-gray-900/60 [&::-webkit-details-marker]:hidden">{{ icon('plus', 'size-4') }}{{ t("Add Exclusion") }}{{ icon('chevron-down', 'size-4 ms-auto transition-transform group-open:rotate-180') }}</summary>
+    <div class="form-modern px-5 pb-5">
+      {{ form_start(exclusionForm) }}
+      <div class="grid gap-5 sm:grid-cols-3">
+        {{ fieldHelp(exclusionForm.ruleId, t("Rule of the OWASP Core Rule Set (900000 to 999999) or of the base configuration (200000 to 200007).")) }}
+        {{ fieldHelp(exclusionForm.path, t("The rule is removed for the paths starting with this one; empty: whole site.")) }}
+        {{ field(exclusionForm.note) }}
+      </div>
+      <div class="mt-4 flex justify-end">{{ form_widget(exclusionForm.submit) }}</div>
+      {{ form_end(exclusionForm) }}
+    </div>
+  </details>
+  {% if exclusions|length %}
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead><tr><th scope="col">{{ t("Rule ID") }}</th><th scope="col">{{ t("Path") }}</th><th scope="col" class="max-sm:hidden">{{ t("Note") }}</th><th scope="col" class="w-24 text-end">{{ t("Action") }}</th></tr></thead>
+        <tbody>
+        {% for exclusion in exclusions %}
+          <tr>
+            <td class="font-mono text-xs">{{ exclusion.ruleId }}</td>
+            <td class="text-xs">{% if exclusion.path %}<span class="font-mono break-all">{{ exclusion.path }}</span>{% else %}<span class="text-gray-500 dark:text-gray-400">{{ t("Whole site") }}</span>{% endif %}{% if exclusion.note %}<div class="mt-1 text-gray-500 sm:hidden dark:text-gray-400">{{ exclusion.note }}</div>{% endif %}</td>
+            <td class="text-sm max-sm:hidden">{{ exclusion.note }}</td>
+            <td class="text-end">
+              <form method="post" action="{{ deleteURL }}" class="inline" data-waf-exclusion-delete>
+                <input type="hidden" name="_token" value="{{ csrf_token(deleteToken) }}">
+                <input type="hidden" name="ruleId" value="{{ exclusion.ruleId }}">
+                <input type="hidden" name="path" value="{{ exclusion.path }}">
+                <input type="hidden" name="_return" value="modsecurity">
+                <button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ exclusion.ruleId }}" data-confirm="{{ t("Delete") }}: {{ exclusion.ruleId }}">{{ icon('trash') }}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No exclusions found.") }}</div>
+  {% endif %}
+</section>
+
+<section class="card" data-protection-waf-info>
+  <div class="card-body space-y-3 text-sm">
+    <p class="flex items-start gap-2">{{ icon('info', 'size-5 shrink-0 text-gray-500 dark:text-gray-400') }}<span>{{ t("While the firewall of the site is on, its vhost must keep %token%: it includes the firewall configuration of the site.", {'%token%': settingsToken}) }}</span></p>
+    <dl class="grid grid-cols-3 gap-4">
+      <div><dt class="text-gray-500 dark:text-gray-400">nginx</dt><dd class="font-mono">{{ statusFields.nginx|default('-') }}</dd></div>
+      <div><dt class="text-gray-500 dark:text-gray-400">ModSecurity</dt><dd class="font-mono">{{ statusFields.modsecurity|default('-') }}</dd></div>
+      <div><dt class="text-gray-500 dark:text-gray-400">OWASP CRS</dt><dd class="font-mono">{{ statusFields.crs|default('-') }}</dd></div>
+    </dl>
+    <p><a class="link" href="/protection">{{ t("Server settings of the application firewall") }}</a></p>
+  </div>
+</section>
+{% endblock %}

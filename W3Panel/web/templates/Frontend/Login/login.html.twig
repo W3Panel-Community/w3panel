@@ -1,0 +1,27 @@
+{% extends 'Layout/auth.html.twig' %}
+{% block pageTitle %}{{ t("Log In") }}{% endblock %}
+{% block body %}
+<div class="card p-6 sm:p-8">
+  <h1 class="text-xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ t("Log In") }}</h1>
+  <div class="mt-5 space-y-3">
+    {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+    {% if authenticationError %}
+      <div class="alert alert-danger" role="alert">
+        {{ authenticationError.messageKey|trans(authenticationError.messageData, 'security') }}
+      </div>
+    {% endif %}
+  </div>
+  <form class="form-modern mt-5 space-y-4" action="{{ path('wpanel_login') }}" method="post">
+    <div>
+      <label for="userName">{{ t("User Name") }}</label>
+      <input type="text" id="userName" name="userName" required="required" autocomplete="username" autofocus class="input">
+    </div>
+    <div>
+      <label for="password">{{ t("Password") }}</label>
+      <input type="password" id="password" name="password" required="required" autocomplete="current-password" class="input">
+    </div>
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+    <button type="submit" name="submit" class="btn btn-primary w-full py-2.5">{{ t("Log In") }}</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}sites{% endblock %}
+{% block pageTitle %}{{ t("New Site") }}{% endblock %}
+{% block breadcrumb %}{% include "Frontend/Site/New/Partial/breadcrumb.html.twig" %}{% endblock %}
+{% block body %}
+<div class="space-y-6">
+  {% with title=t("What kind of site would you like to create?") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {#- Pastilles dessinées pour W3Panel (sigle par type), sans image ; noires, couleur principale au survol. -#}
+    {% for app in [
+      ['wpanel_site_wordpress_new', t("Create a WordPress Site"), 'WP'],
+      ['wpanel_site_php_new', t("Create a PHP Site"), 'PHP'],
+      ['wpanel_site_nodejs_new', t("Create a Node.js Site"), 'JS'],
+      ['wpanel_site_static_new', t("Create a Static HTML Site"), 'HTML'],
+      ['wpanel_site_python_new', t("Create a Python Site"), 'PY'],
+      ['wpanel_site_reverse_proxy_new', t("Create a Reverse Proxy"), '⇄']
+    ] %}
+      <a href="{{ path(app[0]) }}" class="card group flex items-center gap-4 p-5 transition-colors hover:border-primary-500 hover:bg-primary-50 dark:hover:border-primary-500 dark:hover:bg-primary-500/10">
+        <span class="flex size-14 shrink-0 items-center justify-center rounded-none bg-gray-900 text-sm font-bold tracking-tight text-white transition-colors group-hover:bg-primary-500 dark:bg-gray-800" aria-hidden="true">{{ app[2] }}</span>
+        <span class="font-medium text-gray-900 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">{{ app[1] }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

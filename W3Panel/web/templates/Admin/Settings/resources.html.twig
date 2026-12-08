@@ -1,0 +1,186 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}settings{% endblock %}
+{% block pageTitle %}{{ t("Resources") }}{% endblock %}
+{% block body %}
+{#- Paramètres > Resources (G-286, demande du 26 nov. 2026 : gérer les cgroups) : limites posées par
+    systemd sur le service PHP-FPM de chaque site et sur sa tranche user-<uid>.slice (G-268).
+    Limites par défaut, appliquées aussitôt aux sites qui les suivent ; limites propres d'un site,
+    avec retour au défaut. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    {% include "UI/tab-nav-toggle.html.twig" %}
+  </div>
+  {% with active='resources' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+
+  <section class="card" data-resources-host>
+    <div class="card-header"><h2 class="card-title">{{ t("Server") }}</h2></div>
+    <div class="card-body space-y-3">
+      <dl class="grid gap-4 sm:grid-cols-3">
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Memory") }}</dt><dd class="mt-1 font-medium text-gray-900 dark:text-gray-100" data-host-memory>{% if host.memoryGB is defined %}{{ host.memoryGB }} GB{% else %}—{% endif %}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("CPU cores") }}</dt><dd class="mt-1 font-medium text-gray-900 dark:text-gray-100" data-host-cpus>{{ host.cpus }}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Memory limits of all sites") }}</dt><dd class="mt-1 font-medium text-gray-900 dark:text-gray-100" data-total-memory>{{ totalMemoryGB }} GB</dd></div>
+      </dl>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Each site runs PHP in its own service and its account in its own slice, with these limits enforced by the kernel (cgroups): a site that exceeds its memory sees its own processes stopped, never those of the other sites. CPU is in percent of one core (200 = two cores).") }}</p>
+      {% if host.overcommit is defined and host.overcommit %}
+      <div class="alert alert-info" role="status" data-resources-overcommit>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The memory limits of all sites add up to more than the memory of the server. This is allowed (sites rarely use their whole limit at the same time), but if the server runs out of memory, the kernel may stop processes of any site.") }}</div></div>
+      {% endif %}
+    </div>
+  </section>
+
+  {#- Quotas de disque (G-299, lot Q1 de todo_quotas-disque.md) : activés serveur par serveur sur la
+      partition de /home par w3panel-root (/etc/fstab, remontage à chaud, quotacheck, quotaon). -#}
+  <section class="card" data-disk-quota="{{ quota.state|default('unknown') }}">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Disk Quotas") }}</h2>
+      {% if quota.state is defined %}
+        {% if quota.state == 'active' %}<span class="badge badge-green">{{ t("Active") }}</span>
+        {% elif quota.state == 'partial' %}<span class="badge badge-amber">{{ t("Partially set up") }}</span>
+        {% elif quota.state == 'unsupported' %}<span class="badge badge-gray">{{ t("Not supported") }}</span>
+        {% else %}<span class="badge badge-gray">{{ t("Inactive") }}</span>{% endif %}
+      {% endif %}
+    </div>
+    <div class="card-body space-y-3">
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Limits the disk space of each site (user quotas on the partition of /home, one Linux account per site). Every site stays unlimited until a limit is set for it. Above its limit, a site can still write for 7 days, then its writes are refused. Databases and nginx logs are not counted.") }}</p>
+      {% if quota.error is defined %}
+      <div class="alert alert-danger" role="alert" data-disk-quota-error>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The state of disk quotas could not be read.") }}</div></div>
+      {% else %}
+        {% if quota.target %}
+        <dl class="grid gap-4 sm:grid-cols-3">
+          <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Partition") }}</dt><dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100" data-disk-quota-target>{{ quota.target }}</dd></div>
+          <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Device") }}</dt><dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100">{{ quota.source }}</dd></div>
+          <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("File system") }}</dt><dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100">{{ quota.fstype }}</dd></div>
+        </dl>
+        {% endif %}
+        {% if quota.state == 'unsupported' %}
+        <div class="alert alert-info" role="status" data-disk-quota-reason="{{ quota.reason }}">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+          {% if quota.reason == 'container' %}{{ t("This server runs in a container: disk quotas are managed by its host.") }}
+          {% elif quota.reason == 'fstype' %}{{ t("The partition of /home uses %fstype%: disk quotas are supported on ext4 only.", {'%fstype%': quota.fstype}) }}
+          {% elif quota.reason == 'tools' %}{{ t("The quota tools are missing (package quota).") }}
+          {% elif quota.reason == 'fstab' %}{{ t("/etc/fstab must have exactly one line for %target%.", {'%target%': quota.target}) }}
+          {% else %}{{ t("The partition of /home could not be read.") }}{% endif %}
+        </div></div>
+        {% elif quota.state != 'active' and diskLimited > 0 %}
+        <div class="alert alert-warning" role="status" data-disk-quota-not-enforced>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("%count% site(s) have a disk limit, not enforced while disk quotas are inactive.", {'%count%': diskLimited}) }}</div></div>
+        {% endif %}
+        {% if quota.state == 'partial' %}
+        <div class="alert alert-warning" role="status" data-disk-quota-partial>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Disk quotas are only partially set up (interrupted operation or missed reboot). Enable them again to finish.") }}</div></div>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% if quota.state is defined and quota.state != 'unsupported' %}
+    <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      {% if quota.state != 'inactive' %}
+      <form method="post" action="/admin/settings/resources/quota" class="inline-flex">
+        <input type="hidden" name="_token" value="{{ csrf_token('settings-resources') }}">
+        <input type="hidden" name="action" value="disable">
+        <button type="submit" class="btn btn-secondary" data-disk-quota-disable data-confirm="{{ t("Disable disk quotas? The disk limits of the sites are no longer enforced.") }}" data-confirm-label="{{ t("Disable") }}">{{ t("Disable") }}</button>
+      </form>
+      {% endif %}
+      {% if quota.state != 'active' %}
+      <form method="post" action="/admin/settings/resources/quota" class="inline-flex">
+        <input type="hidden" name="_token" value="{{ csrf_token('settings-resources') }}">
+        <input type="hidden" name="action" value="enable">
+        <button type="submit" class="btn btn-primary" data-disk-quota-enable data-confirm="{{ t("Enable disk quotas? The partition %target% is remounted while running (sites stay online) and /etc/fstab is changed (copy kept in /etc/fstab.w3panel-quota).", {'%target%': quota.target}) }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Enable") }}">{{ t("Enable") }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <form method="post" action="/admin/settings/resources" class="form-modern" id="resources-default-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-resources') }}">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">{{ t("Default Limits") }}</h2></div>
+      <div class="card-body grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label class="required" for="resources_default_memory">{{ t("Memory (GB)") }}</label>
+          <input type="number" id="resources_default_memory" name="memory" value="{{ defaults.memoryGB }}" min="0.125" max="{{ bounds.memoryMaxGB }}" step="any" required>
+        </div>
+        <div>
+          <label class="required" for="resources_default_cpu">{{ t("CPU (% of a core)") }}</label>
+          <input type="number" id="resources_default_cpu" name="cpu" value="{{ defaults.cpu }}" min="{{ bounds.cpuMin }}" max="{{ bounds.cpuMax }}" required>
+        </div>
+        <div>
+          <label class="required" for="resources_default_tasks">{{ t("Processes") }}</label>
+          <input type="number" id="resources_default_tasks" name="tasks" value="{{ defaults.tasks }}" min="{{ bounds.tasksMin }}" max="{{ bounds.tasksMax }}" required>
+        </div>
+        <div>
+          <label class="required" for="resources_default_disk">{{ t("Disk (GB, 0 = unlimited)") }}</label>
+          <input type="number" id="resources_default_disk" name="disk" value="{{ defaults.diskGB }}" min="0" max="{{ bounds.diskMaxGB }}" step="any" required>
+        </div>
+        <p class="sm:col-span-2 lg:col-span-4 text-sm text-gray-500 dark:text-gray-400">{{ t("Memory and disk in GB of 1024 MiB, decimals allowed (0.5 = 512 MiB). Memory: from 0.125 GB. Disk: from 0.25 GB, or 0 for unlimited. A site may exceed its disk limit by 10 % (0.25 GB at least) for 7 days, then its writes are refused.") }}</p>
+        <p class="sm:col-span-2 lg:col-span-4 text-sm text-gray-500 dark:text-gray-400">{{ t("Apply to the new sites and, immediately, to every site without its own limits (their PHP is reloaded).") }}</p>
+      </div>
+      <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800"><button type="submit" class="btn btn-primary">{{ t("Save") }}</button></div>
+    </section>
+  </form>
+
+  {#- Plafond de connexions simultanées des utilisateurs SQL des sites (ARC-17 de l'audit du
+      3 déc. 2026) : un site ne prend plus toutes les connexions du serveur MySQL/MariaDB. -#}
+  <form method="post" action="/admin/settings/resources/database-connections" class="form-modern" id="resources-database-connections-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-resources') }}">
+    <section class="card" data-resources-database-connections>
+      <div class="card-header"><h2 class="card-title">{{ t("Database Connections") }}</h2></div>
+      <div class="card-body grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label class="required" for="resources_database_connections">{{ t("Connections per database user") }}</label>
+          <input type="number" id="resources_database_connections" name="connections" value="{{ dbConnections }}" min="0" max="{{ dbConnectionsMax }}" required aria-describedby="resources_database_connections_help">
+        </div>
+        <p id="resources_database_connections_help" class="sm:col-span-2 lg:col-span-4 text-sm text-gray-500 dark:text-gray-400">{{ t("Simultaneous MySQL/MariaDB connections allowed to each database user of the sites (0 = unlimited). All the sites share the same server: without this limit, one busy site can take every connection and the databases of the other sites stop answering. Applies immediately to every existing user.") }}</p>
+      </div>
+      <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800"><button type="submit" class="btn btn-primary">{{ t("Save") }}</button></div>
+    </section>
+  </form>
+
+  <section class="card overflow-hidden" data-resources-sites>
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Limits of the Sites") }}</h2>
+      {% if sites %}<span class="badge badge-gray">{{ sites|length }} {{ t("Sites") }}</span>{% endif %}
+    </div>
+    {% if sites %}
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead><tr><th scope="col">{{ t("Site") }}</th><th scope="col">{{ t("Memory used") }}</th><th scope="col">{{ t("Memory (GB)") }}</th><th scope="col">{{ t("CPU (% of a core)") }}</th><th scope="col">{{ t("Processes") }}</th><th scope="col">{{ t("Disk (GB, 0 = unlimited)") }}</th><th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th></tr></thead>
+        <tbody>
+        {% for s in sites %}
+          <tr data-resources-site="{{ s.domain }}">
+            <td class="break-all">
+              <a class="link font-medium" href="/site/{{ s.domain }}/settings">{{ s.domain }}</a>
+              <div class="font-mono text-xs text-gray-500 dark:text-gray-400">{{ s.user }}</div>
+              {% if s.own %}<span class="badge badge-primary" data-limits-own>{{ t("Own limits") }}</span>{% else %}<span class="badge badge-gray" data-limits-default>{{ t("Default") }}</span>{% endif %}
+            </td>
+            <td class="whitespace-nowrap text-sm">{% if s.usedGB is defined %}{{ s.usedGB }} GB <span class="text-gray-500 dark:text-gray-400">({{ s.usedPercent }} %)</span>{% else %}<span class="text-gray-400">—</span>{% endif %}</td>
+            <td><input form="limits-{{ loop.index }}" type="number" name="memory" value="{{ s.memoryGB }}" min="0.125" max="{{ bounds.memoryMaxGB }}" step="any" class="input w-28" aria-label="{{ t("Memory (GB)") }}: {{ s.domain }}" required></td>
+            <td><input form="limits-{{ loop.index }}" type="number" name="cpu" value="{{ s.cpu }}" min="{{ bounds.cpuMin }}" max="{{ bounds.cpuMax }}" class="input w-24" aria-label="{{ t("CPU (% of a core)") }}: {{ s.domain }}" required></td>
+            <td><input form="limits-{{ loop.index }}" type="number" name="tasks" value="{{ s.tasks }}" min="{{ bounds.tasksMin }}" max="{{ bounds.tasksMax }}" class="input w-24" aria-label="{{ t("Processes") }}: {{ s.domain }}" required></td>
+            <td>
+              <input form="limits-{{ loop.index }}" type="number" name="disk" value="{{ s.diskGB }}" min="0" max="{{ bounds.diskMaxGB }}" step="any" class="input w-28" aria-label="{{ t("Disk (GB, 0 = unlimited)") }}: {{ s.domain }}" required>
+              {% if s.disk > 0 %}<div class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-disk-hard="{{ s.diskHardGB }}">{{ t("Hard limit: %size% GB", {'%size%': s.diskHardGB}) }}</div>{% endif %}
+            </td>
+            <td class="whitespace-nowrap">
+              <form id="limits-{{ loop.index }}" method="post" action="/admin/settings/resources/site/{{ s.domain }}" class="inline-flex items-center gap-2">
+                <input type="hidden" name="_token" value="{{ csrf_token('settings-resources') }}">
+                <button type="submit" class="btn btn-secondary btn-sm">{{ t("Save") }}</button>
+              </form>
+              {% if s.own %}
+              <form method="post" action="/admin/settings/resources/site/{{ s.domain }}" class="inline-flex">
+                <input type="hidden" name="_token" value="{{ csrf_token('settings-resources') }}">
+                <input type="hidden" name="action" value="reset">
+                <button type="submit" class="btn btn-secondary btn-sm" data-limits-reset="{{ s.domain }}">{{ t("Use defaults") }}</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No site yet.") }}</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

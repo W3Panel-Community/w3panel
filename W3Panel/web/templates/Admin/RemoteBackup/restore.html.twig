@@ -1,0 +1,39 @@
+{#- Restauration d'un site existant depuis une sauvegarde distante (G-067). Le domaine retapé
+    vaut confirmation ; la clé privée age (archive chiffrée) n'est jamais réaffichée. -#}
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}backups{% endblock %}
+{% block pageTitle %}{{ t("Backups") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Restore") ~ ': ' ~ archive.domain %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"><a class="btn btn-secondary" href="/admin/remote-backup/backups">{{ t("Back") }}</a></div>
+  </div>
+  {% with active='backups' %}{% include "Admin/RemoteBackup/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  <div class="alert alert-danger" role="alert">
+    {{ icon('warning', 'mt-0.5 size-5 shrink-0') }}
+    <div class="space-y-1 text-sm">
+      <p class="font-semibold">{{ t("The current files and databases of this site will be replaced by the backup of %date%.", {}, {'%date%': archive.date ~ ' ' ~ archive.time|replace('.', ':')}) }}</p>
+      <p>{{ t("Every top-level entry of the site home that is in the backup (htdocs included) is replaced as a whole: files added since the backup disappear. Entries that are not in the backup are kept.") }}</p>
+      <p>{{ t("Always kept as they are now:") }} <span class="font-mono">{{ protected|join(', ') }}</span>.</p>
+      {% if excluded %}<p data-restore-excluded>{{ t("Excluded from the backup, so kept as they are now:") }} <span class="font-mono">{{ excluded|join(', ') }}</span>.</p>{% endif %}
+      <p>{{ t("Each current database of the site is reloaded from its most recent dump in the backup. The archived vhost and site settings are not applied: they are shown after the restore.") }}</p>
+    </div>
+  </div>
+{{ form_start(form) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ archive.domain }} — {{ archive.date }} {{ archive.time|replace('.', ':') }} ({{ archive.size }}{% if archive.encrypted %}, age{% endif %})</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">{{ fieldHelp(form.confirmDomain, archive.domain) }}</div>
+    {% if archive.encrypted %}
+      <div class="sm:col-span-2">{{ fieldHelp(form.identity, t("This backup is encrypted. Paste the age private key (AGE-SECRET-KEY-1…): it is used for this restore only, never stored nor logged.")) }}</div>
+    {% endif %}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(form.submit) }}</div>
+</section>
+{{ form_end(form) }}
+</div>
+{% endblock %}

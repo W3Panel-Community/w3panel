@@ -1,0 +1,21 @@
+# Porte de l'application Node.js ou Python d'un site (décision G-217, audit LP-AUDIT-002) :
+# une par compte de site (%i), activée par W3Panel quand le site écoute sur son socket Unix.
+# nginx (www-data) ne joint que ce socket, ouvert par systemd dans un dossier de root : le site
+# ne peut ni le remplacer ni le déplacer. Chaque connexion est transmise par
+# w3panel-app@%i.service, sous le compte du site, vers /home/%i/run/app.sock.
+[Unit]
+Description=Porte de l'application du site %i (W3Panel)
+# Même chemin que la porte du mode port (G-266) : une seule des deux active.
+Conflicts=w3panel-app-port@%i.socket
+
+[Socket]
+ListenStream=/run/w3panel-app/%i.sock
+SocketUser=root
+SocketGroup=www-data
+SocketMode=0660
+DirectoryMode=0755
+# Fichier du socket retiré à l'arrêt de la porte (site supprimé ou passé en mode port).
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,19 @@
+#!/bin/bash
+# wpanelctlWrapper — exécute la CLI de W3Panel sous l'identité wpanel.
+# Appelé en root par /usr/bin/wpanelctl via sudo (règle /etc/sudoers.d/w3panel). sudo pose
+# SUDO_USER, que runuser conserve : la CLI en déduit les commandes permises à l'appelant.
+# Les arguments sont transmis tels quels (argv, aucun shell intermédiaire).
+set -euo pipefail
+export PATH="/usr/sbin:/usr/bin:/sbin:/bin"
+
+# Lien « wpanelctl » → /usr/bin/w3panel : le binaire choisit le mode CLI d'après son nom.
+readonly WPANELCTL="/usr/lib/w3panel/wpanelctl"
+
+[[ -x "$WPANELCTL" ]] || { echo "wpanelctlWrapper: $WPANELCTL introuvable" >&2; exit 1; }
+# Dossier de l'appelant lu ici, en root (L170) : wpanel ne peut pas lire le dossier d'un site
+# (770) ni celui d'un autre compte, et la CLI échouait avant toute commande (« stat .:
+# permission denied »). La CLI démarre dans / et reçoit ce dossier dans WPANELCTL_PWD, base
+# des chemins relatifs (--file, --path) ; ses propres contrôles de chemin restent appliqués.
+caller_pwd=$(pwd -P 2>/dev/null) || caller_pwd=/
+cd /
+exec runuser -u wpanel -- /usr/bin/env WPANELCTL_PWD="$caller_pwd" "$WPANELCTL" "$@"

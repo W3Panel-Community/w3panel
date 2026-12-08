@@ -1,0 +1,67 @@
+# w3panel.siladel.fr — distribution des versions de W3Panel (décisions G-053 et G-429) :
+#   /release/install            script d'amorçage (curl … | sudo bash)
+#   /release/LATEST             numéro de la dernière version publiée
+#   /release/<version>/         paquets .deb, w3panel-install, SHA256SUMS
+# Installé par setup-vhost.sh ; contenu publié par publish-release.sh (sans root).
+# Derrière Cloudflare : l'adresse réelle des visiteurs vient de conf.d/nginx-cloudflare-realip.conf.
+
+server {
+	listen 80;
+	listen [::]:80;
+	server_name w3panel.siladel.fr;
+
+	# Validation Let's Encrypt (certbot --webroot) : création et renouvellement du certificat.
+	location ^~ /.well-known/acme-challenge/ {
+		root /var/www/w3panel.siladel.fr/htdocs;
+		default_type text/plain;
+	}
+
+	location / {
+		return 301 https://w3panel.siladel.fr$request_uri;
+	}
+}
+
+server {
+	listen 443 ssl http2;
+	listen [::]:443 ssl http2;
+	server_name w3panel.siladel.fr;
+
+	root /var/www/w3panel.siladel.fr/htdocs;
+	access_log /var/www/w3panel.siladel.fr/logs/access.log;
+	error_log /var/www/w3panel.siladel.fr/logs/error.log;
+
+	ssl_certificate /etc/letsencrypt/live/w3panel.siladel.fr/fullchain.pem;
+	ssl_certificate_key /etc/letsencrypt/live/w3panel.siladel.fr/privkey.pem;
+	ssl_protocols TLSv1.2 TLSv1.3;
+
+	server_tokens off;
+	autoindex off;
+	charset utf-8;
+
+	location = / {
+		return 302 /release/;
+	}
+
+	# Script d'amorçage et dernière version : jamais mis en cache, lisibles dans un navigateur.
+	location ~ ^/release/(install|LATEST)$ {
+		types { }
+		default_type text/plain;
+		add_header Cache-Control "no-cache" always;
+		add_header X-Content-Type-Options nosniff always;
+	}
+
+	# Versions publiées : un dossier par version, jamais modifié une fois publié.
+	location /release/ {
+		autoindex on;
+		types {
+			application/vnd.debian.binary-package deb;
+		}
+		default_type text/plain;
+		add_header X-Content-Type-Options nosniff always;
+		location ~ /\. { return 404; }
+	}
+
+	location / {
+		return 404;
+	}
+}

@@ -1,0 +1,25 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}account{% endblock %}
+{% block pageTitle %}{{ t("Disable Two-Factor Authentication") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field %}
+{#- Confirmation par le mot de passe actuel (AF-24) : une session volée ne suffit plus. -#}
+<div class="space-y-6">
+  {% with title=t("Account") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with active='security' %}{% include "Frontend/User/Account/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  {{ form_start(form) }}
+  <section class="card form-modern">
+    <div class="card-header"><h2 class="card-title">{{ t("Disable Two-Factor Authentication") }}</h2></div>
+    <div class="card-body grid gap-5 sm:grid-cols-2">
+      {{ field(form.currentPassword) }}
+    </div>
+    <div class="flex justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a href="{{ path('wpanel_user_security') }}" class="btn btn-secondary">{{ t("Cancel") }}</a>
+      {{ form_widget(form.submit) }}
+    </div>
+  </section>
+  {{ form_end(form) }}
+</div>
+{% endblock %}

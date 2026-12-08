@@ -1,0 +1,99 @@
+#!/bin/bash
+# w3panel-db-export — dump d'une base vers un fichier d'un utilisateur de site :
+#   w3panel-db-export <base> <fichier> <utilisateur> <gz|plain>
+# Installé par le paquet W3Panel en /usr/lib/w3panel/libexec/ (root, 0755) ; seul programme
+# de dump autorisé en root par /etc/sudoers.d/w3panel (aucun shell générique).
+# Identifiants MySQL sur l'entrée standard (fichier d'options [client]), jamais en argument
+# ni dans un fichier temporaire ; le certificat d'autorité éventuel du serveur suit les
+# options (premier bloc « -----BEGIN ») et le serveur est alors vérifié (L93).
+# mysqldump et gzip tournent en root ; le fichier n'est écrit que sous l'identité de
+# l'utilisateur du site (tee via runuser), dans son dossier personnel.
+set -o pipefail
+export LC_ALL=C
+[ "$#" -eq 4 ] || { echo "usage: w3panel-db-export <base> <fichier> <utilisateur> <gz|plain>" >&2; exit 2; }
+db=$1 file=$2 user=$3 mode=$4
+[[ $db =~ ^[A-Za-z0-9_][-A-Za-z0-9_]{0,63}$ ]] || { echo "base invalide" >&2; exit 2; }
+[[ $user =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || { echo "utilisateur invalide" >&2; exit 2; }
+case $user in root|wpanel|nobody|www-data|mysql) echo "utilisateur refusé" >&2; exit 2 ;; esac
+uid=$(/usr/bin/id -u -- "$user") || exit 2
+[ "$uid" -ge 1000 ] && [ "$uid" -ne 65534 ] || { echo "utilisateur refusé" >&2; exit 2; }
+# Compte géré par le panneau seulement (groupe w3panel-sites ; audits AE-7 et AM-19) :
+# « UID ≥ 1000 » vaut aussi pour le compte d'une personne (sudoer d'une image cloud).
+case " $(/usr/bin/id -nG -- "$user") " in *" w3panel-sites "*) ;; *) echo "utilisateur refusé : pas un compte géré par W3Panel" >&2; exit 2 ;; esac
+case $file in /home/"$user"/*) ;; *) echo "fichier hors du dossier de l'utilisateur" >&2; exit 2 ;; esac
+case $file in *..*|*$'\n'*) echo "fichier invalide" >&2; exit 2 ;; esac
+case $mode in gz) pack=(/usr/bin/gzip -c) ;; plain) pack=(/usr/bin/cat) ;; *) echo "mode invalide" >&2; exit 2 ;; esac
+input=$(/usr/bin/cat) || exit 1
+# --- découpage de l'entrée : options [client], puis certificat d'autorité facultatif (L93) ---
+cfg=${input%%$'\n'-----BEGIN *}
+ca=
+[ "$cfg" = "$input" ] || ca=${input:${#cfg}+1}
+# --- fin du découpage ---
+# --- contrôle des options ---
+# Le fichier d'options vient du panneau, et mysqldump tourne en root : seules les quatre valeurs
+# de connexion que le panneau écrit (databases.ClientOptions) sont admises, entre guillemets et
+# dans cet ordre. Une option libre donnerait root à un compte wpanel compromis : « plugin-dir »
+# et « default-auth » font charger une bibliothèque, « result-file » écrit le dump n'importe
+# où, « !include » lit un autre fichier (audits AE-7 et AF-38).
+check_options() {
+  local -a lines
+  local i re keys=(host port user password)
+  mapfile -t lines <<<"$1"
+  [ "${#lines[@]}" -eq 5 ] && [ "${lines[0]}" = "[client]" ] || return 1
+  for i in 0 1 2 3; do
+    re='^'"${keys[i]}"'="([^"\\]|\\.)*"$'
+    [[ ${lines[i + 1]} =~ $re ]] || return 1
+  done
+}
+check_options "$cfg" || { echo "options de connexion refusées" >&2; exit 2; }
+# --- fin du contrôle ---
+# mysqldump lit aussi ~/.my.cnf : celui de root, jamais celui de l'appelant.
+export HOME=/root
+# --- lancement du dump ---
+# tee, lancé sous le compte du site, part d'un environnement vide (SYS-01, G-368).
+ssl=()
+[ -n "$ca" ] && ssl=(--ssl-ca=/dev/fd/4 --ssl-verify-server-cert)
+# Dump écrit dans <fichier>.part, renommé vers le nom final seulement si toute la chaîne a réussi
+# (OPS-05, G-373) : un dump tronqué (quota, disque plein, serveur SQL redémarré) gardait son nom
+# final, et la restauration le préférait au dump complet plus ancien. Renommage et suppression
+# sous le compte du site, comme l'écriture.
+#
+# Seule exception (décision A2 de l'utilisateur, 3 déc. 2026) : avec --force, une vue cassée
+# (erreur 1356) fait sortir mysqldump en code 2 alors que toutes les tables sont écrites. Le
+# fichier est gardé si le dump est allé jusqu'au bout (dernière ligne « -- Dump completed ») et
+# si toutes ses erreurs sont des vues cassées ; le script sort quand même en erreur, avec le nom
+# des vues, pour que l'échec reste signalé. Toute autre erreur (connexion perdue, arrêt) : pas
+# de fichier.
+part=$file.part
+as_site() { /usr/sbin/runuser -u "$user" -- /usr/bin/env -i "$@"; }
+work=$(/usr/bin/mktemp -d) || exit 1
+trap '/usr/bin/rm -rf -- "$work"' EXIT
+/usr/bin/mysqldump --defaults-extra-file=<(printf '%s\n' "$cfg") "${ssl[@]}" --force --opt --single-transaction --quick -- "$db" 4< <(printf '%s\n' "$ca") 2>"$work/err" \
+  | /usr/bin/tee >(/usr/bin/tail -c 256 >"$work/tail") \
+  | "${pack[@]}" \
+  | as_site /usr/bin/tee -- "$part" >/dev/null
+st=("${PIPESTATUS[@]}")
+wait "$!" 2>/dev/null
+/usr/bin/grep -v 'Deprecated program name' "$work/err" >&2
+if [ "${st[1]}" -ne 0 ] || [ "${st[2]}" -ne 0 ] || [ "${st[3]}" -ne 0 ] || { [ "${st[0]}" -ne 0 ] && [ "${st[0]}" -ne 2 ]; }; then
+  ok=
+elif [ "${st[0]}" -eq 0 ]; then
+  ok=1
+else
+  ok=
+  views=$(/usr/bin/sed -n "s/.*FROM \`\(.*\)\`'.*(1356)\$/\1/p" "$work/err" | /usr/bin/sort -u | /usr/bin/paste -sd, -)
+  others=$(/usr/bin/grep -v 'Deprecated program name' "$work/err" | /usr/bin/grep -cv '(1356)$')
+  if [ -n "$views" ] && [ "$others" -eq 0 ] && /usr/bin/grep -q '^-- Dump completed' "$work/tail"; then
+    ok=views
+  fi
+fi
+if [ -z "$ok" ]; then
+  as_site /usr/bin/rm -f -- "$part"
+  echo "dump en échec (mysqldump ${st[0]}, compression ${st[2]}, écriture ${st[3]}) : aucun fichier écrit" >&2
+  exit 1
+fi
+as_site /usr/bin/mv -f -T -- "$part" "$file" || { as_site /usr/bin/rm -f -- "$part"; exit 1; }
+if [ "$ok" = views ]; then
+  echo "vues cassées, non sauvegardées : $views (tables sauvegardées, fichier gardé)" >&2
+  exit 1
+fi

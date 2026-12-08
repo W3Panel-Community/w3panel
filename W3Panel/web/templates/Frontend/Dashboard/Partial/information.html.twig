@@ -1,0 +1,5 @@
+{% from 'UI/ui.html.twig' import info %}
+{{ info(t("Operating System"), instance.operatingSystemName ~ ' ' ~ instance.operatingSystemVersion) }}
+{{ info(t("Hostname"), instance.hostname, true) }}
+{{ info(t("IPv4 Public IP"), instance.ipv4PublicIp, true) }}
+{{ info(t("Size"), instance.processorCores ~ ' ' ~ t("Cores") ~ ', ' ~ instance.memory('GB') ~ ' ' ~ t("Memory")) }}

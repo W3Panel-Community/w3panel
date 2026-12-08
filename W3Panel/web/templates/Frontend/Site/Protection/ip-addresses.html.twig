@@ -1,0 +1,60 @@
+{#- Onglet Protection, rubrique IP Addresses (G-108, lot R2) : IP bloquées et origine du trafic
+    (« Cloudflare seulement » du site). Le filtrage réseau du serveur (pare-feu UFW, G-107) est
+    seulement rappelé : il se règle dans l'administration. -#}
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("IP Addresses") }}{% endblock %}
+{% block siteTab %}protection{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon, field, toggle %}
+{% include "UI/protection-nav.html.twig" %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+<section class="card overflow-hidden" data-protection-ips>
+  <div class="card-header"><h2 class="card-title">{{ t("Blocked IPs") }}</h2></div>
+  <div class="card-body form-modern border-b border-gray-200 dark:border-gray-800">
+    {{ form_start(form) }}
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div class="min-w-0 flex-1">{{ field(form.ip) }}</div>
+      <div class="shrink-0 sm:mt-[1.625rem]">{{ form_widget(form.submit) }}</div>
+    </div>
+    {{ form_end(form) }}
+    <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">{{ t("Single address, IPv4 or IPv6; ranges are not accepted. Requests from these addresses are refused (403), before the protected access is checked.") }}</p>
+  </div>
+  {% if ips|length %}
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead><tr><th scope="col">{{ t("IP") }}</th><th scope="col" class="w-24 text-end">{{ t("Action") }}</th></tr></thead>
+        <tbody>
+        {% for ip in ips %}
+          <tr>
+            <td class="font-mono text-xs break-all">{{ ip.value }}</td>
+            <td class="text-end">
+              <form method="post" action="{{ deleteURL }}{{ ip.id }}" class="inline" data-protection-delete>
+                <input type="hidden" name="_token" value="{{ csrf_token(deleteToken) }}">
+                <button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ ip.value }}" data-confirm="{{ t("Delete") }}: {{ ip.value }}">{{ icon('trash') }}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No ips found.") }}</div>
+  {% endif %}
+</section>
+
+{{ form_start(cloudflareForm) }}
+<section class="card form-modern" data-protection-origin>
+  <div class="card-header"><h2 class="card-title">{{ t("Traffic Origin") }}</h2></div>
+  <div class="card-body space-y-4">
+    {{ toggle(cloudflareForm.allowTrafficFromCloudflareOnly, t("The name servers must point to Cloudflare, and the proxy needs to be enabled for your dns records.")) }}
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("For this site only: requests that do not come through the Cloudflare proxy are refused (403). The visitor address given by Cloudflare is used for the logs, the blocked IPs and the application firewall.") }}</p>
+    <div class="flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-900/60" data-protection-network-cloudflare>
+      {{ icon('info', 'size-5 shrink-0 text-gray-500 dark:text-gray-400') }}
+      <div>{% if networkCloudflareOnly %}{{ t("Server network firewall: HTTP and HTTPS are accepted from Cloudflare only, for every site of the server.") }}{% else %}{{ t("Server network firewall: HTTP and HTTPS are not restricted to Cloudflare.") }}{% endif %} <span class="text-gray-500 dark:text-gray-400">{{ t("Set by the administrator.") }}</span></div>
+    </div>
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(cloudflareForm.submit) }}</div>
+</section>
+{{ form_end(cloudflareForm) }}
+{% endblock %}

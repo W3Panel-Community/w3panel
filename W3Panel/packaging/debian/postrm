@@ -1,0 +1,38 @@
+#!/bin/sh
+# Retrait : tâches planifiées retirées. Purge : configuration retirée. Les données (/opt/w3panel, /home/wpanel avant G-313 : base,
+# certificats, sauvegardes) et l'utilisateur wpanel sont conservés.
+# Secret applicatif (G-147) : gardé tant que la base du panneau ou une de ses sauvegardes
+# existe. Il chiffre des mots de passe de cette base (serveurs SQL, utilisateurs SQL des sites,
+# alertes) : supprimé seul, il les rendait illisibles après une réinstallation (vu chez un
+# client, 20 nov. 2026). Sans base ni sauvegarde, il ne sert plus à rien : retiré.
+# Essai sans root : W3PANEL_TEST_ROOT préfixe les chemins (jamais en root).
+set -e
+root=""
+if [ -n "${W3PANEL_TEST_ROOT:-}" ] && [ "$(id -u)" -ne 0 ]; then
+  root=$W3PANEL_TEST_ROOT
+fi
+if [ "$1" = "purge" ]; then
+  keep=""
+  for f in "$root/opt/w3panel/htdocs/app/data/db.sq3" "$root"/opt/w3panel/backups/db-*.sq3 \
+    "$root/home/wpanel/htdocs/app/data/db.sq3" "$root"/home/wpanel/backups/db-*.sq3; do
+    if [ -e "$f" ]; then
+      keep=1
+    fi
+  done
+  if [ -n "$keep" ]; then
+    echo "w3panel : secret applicatif gardé (/etc/w3panel/app_secret) : la base du panneau existe encore dans /opt/w3panel (ou /home/wpanel)." >&2
+  else
+    rm -f "$root/etc/w3panel/app_secret"
+  fi
+  rmdir "$root/etc/w3panel" 2>/dev/null || true
+fi
+# Tâches planifiées posées par w3panel-setup (G-267), retirées dès « remove » (OPS-15, G-382) :
+# elles appelaient toutes les 5 minutes un wpanelctl absent ; une réinstallation les repose.
+# w3panel-local appartient à l'administrateur et reste.
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+  rm -f "$root/etc/cron.d/w3panel"
+fi
+if [ -z "$root" ] && [ -d /run/systemd/system ]; then
+  systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+exit 0

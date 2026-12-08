@@ -1,0 +1,53 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}users{% endblock %}
+{% block pageTitle %}{{ user.firstName }} {{ user.lastName }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, password, icon %}
+<div class="space-y-6">
+  {% with title=user.firstName ~ ' ' ~ user.lastName %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  {{ form_start(form) }}
+  <section class="card form-modern">
+    <div class="card-header"><h2 class="card-title">{{ user.firstName }} {{ user.lastName }}</h2></div>
+    <div class="card-body grid gap-5 sm:grid-cols-2">
+      {{ field(form.userName) }}
+      {{ field(form.email) }}
+      {{ field(form.firstName) }}
+      {{ field(form.lastName) }}
+      {{ password(form.plainPassword, 'admin_user_edit_plainPassword', false) }}
+      {{ field(form.status) }}
+      {{ field(form.role) }}
+      {{ field(form.timezone) }}
+      {#- Sites : seulement pour le rôle Utilisateur ; les cases cochées sont rassemblées dans
+          le champ caché du formulaire (admin_user_edit_sites). -#}
+      <div id="site-selection-container" class="sm:col-span-2" data-show-when="admin_user_edit_role" data-show-values="ROLE_USER" data-clear-when-hidden>
+        <label id="sites-label" class="required">{{ t("Sites") }}</label>
+        {% if sites|length %}
+          <div class="grid gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-2 lg:grid-cols-3 dark:border-gray-700" data-collect-into="admin_user_edit_sites">
+            {% for site in sites %}
+              <label class="mb-0 flex items-center gap-2 font-normal" for="site-{{ site.id }}">
+                <input name="sites[]" type="checkbox" value="{{ site.domainName }}" id="site-{{ site.id }}"{% if true == user.hasSite(site) %} checked{% elif site.client %} disabled{% endif %}>
+                <span class="truncate">{{ site.domainName }}</span>{% if site.client %}<span class="badge {{ 'badge-amber' if user.hasSite(site) else 'badge-gray' }} shrink-0" title="{{ t("A site has only one client.") }}" data-site-client>{{ site.client }}</span>{% endif %}
+              </label>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="alert alert-danger">{{ t("No sites found.") }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <div>
+      {#- Bouton relié au formulaire de suppression, placé hors du formulaire de modification : un
+          formulaire imbriqué est ignoré par le navigateur, et le bouton envoyait la modification
+          (G-290). -#}
+      <button type="submit" form="user-delete-form" class="btn btn-danger" data-confirm="{{ t("Delete the user %name%? Their API keys are revoked.", {'%name%': user.userName}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash', 'size-4') }}{{ t("Delete") }}</button>
+      </div>
+      <div><div hidden>{{ form_widget(form.sites) }}</div>{{ form_widget(form.submit) }}</div>
+    </div>
+  </section>
+  {{ form_end(form) }}
+  <form id="user-delete-form" method="post" action="{{ path('wpanel_admin_user_delete', {'id': user.id}) }}" hidden><input type="hidden" name="_token" value="{{ csrf_token('delete-user') }}"></form>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{#- Cloud Snapshots, vue d'ensemble (24 nov. 2026) : état de l'hébergeur choisi (accès,
+    instantanés automatiques), actions, étapes restantes, explication et choix de l'hébergeur.
+    current : hébergeur choisi (cloudNav du Go, avec configured, automatic, frequency,
+    retention, ready), absent sans hébergeur. -#}
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}cloud{% endblock %}
+{% block pageTitle %}{{ t("Cloud Snapshots") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% include "Admin/CloudSnapshots/Partial/header.html.twig" %}
+    {% if current %}
+      <div class="flex flex-wrap gap-2">
+        <a class="btn btn-secondary" href="{{ current.listUrl }}">{{ icon('cloud', 'size-4') }}{{ t(current.plural) }}</a>
+        {% if current.configured %}<a class="btn btn-primary" href="{{ current.createUrl }}" data-cloud-create>{{ icon('plus', 'size-4') }}{{ t(current.createLabel) }}</a>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+  {% if current %}{% with active='overview' %}{% include "Admin/CloudSnapshots/Partial/tabs.html.twig" %}{% endwith %}{% endif %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+
+  {% if current %}
+  <div class="grid gap-4 md:grid-cols-3" data-cloud-status>
+    <section class="card">
+      <div class="card-body space-y-2">
+        <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ t("Provider") }}</p>
+        <p class="text-lg font-semibold text-gray-900 dark:text-white">{{ current.label }}</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t(current.plural) }}</p>
+        <a class="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400" href="#cloud-provider">{{ t("Change provider") }}</a>
+      </div>
+    </section>
+    <section class="card" data-cloud-access="{{ 'yes' if current.configured else 'no' }}">
+      <div class="card-body space-y-2">
+        <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ t("Access") }}</p>
+        <p>{% if current.configured %}<span class="badge badge-green">{{ t("Configured") }}</span>{% else %}<span class="badge badge-amber">{{ t("Not configured") }}</span>{% endif %}</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("API access of the provider, used to create, list and delete the snapshots.") }}</p>
+        <a class="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400" href="{{ current.settingsUrl }}">{{ t("Edit") if current.configured else t("Configure") }}</a>
+      </div>
+    </section>
+    <section class="card" data-cloud-automatic="{{ 'yes' if current.automatic else 'no' }}">
+      <div class="card-body space-y-2">
+        <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ t(current.automaticLabel) }}</p>
+        <p>{% if current.automatic %}<span class="badge badge-green">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}</p>
+        <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+          <dt class="text-gray-500 dark:text-gray-400">{{ t("Frequency") }}</dt><dd class="text-gray-900 dark:text-white">{{ t(current.frequency) if current.frequency else '—' }}</dd>
+          <dt class="text-gray-500 dark:text-gray-400">{{ t("Retention Period (Days)") }}</dt><dd class="text-gray-900 dark:text-white">{{ t(current.retention) if current.retention else '—' }}</dd>
+        </dl>
+        <a class="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400" href="{{ current.settingsUrl }}">{{ t("Edit") if current.automatic else t("Set up the schedule") }}</a>
+      </div>
+    </section>
+  </div>
+
+  {% if not current.ready %}
+  <section class="card" data-cloud-steps>
+    <div class="card-header"><h2 class="card-title">{{ t("Next steps") }}</h2></div>
+    <ol class="card-body space-y-3 text-sm">
+      <li class="flex items-start gap-3"><span class="badge badge-green">1</span><span>{{ t("Chosen hosting provider:") }} <strong>{{ current.label }}</strong></span></li>
+      <li class="flex items-start gap-3"><span class="badge {{ 'badge-green' if current.configured else 'badge-amber' }}">2</span>
+        <span>{{ t("Enter the API access of the provider") }}{% if not current.configured %} — <a class="font-medium text-primary-600 hover:underline dark:text-primary-400" href="{{ current.settingsUrl }}">{{ t("Configure") }}</a>{% endif %}</span></li>
+      <li class="flex items-start gap-3"><span class="badge {{ 'badge-green' if current.automatic else 'badge-amber' }}">3</span>
+        <span>{{ t("Schedule the automatic snapshots (frequency and retention)") }}{% if not current.automatic %} — <a class="font-medium text-primary-600 hover:underline dark:text-primary-400" href="{{ current.settingsUrl }}">{{ t("Set up the schedule") }}</a>{% endif %}</span></li>
+    </ol>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  <div class="alert alert-info" data-cloud-about><div class="space-y-1.5">
+    <p>{{ t("A snapshot copies the whole disk of the machine, at the hosting provider: restoring it puts the whole server back as it was at that moment, all sites included (changes made since are lost).") }}</p>
+    <p>{{ t("Snapshots and backups are complementary: a snapshot restores the whole server, a backup restores one site.") }}
+      <a class="font-medium underline" href="{{ path('wpanel_admin_remote_backup') }}">{{ t("Open the remote backup of the sites") }}</a></p>
+    <p>{{ t("Supported: %providers%. Machine hosted elsewhere (OVH, Scaleway, Ionos, own server…): keep “None”; the sites are then saved by the remote backup.", {'%providers%': providerNames}) }}</p>
+  </div></div>
+
+  <form method="post" action="/admin/cloud-snapshots/provider" class="form-modern" data-cloud-provider>
+    <input type="hidden" name="_token" value="{{ csrf_token('cloud-provider') }}">
+    <section class="card" id="cloud-provider">
+      <div class="card-header"><h2 class="card-title">{{ t("Hosting provider of this machine") }}</h2></div>
+      <div class="card-body space-y-4">
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Hosting provider of this machine: its snapshots (or images) can then be created, scheduled and restored from the panel, with an API token of the provider.") }}</p>
+        <fieldset class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <legend class="sr-only">{{ t("Provider") }}</legend>
+          {% for c in providers %}
+            <label class="flex cursor-pointer items-center gap-3 border border-gray-200 p-4 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50 dark:border-gray-800 dark:has-[:checked]:bg-gray-800">
+              <input type="radio" name="cloud" value="{{ c.id }}" class="form-check-input"{% if c.selected %} checked{% endif %}>
+              <span><span class="block font-medium text-gray-900 dark:text-white">{{ c.label }}</span><span class="block text-xs text-gray-500 dark:text-gray-400">{{ t(c.plural) }}</span></span>
+            </label>
+          {% endfor %}
+          <label class="flex cursor-pointer items-center gap-3 border border-gray-200 p-4 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50 dark:border-gray-800 dark:has-[:checked]:bg-gray-800">
+            <input type="radio" name="cloud" value="" class="form-check-input"{% if not current %} checked{% endif %}>
+            <span><span class="block font-medium text-gray-900 dark:text-white">{{ t("None") }}</span><span class="block text-xs text-gray-500 dark:text-gray-400">{{ t("Other hosting provider or own server") }}</span></span>
+          </label>
+          {#- ZFS (G-234) : pas un choix d'hébergeur, il s'ajoute à lui ; grisé sans dataset ZFS. -#}
+          {% if zfs %}
+            <div class="flex items-center gap-3 border border-dashed border-gray-300 p-4 dark:border-gray-700{% if not zfs.available %} cursor-not-allowed opacity-50{% endif %}" data-zfs-card="{{ 'on' if zfs.available else 'off' }}"{% if not zfs.available %} aria-disabled="true" title="{{ t("ZFS is not available: /home is not on a ZFS dataset.") }}"{% endif %}>
+              {{ icon('backups', 'size-5 shrink-0 text-gray-400') }}
+              <span class="min-w-0 flex-1"><span class="block font-medium text-gray-900 dark:text-white">{{ t("ZFS Snapshot") }}</span>
+                <span class="block text-xs text-gray-500 dark:text-gray-400">{% if zfs.available %}{{ t("Local, on this server, alongside the provider") }}{% else %}{{ t("ZFS is not available: /home is not on a ZFS dataset.") }}{% endif %}</span></span>
+              {% if zfs.available %}
+                {% if zfs.automatic %}<span class="badge badge-green">{{ t("Enabled") }}</span>{% endif %}
+                <a class="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400" href="{{ zfs.settingsUrl }}">{{ t("Open") }}</a>
+              {% endif %}
+            </div>
+          {% endif %}
+        </fieldset>
+      </div>
+      <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+        <button type="submit" class="btn btn-primary"{% if current %} data-confirm="{{ t("Change the hosting provider? The automatic snapshots of %provider% stop; its access, settings and existing snapshots are kept.", {'%provider%': current.label}) }}" data-confirm-label="{{ t("Save") }}"{% endif %}>{{ t("Save") }}</button>
+      </div>
+    </section>
+  </form>
+</div>
+{% endblock %}

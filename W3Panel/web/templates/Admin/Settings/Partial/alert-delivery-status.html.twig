@@ -1,0 +1,19 @@
+{#- État de la file d'envoi d'un canal (G-411, ARC-30) : dernier envoi réussi, alertes en
+    attente de reprise, alertes abandonnées après 24 h d'échecs, dernière erreur. status :
+    entrée de deliveryStatus (absente si l'état n'a pas pu être lu). -#}
+{% if status %}
+<div class="rounded-lg border border-gray-200 px-4 py-3 text-sm dark:border-gray-800" data-delivery-status>
+  <dl class="grid gap-x-6 gap-y-1 sm:grid-cols-3">
+    <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Last alert sent") }}</dt>
+      <dd>{% if status.hasLastSent %}{{ status.lastSent|date('M j, Y H:i', user.timezone) }}{% else %}{{ t("Never") }}{% endif %}</dd></div>
+    <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Waiting for a retry") }}</dt>
+      <dd>{% if status.pending > 0 %}<span class="badge badge-amber" data-delivery-pending>{{ status.pending }}</span>{% else %}0{% endif %}</dd></div>
+    <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Given up (%days% days)", {'%days%': statusDays}) }}</dt>
+      <dd>{% if status.failed > 0 %}<span class="badge badge-red" data-delivery-failed>{{ status.failed }}</span>{% else %}0{% endif %}</dd></div>
+  </dl>
+  {% if status.lastError and (status.pending > 0 or status.failed > 0) %}
+  <p class="mt-2 break-words text-red-600 dark:text-red-400" data-delivery-error>{{ t("Last error:") }} <span class="font-mono text-xs">{{ status.lastError }}</span></p>
+  {% endif %}
+  <p class="mt-2 text-gray-500 dark:text-gray-400">{{ t("An alert that cannot be sent is retried after 1, 5, 15 and 60 minutes, then every hour, for 24 hours.") }}</p>
+</div>
+{% endif %}

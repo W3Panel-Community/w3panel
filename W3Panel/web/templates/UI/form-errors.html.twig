@@ -1,0 +1,9 @@
+{#- Erreurs globales d'un formulaire (formErrors). -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if formErrors %}
+<div class="space-y-3" role="alert">
+  {% for formError in formErrors %}
+    <div class="alert alert-danger">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ formError }}</div></div>
+  {% endfor %}
+</div>
+{% endif %}

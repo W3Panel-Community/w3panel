@@ -1,0 +1,61 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}security{% endblock %}
+{% block pageTitle %}{{ t("Exceptions") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+{#- Sécurité > Login Protection > Exceptions (G-397) : adresses et réseaux jamais bloqués, par
+    aucun service. L'icône « ajouter mon adresse » remplit le champ avec l'adresse vue par le
+    panneau (data-append-to). -#}
+<div class="space-y-6">
+  {% with back='exceptions' %}{% include "Admin/Security/LoginProtection/Partial/header.html.twig" %}{% endwith %}
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Add an Exception") }}</h2></div>
+    <form method="post" action="/admin/security/login-protection/exceptions/add" class="form-modern card-body space-y-4">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfID) }}">
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label class="required" for="lp_exception_address">{{ t("IP Address or Network") }}</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="lp_exception_address" name="address" required maxlength="64" placeholder="203.0.113.10" autocomplete="off" spellcheck="false">
+            {% if clientIP and not clientLocal %}<button type="button" class="icon-btn shrink-0" data-append-to="lp_exception_address" data-append-value="{{ clientIP }}" title="{{ t("Add my IP") }} ({{ clientIP }})" aria-label="{{ t("Add my IP") }} ({{ clientIP }})">{{ icon('plus', 'size-5') }}</button>{% endif %}
+          </div>
+        </div>
+        <div>
+          <label for="lp_exception_note">{{ t("Note") }}</label>
+          <input type="text" id="lp_exception_note" name="note" maxlength="100">
+        </div>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("An exception is never blocked by any service. Networks: at least /8 for IPv4 and /32 for IPv6.") }} {{ t("Each change reloads SSH and restarts the FTP server: open FTP sessions are cut, current SSH and FTP blocks are cleared.") }}</p>
+      <div class="flex justify-end"><button type="submit" class="btn btn-primary">{{ icon('plus', 'size-4') }}{{ t("Add") }}</button></div>
+    </form>
+  </section>
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">{{ t("Exceptions") }} <span class="badge badge-gray">{{ exceptions|length }} / {{ max }}</span></h2></div>
+    {% if exceptions|length %}
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead><tr><th scope="col">{{ t("Address") }}</th><th scope="col">{{ t("Note") }}</th><th scope="col" class="text-end">{{ t("Actions") }}</th></tr></thead>
+        <tbody>
+        {% for e in exceptions %}
+          <tr data-lp-exception="{{ e.value }}">
+            <td class="font-mono text-xs">{{ e.address }}{% if e.mine %} <span class="badge badge-primary">{{ t("Your address") }}</span>{% endif %}</td>
+            <td>{{ e.note }}</td>
+            <td class="text-end">
+              <form method="post" action="/admin/security/login-protection/exceptions/delete" class="contents">
+                <input type="hidden" name="_token" value="{{ csrf_token(csrfID) }}">
+                <input type="hidden" name="address" value="{{ e.value }}">
+                <button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}"
+                  data-confirm="{% if e.mine %}{{ t("%address% covers your current address: after this, repeated failed logins from it block you like anyone else. Delete it?", {'%address%': e.address}) }}{% else %}{{ t("Delete") }}: {{ e.address }}{% endif %}" data-confirm-tone="danger">{{ icon('trash') }}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No exception.") }}</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

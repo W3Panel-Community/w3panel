@@ -1,0 +1,37 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}backups{% endblock %}
+{% block pageTitle %}{{ t("Backups") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle, icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title='SFTP' %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"></div>
+  </div>
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with open=false %}{% include "Admin/RemoteBackup/Partial/about.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{{ form_start(form) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Settings") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">{{ toggle(form.enableRemoteBackup) }}</div>
+    {{ field(form.frequency) }}
+    <div  id="executionTime" data-show-when="admin_remote_backup_sftp_frequency" data-show-values="daily">{{ field(form.executionTime) }}</div>
+    {{ field(form.authenticationMethod) }}
+    {{ field(form.retentionPeriod) }}
+    {{ fieldHelp(form.host, t("Domain name or IP address of the SFTP server, for example backup.example.com or 203.0.113.10. A name proxied by Cloudflare does not carry SFTP.")) }}
+    {{ field(form.user) }}
+    <div  id="password-input" data-show-when="admin_remote_backup_sftp_authenticationMethod" data-show-values="password">{{ field(form.password) }}</div>
+    <div  id="key-input" data-show-when="admin_remote_backup_sftp_authenticationMethod" data-show-values="key">{{ fieldHelp(form.keyFile, t("Private key file on this server, in /root/.config/rclone/keys/, for example /root/.config/rclone/keys/backup (created there as root: ssh-keygen -t ed25519 -N '' -f /root/.config/rclone/keys/backup). Its public key must be in ~/.ssh/authorized_keys of the account on the SFTP server.")) }}</div>
+    {{ field(form.port) }}
+    {% with formName='admin_remote_backup_sftp' %}{% include "Admin/RemoteBackup/Partial/host-key.html.twig" %}{% endwith %}
+    <div class="sm:col-span-2">{{ fieldHelp(form.storageDirectory, t("Full path on the SFTP server, from its root, of a folder that the account can write, for example /home/backup-user/backups: “backups” alone means /backups. Writing in it is tested when saving.")) }}</div>
+    <div class="sm:col-span-2">{{ field(form.excludes) }}</div>
+    <div class="sm:col-span-2">{{ fieldHelp(form.ageRecipient, t("Optional. With an age public key (age1…), each archive is encrypted on this server before upload (backup.tar.age). Keep the private key elsewhere: it is needed to restore, and it is never stored here.")) }}</div>
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(form.submit) }}</div>
+</section>
+{{ form_end(form) }}
+</div>
+{% endblock %}

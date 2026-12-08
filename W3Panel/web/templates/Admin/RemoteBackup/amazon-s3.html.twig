@@ -1,0 +1,34 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}backups{% endblock %}
+{% block pageTitle %}{{ t("Backups") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle, icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title='Amazon S3' %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"></div>
+  </div>
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with open=false %}{% include "Admin/RemoteBackup/Partial/about.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{{ form_start(form) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Settings") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">{{ toggle(form.enableRemoteBackup) }}</div>
+    {{ field(form.frequency) }}
+    <div  id="executionTime" data-show-when="admin_remote_backup_amazon_s3_frequency" data-show-values="daily">{{ field(form.executionTime) }}</div>
+    {{ field(form.bucket) }}
+    {{ field(form.region) }}
+    {{ field(form.accessKey) }}
+    {{ field(form.secretAccessKey) }}
+    {{ fieldHelp(form.storageDirectory, t("Where to store backups relative to the root.")) }}
+    {{ field(form.retentionPeriod) }}
+    <div class="sm:col-span-2">{{ field(form.excludes) }}</div>
+    <div class="sm:col-span-2">{{ fieldHelp(form.ageRecipient, t("Optional. With an age public key (age1…), each archive is encrypted on this server before upload (backup.tar.age). Keep the private key elsewhere: it is needed to restore, and it is never stored here.")) }}</div>
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(form.submit) }}</div>
+</section>
+{{ form_end(form) }}
+</div>
+{% endblock %}

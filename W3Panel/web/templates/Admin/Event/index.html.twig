@@ -1,0 +1,45 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}events{% endblock %}
+{% block pageTitle %}{{ t("Events") }}{% endblock %}
+{% block body %}
+<div class="space-y-6">
+  {% with title=t("Events") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  <section class="card overflow-hidden">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Events") }}</h2>
+      {#- Plage en heure locale de l'utilisateur (start, end : datetime-local), sans JS. -#}
+      <form method="get" action="{{ path('wpanel_admin_events') }}" class="flex flex-wrap items-center gap-2">
+        <label class="sr-only" for="events-start">{{ t("Start") }}</label>
+        <input id="events-start" type="datetime-local" name="start" value="{{ datetimePicker.start }}" class="input w-auto">
+        <span class="text-gray-400">–</span>
+        <label class="sr-only" for="events-end">{{ t("End") }}</label>
+        <input id="events-end" type="datetime-local" name="end" value="{{ datetimePicker.end }}" class="input w-auto">
+        <button type="submit" class="btn btn-secondary">{{ t("Apply") }}</button>
+      </form>
+    </div>
+    {% if events|length %}
+      <div class="overflow-x-auto">
+        <table class="table-modern">
+          <thead><tr><th scope="col" class="w-52">{{ t("Event Time") }}</th><th scope="col" class="w-48">{{ t("User Name") }}</th><th scope="col">{{ t("Event") }}</th></tr></thead>
+          <tbody>
+          {% for event in events %}
+            <tr>
+              <td class="whitespace-nowrap align-top">{{ event.eventData.eventTime }}</td>
+              <td class="align-top">{{ event.userName }}</td>
+              <td>
+                <details>
+                  <summary class="cursor-pointer font-mono text-xs font-medium text-gray-900 marker:text-gray-400 dark:text-white">{{ event.eventName }}</summary>
+                  <pre class="mt-2 max-h-96 overflow-auto rounded-lg bg-gray-50 p-3 text-xs text-gray-700 dark:bg-gray-950 dark:text-gray-300">{{ event.eventDataText }}</pre>
+                </details>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No events found.") }}</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

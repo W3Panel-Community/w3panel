@@ -1,0 +1,51 @@
+{#- Barre latérale : fixe en grand écran (position, fond et bordure par le thème : .app-sidebar, G-297), tiroir Flowbite (data-drawer-*) sur mobile.
+    Variable nav : entrée active (sites, dashboard, users, events, instance, site-usage, backups,
+    security, protection, settings, modules, cloud (Cloud Snapshots, ZFS compris)). -#}
+{% from 'UI/ui.html.twig' import icon %}
+<aside id="sidebar" class="app-sidebar z-40 flex -translate-x-full flex-col transition-transform lg:translate-x-0 rtl:translate-x-full rtl:lg:translate-x-0" aria-label="Sidebar" tabindex="-1">
+  <div class="flex h-16 shrink-0 items-center justify-between px-5">
+    <a href="{{ path('wpanel_sites') }}" title="W3Panel">
+      <img src="{{ asset('/assets/images/w3panel-logo.png') }}" alt="W3Panel" width="114" height="28" class="app-logo-light h-7 w-auto dark:hidden">
+      <img src="{{ asset('/assets/images/w3panel-logo-dark.png') }}" alt="W3Panel" width="114" height="28" class="app-logo-dark hidden h-7 w-auto dark:block">
+    </a>
+    <button type="button" class="icon-btn lg:hidden" data-drawer-hide="sidebar" aria-controls="sidebar" aria-label="{{ t("Close") }}">
+      {{ icon('close') }}
+    </button>
+  </div>
+  <nav class="flex-1 overflow-y-auto px-3 pb-6">
+    <ul class="space-y-1">
+      <li><a class="nav-item" href="{{ path('wpanel_dashboard') }}"{% if nav == 'dashboard' %} aria-current="page"{% endif %}>{{ icon('dashboard') }}{{ t("Dashboard") }}</a></li>
+      <li><a class="nav-item" href="{{ path('wpanel_sites') }}"{% if nav == 'sites' %} aria-current="page"{% endif %}>{{ icon('sites') }}{{ t("Sites") }}</a></li>
+      {#- Gestionnaire de sites : consommation des sites, seule page de l'administration qu'il voit. -#}
+      {% if is_granted('ROLE_SITE_MANAGER') %}
+        <li><a class="nav-item" href="/admin/site-usage"{% if nav == 'site-usage' %} aria-current="page"{% endif %}>{{ icon('dashboard') }}{{ t("Site Usage") }}</a></li>
+      {% endif %}
+    </ul>
+    {% if is_granted('ROLE_ADMIN') %}
+      <div class="nav-section">{{ t("Admin Area") }}</div>
+      <ul class="space-y-1">
+        <li><a class="nav-item" href="{{ path('wpanel_admin_users') }}"{% if nav == 'users' %} aria-current="page"{% endif %}>{{ icon('users') }}{{ t("Users") }}</a></li>
+        <li><a class="nav-item" href="{{ path('wpanel_admin_events') }}"{% if nav == 'events' %} aria-current="page"{% endif %}>{{ icon('events') }}{{ t("Events") }}</a></li>
+        <li><a class="nav-item" href="{{ path('wpanel_admin_services') }}"{% if nav == 'instance' %} aria-current="page"{% endif %}>{{ icon('instance') }}{{ t("Instance") }}</a></li>
+        <li><a class="nav-item" href="/admin/site-usage"{% if nav == 'site-usage' %} aria-current="page"{% endif %}>{{ icon('dashboard') }}{{ t("Site Usage") }}</a></li>
+        {#- Protection des données (24 nov. 2026) : sauvegardes des sites, snapshots de la machine
+            (Cloud Snapshots, toujours visible : l'hébergeur s'y choisit, ZFS local y figure, G-234). -#}
+        {% if false == isMGT() %}
+          <li><a class="nav-item" href="{{ path('wpanel_admin_remote_backup') }}"{% if nav == 'backups' %} aria-current="page"{% endif %}>{{ icon('backups') }}{{ t("Backups") }}</a></li>
+          <li><a class="nav-item" href="/admin/cloud-snapshots"{% if nav == 'cloud' %} aria-current="page"{% endif %}>{{ icon('cloud') }}{{ t("Cloud Snapshots") }}</a></li>
+        {% endif %}
+        {% if false == isMGT() %}
+          <li><a class="nav-item" href="{{ path('wpanel_admin_firewall') }}"{% if nav == 'security' %} aria-current="page"{% endif %}>{{ icon('security') }}{{ t("Security") }}</a></li>
+        {% endif %}
+        {#- Protection : onglet de Security (G-111) ; entrée à part seulement en mode MGT, sans Security. -#}
+        {% if isMGT() %}
+          <li><a class="nav-item" href="/protection"{% if nav == 'protection' %} aria-current="page"{% endif %}>{{ icon('shield') }}{{ t("Protection") }}</a></li>
+        {% endif %}
+        <li><a class="nav-item" href="{{ path('wpanel_admin_settings') }}"{% if nav == 'settings' %} aria-current="page"{% endif %}>{{ icon('settings') }}{{ t("Settings") }}</a></li>
+        {#- Modules (G-355) : page à part, sous Settings (avant : onglet de Settings). -#}
+        <li><a class="nav-item" href="/admin/modules"{% if nav == 'modules' %} aria-current="page"{% endif %}>{{ icon('puzzle') }}{{ t("Modules") }}</a></li>
+        <li><a class="nav-item" href="/admin/api-keys"{% if nav == 'api-keys' %} aria-current="page"{% endif %}>{{ icon('lock') }}{{ t("API Keys") }}</a></li>
+      </ul>
+    {% endif %}
+  </nav>
+</aside>

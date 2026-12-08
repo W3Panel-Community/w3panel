@@ -1,0 +1,27 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("SFTP User") }}{% endblock %}
+{% block siteTab %}users{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import field, password %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+<div>
+{{ form_start(form) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("SFTP User") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+      <div class="alert alert-info sm:col-span-2"><div>{{ t("SFTP only, without shell, on port 22. The account is confined to /home and starts in the folder of the site (%dir%): it cannot enter the folders of other sites.", {'%dir%': sftpDirectory}) }}
+        {% if sftpPasswordAuth %}{{ t("Login with an SSH key or a password.") }}{% else %}{{ t("Login with an SSH key only: password login is disabled in Settings > SSH / FTP.") }}{% endif %}</div></div>
+      {{ field(form.userName) }}
+      {% if form.password is defined %}{{ password(form.password, 'site_sftp_user_edit_password', false, minPasswordLength) }}{% endif %}
+      <div class="sm:col-span-2">{{ field(form.sshKeys) }}</div>
+      {% include "Frontend/Site/Partial/account-rules.html.twig" %}
+  </div>
+  <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+    <a href="{{ path('wpanel_site_users', {'domainName': site.domainName}) }}" class="btn btn-secondary">{{ t("Back") }}</a>
+    {{ form_widget(form.submit) }}
+  </div>
+</section>
+{{ form_end(form) }}
+{% include "Frontend/Site/Partial/account-connection.html.twig" %}
+</div>
+{% endblock %}

@@ -1,0 +1,287 @@
+#!/bin/bash
+# w3panel-postgresql — installation de PostgreSQL depuis l'administration et par
+# w3panel-install --with-postgresql (décisions G-052, G-064 et G-065) :
+#   w3panel-postgresql status                 dernière opération : lignes clé=valeur, puis
+#                                                « -- » et la fin de son journal
+#   w3panel-postgresql start install|client   lance l'opération en tâche de fond (unité
+#                                                systemd transitoire w3panel-postgresql) ;
+#                                                refusée si une opération tourne ou s'il n'y a
+#                                                rien à faire
+#   w3panel-postgresql run install|client     exécution (lancée par start, ou par
+#                                                w3panel-install pour install)
+#   w3panel-postgresql hba                    ferme l'authentification « peer » du socket
+#                                                local des serveurs déjà installés (G-219 ;
+#                                                lancée par w3panel-setup à chaque mise à
+#                                                jour) ; sans effet sans PostgreSQL local
+# install : serveur local complet (étapes ci-dessous). client : outils seuls, pour un serveur
+# PostgreSQL distant (étapes 1, 2 sans le serveur, et 6) : postgresql-client (psql, pg_dump des
+# exports, imports et sauvegardes) et php<v>-pgsql (PHP des sites, Adminer).
+# Installé par le paquet W3Panel en /usr/lib/w3panel/libexec/ (root, 0755), autorisé en
+# root par /etc/sudoers.d/w3panel. L'opération tourne dans sa propre unité : hors du bac à
+# sable du panneau, et elle survit à un redémarrage du panneau. Aucun retrait : il supprimerait
+# les bases des sites.
+#
+# Étapes (relançables, chacune vérifie l'état avant d'agir) :
+#  1. dépôt PGDG (w3panel repos setup --with-postgresql : empreinte de la clé contrôlée) ;
+#  2. paquets postgresql-18, postgresql-client-18, et php<v>-pgsql pour chaque version de PHP
+#     installée ;
+#  3. service activé et démarré (configuration de Debian : écoute locale, SCRAM) ; socket
+#     local : « peer » gardé pour postgres seulement, SCRAM pour les autres rôles (G-219) ;
+#  4. rôle w3panel (CREATEDB CREATEROLE NOSUPERUSER, mot de passe aléatoire jamais affiché ni
+#     passé en argument) ; CONNECT retiré à PUBLIC sur postgres et template1 ;
+#  5. serveur enregistré dans le panneau (w3panel db register-server --engine postgresql) ;
+#  6. PHP-FPM des sites et d'Adminer rechargés (extension pgsql).
+#
+# Essai sans root (tests) : W3PANEL_TEST_ROOT préfixe les chemins de fichiers,
+# W3PANEL_TEST_BIN est placé en tête du PATH (commandes simulées). sudo retire ces variables
+# (env_reset) : elles n'atteignent jamais une exécution réelle.
+set -o pipefail
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+export PATH="${W3PANEL_TEST_BIN:+$W3PANEL_TEST_BIN:}/usr/sbin:/usr/bin:/sbin:/bin"
+readonly R="${W3PANEL_TEST_ROOT:-}"
+readonly STATE_DIR="$R/var/lib/w3panel/postgresql"
+readonly SELF=/usr/lib/w3panel/libexec/w3panel-postgresql
+readonly UNIT=w3panel-postgresql
+readonly CONFIG=/etc/w3panel/config.toml
+# Version majeure du dépôt PGDG ; 16 au moins exigé par le panneau (internal/pgadmin).
+readonly PG_MAJOR=18
+readonly APT_OPTS=(-y -q --no-install-recommends -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+
+usage() { echo "usage: w3panel-postgresql status | start install|client | run install|client | hba" >&2; exit 2; }
+fail() { echo "w3panel-postgresql : $*" >&2; exit 1; }
+
+[ "$#" -ge 1 ] || usage
+cmd=$1
+case $cmd in
+  status | hba) [ "$#" -eq 1 ] || usage ;;
+  start | run)
+    [ "$#" -eq 2 ] || usage
+    case $2 in install | client) ;; *) usage ;; esac ;;
+  *) usage ;;
+esac
+readonly action=${2:-install} version=$PG_MAJOR
+
+# set_state <statut> [message] : état de l'opération, écrit atomiquement (même format que
+# w3panel-php, lu par phpversions.ParseStatus).
+set_state() {
+  local tmp="$STATE_DIR/state.tmp"
+  {
+    echo "action=$action"
+    echo "version=$version"
+    echo "status=$1"
+    echo "started=$started"
+    [[ $1 == running ]] || echo "finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    [[ -z ${2:-} ]] || echo "message=${2//$'\n'/ }"
+  } >"$tmp" && chmod 0644 "$tmp" && mv -f "$tmp" "$STATE_DIR/state"
+}
+
+# panel : commande w3panel sous l'identité du panneau (base du panneau).
+panel() { runuser -u wpanel -- w3panel --config "$CONFIG" "$@"; }
+# registered : le serveur PostgreSQL local du panneau est déjà enregistré, et installé sur la
+# machine. Base du panneau remise sur une machine neuve (reprise, G-384) : enregistré mais absent,
+# donc à installer.
+registered() {
+  [[ -x "$R/usr/lib/postgresql/$PG_MAJOR/bin/postgres" ]] &&
+    panel db register-server --engine postgresql --user w3panel --check >/dev/null 2>&1
+}
+# php_versions : versions de PHP-FPM installées (dossiers /etc/php/X.Y/fpm).
+php_versions() {
+  local d
+  for d in "$R"/etc/php/*/fpm; do
+    [[ -d $d ]] || continue
+    d=${d%/fpm}
+    echo "${d##*/}"
+  done
+}
+# client_ready : psql et pg_dump présents, et pgsql dans chaque version de PHP installée.
+client_ready() {
+  local v
+  [[ -x "$R/usr/bin/psql" && -x "$R/usr/bin/pg_dump" ]] || return 1
+  for v in $(php_versions); do
+    [[ -f "$R/etc/php/$v/mods-available/pgsql.ini" ]] || return 1
+  done
+}
+# nothing_to_do : rien à installer pour l'action demandée.
+nothing_to_do() {
+  case $action in
+    install) registered ;;
+    client) client_ready ;;
+  esac
+}
+
+# harden_hba (G-219, audit LP-AUDIT-001) : dans le pg_hba.conf de chaque instance locale, la
+# ligne « local all all peer » des paquets de Debian devient « local all all scram-sha-256 ».
+# Avec « peer », un compte Linux se connecte sans mot de passe au rôle PostgreSQL du même nom :
+# un compte SSH nommé comme l'utilisateur de la base d'un autre site lisait cette base. La ligne
+# « local all postgres peer » reste (administration par runuser -u postgres). Le panneau, les
+# exports et les imports passent par TCP avec mot de passe : rien d'autre ne change. Ancien
+# fichier gardé à côté (.w3panel-avant). Rend 0 si un fichier a changé.
+harden_hba() {
+  local f changed=1
+  for f in "$R"/etc/postgresql/*/*/pg_hba.conf; do
+    [[ -f $f ]] || continue
+    grep -Eq '^[[:space:]]*local[[:space:]]+all[[:space:]]+all[[:space:]]+peer([[:space:]]|$)' "$f" || continue
+    cp -p "$f" "$f.w3panel-avant"
+    sed -E -i 's/^([[:space:]]*local[[:space:]]+all[[:space:]]+all[[:space:]]+)peer([[:space:]].*)?$/\1scram-sha-256/' "$f"
+    echo "pg_hba.conf : authentification peer fermée pour les rôles autres que postgres ($f)"
+    changed=0
+  done
+  return $changed
+}
+
+case $cmd in
+hba)
+  if harden_hba; then
+    systemctl reload postgresql || fail "rechargement de postgresql impossible"
+  fi
+  exit 0
+  ;;
+
+status)
+  [[ -f "$STATE_DIR/state" ]] || exit 0
+  # Opération interrompue (arrêt du serveur, du service) : l'état resté « running » sans unité
+  # active est lu comme un échec, sinon le panneau l'affichait en cours pour toujours (ARC-08 de
+  # l'audit du 3 déc. 2026). Rien n'est réécrit : la prochaine opération remplace l'état.
+  if grep -qx 'status=running' "$STATE_DIR/state" && ! systemctl is-active --quiet "$UNIT.service"; then
+    sed -e 's/^status=running$/status=failed/' -e '/^message=/d' "$STATE_DIR/state"
+    echo "message=opération interrompue avant la fin (arrêt du serveur ou du service) : relancez-la"
+  else
+    cat "$STATE_DIR/state"
+  fi
+  echo "--"
+  [[ ! -f "$STATE_DIR/log" ]] || tail -n 40 "$STATE_DIR/log"
+  exit 0
+  ;;
+
+start)
+  if systemctl is-active --quiet "$UNIT.service"; then
+    echo "une installation de PostgreSQL est déjà en cours" >&2
+    exit 3
+  fi
+  if nothing_to_do; then
+    if [[ $action == install ]]; then echo "PostgreSQL est déjà installé et enregistré" >&2
+    else echo "les outils PostgreSQL sont déjà installés" >&2; fi
+    exit 4
+  fi
+  install -d -m 0755 "$STATE_DIR"
+  started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  : >"$STATE_DIR/log" && chmod 0644 "$STATE_DIR/log"
+  set_state running
+  systemctl reset-failed "$UNIT.service" >/dev/null 2>&1 || true
+  if ! systemd-run --unit="$UNIT" --description="W3Panel : PostgreSQL $PG_MAJOR ($action)" --collect --quiet \
+    "$SELF" run "$action"; then
+    set_state failed "lancement de l'opération impossible (systemd-run)"
+    fail "lancement de l'opération impossible (systemd-run)"
+  fi
+  exit 0
+  ;;
+esac
+
+# --- run : exécution, une seule à la fois ---
+install -d -m 0755 "$STATE_DIR"
+exec 9>"$STATE_DIR/lock"
+flock -n 9 || fail "une installation de PostgreSQL est déjà en cours"
+started=$(sed -n 's/^started=//p' "$STATE_DIR/state" 2>/dev/null)
+[[ -n $started ]] || started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+touch "$STATE_DIR/log" && chmod 0644 "$STATE_DIR/log"
+exec >>"$STATE_DIR/log" 2>&1
+set_state running
+message=""
+trap 'rc=$?; if [[ $rc -eq 0 ]]; then set_state success; else set_state failed "${message:-échec (code $rc), voir le journal}"; fi' EXIT
+die() { message=$*; echo "ERREUR : $*"; exit 1; }
+# apt_update : apt-get update, relancé toutes les 10 s (600 s au plus) tant qu'une autre
+# opération d'apt tient le verrou des listes (mises à jour automatiques, G-096) ;
+# DPkg::Lock::Timeout d'APT_OPTS ne couvre pas ce verrou (essayé avec apt 3.2).
+apt_update() {
+  local waited=0 out
+  until out=$(LC_ALL=C apt-get update -q 2>&1); do
+    if ! grep -q 'Could not get lock' <<<"$out" || ((waited >= 600)); then
+      printf '%s\n' "$out"
+      return 1
+    fi
+    if ((waited == 0)); then echo "apt est occupé par une autre opération : attente"; fi
+    sleep 10
+    waited=$((waited + 10))
+  done
+  printf '%s\n' "$out"
+}
+if [[ $action == install ]]; then
+  echo "== PostgreSQL $PG_MAJOR : installation ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+  if registered; then
+    echo "PostgreSQL est déjà installé et enregistré dans le panneau : rien à faire."
+    exit 0
+  fi
+else
+  echo "== PostgreSQL $PG_MAJOR : outils pour un serveur distant ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+  if client_ready; then
+    echo "Les outils PostgreSQL sont déjà installés : rien à faire."
+    exit 0
+  fi
+fi
+
+echo "-- Dépôt PostgreSQL (PGDG)"
+w3panel repos setup --with-postgresql || die "dépôt PostgreSQL impossible à configurer (w3panel repos setup)"
+apt_update || die "mise à jour de la liste des paquets impossible (apt-get update)"
+main_package="postgresql-$PG_MAJOR"
+[[ $action == install ]] || main_package="postgresql-client-$PG_MAJOR"
+apt-cache show "$main_package" >/dev/null 2>&1 || die "PostgreSQL $PG_MAJOR n'est pas publié pour ce système"
+
+echo "-- Paquets"
+packages=("postgresql-client-$PG_MAJOR")
+[[ $action == client ]] || packages=("postgresql-$PG_MAJOR" "${packages[@]}")
+mapfile -t versions < <(php_versions)
+for v in "${versions[@]}"; do
+  if apt-cache show "php$v-pgsql" >/dev/null 2>&1; then
+    packages+=("php$v-pgsql")
+  else
+    echo "php$v-pgsql non publié : PHP $v sans extension PostgreSQL"
+  fi
+done
+echo "Paquets : ${packages[*]}"
+apt-get install "${APT_OPTS[@]}" "${packages[@]}" || die "installation des paquets impossible (apt-get install)"
+
+if [[ $action == install ]]; then
+  echo "-- Service"
+  systemctl enable postgresql >/dev/null || die "activation de postgresql impossible"
+  systemctl start postgresql || die "démarrage de postgresql impossible"
+  if harden_hba; then
+    systemctl reload postgresql || die "rechargement de postgresql impossible (pg_hba.conf)"
+  fi
+
+  echo "-- Compte PostgreSQL de W3Panel"
+  # Mot de passe aléatoire, jamais affiché ni passé en argument : psql et le panneau le lisent
+  # sur leur entrée standard. Rôle du panneau : bases et rôles des sites, sans être
+  # superutilisateur. CONNECT retiré à PUBLIC sur postgres et template1 : un rôle de site ne
+  # voit pas la liste des bases et des rôles.
+  password=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  runuser -u postgres -- psql -X -q -v ON_ERROR_STOP=1 -d postgres <<SQL || die "création du rôle w3panel impossible (psql)"
+DO \$\$BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'w3panel') THEN
+    CREATE ROLE w3panel;
+  END IF;
+END\$\$;
+ALTER ROLE w3panel WITH LOGIN CREATEDB CREATEROLE NOSUPERUSER PASSWORD '$password';
+REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;
+REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
+GRANT CONNECT ON DATABASE postgres TO w3panel;
+SQL
+  # --update : enregistrement repris d'une base remise (G-384), créé sinon.
+  echo "$password" | panel db register-server --engine postgresql --host 127.0.0.1 --port 5432 --user w3panel --update \
+    || die "enregistrement du serveur dans le panneau impossible (w3panel db register-server)"
+  unset password
+fi
+
+echo "-- PHP-FPM (extension pgsql)"
+for v in "${versions[@]}"; do
+  if systemctl is-active --quiet "php$v-fpm"; then
+    systemctl reload "php$v-fpm" || echo "php$v-fpm : rechargement impossible"
+  fi
+done
+if systemctl is-active --quiet w3panel-adminer; then
+  systemctl restart w3panel-adminer || echo "Adminer : redémarrage impossible"
+fi
+if [[ $action == install ]]; then
+  echo "PostgreSQL $PG_MAJOR installé."
+else
+  echo "Outils PostgreSQL $PG_MAJOR installés."
+fi

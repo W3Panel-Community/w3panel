@@ -1,0 +1,47 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}instance{% endblock %}
+{% block pageTitle %}{{ t("Services") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Instance") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"><form method="post" action="{{ path('wpanel_admin_instance_restart') }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('instance-restart') }}"><button type="submit" class="btn btn-danger" data-confirm="{{ t("Reboot the server now? All sites are unavailable until it has restarted.") }}" data-confirm-label="{{ t("Reboot") }}">{{ icon('power', 'size-4') }}{{ t("Reboot") }}</button></form></div>
+  </div>
+  {% with active='services' %}{% include "Admin/Instance/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <div class="alert alert-danger" role="alert" data-service-error hidden>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div data-message></div></div>
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">{{ t("Services") }}</h2></div>
+    {% if services|length %}
+      <div class="overflow-x-auto">
+        <table class="table-modern">
+          <thead><tr><th scope="col" class="w-36">{{ t("Status") }}</th><th scope="col">{{ t("Service") }}</th><th scope="col" class="text-end">{{ t("Action") }}</th></tr></thead>
+          <tbody>
+          {% for service in services %}
+            {#- Redémarrage sans rechargement (G-055) : data-service-restart, état relu par le serveur. -#}
+            <tr data-service-row>
+              <td aria-live="polite">
+                <span data-service-state="running" class="inline-flex items-center gap-1.5 text-sm font-medium text-green-700 dark:text-green-400"{% if not service.isRunning() %} hidden{% endif %}><span class="size-2 shrink-0 rounded-full bg-green-500" aria-hidden="true"></span>{{ t("Running") }}</span>
+                <span data-service-state="stopped" class="inline-flex items-center gap-1.5 text-sm font-medium text-amber-700 dark:text-amber-400"{% if service.isRunning() %} hidden{% endif %}><span class="size-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"></span>{{ t("Stopped") }}</span>
+                <span data-service-state="busy" class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 dark:text-gray-400" hidden><span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" aria-hidden="true"></span>{{ t("Restart") }}</span>
+              </td>
+              <td class="font-medium text-gray-900 dark:text-white">{{ service.name }}</td>
+              <td class="text-end"><form method="post" action="{{ path('wpanel_admin_service_restart', {'name': service.serviceName}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('service-restart') }}"><button type="submit" class="btn btn-secondary btn-sm" data-confirm="{{ t("Restart %service%? Its sites may be unavailable for a few seconds.", {'%service%': service.name}) }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Restart") }}" data-service-restart data-confirm-event><span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" data-spinner aria-hidden="true" hidden></span>{{ t("Restart") }}</button></form>
+                {#- Redis commun (G-119) : arrêt et retrait du démarrage, une fois les sites passés à leur propre Redis. -#}
+                {% if service.serviceName == 'redis-server' and service.isRunning() %}
+                <form method="post" action="/admin/service/redis-shared/stop" class="ms-2 inline" data-shared-redis-stop>
+                  <input type="hidden" name="_token" value="{{ csrf_token('shared-redis-stop') }}">
+                  <button type="submit" class="btn btn-sm border border-red-200 bg-white text-red-600 hover:bg-red-50 dark:border-red-900 dark:bg-transparent dark:text-red-400 dark:hover:bg-red-950/40" data-confirm="{{ t("Stop the shared Redis server (127.0.0.1:6379) and disable it at boot? Sites that still use it lose their Redis cache and sessions: move them to their own Redis first (Site > Settings > Redis).") }}">{{ t("Stop") }}</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

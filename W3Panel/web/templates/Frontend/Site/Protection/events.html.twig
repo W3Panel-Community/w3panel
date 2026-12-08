@@ -1,0 +1,79 @@
+{#- Onglet Protection, rubrique Events (G-108, lot R3) : derniers événements du pare-feu
+    applicatif du site, avec exclusion d'une règle (formulaire d'ajout prérempli) et blocage de
+    l'adresse. Réservée au droit du pare-feu applicatif. -#}
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Events") }}{% endblock %}
+{% block siteTab %}protection{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon %}
+{% include "UI/protection-nav.html.twig" %}
+{% include "Frontend/Site/Protection/Partial/waf-unavailable.html.twig" %}
+<section class="card overflow-hidden" data-waf-events>
+  <div class="card-header"><h2 class="card-title">{{ t("Recent Events") }}</h2></div>
+  {% if eventsError %}
+    <div class="card-body text-sm text-red-600 dark:text-red-400">{{ t("The firewall log could not be read.") }}</div>
+  {% elif events|length %}
+    <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+    {% for event in events %}
+      <li class="px-5 py-4" data-waf-event>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          {% if event.blocked %}<span class="badge badge-red">{{ t("Blocked") }} {{ event.status }}</span>{% else %}<span class="badge badge-amber">{{ t("Logged") }}</span>{% endif %}
+          <span class="text-gray-500 dark:text-gray-400">{{ event.time }}</span>
+          {% if event.viaCloudflare %}
+          <span class="font-mono text-xs">{% if event.visitorIP %}{{ event.visitorIP }}{% else %}{{ t("unknown visitor") }}{% endif %}</span><span class="text-xs text-gray-500 dark:text-gray-400">{{ t("via Cloudflare") }}{% if event.proxyIP %} {{ event.proxyIP }}{% endif %}</span>
+          {% else %}
+          <span class="font-mono text-xs">{{ event.ip }}</span>
+          {% endif %}
+          {% if event.score %}<span class="text-xs text-gray-500 dark:text-gray-400">{{ t("Score") }} {{ event.score }}</span>{% endif %}
+          {% if event.visitorIP %}
+          <form method="post" action="{{ blockURL }}" class="ms-auto" data-waf-block-ip>
+            <input type="hidden" name="_token" value="{{ csrf_token(blockToken) }}">
+            <input type="hidden" name="ip" value="{{ event.visitorIP }}">
+            <input type="hidden" name="_return" value="events">
+            <button type="submit" class="btn btn-secondary btn-sm" data-confirm="{{ t("Block IP") }}: {{ event.visitorIP }}">{{ t("Block IP") }}</button>
+          </form>
+          {% endif %}
+        </div>
+        <p class="mt-1 font-mono text-xs break-all text-gray-900 dark:text-gray-100"><span class="font-semibold">{{ event.method }}</span> {{ event.uri }}</p>
+        {% if event.rules|length %}
+        <ul class="mt-2 space-y-2">
+          {% for rule in event.rules %}
+          <li class="text-xs">
+            <p><span class="font-mono font-semibold">{{ rule.id }}</span> {{ rule.message }}</p>
+            {% if rule.data %}<p class="mt-0.5 font-mono break-all text-gray-500 dark:text-gray-400">{{ rule.data }}</p>{% endif %}
+            {% if rule.excludeSite or rule.excludePath %}
+            <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {% if rule.excludeSite %}
+            <form method="post" action="{{ pageURL }}">
+              <input type="hidden" name="site_waf_exclusion[_token]" value="{{ csrf_token('site_waf_exclusion') }}">
+              <input type="hidden" name="site_waf_exclusion[ruleId]" value="{{ rule.id }}">
+              <input type="hidden" name="site_waf_exclusion[note]" value="{{ event.note }}">
+              <input type="hidden" name="_return" value="events">
+              <button type="submit" class="link text-xs" data-confirm="{{ t("Exclude for the whole site") }}: {{ rule.id }}">{{ t("Exclude for the site") }}</button>
+            </form>
+            {% endif %}
+            {% if rule.excludePath %}
+            <form method="post" action="{{ pageURL }}">
+              <input type="hidden" name="site_waf_exclusion[_token]" value="{{ csrf_token('site_waf_exclusion') }}">
+              <input type="hidden" name="site_waf_exclusion[ruleId]" value="{{ rule.id }}">
+              <input type="hidden" name="site_waf_exclusion[path]" value="{{ event.path }}">
+              <input type="hidden" name="site_waf_exclusion[note]" value="{{ event.note }}">
+              <input type="hidden" name="_return" value="events">
+              <button type="submit" class="link text-xs" data-confirm="{{ t("Exclude for this path") }}: {{ rule.id }} {{ event.path }}">{{ t("Exclude for this path") }}</button>
+            </form>
+            {% endif %}
+            </div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+    <p class="border-t border-gray-200 px-5 py-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">{{ t("The %count% most recent events at most, newest first.", {'%count%': maxEvents}) }}{% if eventsSkipped %} {{ t("%count% unreadable lines were skipped.", {'%count%': eventsSkipped}) }}{% endif %}</p>
+  {% else %}
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No events found.") }}</div>
+  {% endif %}
+</section>
+{% endblock %}

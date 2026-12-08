@@ -1,0 +1,9 @@
+{#- Bouton Suspend ou Reactivate d'un site (G-412), liste des sites, administrateur seulement (D1).
+    Variables : site, suspendCSRF, extra (classes en plus). -#}
+{% if site.suspended %}
+  <form method="post" action="/admin/site/{{ site.domainName }}/reactivate" class="contents"><input type="hidden" name="_token" value="{{ csrf_token(suspendCSRF) }}"><button type="submit" class="btn btn-secondary btn-sm {{ extra }}" data-site-reactivate
+    data-confirm="{{ t("Reactivate %domain%? Its visitors see the site again.", {'%domain%': site.domainName}) }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Reactivate") }}">{{ t("Reactivate") }}</button></form>
+{% else %}
+  <form method="post" action="/admin/site/{{ site.domainName }}/suspend" class="contents"><input type="hidden" name="_token" value="{{ csrf_token(suspendCSRF) }}"><button type="submit" class="btn btn-secondary btn-sm {{ extra }}" data-site-suspend
+    data-confirm="{{ t("Suspend %domain%? All its domains answer 503 with a maintenance page until it is reactivated. Files, databases, certificates, PHP, applications, SSH, SFTP, FTP and cron jobs keep running.", {'%domain%': site.domainName}) }}" data-confirm-label="{{ t("Suspend") }}">{{ t("Suspend") }}</button></form>
+{% endif %}

@@ -1,0 +1,33 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}cloud{% endblock %}
+{% block pageTitle %}ZFS Snapshot{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, toggle, icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% include "Admin/CloudSnapshots/Partial/header.html.twig" %}
+    <div class="flex flex-wrap gap-2"></div>
+  </div>
+  {% with active='settings' %}{% include "Admin/Zfs/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+<section class="card">
+  <div class="card-header"><h2 class="card-title">{{ t("Dataset") }}</h2></div>
+  <div class="card-body space-y-2 text-sm">
+    <p><code>{{ dataset }}</code></p>
+    <p class="text-gray-500 dark:text-gray-400">{{ t("Snapshots are taken with \"zfs snapshot -r\" on the dataset that holds /home (sites), child datasets included.") }}</p>
+  </div>
+</section>
+{{ form_start(snapshotsSettingsForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Snapshots Settings") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">{{ toggle(snapshotsSettingsForm.automaticSnapshots) }}</div>
+    {{ field(snapshotsSettingsForm.frequency) }}
+    {{ field(snapshotsSettingsForm.retentionPeriod) }}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(snapshotsSettingsForm.submit) }}</div>
+</section>
+{{ form_end(snapshotsSettingsForm) }}
+</div>
+{% endblock %}

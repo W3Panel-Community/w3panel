@@ -1,0 +1,163 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("File Manager") }}{% endblock %}
+{% block siteTab %}file-manager{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon %}
+{#- Droits du site (G-250, demande du 25 nov. 2026) : un site créé avant G-239 reste en 770 et 660 après
+    une mise à jour ; un administrateur le passe en 640 et 750 d'ici (simulation, puis conversion en
+    arrière-plan). Bandeau absent pour un site déjà converti. -#}
+{% if siteModel.running %}
+<div class="alert alert-info mb-6" data-site-model="running">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The permissions of this site are being converted to 640 and 750. Reload this page in a minute to see the result.") }}</div></div>
+{% elif siteModel.finished %}
+<div class="alert {{ iif(siteModel.error, 'alert-danger', 'alert-success') }} mb-6" data-site-model="{{ iif(siteModel.error, 'failed', 'done') }}">{{ icon(iif(siteModel.error, 'warning', 'success'), 'mt-0.5 size-5 shrink-0') }}<div>
+  <p class="font-medium">{% if siteModel.error %}{{ t("The conversion of the permissions failed.") }}{% else %}{{ t("The permissions of this site have been converted: files in 640, folders in 750.") }}{% endif %}</p>
+  {% if siteModel.lines %}<ul class="mt-2 list-disc ps-5 text-sm">{% for l in siteModel.lines %}<li>{{ t(l.msg, l.params) }}</li>{% endfor %}</ul>{% endif %}
+  {% if siteModel.error %}<p class="mt-2 font-mono text-xs">{{ siteModel.error }}</p>{% endif %}
+</div></div>
+{% elif siteModel.known and siteModel.needs %}
+<div class="alert alert-warning mb-6 flex flex-wrap items-start justify-between gap-3" data-site-model="old">
+  <div class="flex gap-3">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+    <p class="font-medium">{{ t("This site still uses the old permission model: folders in 770 and files in 660.") }}</p>
+    <p class="mt-1 text-sm">{% if siteModel.legacy %}{{ t("%count% SSH, SFTP or FTP account(s) of its own will be removed.", {'%count%': siteModel.legacy}) }} {% endif %}{{ t("New sites use files in 640 and folders in 750, with .ssh in 700.") }}</p>
+  </div></div>
+  {% if siteModel.admin %}<a class="btn btn-primary btn-sm shrink-0" href="{{ siteModel.url }}" data-site-model-convert>{{ icon('lock', 'size-4') }}{{ t("Convert to 640 / 750") }}</a>
+  {% else %}<p class="text-sm">{{ t("An administrator can convert it.") }}</p>{% endif %}
+</div>
+{% endif %}
+{#- Gestionnaire de fichiers (F7, composant Alpine « fileManager » de src/filemanager.js) sur
+    l'API /site/<domaine>/file-manager/backend/* ; jeton X-CSRF-Token ; libellés traduits passés en data-t-*. -#}
+<section class="card overflow-hidden" x-data="fileManager" id="file-manager"
+  data-backend="{{ fileManager.backend }}" data-csrf="{{ fileManager.token }}" data-max-bytes="{{ fileManager.maxBytes }}"
+  data-t-new-folder="{{ t("New Folder") }}" data-t-new-file="{{ t("New File") }}" data-t-name="{{ t("Name") }}"
+  data-t-rename="{{ t("Rename") }}" data-t-permissions="{{ t("Permissions") }}" data-t-mode="{{ t("Mode") }}"
+  data-t-extract="{{ t("Extract") }}" data-t-folder="{{ t("Folder") }}" data-t-delete="{{ t("Delete") }}"
+  data-t-copy="{{ t("Copy") }}" data-t-move="{{ t("Move") }}" data-t-compress="{{ t("Compress") }}"
+  data-t-destination="{{ t("Destination") }}" data-t-saved="{{ t("Saved") }}"
+  @dragover.prevent @drop.prevent="dropFiles">
+
+  <div class="card-header gap-y-3">
+    <nav class="flex min-w-0 flex-wrap items-center gap-1 font-mono text-sm" aria-label="Breadcrumb">
+      <template x-for="crumb in crumbs" :key="crumb.id">
+        <span class="flex items-center gap-1">
+          <button type="button" class="rounded px-1 text-gray-700 hover:bg-gray-100 hover:text-primary-600 dark:text-gray-300 dark:hover:bg-gray-800" @click="goCrumb" x-text="crumbName"></button>
+          <span class="text-gray-300 dark:text-gray-600">/</span>
+        </span>
+      </template>
+    </nav>
+    <div class="flex flex-wrap items-center gap-2">
+      <form class="relative" @submit.prevent="doSearch">
+        <label class="sr-only" for="fm-search">{{ t("Search") }}</label>
+        <input id="fm-search" type="search" class="input w-48 py-1.5 ps-8" placeholder="{{ t("Search") }}" x-model="search">
+        <span class="pointer-events-none absolute inset-y-0 start-2 flex items-center text-gray-400">{{ icon('search', 'size-4') }}</span>
+      </form>
+      <button type="button" class="icon-btn" title="{{ t("Up") }}" aria-label="{{ t("Up") }}" @click="up" :disabled="isRoot">{{ icon('arrow-up', 'size-5') }}</button>
+      <button type="button" class="icon-btn" title="{{ t("Refresh") }}" aria-label="{{ t("Refresh") }}" @click="refresh">{{ icon('refresh', 'size-5') }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" @click="newFolder">{{ icon('plus', 'size-4') }}{{ t("New Folder") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" @click="newFile">{{ icon('plus', 'size-4') }}{{ t("New File") }}</button>
+      <button type="button" class="btn btn-primary btn-sm" @click="pickFiles">{{ icon('upload', 'size-4') }}{{ t("Upload") }}</button>
+      <input type="file" multiple hidden x-ref="upload" @change="uploadPicked">
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 border-b border-primary-200 bg-primary-50 px-5 py-2 text-sm dark:border-primary-900 dark:bg-primary-500/10" x-show="hasSelection" x-cloak>
+    <span class="font-medium text-primary-800 dark:text-primary-300"><span x-text="selectionCount"></span> ✓</span>
+    <button type="button" class="btn btn-ghost btn-sm" @click="copySelected">{{ t("Copy") }}</button>
+    <button type="button" class="btn btn-ghost btn-sm" @click="moveSelected">{{ t("Move") }}</button>
+    <button type="button" class="btn btn-ghost btn-sm" @click="compressSelected">{{ t("Compress") }}</button>
+    <button type="button" class="btn btn-ghost btn-sm text-red-600 dark:text-red-400" @click="deleteSelected">{{ icon('trash', 'size-4') }}{{ t("Delete") }}</button>
+  </div>
+
+  <div class="space-y-2 px-5 pt-4 empty:hidden">
+    <div class="alert alert-danger" role="alert" x-show="error" x-cloak>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div x-text="error"></div></div>
+    <div class="alert alert-success" role="status" x-show="notice" x-cloak>{{ icon('success', 'mt-0.5 size-5 shrink-0') }}<div x-text="notice"></div></div>
+    <template x-for="job in uploads" :key="job.key">
+      <div class="flex items-center gap-3 text-sm">
+        <span class="w-48 truncate" x-text="uploadName"></span>
+        <progress class="h-2 flex-1 overflow-hidden rounded-none [&::-webkit-progress-bar]:bg-gray-200 [&::-webkit-progress-value]:bg-primary-600 dark:[&::-webkit-progress-bar]:bg-gray-700" max="100" :value="job.progress"></progress>
+        <span class="w-10 text-end text-gray-500" x-text="uploadProgress"></span>
+      </div>
+    </template>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="table-modern">
+      <thead>
+        <tr>
+          <th scope="col" class="w-10"><input type="checkbox" class="size-4 rounded-none border-gray-300" aria-label="{{ t("Select all") }}" :checked="allSelected" @change="toggleAll"></th>
+          <th scope="col">{{ t("Name") }}</th>
+          <th scope="col" class="w-28">{{ t("Size") }}</th>
+          <th scope="col" class="w-48">{{ t("Modified") }}</th>
+          <th scope="col" class="w-24">{{ t("Permissions") }}</th>
+          <th scope="col" class="w-56 text-end">{{ t("Action") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <template x-for="item in items" :key="item.id">
+          <tr :class="rowClass">
+            <td><input type="checkbox" class="size-4 rounded-none border-gray-300" :checked="itemSelected" @change="toggleItem" aria-label="{{ t("Select all") }}"></td>
+            <td class="max-w-0">
+              <button type="button" class="flex max-w-full items-center gap-2.5 text-start font-medium text-gray-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-400" @click="activate">
+                <svg class="size-5 shrink-0" :class="itemIconClass" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="itemIconPath"/></svg>
+                <span class="truncate" x-text="itemName"></span>
+              </button>
+            </td>
+            <td class="whitespace-nowrap text-xs" x-text="itemSize"></td>
+            <td class="whitespace-nowrap text-xs" x-text="itemDate"></td>
+            <td class="font-mono text-xs" x-text="item.permissions"></td>
+            <td class="whitespace-nowrap text-end">
+              <button type="button" class="btn btn-ghost btn-sm" x-show="itemIsEditable" @click="edit">{{ t("Edit") }}</button>
+              <button type="button" class="btn btn-ghost btn-sm" x-show="itemIsArchive" @click="extractItem">{{ t("Extract") }}</button>
+              <a class="icon-btn" title="{{ t("Download") }}" aria-label="{{ t("Download") }}" x-show="itemIsFile" :href="itemDownload">{{ icon('download', 'size-4') }}</a>
+              <button type="button" class="icon-btn" title="{{ t("Rename") }}" aria-label="{{ t("Rename") }}" @click="renameItem">{{ icon('pencil', 'size-4') }}</button>
+              <button type="button" class="icon-btn" title="{{ t("Permissions") }}" aria-label="{{ t("Permissions") }}" @click="chmodItem">{{ icon('lock', 'size-4') }}</button>
+              <button type="button" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}" @click="deleteItem">{{ icon('trash', 'size-4') }}</button>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body text-sm text-gray-500 dark:text-gray-400" x-show="isEmpty" x-cloak>{{ t("This folder is empty.") }} {{ t("Drop files here to upload them.") }}</div>
+  <div class="card-body flex items-center gap-3 text-sm text-gray-500" x-show="loading" x-cloak><span class="size-4 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600"></span>{{ t("Loading") }}</div>
+
+  <dialog x-ref="dialog" class="m-auto w-full max-w-md rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" @close="closeDialog">
+    <form class="space-y-4 p-6" @submit.prevent="submitDialog">
+      <h2 class="text-base font-semibold" x-text="dialog.title"></h2>
+      <div x-show="dialogIsPrompt">
+        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300" for="fm-dialog-input" x-text="dialog.label"></label>
+        <input id="fm-dialog-input" type="text" class="input font-mono" x-ref="dialogInput" x-model="dialog.value" autocomplete="off">
+      </div>
+      {#- Permissions : explication des trois chiffres, valeurs usuelles et avertissement. -#}
+      <div class="space-y-3 text-sm text-gray-600 dark:text-gray-400" x-show="dialogIsPermissions" x-cloak>
+        <p class="font-mono text-xs text-gray-900 dark:text-gray-100" x-show="modeSummary" x-text="modeSummary"></p>
+        {#- Site converti (G-250) : plafond 640 et 750, les droits plus larges sont baissés tout de suite,
+            les plus stricts gardés ; site encore dans le modèle d'avant : conseil d'avant. -#}
+        {% if siteModel.known and not siteModel.needs %}
+        <p>{{ t("Three octal digits: the owner (the site user), the group, then everyone else. Add 4 to read, 2 to write and 1 to execute (or enter a folder).") }}</p>
+        <p data-mode-cap>{{ t("At most 640 for files and 750 for folders: wider permissions are lowered right away (644 becomes 640, 755 becomes 750). Stricter ones are kept: 600 or 400 for files that contain passwords (wp-config.php, .env), 700 for private folders. Only in ~/.nvm, node_modules and bin folders may the owner keep execution (740 at most).") }}</p>
+        {% else %}
+        <p>{{ t("Three octal digits: the owner (the site user), the group (the site's FTP and SSH accounts and the web server), then everyone else. Add 4 to read, 2 to write and 1 to execute (or enter a folder).") }}</p>
+        <p>{{ t("Usual values: 644 for files, 755 for folders, 640 or 600 for files that contain passwords (wp-config.php, .env).") }}</p>
+        {% endif %}
+        <div class="alert" :class="modeAlertClass"><div>{{ t("Wrong permissions can break the site (files the web server cannot read return errors 403 or 500) or expose it (777 lets every account write the file). Avoid 777 and the special bits (setuid, setgid, sticky).") }}</div></div>
+      </div>
+      <p class="text-sm text-gray-600 dark:text-gray-400" x-show="dialogIsConfirm"><span class="font-mono" x-text="dialog.label"></span></p>
+      <div class="flex justify-end gap-3">
+        <button type="button" class="btn btn-secondary" @click="closeDialog">{{ t("Cancel") }}</button>
+        <button type="submit" class="btn btn-primary">{{ t("Continue") }}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog x-ref="editorDialog" class="m-auto w-[min(1100px,95vw)] rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" @cancel.prevent="closeEditor">
+    <div class="flex items-center justify-between gap-3 border-b border-gray-200 px-5 py-3 dark:border-gray-800">
+      <h2 class="truncate font-mono text-sm font-semibold" x-text="editing.name"></h2>
+      <div class="flex gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" @click="closeEditor">{{ t("Cancel") }}</button>
+        <button type="button" class="btn btn-primary btn-sm" @click="saveEdit" :disabled="editing.saving">{{ t("Save") }}</button>
+      </div>
+    </div>
+    <div class="h-[70vh]" x-ref="editorHost"></div>
+  </dialog>
+</section>
+{% endblock %}

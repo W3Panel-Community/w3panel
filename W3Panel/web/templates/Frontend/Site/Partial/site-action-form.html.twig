@@ -1,0 +1,45 @@
+{#- Fenêtre d'ajout ou de modification d'une action personnalisée (G-404), carte Custom actions de
+    l'onglet Settings. dlg : dialogId, mode (add, update), id, label, dirChoice (option du select des dossiers, G-406),
+    customDir (« Other directory »), commands, error (saisie
+    refusée : fenêtre rouverte au chargement), title. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<dialog id="{{ dlg.dialogId }}" aria-labelledby="{{ dlg.dialogId }}-title"{% if dlg.error %} data-dialog-show{% endif %} class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" data-site-action-form="{{ dlg.mode }}">
+  <form method="post" action="{{ siteActionsCard.action }}" class="form-modern">
+    <input type="hidden" name="_token" value="{{ csrf_token(siteActionsCard.csrfId) }}">
+    <input type="hidden" name="action" value="{{ dlg.mode }}">
+    {% if dlg.mode == 'update' %}<input type="hidden" name="id" value="{{ dlg.id }}">{% endif %}
+    <div class="max-h-[70vh] space-y-5 overflow-y-auto p-6 outline-none">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="{{ dlg.dialogId }}-title" class="text-base font-semibold">{{ dlg.title }}</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+      </div>
+      {% if dlg.error %}<div class="alert alert-danger" role="alert" data-site-action-error>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ dlg.error }}</div></div>{% endif %}
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="{{ dlg.dialogId }}-label">{{ t("Label") }}</label>
+          <input type="text" id="{{ dlg.dialogId }}-label" name="label" value="{{ dlg.label }}" required maxlength="40" autocomplete="off">
+        </div>
+        <div>
+          <label for="{{ dlg.dialogId }}-directory-choice">{{ t("Directory") }}</label>
+          <select id="{{ dlg.dialogId }}-directory-choice" name="directoryChoice" class="font-mono">
+            {% for d in siteActionsCard.dirs %}<option value="{{ d }}"{% if d == dlg.dirChoice %} selected{% endif %}>{{ d }}</option>{% endfor %}
+            <option value="custom"{% if dlg.dirChoice == 'custom' %} selected{% endif %}>{{ t("Other directory") }}</option>
+          </select>
+          <div class="mt-2" data-show-when="{{ dlg.dialogId }}-directory-choice" data-show-values="custom">
+            <input type="text" id="{{ dlg.dialogId }}-directory" name="directory" value="{{ dlg.customDir }}" maxlength="1024" class="font-mono" placeholder="htdocs/{{ site.domainName }}" autocomplete="off" spellcheck="false" aria-label="{{ t("Other directory") }}">
+            <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{{ t("Relative to /home/%user%; empty: that directory.", {'%user%': site.user}) }}</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <label for="{{ dlg.dialogId }}-commands">{{ t("Commands") }}</label>
+        <textarea id="{{ dlg.dialogId }}-commands" name="commands" rows="6" required class="font-mono" maxlength="4096" spellcheck="false" autocomplete="off" placeholder="php /usr/bin/composer install --no-dev">{{ dlg.commands }}</textarea>
+        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{{ t("Shell commands run under the account of the site. The first command that fails stops the next ones; they are stopped after %minutes% minutes (50 lines at most).", {'%minutes%': siteActionsCard.minutes}) }}</p>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+      <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+      <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+    </div>
+  </form>
+</dialog>

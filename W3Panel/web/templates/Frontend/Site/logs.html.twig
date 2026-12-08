@@ -1,0 +1,21 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Logs") }}{% endblock %}
+{% block siteTab %}logs{% endblock %}
+{% block siteBody %}
+<section class="card overflow-hidden" data-logs data-form="site-logs-form" data-output="log-messages-container"
+  data-content-url="{{ path('wpanel_site_log_file_content', {'domainName': site.domainName}) }}"
+  data-files-url="{{ path('wpanel_site_load_logfiles_for_service', {'domainName': site.domainName}) }}">
+  <div class="card-header"><h2 class="card-title">{{ t("Logs") }}</h2></div>
+  <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-800" id="site-logs-form">
+    {{ form_start(form) }}
+    <div class="form-modern grid gap-3 sm:grid-cols-[1fr_2fr_1fr_auto] [&_button]:w-full">
+      {{ form_widget(form.service) }}
+      {{ form_widget(form.logFile) }}
+      {{ form_widget(form.numberOfLines) }}
+      {{ form_widget(form.update) }}
+    </div>
+    {{ form_end(form) }}
+  </div>
+  <div id="log-messages-container" class="max-h-[65vh] min-h-64 overflow-auto bg-gray-50 font-mono text-xs aria-busy:opacity-60 dark:bg-gray-950"></div>
+</section>
+{% endblock %}

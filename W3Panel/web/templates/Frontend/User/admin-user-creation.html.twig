@@ -1,0 +1,33 @@
+{% extends 'Layout/auth.html.twig' %}
+{% block pageTitle %}{{ t("Admin User Creation") }}{% endblock %}
+{% block authWidth %}max-w-2xl{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field %}
+<div class="card p-6 sm:p-8">
+  <h1 class="text-xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ t("Admin User Creation") }}</h1>
+  <div class="mt-5 space-y-3">
+    {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+    {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  </div>
+  {{ form_start(form) }}
+  <div class="form-modern mt-5 space-y-5">
+    {{ field(form.setupToken) }}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {{ field(form.firstName) }}
+      {{ field(form.lastName) }}
+      {{ field(form.userName) }}
+      {{ field(form.email) }}
+      {{ field(form.plainPassword) }}
+      {{ field(form.timezone) }}
+    </div>
+    <div class="flex items-start gap-3 [&_label]:mb-0">
+      {{ form_widget(form.acceptLicenseTermsPrivacyPolicy) }}
+      <label class="text-sm font-normal text-gray-600 dark:text-gray-400 [&_a]:font-medium [&_a]:text-primary-600 [&_a]:hover:underline dark:[&_a]:text-primary-400" for="user_admin_user_creation_acceptLicenseTermsPrivacyPolicy">
+        {{ t("I agree to the license terms and acknowledge the privacy policy.") }}
+      </label>
+    </div>
+    <div class="flex justify-end">{{ form_widget(form.submit) }}</div>
+  </div>
+  {{ form_end(form) }}
+</div>
+{% endblock %}

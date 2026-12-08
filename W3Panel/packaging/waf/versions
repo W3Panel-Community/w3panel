@@ -1,0 +1,25 @@
+# Pare-feu applicatif : versions figées et empreintes SHA-256 des règles livrées par W3Panel.
+# Lu par stage-rules.sh (shell) et par les tests (waf_test.go).
+#
+# Le moteur n'est plus compilé (G-135) : le module ModSecurity de nginx et la bibliothèque
+# viennent de la distribution (libnginx-mod-http-modsecurity, libmodsecurity3t64 : 3.0.14 sur
+# Debian 13 et Ubuntu 26.04). LIBMODSECURITY_MIN est la version la plus ancienne avec laquelle
+# ces règles ont été chargées (essai du 20 nov. 2026 sur une Debian 13, G-135).
+LIBMODSECURITY_MIN=3.0.14
+# Règles : OWASP CRS, ligne courante. La LTS 4.25 n'est pas utilisable : ses versions 4.25.1 et
+# 4.25.2 exigent libmodsecurity 3.0.16 (action « ctl:ruleRemoveTargetByTag=…;XML://@* » de la
+# règle 901181, refusée par la 3.0.14). Archive « minimal » vérifiée le 20 nov. 2026 par sa
+# signature (clé OWASP Core Rule Set 36006F0E0BA167832158821138EEACA1AB8A6E72) ; le projet ne
+# publie pas de fichier .sha256 pour cette version. Extensions d'exclusion : archives des
+# étiquettes GitHub (sans fichier publié), empreintes prises le 17 nov. 2026. Archives gardées
+# dans sources/, installées par stage-rules.sh.
+# À chaque nouvelle version de CRS : vérifier la signature, puis charger les règles avec le
+# moteur de chaque système pris en charge (tâche « waf-rules » de la CI) avant de publier.
+CRS_VERSION=4.30.0
+CRS_SHA256=3d678a41fd5aade34760127fef5dd64fd7a77848913fc0f70dde0cf467c94427
+WORDPRESS_PLUGIN_VERSION=1.2.0
+WORDPRESS_PLUGIN_SHA256=8a1fc80dcf6030b13f856dcaa72dcac898b4375fe5a41689ed96d6e895929439
+NEXTCLOUD_PLUGIN_VERSION=1.7.1
+NEXTCLOUD_PLUGIN_SHA256=654277708505cd3fb7ce3845f529c3b89f3d5001ea18eb59dcbdd4682a74dcbd
+DRUPAL_PLUGIN_VERSION=1.0.0
+DRUPAL_PLUGIN_SHA256=4e13d483a64a93d0626f3f83537960084872146e4dba0e8018def3a28c7a659c

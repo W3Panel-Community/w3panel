@@ -1,0 +1,47 @@
+[Unit]
+# Relais entre les comptes des sites et le démon de l'antivirus (G-264, LP-AUDIT-143). Le démon
+# écoute sur un socket réservé à son compte (/run/w3panel-clamd/clamd.sock) ; ce relais garde
+# le chemin joint par les sites (clamdscan, gestionnaire de fichiers, mod_clamav de ProFTPD) et
+# ne transmet que les commandes d'analyse : PING, VERSION, INSTREAM, FILDES, IDSESSION, END.
+# SHUTDOWN, RELOAD, STATS ou une analyse par chemin sont refusés sans atteindre le démon.
+# Démarré et arrêté avec w3panel-clamd.service.
+Description=W3Panel : relais de l'antivirus ClamAV
+BindsTo=w3panel-clamd.service
+After=w3panel-clamd.service
+PartOf=w3panel-clamd.service
+
+[Service]
+Type=simple
+User=clamav
+# Groupe principal w3panel-sites : le socket ouvert aux sites (0660) naît dans ce groupe, sans
+# chown (interdit par le filtre ~@privileged, essai VM G-269) ; le relais n'en tire aucun droit
+# sur les sites. Le socket du démon (0600, compte clamav) reste joignable : même compte.
+Group=w3panel-sites
+ExecStart=/usr/bin/w3panel clamav-relay --listen /run/w3panel-clamav/clamd.sock --group w3panel-sites --upstream /run/w3panel-clamd/clamd.sock
+Restart=always
+RestartSec=2
+RuntimeDirectory=w3panel-clamav
+RuntimeDirectoryMode=0755
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM

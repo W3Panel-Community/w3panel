@@ -1,0 +1,16 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}cloud{% endblock %}
+{% block pageTitle %}Google Compute Engine{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle, icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% include "Admin/CloudSnapshots/Partial/header.html.twig" %}
+    <div class="flex flex-wrap gap-2"></div>
+  </div>
+  {% with active='settings' %}{% include "Admin/Gce/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{% include "Admin/Gce/Settings/Partial/forms.html.twig" %}
+</div>
+{% endblock %}

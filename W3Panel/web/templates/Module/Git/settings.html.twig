@@ -1,0 +1,30 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}modules{% endblock %}
+{% block pageTitle %}Git{% endblock %}
+{% block body %}
+{#- Modules > Git (module Git, lot G5, G-337) : hôtes Git permis sur un réseau privé. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Modules") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  </div>
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <form method="post" action="/admin/modules/git" class="form-modern" data-git-settings>
+    <input type="hidden" name="_token" value="{{ csrf_token(csrfSettings) }}">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Git</h2></div>
+      <div class="card-body space-y-4">
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("A Git server whose address is not public (local network, private addresses) is refused, so that a site cannot reach the internal network of the server. List here the Git servers of your private network that the sites may use, one host name per line.") }}</p>
+        <div>
+          <label for="git_allowed_hosts">{{ t("Git servers allowed on a private network") }}</label>
+          <textarea id="git_allowed_hosts" name="allowedHosts" rows="6" class="font-mono" spellcheck="false" placeholder="git.example.lan">{{ allowedHosts }}</textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+        <a class="btn btn-secondary" href="/admin/modules">{{ t("Back") }}</a>
+        <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+      </div>
+    </section>
+  </form>
+</div>
+{% endblock %}

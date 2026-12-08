@@ -1,0 +1,30 @@
+#!/bin/bash
+# w3panel-zfs — instantanés ZFS du dataset qui contient /home (dossiers des sites) :
+#   w3panel-zfs list                 instantanés du dataset : nom<TAB>création (s)<TAB>espace utilisé (octets)
+#   w3panel-zfs create <nom>         zfs snapshot -r <dataset>@<nom>
+#   w3panel-zfs destroy <nom>        zfs destroy -r <dataset>@<nom>
+# Installé par le paquet W3Panel en /usr/lib/w3panel/libexec/ (root, 0755) ; seul accès à zfs
+# autorisé en root par /etc/sudoers.d/w3panel. Le dataset n'est jamais reçu en argument : le
+# script le lit lui-même (findmnt sur /home) ; seuls les instantanés « w3panel-… » peuvent être
+# créés ou détruits, toujours récursivement (datasets enfants compris).
+set -o pipefail
+export LC_ALL=C
+usage() { echo "usage: w3panel-zfs list | create <nom> | destroy <nom>" >&2; exit 2; }
+[ "$#" -ge 1 ] || usage
+action=$1
+case $action in
+  list) [ "$#" -eq 1 ] || usage ;;
+  create|destroy)
+    [ "$#" -eq 2 ] || usage
+    name=$2
+    [[ $name =~ ^w3panel-[A-Za-z0-9._:-]{1,100}$ ]] || { echo "nom d'instantané invalide" >&2; exit 2; } ;;
+  *) usage ;;
+esac
+read -r dataset fstype < <(/usr/bin/findmnt -n -o SOURCE,FSTYPE --target /home) || true
+[ "$fstype" = zfs ] || { echo "/home n'est pas sur ZFS" >&2; exit 3; }
+[[ $dataset =~ ^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,250}$ && $dataset != *@* ]] || { echo "dataset inattendu : $dataset" >&2; exit 3; }
+case $action in
+  list) exec /usr/sbin/zfs list -H -p -t snapshot -d 1 -o name,creation,used "$dataset" ;;
+  create) exec /usr/sbin/zfs snapshot -r "$dataset@$name" ;;
+  destroy) exec /usr/sbin/zfs destroy -r "$dataset@$name" ;;
+esac

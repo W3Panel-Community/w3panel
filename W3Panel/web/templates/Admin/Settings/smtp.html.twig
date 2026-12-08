@@ -1,0 +1,113 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}settings{% endblock %}
+{% block pageTitle %}SMTP{% endblock %}
+{% block body %}
+{#- Serveur SMTP des alertes par e-mail (G-068), dans son propre onglet depuis le 17 nov. 2026
+    (demande de l'utilisateur). Le mot de passe n'est jamais réaffiché (champ vide : gardé).
+    Seuil de gravité et webhook : onglet Alerts. Le bouton d'essai appartient à un petit
+    formulaire séparé (attribut form) et utilise les réglages enregistrés. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2">{% include "UI/tab-nav-toggle.html.twig" %}</div>
+  </div>
+  {% with active='smtp' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  <form method="post" action="/admin/settings/smtp" class="space-y-6" id="smtp-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('alerts-settings') }}">
+    <section class="card form-modern">
+      <div class="card-header">
+        <h2 class="card-title">{{ t("E-mail (SMTP)") }}</h2>
+        {% if smtpConfigured %}<span class="badge badge-primary">{{ t("Configured") }}</span>{% else %}<span class="badge badge-gray">{{ t("Not configured") }}</span>{% endif %}
+      </div>
+      <div class="card-body grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="alerts_smtp_host">{{ t("SMTP Host") }}</label>
+          <input type="text" id="alerts_smtp_host" name="smtp_host" value="{{ form.smtpHost }}" maxlength="253" placeholder="smtp.example.com" autocomplete="off">
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Server used by W3Panel to send e-mails (alerts, and later notifications to customers). Leave empty to send no e-mail.") }}</p>
+        </div>
+        <div class="grid grid-cols-2 gap-5">
+          <div>
+            <label for="alerts_smtp_port">{{ t("Port") }}</label>
+            <input type="number" id="alerts_smtp_port" name="smtp_port" value="{{ form.smtpPort }}" min="1" max="65535">
+          </div>
+          <div>
+            <label for="alerts_smtp_security">{{ t("Encryption") }}</label>
+            <select id="alerts_smtp_security" name="smtp_security">
+              <option value="starttls"{% if form.smtpSecurity == 'starttls' %} selected{% endif %}>STARTTLS</option>
+              <option value="tls"{% if form.smtpSecurity == 'tls' %} selected{% endif %}>TLS</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="alerts_smtp_auth">{{ t("Authentication") }}</label>
+          <select id="alerts_smtp_auth" name="smtp_auth">
+            <option value="auto"{% if form.smtpAuth == 'auto' or form.smtpAuth == '' %} selected{% endif %}>{{ t("Automatic") }}</option>
+            <option value="plain"{% if form.smtpAuth == 'plain' %} selected{% endif %}>PLAIN</option>
+            <option value="login"{% if form.smtpAuth == 'login' %} selected{% endif %}>LOGIN</option>
+            <option value="xoauth2"{% if form.smtpAuth == 'xoauth2' %} selected{% endif %}>XOAUTH2</option>
+            <option value="oauthbearer"{% if form.smtpAuth == 'oauthbearer' %} selected{% endif %}>OAUTHBEARER</option>
+          </select>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Automatic: PLAIN if the server offers it, otherwise LOGIN. Used only with a user name. XOAUTH2 and OAUTHBEARER use the OAuth 2.0 settings below instead of the password.") }}</p>
+        </div>
+        <div>
+          <label for="alerts_smtp_user">{{ t("User Name") }}</label>
+          <input type="text" id="alerts_smtp_user" name="smtp_user" value="{{ form.smtpUser }}" maxlength="255" autocomplete="off">
+        </div>
+        <div>
+          <label for="alerts_smtp_password">{{ t("Password") }}</label>
+          <input type="password" id="alerts_smtp_password" name="smtp_password" value="" maxlength="1024" autocomplete="new-password"{% if passwordSet %} placeholder="{{ t("Unchanged") }}{% if passwordHint %} {{ passwordHint }}{% endif %}"{% endif %}>
+        </div>
+        <div>
+          <label for="alerts_smtp_from">{{ t("Sender Address") }}</label>
+          <input type="email" id="alerts_smtp_from" name="smtp_from" value="{{ form.smtpFrom }}" maxlength="254" placeholder="panel@example.com">
+        </div>
+        <fieldset class="grid gap-5 border-t border-gray-200 pt-5 sm:col-span-2 sm:grid-cols-2 dark:border-gray-800" data-smtp-oauth>
+          <legend class="sr-only">{{ t("OAuth 2.0 (XOAUTH2, OAUTHBEARER)") }}</legend>
+          <div class="sm:col-span-2">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t("OAuth 2.0 (XOAUTH2, OAUTHBEARER)") }}</h3>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("Only for XOAUTH2 and OAUTHBEARER. Create an OAuth client at the provider, obtain a refresh token for the account above, and enter them here: before each sending, the panel asks the provider for a new access token. Google: scope https://mail.google.com/. Microsoft 365: scope https://outlook.office.com/SMTP.Send offline_access (replace common by your tenant ID if needed).") }}</p>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="alerts_smtp_oauth_token_url">{{ t("Token URL") }}</label>
+            <input type="url" id="alerts_smtp_oauth_token_url" name="smtp_oauth_token_url" value="{{ form.oauthTokenURL }}" maxlength="2048" list="alerts_smtp_oauth_providers" placeholder="{{ googleTokenURL }}" autocomplete="off">
+            <datalist id="alerts_smtp_oauth_providers">
+              <option value="{{ googleTokenURL }}">Google</option>
+              <option value="{{ microsoftTokenURL }}">Microsoft 365</option>
+            </datalist>
+          </div>
+          <div>
+            <label for="alerts_smtp_oauth_client_id">{{ t("Client ID") }}</label>
+            <input type="text" id="alerts_smtp_oauth_client_id" name="smtp_oauth_client_id" value="{{ form.oauthClientID }}" maxlength="4096" autocomplete="off">
+          </div>
+          <div>
+            <label for="alerts_smtp_oauth_client_secret">{{ t("Client Secret") }}</label>
+            <input type="password" id="alerts_smtp_oauth_client_secret" name="smtp_oauth_client_secret" value="" maxlength="4096" autocomplete="new-password"{% if oauthSecretSet %} placeholder="{{ t("Unchanged") }}{% if oauthSecretHint %} {{ oauthSecretHint }}{% endif %}"{% endif %}>
+          </div>
+          <div>
+            <label for="alerts_smtp_oauth_refresh_token">{{ t("Refresh Token") }}</label>
+            <input type="password" id="alerts_smtp_oauth_refresh_token" name="smtp_oauth_refresh_token" value="" maxlength="4096" autocomplete="new-password"{% if oauthRefreshSet %} placeholder="{{ t("Unchanged") }}{% if oauthRefreshHint %} {{ oauthRefreshHint }}{% endif %}"{% endif %}>
+          </div>
+          <div>
+            <label for="alerts_smtp_oauth_scope">{{ t("Scope") }}</label>
+            <input type="text" id="alerts_smtp_oauth_scope" name="smtp_oauth_scope" value="{{ form.oauthScope }}" maxlength="4096" placeholder="https://mail.google.com/" autocomplete="off">
+          </div>
+        </fieldset>
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+        <span class="me-auto text-sm text-gray-500 dark:text-gray-400">{{ t("The test uses the saved settings and is sent to the e-mail address of your account:") }} <span class="font-medium" data-smtp-test-to>{{ testEmailTo }}</span></span>
+        <button type="submit" class="btn btn-secondary" form="smtp-test"{% if not smtpConfigured %} disabled{% endif %}>{{ t("Send test e-mail") }}</button>
+      </div>
+    </section>
+
+    <div class="flex justify-end">
+      <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+    </div>
+  </form>
+  <form method="post" action="/admin/settings/smtp/test" id="smtp-test" class="hidden">
+    <input type="hidden" name="_token" value="{{ csrf_token('alerts-settings') }}">
+  </form>
+</div>
+{% endblock %}

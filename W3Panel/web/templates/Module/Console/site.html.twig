@@ -1,0 +1,64 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}Console{% endblock %}
+{% block siteTab %}console{% endblock %}
+{% block siteBody %}
+{#- Onglet Console d'un site (module Console, docs/todo_console.md, lots C2 et C3, G-352) : terminal
+    Bash sous le compte du site, ouvert par le navigateur sur le WebSocket de la page ; sessions
+    ouvertes sur le site, fermées par l'administrateur ou leur propriétaire. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<section class="card" data-console
+  data-console-socket="{{ socket }}" data-console-token="{{ csrf_token(csrfSocket) }}"
+  data-console-user="{{ account }}" data-console-cwd="{{ cwd }}" data-console-labels="{{ labels }}">
+  <div class="card-header flex flex-wrap items-center gap-2">
+    <h2 class="card-title">{{ t("Console") }}</h2>
+    <span class="min-w-0 truncate font-mono text-sm text-gray-600 dark:text-gray-300" data-console-prompt><span data-console-account>{{ account }}</span>@<span data-console-location>{{ cwd }}</span></span>
+    <span class="badge badge-gray" data-console-status="idle">{{ t("Not connected") }}</span>
+  </div>
+  <div class="card-body space-y-3">
+    <div class="alert alert-info" role="status" data-console-warning>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+      {{ t("The session runs as the Linux account of the site, never as root. It ends when you close or reload this tab: a command still running is then interrupted. It also ends after %idle% minutes without activity and after %max% hours.", {'%idle%': idleMinutes, '%max%': maxHours}) }}
+    </div></div>
+    <div class="flex flex-wrap gap-2" data-console-toolbar>
+      <button type="button" class="btn btn-primary" data-console-open>{{ icon('terminal', 'size-4') }}{{ t("Open the console") }}</button>
+      <button type="button" class="btn btn-secondary" data-console-ctrlc disabled>Ctrl+C</button>
+      <button type="button" class="btn btn-secondary" data-console-clear disabled>{{ t("Clear") }}</button>
+      <button type="button" class="btn btn-secondary" data-console-copy disabled>{{ icon('copy', 'size-4') }}{{ t("Copy") }}</button>
+      <button type="button" class="btn btn-secondary" data-console-fullscreen disabled>{{ t("Full screen") }}</button>
+    </div>
+    <div class="console-terminal" data-console-terminal></div>
+    <div class="hidden flex-wrap gap-1 sm:hidden" data-console-keys>
+      {% for key, label in {'esc': 'Esc', 'tab': 'Tab', 'ctrl': 'Ctrl', 'left': '←', 'up': '↑', 'down': '↓', 'right': '→'} %}
+      <button type="button" class="btn btn-secondary" data-console-key="{{ key }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <p class="hidden text-sm text-red-700 dark:text-red-400" role="alert" data-console-error></p>
+  </div>
+</section>
+
+<section class="card overflow-hidden" data-console-sessions>
+  <div class="card-header"><h2 class="card-title">{{ t("Open sessions") }}</h2>
+    <span class="badge badge-gray">{{ sessions|length }} / {{ perSite }}</span></div>
+  {% if sessions %}
+  <div class="overflow-x-auto">
+    <table class="table-modern">
+      <thead><tr><th scope="col">{{ t("User") }}</th><th scope="col">{{ t("Since") }}</th><th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th></tr></thead>
+      <tbody>
+      {% for s in sessions %}
+        <tr data-console-session="{{ s.id }}">
+          <td>{{ s.user }}{% if s.mine %} <span class="badge badge-gray">{{ t("You") }}</span>{% endif %}</td>
+          <td class="whitespace-nowrap">{{ s.since }}</td>
+          <td class="text-right">{% if s.canClose %}
+            <form method="post" action="/site/{{ site.domainName }}/console/sessions/{{ s.id }}/close" class="contents">
+              <input type="hidden" name="_token" value="{{ csrf_token(csrfClose) }}">
+              <button type="submit" class="btn btn-danger" data-confirm="{{ t("Close this console session? A command still running is interrupted.") }}" data-confirm-label="{{ t("Close") }}">{{ icon('close', 'size-4') }}{{ t("Close") }}</button>
+            </form>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No console session is open on this site.") }}</p></div>
+  {% endif %}
+</section>
+{% endblock %}

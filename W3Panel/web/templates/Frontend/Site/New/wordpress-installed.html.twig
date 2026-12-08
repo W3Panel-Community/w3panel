@@ -1,0 +1,23 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}sites{% endblock %}
+{% block pageTitle %}{{ t("WordPress Site has been created!") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex items-center gap-3">
+    <span class="flex size-10 items-center justify-center rounded-none bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-400">{{ icon('success', 'size-6') }}</span>
+    {% with title=t("WordPress Site has been created!") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  </div>
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <section class="card">
+    <div class="card-header">
+      <p class="text-sm text-gray-600 dark:text-gray-400">{{ t("Copy the credentials for your created WordPress site.") }}</p>
+      <button type="button" class="btn btn-secondary btn-sm group" data-copy="{{ siteCredentials }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
+    </div>
+    <div class="card-body">
+      <textarea id="site-credentials" name="site-credentials" class="input font-mono text-xs" rows="20" readonly>{{ siteCredentials }}</textarea>
+    </div>
+  </section>
+  <a href="{{ path('wpanel_sites') }}" class="btn btn-secondary">{{ t("Back to Sites") }}</a>
+</div>
+{% endblock %}

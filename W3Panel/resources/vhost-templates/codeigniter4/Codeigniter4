@@ -1,0 +1,89 @@
+#{"phpVersion":"8.4","rootDirectory":"public"}
+server {
+  listen 80;
+  listen [::]:80;
+  {{server_name}}
+  {{root}}
+
+  # Défi ACME HTTP-01 (Let's Encrypt)
+  location ^~ /.well-known/acme-challenge/ {
+    allow all;
+    auth_basic off;
+    default_type text/plain;
+    try_files $uri =404;
+  }
+
+  location / {
+    return 301 https://$host$request_uri;
+  }
+}
+
+server {
+  listen 443 ssl http2;
+  listen [::]:443 ssl http2;
+  {{ssl_certificate_key}}
+  {{ssl_certificate}}
+  {{server_name}}
+  {{root}}
+  {{nginx_access_log}}
+  {{nginx_error_log}}
+
+{{settings}}
+
+  # En-têtes de sécurité (G-287, lot 7 de l'audit du 25 nov. ; sans HSTS, choix du 26 nov. 2026). Un
+  # « add_header » dans une location annule ceux-ci : les répéter dans la location.
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+  add_header X-Frame-Options "SAMEORIGIN" always;
+
+  index index.php index.html;
+  client_max_body_size 512M;
+
+  # Protection des fichiers et dossiers sensibles
+  location ~ /\.(?!well-known/) {
+    deny all;
+  }
+
+  location ~* ^/(?:app|system|writable|tests|vendor|\.github)(?:/|$) {
+    deny all;
+  }
+
+  location ~* \.(?:env|ini|log|conf|dist|md|yml|yaml|lock|json|xml|sql|bak|old|swp)$ {
+    deny all;
+  }
+
+  # Fichiers statiques
+  location ~* \.(?:css|js|mjs|map|jpe?g|png|gif|webp|avif|ico|svg|woff2?|ttf|otf|eot|mp4|webm|ogg|mp3|pdf|zip)$ {
+    expires 30d;
+    add_header Cache-Control "public";
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    access_log off;
+    try_files $uri =404;
+  }
+
+  # Routage CodeIgniter 4
+  location / {
+    try_files $uri $uri/ /index.php?$query_string;
+  }
+
+  # Exécution PHP
+  location ~ \.php$ {
+    try_files $uri =404;
+    fastcgi_split_path_info ^(.+\.php)(/.+)$;
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+    fastcgi_param DOCUMENT_ROOT $realpath_root;
+    fastcgi_param PHP_VALUE "{{php_settings}}";
+    fastcgi_pass unix:{{php_fpm_socket}};
+    fastcgi_read_timeout 3600;
+    fastcgi_buffer_size 128k;
+    fastcgi_buffers 16 128k;
+  }
+
+  # Bloquer l'accès aux fichiers PHP non autorisés
+  location ~* \.php(?:/|$) {
+    deny all;
+  }
+}

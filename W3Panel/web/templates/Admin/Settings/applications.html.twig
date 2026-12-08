@@ -1,0 +1,188 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}settings{% endblock %}
+{% block pageTitle %}{{ t("Applications") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+{#- Paramètres > Applications (G-138) : applications installées sur le serveur, dépôt d'origine, version,
+    mise à jour disponible et commande de mise à jour à copier. Lecture seule : relevé par dpkg-query et
+    apt-cache policy sous l'identité du panneau, refait à chaque affichage ; le panneau n'installe ni ne
+    met à jour aucun paquet, et ne lance pas « apt-get update ».
+    Rafraîchissement des listes (G-150) : le panneau ne lance pas « apt-get update » ; il montre le
+    minuteur apt-daily.timer et APT::Periodic::Update-Package-Lists, et avertit quand les listes ont
+    plus de 48 h ou que le minuteur ne les rafraîchit plus.
+    Mise à jour (lot M3) : bouton « Mettre à jour » dans la ligne d'une application qui a une mise à jour
+    (rclone, UFW, PHP, Redis, ProFTPD), avec confirmation. Pas de simulation affichée (G-152) :
+    le panneau la fait au moment de la mise à jour, w3panel-root la refait avec tous les contrôles et
+    met à jour en tâche de fond. Bandeau de l'opération en cours (état relu toutes les deux secondes par applications.js,
+    page rechargée à la fin). Colonne « Result » du tableau : dernière mise à jour faite par le
+    panneau pour l'application, une icône de couleur ; résultat, message, paquets et versions dans une
+    info-bulle (Flowbite, data-tooltip-target ; bulles hors du conteneur défilant, qui les couperait).
+    Versions coupées au premier « + » ou « ~ » (8.5.13-2), version complète dans une info-bulle à côté.
+    Bouton « CLI » : copie la commande de mise à jour à lancer à la main. -#}
+<div class="space-y-6" data-app-operations data-status-url="/admin/settings/applications/status"{% if runningOperation %} data-job-running{% endif %}>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    {% include "UI/tab-nav-toggle.html.twig" %}
+  </div>
+  {% with active='applications' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% if runningOperation %}
+    <div class="alert alert-info" role="status" data-app-running="{{ runningOperation.id }}">
+      <span class="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" aria-hidden="true"></span>
+      <div>{{ t("Update of %application% in progress: %step%", {'%application%': runningOperation.application, '%step%': t(runningOperation.stepLabel)}) }}. {{ t("The page reloads by itself at the end.") }}</div>
+    </div>
+  {% endif %}
+  {% if failed %}
+    <div class="alert alert-danger"><div>{{ t("The applications installed on the server could not be listed. The reason is in the journal of the panel.") }}</div></div>
+  {% endif %}
+  {% if operationsFailed %}
+    <div class="alert alert-danger" role="alert"><div>{{ t("The state of the updates could not be read. The reason is in the journal of the panel.") }}</div></div>
+  {% endif %}
+  {% if listsStale or not refresh.working %}
+    <div class="alert alert-warning" role="alert" data-lists-warning>
+      <div class="space-y-2">
+        {% if listsStale %}
+          <p class="font-medium" data-lists-stale>{% if hasListsDate %}{{ t("The package lists have not been updated for more than 48 hours: the available updates shown below may be missing.") }}{% else %}{{ t("The date of the package lists is unknown: the available updates shown below may be missing.") }}{% endif %}</p>
+        {% endif %}
+        {% if refresh.timerKnown and refresh.timerState != 'active' %}
+          <p data-lists-timer-off>{% if refresh.timerState == 'missing' %}{{ t("The apt-daily.timer timer is not installed: the system does not update the package lists by itself.") }}{% else %}{{ t("The apt-daily.timer timer is not active: the system no longer updates the package lists by itself.") }}{% endif %}</p>
+          {% if refresh.timerState == 'masked' %}
+            <p>{{ t("To enable it again, run on the server:") }} <code class="font-mono text-xs">sudo systemctl unmask apt-daily.timer && sudo systemctl enable --now apt-daily.timer</code></p>
+          {% elif refresh.timerState == 'inactive' %}
+            <p>{{ t("To enable it again, run on the server:") }} <code class="font-mono text-xs">sudo systemctl enable --now apt-daily.timer</code></p>
+          {% endif %}
+        {% endif %}
+        {% if refresh.intervalKnown and not refresh.intervalEnabled %}
+          <p data-lists-periodic-off>{{ t("APT::Periodic::Update-Package-Lists is not enabled: the timer runs but does not update the package lists. Set it to 1 in /etc/apt/apt.conf.d/20auto-upgrades.") }}</p>
+        {% endif %}
+        <p>{{ t("To update the package lists now, run on the server:") }} <code class="font-mono text-xs">sudo apt-get update</code></p>
+      </div>
+    </div>
+  {% endif %}
+  <section class="card" id="applications">
+    <div class="card-header flex flex-wrap items-center justify-between gap-2">
+      <h2 class="card-title">{{ t("Installed Applications") }}</h2>
+      {% if updates %}<span class="badge badge-amber" id="applications-updates">{{ t("Updates available: %count%", {'%count%': updates}) }}</span>{% endif %}
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead><tr><th scope="col">{{ t("Application") }}</th><th scope="col">{{ t("Repository") }}</th><th scope="col">{{ t("Version") }}</th><th scope="col">{{ t("Update available") }}</th><th scope="col">{{ t("Result") }}</th><th scope="col" class="text-end">{{ t("Action") }}</th></tr></thead>
+        <tbody>
+        {% for a in applications %}
+          <tr data-application="{{ a.name }}">
+            <td>
+              <div class="font-medium text-gray-900 dark:text-white">{{ a.name }}</div>
+              {% if a.package %}<div class="font-mono text-xs text-gray-500 dark:text-gray-400">{{ a.package }}</div>{% endif %}
+            </td>
+            <td>
+              <div>{{ t(a.repository) }}</div>
+              {% if a.origin %}<div class="font-mono text-xs text-gray-500 dark:text-gray-400">{{ a.origin }}</div>{% endif %}
+            </td>
+            <td class="whitespace-nowrap font-mono text-sm">
+              {%- if a.versionShort %}<span class="inline-flex items-center gap-1" data-app-version="{{ a.version }}">{{ a.versionShort }}<button type="button" class="icon-btn size-6 text-gray-400 dark:text-gray-500" data-tooltip-target="app-version-{{ loop.index }}" data-tooltip-placement="top" aria-describedby="app-version-{{ loop.index }}" aria-label="{{ t("Full version") }}">{{ icon('info', 'size-4') }}</button></span>{% else %}{{ a.version }}{% endif -%}
+            </td>
+            <td>
+              {% if a.updateAvailable %}
+                <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-amber-700 dark:text-amber-400"><span class="size-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"></span><span class="font-mono" data-app-candidate="{{ a.candidate }}">{% if a.candidateShort %}{{ a.candidateShort }}{% else %}{{ a.candidate }}{% endif %}</span>{% if a.candidateShort %}<button type="button" class="icon-btn size-6 text-gray-400 dark:text-gray-500" data-tooltip-target="app-candidate-{{ loop.index }}" data-tooltip-placement="top" aria-describedby="app-candidate-{{ loop.index }}" aria-label="{{ t("Full version") }}">{{ icon('info', 'size-4') }}</button>{% endif %}</span>
+              {% elif a.bundled %}
+                <span class="text-sm text-gray-500 dark:text-gray-400">{{ t("With W3Panel") }}</span>
+              {% else %}
+                <span class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400"><span class="size-2 shrink-0 rounded-full bg-green-500" aria-hidden="true"></span>{{ t("Up to date") }}</span>
+              {% endif %}
+            </td>
+            <td class="text-sm" data-app-result>
+              {% if a.operation %}
+                {%- set st = a.operation.status -%}
+                <button type="button" class="icon-btn size-7{% if st == 'succeeded' %} text-green-600 dark:text-green-400{% elif st == 'running' %} text-primary-600 dark:text-primary-400{% elif st == 'aborted' %} text-gray-500 dark:text-gray-400{% elif st == 'rolled_back' %} text-amber-600 dark:text-amber-400{% else %} text-red-600 dark:text-red-400{% endif %}" data-app-operation="{{ a.operation.id }}" data-app-operation-status="{{ st }}" data-tooltip-target="app-result-{{ a.operation.id }}" data-tooltip-placement="left" aria-describedby="app-result-{{ a.operation.id }}" aria-label="{{ t(a.operation.statusLabel) }}">
+                  {%- if st == 'succeeded' %}{{ icon('success', 'size-5') }}{% elif st == 'running' %}<span class="size-4 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" aria-hidden="true"></span>{% elif st == 'aborted' %}{{ icon('info', 'size-5') }}{% else %}{{ icon('warning', 'size-5') }}{% endif -%}
+                </button>
+              {% else %}
+                <span class="text-gray-400 dark:text-gray-500">—</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {% if a.command %}
+              <div class="inline-flex flex-wrap items-center justify-end gap-2">
+                <button type="button" class="btn btn-secondary btn-sm group" aria-label="CLI : {{ t("Copy the command") }}" data-copy="{{ a.command }}" title="{{ a.command }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}CLI</button>
+                {% if a.upgradable %}
+                <form method="post" action="/admin/settings/applications/upgrade" class="inline" data-upgrade="{{ a.package }}" data-submit-progress="{{ t("Starting") }}">
+                  <input type="hidden" name="_token" value="{{ csrf_token(upgradeToken) }}">
+                  <input type="hidden" name="package" value="{{ a.package }}">
+                  <button type="submit" class="btn btn-primary btn-sm" data-confirm-tone="neutral" data-confirm="{{ t("Update %application% to %version%? %effect%", {'%application%': a.name, '%version%': a.candidate, '%effect%': t(a.effect)}) }}"{% if runningOperation %} disabled title="{{ t("An update is already in progress.") }}"{% endif %}>{{ t("Update") }}</button>
+                </form>
+                {% endif %}
+              </div>
+              {% else %}
+                <span class="text-gray-400 dark:text-gray-500">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-gray-500 dark:text-gray-400">—</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% for a in applications %}
+    {% if a.versionShort %}<div id="app-version-{{ loop.index }}" role="tooltip" class="tooltip invisible absolute z-10 inline-block rounded-lg bg-gray-900 px-3 py-2 font-mono text-xs text-white opacity-0 shadow-xs transition-opacity duration-300 dark:bg-gray-700">{{ a.version }}<div class="tooltip-arrow" data-popper-arrow></div></div>{% endif %}
+    {% if a.candidateShort %}<div id="app-candidate-{{ loop.index }}" role="tooltip" class="tooltip invisible absolute z-10 inline-block rounded-lg bg-gray-900 px-3 py-2 font-mono text-xs text-white opacity-0 shadow-xs transition-opacity duration-300 dark:bg-gray-700">{{ a.candidate }}<div class="tooltip-arrow" data-popper-arrow></div></div>{% endif %}
+    {% endfor %}
+    {% for a in applications %}{% if a.operation %}
+    <div id="app-result-{{ a.operation.id }}" role="tooltip" class="tooltip invisible absolute z-10 inline-block max-w-lg rounded-lg bg-gray-900 px-3 py-2 text-xs text-white opacity-0 shadow-xs transition-opacity duration-300 dark:bg-gray-700" data-app-result-tooltip="{{ a.operation.id }}">
+      <div class="font-medium">{{ t(a.operation.statusLabel) }}</div>
+      {% if a.operation.message %}<div class="mt-1 max-w-sm whitespace-normal">{{ a.operation.message }}</div>{% endif %}
+      {% if a.operation.packages|length %}
+        <div class="mb-1 mt-2 font-medium">{{ t("Packages") }}</div>
+        {% for c in a.operation.packages %}<div class="whitespace-nowrap font-mono">{{ c.name }} {{ c.current }} → {{ c.new }}</div>{% endfor %}
+      {% endif %}
+      <div class="tooltip-arrow" data-popper-arrow></div>
+    </div>
+    {% endif %}{% endfor %}
+    <div class="space-y-1 border-t border-gray-200 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
+      {% if system %}<p>{{ t("System") }} : {{ system }}</p>{% endif %}
+      <p>{{ t("The available versions are those of the package lists of the system: the panel does not run apt-get update.") }}{% if hasListsDate %} {{ t("Package lists updated on %date%.", {'%date%': listsUpdatedAt|date('M j, Y H:i', user.timezone)}) }}{% endif %}</p>
+      <p>{{ t("The panel updates PHP, Redis, ProFTPD, UFW and rclone itself: it checks the application afterwards and puts the previous versions back if a check fails. For the other applications, run the command of the CLI button as root on the server.") }}</p>
+    </div>
+  </section>
+  <section class="card" id="lists-refresh" data-lists-refresh>
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Automatic update of the package lists") }}</h2>
+    </div>
+    <div class="card-body space-y-4 text-sm">
+      <p class="text-gray-500 dark:text-gray-400">{{ t("The system updates the package lists by itself, as root, with the apt-daily.timer timer. The panel only reads this setting.") }}</p>
+      <dl class="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+        <dt class="font-medium text-gray-900 dark:text-white">{{ t("Timer") }} <span class="font-mono text-xs font-normal">apt-daily.timer</span></dt>
+        <dd data-lists-timer="{% if refresh.timerKnown %}{{ refresh.timerState }}{% else %}unknown{% endif %}">
+          {% if not refresh.timerKnown %}{{ t("Unknown") }}
+          {% elif refresh.timerState == 'active' %}<span class="inline-flex items-center gap-1.5 text-green-700 dark:text-green-400"><span class="size-2 shrink-0 rounded-full bg-green-500" aria-hidden="true"></span>{{ t("Active") }}</span>
+          {% elif refresh.timerState == 'masked' %}<span class="text-red-700 dark:text-red-400">{{ t("Masked") }}</span>
+          {% elif refresh.timerState == 'missing' %}<span class="text-red-700 dark:text-red-400">{{ t("Not installed") }}</span>
+          {% else %}<span class="text-red-700 dark:text-red-400">{{ t("Stopped") }}</span>{% endif %}
+          {% if refresh.timerKnown and refresh.timerState != 'missing' %}<span class="text-gray-500 dark:text-gray-400"> · {% if refresh.timerEnabled %}{{ t("started at boot") }}{% else %}{{ t("not started at boot") }}{% endif %}</span>{% endif %}
+        </dd>
+        {% if refresh.calendar %}
+          <dt class="font-medium text-gray-900 dark:text-white">{{ t("Schedule") }}</dt>
+          <dd data-lists-calendar><span class="font-mono text-xs">{{ refresh.calendar }}</span>{% if refresh.randomDelay %} <span class="text-gray-500 dark:text-gray-400">{{ t("(plus a random delay of up to %delay%)", {'%delay%': refresh.randomDelay}) }}</span>{% endif %}</dd>
+        {% endif %}
+        {% if refresh.timerKnown and refresh.timerState != 'missing' %}
+          <dt class="font-medium text-gray-900 dark:text-white">{{ t("Last run") }}</dt>
+          <dd data-lists-last-run>{% if refresh.hasLastRun %}{{ refresh.lastRun|date('M j, Y H:i', user.timezone) }}{% else %}{{ t("Never") }}{% endif %}</dd>
+          <dt class="font-medium text-gray-900 dark:text-white">{{ t("Next run") }}</dt>
+          <dd data-lists-next-run>{% if refresh.hasNextRun %}{{ refresh.nextRun|date('M j, Y H:i', user.timezone) }}{% else %}—{% endif %}</dd>
+        {% endif %}
+        <dt class="font-medium text-gray-900 dark:text-white"><span class="font-mono text-xs">APT::Periodic::Update-Package-Lists</span></dt>
+        <dd data-lists-periodic="{{ refresh.interval }}">
+          {% if not refresh.intervalKnown %}{{ t("Unknown") }}
+          {% elif not refresh.intervalEnabled %}<span class="text-red-700 dark:text-red-400">{{ t("Disabled") }}</span>{% if refresh.interval %} <span class="font-mono text-xs text-gray-500 dark:text-gray-400">({{ refresh.interval }})</span>{% endif %}
+          {% elif refresh.intervalDays == 1 %}{{ t("Every day") }} <span class="font-mono text-xs text-gray-500 dark:text-gray-400">(1)</span>
+          {% elif refresh.intervalDays > 1 %}{{ t("Every %count% days", {'%count%': refresh.intervalDays}) }} <span class="font-mono text-xs text-gray-500 dark:text-gray-400">({{ refresh.interval }})</span>
+          {% else %}<span class="font-mono text-xs">{{ refresh.interval }}</span>{% endif %}
+        </dd>
+        <dt class="font-medium text-gray-900 dark:text-white">{{ t("Package lists") }}</dt>
+        <dd data-lists-date>{% if hasListsDate %}{{ t("Updated on %date%.", {'%date%': listsUpdatedAt|date('M j, Y H:i', user.timezone)}) }}{% else %}{{ t("Unknown") }}{% endif %}{% if listsStale %} <span class="badge badge-amber">{{ t("More than 48 hours old") }}</span>{% endif %}</dd>
+      </dl>
+      <p class="text-gray-500 dark:text-gray-400">{{ t("The panel does not run apt-get update. To check now, run on the server:") }} <code class="font-mono text-xs">sudo apt-get update</code></p>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{#- Pages d'un site : en-tête (domaine, utilisateur, adresse IP), onglets, contenu.
+    La page choisit l'onglet actif par {% block siteTab %}databases{% endblock %} et
+    remplit {% block siteBody %}. -#}
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}sites{% endblock %}
+{% block breadcrumb %}
+<nav class="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
+  <a class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white" href="{{ path('wpanel_sites') }}">{{ t("Sites") }}</a>
+  <span class="text-gray-300 dark:text-gray-600">/</span>
+  <span class="truncate font-medium text-gray-900 dark:text-white">{{ site.domainName }}</span>
+</nav>
+{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+{% set tab = self.siteTab()|trim %}
+{#- Entrées : [onglet, adresse, libellé, icône, affichée]. -#}
+{% set siteTabs = [
+  ['settings', path('wpanel_site_settings', {'domainName': site.domainName}), t("Settings"), 'settings', true],
+  ['vhost', path('wpanel_site_vhost', {'domainName': site.domainName}), t("Vhost"), 'sites', true],
+  ['databases', path('wpanel_site_databases', {'domainName': site.domainName}), t("Databases"), 'database', site.type != constant('App\\Entity\\Site::TYPE_STATIC')],
+  ['cache', path('wpanel_site_page_cache', {'domainName': site.domainName}), t("Page Cache"), 'gauge', site.type == constant('App\\Entity\\Site::TYPE_PHP') and site.varnishCache == true],
+  ['certificates', path('wpanel_site_certificates', {'domainName': site.domainName}), t("SSL/TLS"), 'lock', true],
+  ['protection', '/site/' ~ site.domainName ~ '/protection', t("Protection"), 'shield', true],
+  ['users', path('wpanel_site_users', {'domainName': site.domainName}), t("SSH / FTP"), 'terminal', true],
+  ['file-manager', path('wpanel_site_file_manager', {'domainName': site.domainName}), t("File Manager"), 'folder', true],
+  ['cron-jobs', path('wpanel_site_cron_jobs', {'domainName': site.domainName}), t("Cron Jobs"), 'events', true],
+  ['logs', path('wpanel_site_logs', {'domainName': site.domainName}), t("Logs"), 'logs', true]
+] %}
+{#- Onglets des modules activés (lot M0, G-332), même format, après ceux du cœur. -#}
+{% set siteTabs = siteTabs + moduleSiteTabs(site.domainName, site.type) %}
+{#- Actions personnalisées du site (G-404) : dans le menu burger et en tuiles, après les onglets. -#}
+{% set siteActionList = siteActions(site.domainName) %}
+<div class="space-y-6" data-site-tab="{% block siteTab %}{% endblock %}">
+  {#- Site suspendu par un administrateur (G-412, D4) : vu par tous les rôles, sans bouton. -#}
+  {% if site.suspended is defined and site.suspended %}
+  <div class="alert alert-warning" role="status" data-site-suspended-banner>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+    <p class="font-medium">{{ t("This site is suspended by an administrator.") }}</p>
+    <p class="text-sm">{{ t("All its domains answer 503 with a maintenance page. Files, databases, PHP, applications, SSH, SFTP, FTP and cron jobs keep running.") }}</p>
+  </div></div>
+  {% endif %}
+  {#- Quota de disque dépassé (G-303) : relevé toutes les 5 minutes. -#}
+  {% if diskQuota is defined %}
+  {% include "UI/disk-quota-banner.html.twig" %}
+  {% endif %}
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="max-w-full min-w-0 truncate text-2xl max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere] font-semibold tracking-tight text-gray-900 dark:text-white">{{ site.domainName }}</h1>
+        <span class="badge badge-primary">{{ site.type|upper }}</span>
+      </div>
+      <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-500 dark:text-gray-400">
+        <div class="flex items-center gap-1.5">
+          <dt class="sr-only">{{ t("Domain") }}</dt>
+          {{ icon('external', 'size-4') }}
+          <dd><a class="link" target="_blank" rel="noopener noreferrer" href="https://{{ site.domainName }}">{{ t("Domain") }}</a></dd>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <dt>{{ t("Site User") }}</dt>
+          <dd><button type="button" class="group inline-flex items-center gap-1 rounded font-mono text-gray-900 hover:text-primary-600 dark:text-gray-200 dark:hover:text-primary-400" data-copy="{{ site.user }}" title="{{ t("Click to Copy") }}">{{ site.user }}{{ icon('copy', 'size-3.5 opacity-50 group-hover:opacity-100 group-data-copied:hidden') }}{{ icon('check', 'hidden size-3.5 text-green-600 group-data-copied:block') }}</button></dd>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <dt>{{ t("IP Address") }}</dt>
+          <dd><button type="button" class="group inline-flex items-center gap-1 rounded font-mono text-gray-900 hover:text-primary-600 dark:text-gray-200 dark:hover:text-primary-400" data-copy="{{ instance.ipv4PublicIp }}" title="{{ t("Click to Copy") }}">{{ instance.ipv4PublicIp }}{{ icon('copy', 'size-3.5 opacity-50 group-hover:opacity-100 group-data-copied:hidden') }}{{ icon('check', 'hidden size-3.5 text-green-600 group-data-copied:block') }}</button></dd>
+        </div>
+      </dl>
+    </div>
+    {% include "UI/tab-nav-toggle.html.twig" %}
+  </div>
+  {% set navTabs = siteTabs %}{% set navActive = tab %}{% set navActions = siteActionList %}{% include "UI/tab-nav.html.twig" %}
+  {% for a in siteActionList %}{% include "UI/site-action-dialog.html.twig" %}{% endfor %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% block siteBody %}{% endblock %}
+</div>
+{% endblock %}

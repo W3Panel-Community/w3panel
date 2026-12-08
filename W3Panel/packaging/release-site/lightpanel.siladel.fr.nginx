@@ -1,0 +1,41 @@
+# lightpanel.siladel.fr — ancienne adresse du site de distribution (décision G-429) : tout est
+# redirigé (301) vers w3panel.siladel.fr, chemin et requête gardés. Les serveurs installés avant
+# le nom W3Panel y trouvent encore leur mise à jour (curl -fsSL et wget suivent la redirection,
+# le contrôle de version du panneau aussi) ; leur config.toml est passé à la nouvelle adresse par
+# w3panel-setup à la mise à jour. Le certificat de cette adresse doit continuer d'être renouvelé :
+# la validation Let's Encrypt (certbot --webroot) reste servie sur le port 80.
+# Installé par setup-vhost.sh, si le certificat de l'ancienne adresse existe.
+
+server {
+	listen 80;
+	listen [::]:80;
+	server_name lightpanel.siladel.fr;
+
+	location ^~ /.well-known/acme-challenge/ {
+		root /var/www/lightpanel.siladel.fr/htdocs;
+		default_type text/plain;
+	}
+
+	location / {
+		return 301 https://w3panel.siladel.fr$request_uri;
+	}
+}
+
+server {
+	listen 443 ssl http2;
+	listen [::]:443 ssl http2;
+	server_name lightpanel.siladel.fr;
+
+	access_log /var/www/lightpanel.siladel.fr/logs/access.log;
+	error_log /var/www/lightpanel.siladel.fr/logs/error.log;
+
+	ssl_certificate /etc/letsencrypt/live/lightpanel.siladel.fr/fullchain.pem;
+	ssl_certificate_key /etc/letsencrypt/live/lightpanel.siladel.fr/privkey.pem;
+	ssl_protocols TLSv1.2 TLSv1.3;
+
+	server_tokens off;
+
+	location / {
+		return 301 https://w3panel.siladel.fr$request_uri;
+	}
+}

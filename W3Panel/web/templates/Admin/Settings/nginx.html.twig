@@ -1,0 +1,62 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}settings{% endblock %}
+{% block pageTitle %}Nginx{% endblock %}
+{% block body %}
+{#- Paramètres > Nginx (demande de l'utilisateur du 29 nov. 2026, LP-AUDIT-185) : connexions de nginx pour tout le serveur et
+    connexions simultanées par visiteur et par site. Écrites par w3panel-root (nginx -t, tout remis si refusé), puis nginx
+    rechargé. -#}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    {% include "UI/tab-nav-toggle.html.twig" %}
+  </div>
+  {% with active='nginx' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% if not set %}
+    <div class="alert alert-warning"><div>{{ t("These limits have not been applied on this server yet: the values below are the proposed ones. Save to apply them.") }}</div></div>
+  {% endif %}
+  <form method="post" action="/admin/settings/nginx" class="form-modern" id="nginx-limits-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-nginx') }}">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">{{ t("Connections") }}</h2></div>
+      <div class="card-body grid gap-5 sm:grid-cols-3">
+        <div>
+          <label class="required" for="nginx_workers">{{ t("Connections per nginx process") }}</label>
+          <input type="number" id="nginx_workers" name="workers" value="{{ workers }}" min="{{ bounds.workersMin }}" max="{{ bounds.workersMax }}" required>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">worker_connections · {{ bounds.workersMin }}–{{ bounds.workersMax }}</p>
+        </div>
+        <div>
+          <label class="required" for="nginx_visitor">{{ t("Simultaneous connections per visitor") }}</label>
+          <input type="number" id="nginx_visitor" name="visitor" value="{{ visitor }}" min="0" max="{{ bounds.visitorMax }}" required>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">0 = {{ t("unlimited") }} · {{ bounds.visitorMin }}–{{ bounds.visitorMax }}</p>
+        </div>
+        <div>
+          <label class="required" for="nginx_site">{{ t("Simultaneous connections per site") }}</label>
+          <input type="number" id="nginx_site" name="site" value="{{ site }}" min="0" max="{{ bounds.siteMax }}" required>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">0 = {{ t("unlimited") }} · {{ bounds.siteMin }}–{{ bounds.siteMax }}</p>
+        </div>
+      </div>
+      <div class="space-y-2 border-t border-gray-200 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
+        <p>{{ t("nginx runs one process per CPU core (%cpus% here): up to %total% connections in all, including those to PHP and to the internal relay.", {'%cpus%': cpus, '%total%': total}) }}</p>
+      </div>
+      <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800"><button type="submit" class="btn btn-primary">{{ t("Save") }}</button></div>
+    </section>
+  </form>
+  {#- Cache de pages des sites (todo_cache-nginx.md) : taille par défaut de la zone de chaque site ; l'administrateur peut en fixer une
+      autre par site (onglet Cache du site). -#}
+  <form method="post" action="/admin/settings/nginx/page-cache" class="form-modern" id="nginx-page-cache-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-nginx-page-cache') }}">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">{{ t("Page Cache") }}</h2></div>
+      <div class="card-body grid gap-5 sm:grid-cols-3">
+        <div>
+          <label class="required" for="nginx_cache_size">{{ t("Cache Size (MiB)") }}</label>
+          <input type="number" id="nginx_cache_size" name="size" value="{{ cacheSize }}" min="{{ bounds.cacheMin }}" max="{{ bounds.cacheMax }}" required>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ bounds.cacheMin }}–{{ bounds.cacheMax }}</p>
+        </div>
+      </div>
+      <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800"><button type="submit" class="btn btn-primary">{{ t("Save") }}</button></div>
+    </section>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}sites{% endblock %}
+{% block pageTitle %}{{ t("New Node.js Site") }}{% endblock %}
+{% block breadcrumb %}{% include "Frontend/Site/New/Partial/breadcrumb.html.twig" %}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password %}
+<div class="space-y-6">
+  {% with title=t("New Node.js Site") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  <div data-domain-helper data-domain="site_new_nodejs_domainName" data-submit-progress="{{ t("Creating") }}" data-submit-message="{{ t("The site is being created: this can take a minute or more. Do not close or reload this page.") }}">
+  {{ form_start(form) }}
+  <section class="card form-modern">
+    <div class="card-body grid gap-5 sm:grid-cols-2">
+      <div class="sm:col-span-2">{{ field(form.domainName) }}</div>
+      {{ field(form.nodejsVersion) }}
+      {{ fieldHelp(form.appListen, t("Unix socket: the application listens on /home/<site user>/run/app.sock, which no other site can take.")) }}
+      {{ fieldHelp(form.port, t("Used in port mode only.")) }}
+      {{ fieldHelp(form.siteUser, t("Linux account of the site, chosen freely: 6 to 12 characters (lowercase letters, digits, - and _), starting with a letter. It owns the files, runs the site, and is the only account that connects to the site over SSH or SFTP.")) }}
+      {% include "Frontend/Site/New/Partial/site-login.html.twig" %}
+    </div>
+    <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a href="{{ path('wpanel_site_new') }}" class="btn btn-secondary">{{ t("Back") }}</a>
+      {{ form_widget(form.submit) }}
+    </div>
+  </section>
+  {{ form_end(form) }}
+  </div>
+</div>
+{% endblock %}

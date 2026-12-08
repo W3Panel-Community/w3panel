@@ -1,0 +1,59 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}notifications{% endblock %}
+{% block pageTitle %}{{ t("Notifications") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Notifications") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"></div>
+  </div>
+  
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <section class="card overflow-hidden">
+    {% if notifications|length %}
+      <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+      {% for notification in notifications %}
+        {% if notification.severity == constant('App\\Entity\\Notification::SEVERITY_CRITICAL') %}
+          {% set sev = ['badge bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/30', t("Critical"), 'bg-red-500', 'critical'] %}
+        {% elif notification.severity == constant('App\\Entity\\Notification::SEVERITY_WARNING') %}
+          {% set sev = ['badge bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30', t("Warning"), 'bg-amber-500', 'warning'] %}
+        {% else %}
+          {% set sev = ['badge badge-green', t("Info"), 'bg-green-500', 'info'] %}
+        {% endif %}
+        <li class="flex flex-wrap items-start gap-4 px-5 py-4{% if notification.isRead == false %} bg-primary-50/40 dark:bg-primary-500/5{% endif %}" data-severity="{{ sev[3] }}"{% if notification.isRead == false %} data-unread{% endif %}>
+          <span class="mt-2 size-2 shrink-0 rounded-none {% if notification.isRead == false %}{{ sev[2] }}{% else %}bg-transparent{% endif %}" aria-hidden="true"></span>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="{{ sev[0] }}">{{ sev[1] }}</span>
+              {#- G-411 : message de retour d'un problème ; notification locale, jamais envoyée. -#}
+              {% if notification.resolved %}<span class="badge badge-green" data-resolved>{{ t("Resolved") }}</span>{% endif %}
+              {% if notification.localOnly %}<span class="badge badge-gray" data-local-only title="{{ t("This notification is only shown in the panel: it is not sent by e-mail or to the webhook.") }}">{{ t("Panel only") }}</span>{% endif %}
+              <span class="text-xs text-gray-500 dark:text-gray-400">{{ notification.createdAt|date('M j, Y H:i:s', user.timezone) }}</span>
+            </div>
+            <h3 class="mt-1 font-medium text-gray-900 dark:text-white">{{ notification.subject }}</h3>
+            <details class="mt-1 text-sm">
+              <summary class="cursor-pointer link">{{ t("Show Message") }}</summary>
+              <p class="mt-2 whitespace-pre-line text-gray-600 dark:text-gray-400">{{ notification.message }}</p>
+            </details>
+            {% if notification.url is not empty %}
+              <a class="mt-1 inline-flex items-center gap-1 text-sm link" target="_blank" rel="noopener noreferrer" href="{{ notification.url }}">{{ t("More Information") }}{{ icon('external', 'size-3.5') }}</a>
+            {% endif %}
+          </div>
+          <div class="flex items-center gap-1">
+            {% if notification.isRead == false %}
+              <form method="post" action="{{ path('wpanel_admin_notification_mark_as_read', {'id': notification.id}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('notification') }}"><button type="submit" class="btn btn-ghost btn-sm">{{ t("Mark as Read") }}</button></form>
+            {% else %}
+              <form method="post" action="{{ path('wpanel_admin_notification_mark_as_unread', {'id': notification.id}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('notification') }}"><button type="submit" class="btn btn-ghost btn-sm">{{ t("Mark as Unread") }}</button></form>
+            {% endif %}
+            <form method="post" action="{{ path('wpanel_admin_notification_delete', {'id': notification.id}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('notification') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}" data-confirm="{{ t("Delete") }}: {{ notification.subject }}">{{ icon('trash') }}</button></form>
+          </div>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No notifications found.") }}</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{#- Rappel des règles d'un compte SSH, SFTP ou FTP d'avant G-240 (Paramètres > SSH / FTP, G-130) ;
+    le nom ne se change pas : seule la règle du mot de passe est rappelée (G-272). -#}
+<p class="sm:col-span-2 text-sm text-gray-500 dark:text-gray-400">
+  {% if kind != 'sftp' or sftpPasswordAuth %}{{ t("Password: %min% to %max% characters.", {'%min%': minPasswordLength, '%max%': maxPasswordLength}) }}{% endif %}
+</p>

@@ -1,0 +1,35 @@
+# Redis propre à un site (décision G-083, audit AM-12) : une instance par compte de site
+# (%i), activée depuis les réglages du site dans W3Panel. Lancée sous le compte du site,
+# sans port TCP : joignable seulement par /run/w3panel-redis/%i/redis.sock (dossier 0750,
+# socket 0770 du compte et du groupe du site). Sans persistance : c'est un cache.
+# Limite mémoire : MAXMEMORY dans /etc/w3panel/redis/%i.conf, écrit par le panneau.
+[Unit]
+Description=Redis du site %i (W3Panel)
+After=network.target
+ConditionPathExists=/etc/w3panel/redis/%i.conf
+
+[Service]
+Type=notify
+User=%i
+Group=%i
+EnvironmentFile=/etc/w3panel/redis/%i.conf
+RuntimeDirectory=w3panel-redis/%i
+RuntimeDirectoryMode=0750
+UMask=0007
+ExecStart=/usr/bin/redis-server --port 0 --unixsocket /run/w3panel-redis/%i/redis.sock --unixsocketperm 770 --save "" --appendonly no --dir /run/w3panel-redis/%i --maxmemory ${MAXMEMORY} --maxmemory-policy allkeys-lru --supervised systemd --daemonize no
+Restart=on-failure
+RestartSec=2
+# Durcissement : rien à écrire hors de son dossier d'exécution, aucun accès réseau IP.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

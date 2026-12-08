@@ -1,0 +1,62 @@
+server {
+  listen 80;
+  listen [::]:80;
+  {{server_name}}
+  {{root}}
+
+  # Défi ACME HTTP-01 (Let's Encrypt) servi en HTTP, sans authentification.
+  location ^~ /.well-known/acme-challenge/ {
+    allow all;
+    auth_basic off;
+    default_type text/plain;
+    try_files $uri =404;
+  }
+
+  location / {
+    return 301 https://$host$request_uri;
+  }
+}
+
+server {
+  listen 443 ssl http2;
+  listen [::]:443 ssl http2;
+  {{ssl_certificate_key}}
+  {{ssl_certificate}}
+  {{server_name}}
+  {{root}}
+  {{nginx_access_log}}
+  {{nginx_error_log}}
+
+{{settings}}
+
+  # En-têtes de sécurité (G-287, lot 7 de l'audit du 25 nov. ; sans HSTS, choix du 26 nov. 2026). Un
+  # « add_header » dans une location annule ceux-ci : les répéter dans la location.
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+  add_header X-Frame-Options "SAMEORIGIN" always;
+
+  client_max_body_size 512M;
+
+  location ~ /\.(?!well-known/) {
+    deny all;
+  }
+
+  location / {
+    proxy_pass {{reverse_proxy_url}};
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 3600s;
+    proxy_read_timeout 3600s;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+}

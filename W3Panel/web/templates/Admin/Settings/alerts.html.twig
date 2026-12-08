@@ -1,0 +1,109 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}settings{% endblock %}
+{% block pageTitle %}{{ t("Alerts") }}{% endblock %}
+{% block body %}
+{#- Alertes externes (G-068) : seuil de gravité, intervalle de rappel et état de l'envoi
+    (G-411), webhook et son essai ; le serveur SMTP est dans
+    l'onglet SMTP (smtp.html.twig). Le secret du webhook n'est jamais réaffiché (champ vide :
+    valeur gardée).
+    Les boutons d'essai appartiennent à deux petits formulaires séparés (attribut form :
+    Entrée dans un champ enregistre toujours) et utilisent les réglages enregistrés. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2">{% include "UI/tab-nav-toggle.html.twig" %}</div>
+  </div>
+  {% with active='alerts' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  <form method="post" action="/admin/settings/alerts" class="space-y-6" id="alerts-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('alerts-settings') }}">
+    <section class="card form-modern">
+      <div class="card-header"><h2 class="card-title">{{ t("Notifications") }}</h2></div>
+      <div class="card-body grid gap-5 sm:grid-cols-2">
+        <div>
+          <label class="required" for="alerts_min_severity">{{ t("Minimum severity") }}</label>
+          <select id="alerts_min_severity" name="min_severity">
+            {% for s in severities %}
+              <option value="{{ s[0] }}"{% if form.minSeverity == s[0] %} selected{% endif %}>{{ s[1]|trans }}</option>
+            {% endfor %}
+          </select>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Every new notification at or above this severity is sent by e-mail and to the webhook, if they are configured.") }}</p>
+        </div>
+        <div>
+          <label class="required" for="alerts_repeat_hours">{{ t("Reminder interval (hours)") }}</label>
+          <input type="number" id="alerts_repeat_hours" name="repeat_hours" value="{{ form.repeatHours }}" min="{{ minRepeat }}" max="{{ maxRepeat }}" required>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("A problem that lasts is reminded once per interval, read or not, and a message is sent when it is resolved. The same event is not sent twice within the interval.") }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card form-modern" data-alert-email>
+      <div class="card-header">
+        <h2 class="card-title">{{ t("E-mail") }}</h2>
+        {% if emailEnabled %}<span class="badge badge-primary">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}
+      </div>
+      <div class="card-body grid gap-5">
+        {% if not smtpConfigured %}<div class="alert alert-warning" role="status" data-smtp-missing><div>{{ t("No SMTP server is configured: alerts are not sent by e-mail.") }} <a class="link" href="/admin/settings/smtp">{{ t("Configure it in the SMTP tab.") }}</a></div></div>{% endif %}
+        <div>
+          <label for="alerts_recipients">{{ t("Recipients") }}</label>
+          <textarea id="alerts_recipients" name="alert_recipients" rows="2" placeholder="ops@example.com, oncall@example.com">{{ form.recipients }}</textarea>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Alerts are sent to these addresses (20 at most, separated by commas), through the server of the SMTP tab. Leave empty to send no alert by e-mail.") }}</p>
+        </div>
+        {% with status=deliveryStatus.email %}{% include "Admin/Settings/Partial/alert-delivery-status.html.twig" %}{% endwith %}
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+        <span class="me-auto text-sm text-gray-500 dark:text-gray-400">{{ t("The test uses the saved settings.") }}</span>
+        <button type="submit" class="btn btn-secondary" form="alerts-test-email"{% if not emailEnabled %} disabled{% endif %}>{{ t("Send test e-mail") }}</button>
+      </div>
+    </section>
+
+    <section class="card form-modern">
+      <div class="card-header">
+        <h2 class="card-title">{{ t("Webhook") }}</h2>
+        {% if webhookEnabled %}<span class="badge badge-primary">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}
+      </div>
+      <div class="card-body grid gap-5 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label for="alerts_webhook_url">{{ t("Webhook URL") }}</label>
+          <input type="url" id="alerts_webhook_url" name="webhook_url" value="{{ form.webhookURL }}" maxlength="2048" placeholder="https://hooks.example.com/w3panel" autocomplete="off">
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("HTTPS only; private, loopback and link-local addresses are refused. Leave empty to disable the webhook.") }}</p>
+        </div>
+        <div class="sm:col-span-2">
+          <label for="alerts_webhook_secret">{{ t("Signing Secret") }}</label>
+          <input type="password" id="alerts_webhook_secret" name="webhook_secret" value="" maxlength="256" autocomplete="new-password"{% if secretSet %} placeholder="{{ t("Unchanged") }}{% if secretHint %} {{ secretHint }}{% endif %}"{% endif %}>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("At least 16 characters. Each request is a JSON POST {severity, subject, message, time, host} signed with HMAC-SHA256 of the body in the header") }} <code class="font-mono">{{ signatureHeader }}: sha256=…</code></p>
+        </div>
+        <div class="sm:col-span-2">{% with status=deliveryStatus.webhook %}{% include "Admin/Settings/Partial/alert-delivery-status.html.twig" %}{% endwith %}</div>
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+        <span class="me-auto text-sm text-gray-500 dark:text-gray-400">{{ t("The test uses the saved settings.") }}</span>
+        <button type="submit" class="btn btn-secondary" form="alerts-test-webhook"{% if not webhookEnabled %} disabled{% endif %}>{{ t("Send test webhook") }}</button>
+      </div>
+    </section>
+
+    {#- Signal de vie (LP-AUDIT-188) : GET toutes les 5 minutes par monitor:check. -#}
+    <section class="card form-modern">
+      <div class="card-header">
+        <h2 class="card-title">{{ t("Heartbeat") }}</h2>
+        {% if form.heartbeatURL %}<span class="badge badge-primary">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <label for="alerts_heartbeat_url">{{ t("Heartbeat URL") }}</label>
+        <input type="url" id="alerts_heartbeat_url" name="heartbeat_url" value="{{ form.heartbeatURL }}" maxlength="2048" placeholder="https://hc-ping.com/…" autocomplete="off">
+        <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Requested (GET) every 5 minutes by the server checks. An external monitoring service (healthchecks.io or similar) alerts you when the requests stop: server down, scheduled tasks stopped. HTTPS only. Leave empty to disable.") }}</p>
+      </div>
+    </section>
+
+    <div class="flex justify-end">
+      <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+    </div>
+  </form>
+  {% for channel in ['email', 'webhook'] %}
+  <form method="post" action="/admin/settings/alerts/test/{{ channel }}" id="alerts-test-{{ channel }}" class="hidden">
+    <input type="hidden" name="_token" value="{{ csrf_token('alerts-settings') }}">
+  </form>
+  {% endfor %}
+</div>
+{% endblock %}

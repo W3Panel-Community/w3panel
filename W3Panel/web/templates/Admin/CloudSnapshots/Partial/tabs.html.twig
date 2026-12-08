@@ -1,0 +1,9 @@
+{#- Onglets communs aux pages d'un hébergeur (24 nov. 2026) : vue d'ensemble, liste des
+    instantanés (ou images), réglages. active : overview, settings, snapshots ou images. -#}
+<div class="border-b border-gray-200 dark:border-gray-800">
+  <nav class="flex gap-6" aria-label="Tabs" data-cloud-tabs>
+    <a class="tab" href="/admin/cloud-snapshots"{% if active == 'overview' %} aria-current="page"{% endif %}>{{ t("Overview") }}</a>
+    <a class="tab" href="{{ cloudNav.listUrl }}"{% if active == cloudNav.plural|lower %} aria-current="page"{% endif %}>{{ t(cloudNav.plural) }}</a>
+    <a class="tab" href="{{ cloudNav.settingsUrl }}"{% if active == 'settings' %} aria-current="page"{% endif %}>{{ t("Settings") }}</a>
+  </nav>
+</div>

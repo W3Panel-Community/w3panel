@@ -1,0 +1,5 @@
+// Date des listes de paquets (G-150) : après chaque « apt-get update » réussi, lancé à la main
+// ou par le minuteur apt-daily.timer, la marque update-success-stamp est posée. L'onglet
+// Paramètres > Applications en tire l'âge des listes. Même ligne que le crochet 15update-stamp
+// d'Ubuntu (update-notifier-common) ; Debian n'en a pas. Ne fait jamais échouer apt.
+APT::Update::Post-Invoke-Success { "touch /var/lib/apt/periodic/update-success-stamp 2>/dev/null || true"; };

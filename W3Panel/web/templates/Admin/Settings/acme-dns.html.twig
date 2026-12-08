@@ -1,0 +1,91 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}settings{% endblock %}
+{% block pageTitle %}ACME-DNS{% endblock %}
+{% block body %}
+{#- Paramètres > ACME-DNS (G-191) : serveur ACME-DNS de la machine (service w3panel-acmedns),
+    pour le DNS-01 automatique des sites. Zone déléguée, serveur de noms et adresses publiques ;
+    enregistrements à créer chez le registrar ; contrôle de la délégation. Le port 53 (TCP et
+    UDP) reste ouvert tant que le serveur est activé. -#}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    {% include "UI/tab-nav-toggle.html.twig" %}
+  </div>
+  {% with active='acme-dns' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <form method="post" action="/admin/settings/acme-dns" class="form-modern" id="acme-dns-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-acme-dns') }}">
+    <section class="card" data-acmedns-settings>
+      <div class="card-header">
+        <h2 class="card-title">{{ t("ACME-DNS Server") }}</h2>
+        {% if status.running %}<span class="badge badge-green" data-acmedns-running>{{ t("Running") }}{% if status.accounts is defined %} · {{ status.accounts }} {{ t("account(s)") }}{% endif %}</span>
+        {% else %}<span class="badge badge-gray" data-acmedns-stopped>{{ t("Stopped") }}</span>{% endif %}
+      </div>
+      <div class="card-body space-y-5">
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Automatic DNS validation of Let's Encrypt certificates, wildcards included, without any DNS provider API: each domain delegates its _acme-challenge record to this server by a CNAME, once. The server answers DNS questions for the delegated zone only, on port 53 (TCP and UDP), which stays open while it is enabled.") }}</p>
+        <div class="switch flex items-center gap-3">
+          <input type="checkbox" id="acmedns_enabled" name="enabled" value="1"{% if form.enabled %} checked{% endif %}>
+          <label for="acmedns_enabled" class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ t("Enable the ACME-DNS server") }}</label>
+        </div>
+        <p class="text-sm text-gray-500 dark:text-gray-400" data-acmedns-port>{{ t("Saving with the server enabled opens port 53 (TCP and UDP) to everyone in the firewall of W3Panel; disabling it closes the port again.") }}</p>
+        {% if form.confirmDisable is defined %}
+        <label class="flex items-center gap-3 text-sm text-amber-700 dark:text-amber-400" data-acmedns-confirm-disable>
+          <input type="checkbox" name="confirm_disable" value="1">
+          {{ t("I understand that %count% ACME-DNS record(s) of sites will no longer renew their certificates.", {'%count%': form.confirmDisable}) }}
+        </label>
+        {% endif %}
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="acmedns_zone">{{ t("Delegated Zone") }}</label>
+            <input type="text" id="acmedns_zone" name="zone" value="{{ form.zone }}" placeholder="auth.domain.com" class="font-mono">
+            <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("A subdomain of a domain you manage, used only for the validations.") }}</p>
+          </div>
+          <div>
+            <label for="acmedns_ns">{{ t("Name Server") }}</label>
+            <input type="text" id="acmedns_ns" name="ns" value="{{ form.ns }}" placeholder="ns.auth.domain.com" class="font-mono">
+            <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Inside the zone. Empty: ns.<zone>.") }}</p>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="acmedns_addresses">{{ t("Public IP Addresses") }}</label>
+            <textarea id="acmedns_addresses" name="addresses" rows="3" class="font-mono">{{ form.addresses }}</textarea>
+            <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("IPv4 and IPv6 addresses of this machine, one per line: the server listens on them and announces them for its name server.") }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800"><button type="submit" class="btn btn-primary">{{ t("Save") }}</button></div>
+    </section>
+  </form>
+  {% if records %}
+  <section class="card overflow-hidden" data-acmedns-delegation>
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Delegation at the Registrar") }}</h2>
+      {% if check %}{% if check.ok %}<span class="badge badge-green" data-delegation-ok>{{ t("Delegation OK") }}</span>{% else %}<span class="badge badge-amber" data-delegation-missing>{{ t("Delegation incomplete") }}</span>{% endif %}{% endif %}
+    </div>
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("Create these records once in the DNS zone of the parent domain (at its DNS provider), then check the delegation.") }}</div>
+    <div class="overflow-x-auto border-t border-gray-200 dark:border-gray-800">
+      <table class="table-modern">
+        <thead><tr><th scope="col">{{ t("Name") }}</th><th scope="col">{{ t("Type") }}</th><th scope="col">{{ t("Value") }}</th></tr></thead>
+        <tbody>
+        {% for rec in records %}
+          <tr><td class="font-mono text-sm">{{ rec.name }}</td><td class="font-mono text-sm">{{ rec.type }}</td><td class="font-mono text-sm">{{ rec.value }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if check %}
+    <div class="card-body space-y-1 border-t border-gray-200 text-sm dark:border-gray-800" data-delegation-detail>
+      <div>{{ t("Name servers of the zone") }} : <span class="font-mono">{{ check.ns|join(', ')|default('—') }}</span> {% if check.nsOk %}<span class="badge badge-green">OK</span>{% else %}<span class="badge badge-amber">{{ t("Missing") }}</span>{% endif %}</div>
+      <div>{{ t("Addresses of the name server") }} : <span class="font-mono">{{ check.nsAddrs|join(', ')|default('—') }}</span> {% if check.addrOk %}<span class="badge badge-green">OK</span>{% else %}<span class="badge badge-amber">{{ t("Missing") }}</span>{% endif %}</div>
+      <div>{{ t("Server answers") }} : <span class="font-mono">{{ check.serverOk|join(', ')|default('—') }}</span>{% for f in check.serverFail %}<div class="font-mono text-xs text-amber-700 dark:text-amber-400">{{ f }}</div>{% endfor %}</div>
+    </div>
+    {% endif %}
+    <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <form method="post" action="/admin/settings/acme-dns/check">
+        <input type="hidden" name="_token" value="{{ csrf_token('settings-acme-dns') }}">
+        <button type="submit" class="btn btn-secondary">{{ t("Check Delegation") }}</button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

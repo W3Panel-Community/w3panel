@@ -1,0 +1,10 @@
+{#- Mode d'écoute de l'application Node.js ou Python (G-214, AG-05) : chemin du socket à donner à
+    l'application, ou rappel du mode port (porte de root, G-266). -#}
+<div class="sm:col-span-2" data-app-listen="{{ iif(appInfo.socket, 'socket', 'port') }}">
+{% if appInfo.socket %}
+  <p class="text-sm text-gray-600 dark:text-gray-400">{{ t("The application must listen on the Unix socket %socket% (started under the account of the site, the socket can be reached by nginx).", {}, {'%socket%': appInfo.socketPath}) }}</p>
+{% else %}
+  {#- Mode port derrière la porte de root (G-266, LP-AUDIT-151) : plus d'avertissement de prise du port. -#}
+  <p class="text-sm text-gray-600 dark:text-gray-400">{{ t("Port mode: the application listens on its port of 127.0.0.1; nginx reaches it through the gate of the site, which only passes connections accepted by the account of the site.") }}</p>
+{% endif %}
+</div>

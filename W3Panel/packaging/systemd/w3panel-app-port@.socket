@@ -1,0 +1,20 @@
+# Porte de l'application Node.js ou Python d'un site en mode port (G-266, LP-AUDIT-151, décision
+# de l'utilisateur : le mode port passe lui aussi par la porte de root). Même chemin que la
+# porte du mode socket (w3panel-app@%i.socket) : une seule des deux est active pour un site.
+# nginx (www-data) ne joint que ce socket ; chaque connexion est transmise par
+# w3panel-app-port@%i.service, sous le compte du site, vers 127.0.0.1:<port>, seulement si
+# c'est bien un processus du site qui l'accepte.
+[Unit]
+Description=Porte de l'application du site %i, mode port (W3Panel)
+Conflicts=w3panel-app@%i.socket
+
+[Socket]
+ListenStream=/run/w3panel-app/%i.sock
+SocketUser=root
+SocketGroup=www-data
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

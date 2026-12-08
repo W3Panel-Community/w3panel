@@ -1,0 +1,40 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}modules{% endblock %}
+{% block pageTitle %}Console{% endblock %}
+{% block body %}
+{#- Modules > Console (module Console, lot C3, G-353) : limites des sessions. -#}
+{% set labels = {
+  'perSite': t("Sessions open at the same time on a site"),
+  'perUser': t("Sessions open at the same time by a user of the panel"),
+  'total': t("Sessions open at the same time on the server"),
+  'idleMinutes': t("Inactivity before the session ends (minutes)"),
+  'maxHours': t("Maximum duration of a session (hours)")} %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Modules") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  </div>
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <form method="post" action="/admin/modules/console" class="form-modern" data-console-settings>
+    <input type="hidden" name="_token" value="{{ csrf_token(csrfSettings) }}">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Console</h2></div>
+      <div class="card-body space-y-4">
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Limits of the console sessions. A session already open keeps the limits it was opened with.") }}</p>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {% for f in fields %}
+          <div>
+            <label for="console_{{ f.name }}">{{ labels[f.name] }}</label>
+            <input type="number" id="console_{{ f.name }}" name="{{ f.name }}" value="{{ f.value }}" min="{{ f.min }}" max="{{ f.max }}" required>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("From %min% to %max%.", {'%min%': f.min, '%max%': f.max}) }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+        <a class="btn btn-secondary" href="/admin/modules">{{ t("Back") }}</a>
+        <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+      </div>
+    </section>
+  </form>
+</div>
+{% endblock %}

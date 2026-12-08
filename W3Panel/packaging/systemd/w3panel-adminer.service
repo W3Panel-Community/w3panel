@@ -1,0 +1,44 @@
+[Unit]
+Description=W3Panel : PHP-FPM d'Adminer (gestion des bases, servie par le panneau)
+Documentation=file:///usr/share/doc/w3panel/doc_installation.md
+After=network.target
+Before=w3panel.service
+
+[Service]
+Type=notify
+User=w3panel-adminer
+Group=w3panel-adminer
+# /usr/lib/w3panel/php-fpm : lien vers le PHP-FPM choisi par w3panel-setup.
+ExecStart=/usr/lib/w3panel/php-fpm --nodaemonize --fpm-config /etc/w3panel/adminer-fpm.conf
+ExecReload=/bin/kill -USR2 $MAINPID
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=w3panel-adminer
+RuntimeDirectoryMode=0750
+StateDirectory=w3panel-adminer w3panel-adminer/sessions w3panel-adminer/tmp
+StateDirectoryMode=0700
+UMask=0077
+# Aucun accès à /home ni écriture hors de /var/lib/w3panel-adminer et de la socket. Réseau
+# limité aux sockets Unix et IP (serveurs SQL locaux ou distants).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

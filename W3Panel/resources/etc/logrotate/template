@@ -1,0 +1,29 @@
+/var/log/w3panel/nginx/{{user}}/*.log {
+    su root {{group}}
+    daily
+    missingok
+    notifempty
+    rotate 7
+    dateext
+    dateformat -%Y-%m-%d
+    compress
+    delaycompress
+    create 0640 root {{group}}
+    sharedscripts
+    postrotate
+      systemctl reload nginx > /dev/null 2>&1 || true
+    endscript
+}
+
+/home/{{user}}/logs/php/*.log {
+    su {{user}} {{group}}
+    daily
+    missingok
+    notifempty
+    rotate 7
+    dateext
+    dateformat -%Y-%m-%d
+    compress
+    delaycompress
+    create 0640 {{user}} {{group}}
+}

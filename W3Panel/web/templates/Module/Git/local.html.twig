@@ -1,0 +1,84 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}Git{% endblock %}
+{% block siteTab %}git{% endblock %}
+{% block siteBody %}
+{#- Création du dépôt local du site (module Git, lot L3a, docs/todo_publication-git.md §10) :
+    aperçu sans rien écrire (application détectée, .gitignore proposé et modifiable, fichiers
+    retenus et écartés), puis création si la liste des fichiers n'a pas changé (empreinte). -#}
+{% from 'UI/ui.html.twig' import icon %}
+<form method="post" action="/site/{{ site.domainName }}/git/local" class="form-modern" data-git-local-preview>
+  <input type="hidden" name="_token" value="{{ csrf_token(csrfLocal) }}">
+  <input type="hidden" name="fingerprint" value="{{ preview.fingerprint }}">
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Create a local repository") }}</h2></div>
+    <div class="card-body space-y-4">
+      <dl class="grid gap-4 sm:grid-cols-2">
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Directory") }}</dt><dd class="mt-1 break-all font-mono text-sm text-gray-900 dark:text-gray-100">{{ sitePath }}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Application") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100" data-git-app>{{ preview.app }}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Files kept") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100" data-git-files>{{ preview.files }} ({{ preview.size }})</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Excluded by the .gitignore") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100" data-git-excluded-count>{{ preview.excludedCount }}</dd></div>
+      </dl>
+      <div class="alert alert-info" role="status">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+        {{ t("The repository is created in the directory of the site (.git, not served by the web server), and the files kept below are committed. Nothing is sent anywhere: a remote repository can be connected later. Sensitive files (configuration with passwords, keys, database dumps, backups) must stay excluded by the .gitignore.") }}
+      </div></div>
+      {% if preview.tooLarge or preview.totalTooLarge %}
+      <div class="alert alert-danger" role="alert" data-git-too-large>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+        <p>{{ t("Files of more than 100 MB, or more than 1 GB in all, cannot be committed: exclude them in the .gitignore, or remove them.") }}</p>
+        {% if preview.tooLarge %}<ul class="mt-2 list-inside list-disc font-mono text-xs">{% for f in preview.tooLarge %}<li>{{ f.path }} ({{ f.size }})</li>{% endfor %}</ul>{% endif %}
+      </div></div>
+      {% endif %}
+      {% if preview.nested %}
+      <div class="alert alert-danger" role="alert" data-git-nested>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+        <p>{{ t("These directories are Git repositories of their own: exclude them in the .gitignore (Git would add them as submodules without their files).") }}</p>
+        <ul class="mt-2 list-inside list-disc font-mono text-xs">{% for d in preview.nested %}<li>{{ d }}</li>{% endfor %}</ul>
+      </div></div>
+      {% endif %}
+      {% if preview.files == 0 %}
+      <div class="alert alert-danger" role="alert" data-git-no-file>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("No file would be committed.") }}</div></div>
+      {% endif %}
+      <div>
+        <label for="git_gitignore">.gitignore</label>
+        {% if preview.gitignoreKept %}
+        <p class="text-sm text-gray-500 dark:text-gray-400" data-git-gitignore-kept>{{ t("The .gitignore of the site is kept as it is: edit it in the files of the site to change the files that are excluded.") }}</p>
+        {% else %}
+        <textarea id="git_gitignore" name="gitignore" rows="14" class="font-mono" maxlength="{{ gitignoreMax }}" spellcheck="false" autocomplete="off" data-git-gitignore>{{ preview.gitignore }}</textarea>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("Proposed for the detected application; it is written in the directory of the site when the repository is created. After a change, preview again.") }}</p>
+        {% endif %}
+      </div>
+      {% if preview.largest %}
+      <details data-git-largest>
+        <summary class="cursor-pointer text-sm text-gray-700 dark:text-gray-300">{{ t("Largest files") }}</summary>
+        <ul class="mt-2 max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
+          {% for f in preview.largest %}<li class="flex items-center justify-between gap-3 px-3 py-1.5"><span class="break-all">{{ f.path }}</span><span class="shrink-0 tabular-nums">{{ f.size }}</span></li>{% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+      {% if preview.excluded %}
+      <details data-git-excluded>
+        <summary class="cursor-pointer text-sm text-gray-700 dark:text-gray-300">{{ t("Excluded by the .gitignore") }} ({{ preview.excludedCount }})</summary>
+        <ul class="mt-2 max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
+          {% for f in preview.excluded %}<li class="px-3 py-1.5 break-all">{{ f }}</li>{% endfor %}
+          {% if preview.excludedMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
+        </ul>
+      </details>
+      {% endif %}
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="required" for="git_local_branch">{{ t("Branch") }}</label>
+          <input type="text" class="font-mono" id="git_local_branch" name="branch" value="{{ branch }}" required maxlength="255" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label for="git_local_message">{{ t("Message of the first commit") }}</label>
+          <input type="text" id="git_local_message" name="message" value="{{ message }}" maxlength="{{ messageMax }}" placeholder="Initial commit" autocomplete="off">
+        </div>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Author: %author%", {'%author%': identity.author}) }}</p>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git">{{ t("Cancel") }}</a>
+      <button type="submit" class="btn btn-secondary" formaction="/site/{{ site.domainName }}/git/local/preview" formnovalidate data-git-preview-again>{{ icon('refresh', 'size-4') }}{{ t("Preview again") }}</button>
+      <button type="submit" class="btn btn-primary"{% if preview.blocked %} disabled{% endif %} data-git-create>{{ icon('check', 'size-4') }}{{ t("Create the repository") }}</button>
+    </div>
+  </section>
+</form>
+{% endblock %}

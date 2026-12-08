@@ -1,0 +1,30 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}security{% endblock %}
+{% block pageTitle %}{{ t("Edit Firewall Rule") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle, icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Security") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"></div>
+  </div>
+  {% with active='firewall' %}{% include "Admin/Security/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{{ form_start(form) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Edit Firewall Rule") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    {{ field(form.type) }}
+    {{ field(form.portRange) }}
+    {{ field(form.sourceChoice) }}
+    {{ field(form.source) }}
+    {{ field(form.description) }}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(form.submit) }}</div>
+</section>
+{{ form_end(form) }}
+<div hidden data-copy-select="admin_firewall_rule_edit_type" data-copy-target="admin_firewall_rule_edit_portRange" data-copy-empty="custom"></div>
+<div hidden data-copy-select="admin_firewall_rule_edit_sourceChoice" data-copy-target="admin_firewall_rule_edit_source"></div>
+</div>
+{% endblock %}

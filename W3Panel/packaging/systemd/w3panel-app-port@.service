@@ -1,0 +1,28 @@
+# Relais de l'application d'un site en mode port (G-266, LP-AUDIT-151) : lancé par
+# w3panel-app-port@%i.socket à la première connexion, sous le compte du site (%i). Il
+# transmet chaque connexion vers 127.0.0.1:<port> (APP_PORT, fichier écrit par w3panel-root),
+# après avoir vérifié dans /proc/net/tcp que la connexion est acceptée par un processus du compte
+# du site : un autre site qui a pris le port de l'application arrêtée ne reçoit rien (502).
+# Arrêt après 5 min sans connexion ; relancé par la porte à la suivante.
+[Unit]
+Description=Relais vers l'application du site %i, mode port (W3Panel)
+Requires=w3panel-app-port@%i.socket
+After=w3panel-app-port@%i.socket
+
+[Service]
+User=%i
+EnvironmentFile=/etc/w3panel/app-ports/%i
+ExecStart=/usr/bin/w3panel app-port-relay --port ${APP_PORT}
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=128M
+TasksMax=32

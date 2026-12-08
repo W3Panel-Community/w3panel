@@ -1,0 +1,108 @@
+{#- Onglet Protection d'un site, rubrique Général (G-108, lot R1) : résumé des protections, en
+    lecture seule ; chaque carte mène à la page où le réglage se fait. Les parties du pare-feu
+    applicatif ne sont calculées et affichées qu'avec son droit (canManageWAF ; wafAllowed() est la fonction des gabarits). -#}
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Protection") }}{% endblock %}
+{% block siteTab %}protection{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon %}
+{% include "UI/protection-nav.html.twig" %}
+{% if canManageWAF and not moduleLoaded %}
+<div class="alert alert-warning" role="alert" data-waf-unavailable>
+  {{ icon('warning', 'size-5 shrink-0') }}
+  <div>{{ t("The application firewall is not available on this server: the site is served without analysis.") }}</div>
+</div>
+{% endif %}
+<div class="grid gap-6 lg:grid-cols-2">
+  {% if canManageWAF %}
+  <section class="card" data-protection-card="waf">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Application Firewall") }}</h2>
+      {% if mode == 'blocking' %}<span class="badge badge-red">{{ t("Blocking") }}</span>{% elif mode == 'detection' %}<span class="badge badge-amber">{{ t("Detection only") }}</span>{% else %}<span class="badge badge-gray">{{ t("Off") }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Site Application") }}</dt><dd class="mt-1 font-medium">{{ t(profile) }}</dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Rule Exclusions") }}</dt><dd class="mt-1 font-medium">{{ exclusions }}</dd></div>
+      </dl>
+      <form method="post" action="{{ wafURL }}" class="form-modern mt-4 flex flex-col gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-end dark:border-gray-800" data-protection-mode>
+        <input type="hidden" name="site_waf_settings[_token]" value="{{ csrf_token('site_waf_settings') }}">
+        <input type="hidden" name="site_waf_settings[profile]" value="{{ profileValue }}">
+        <input type="hidden" name="_return" value="general">
+        <div class="min-w-0 flex-1">
+          <label for="protection_mode">{{ t("Mode") }}</label>
+          <select id="protection_mode" name="site_waf_settings[mode]">
+            {% for c in modeChoices %}<option value="{{ c[0] }}"{% if c[0] == mode %} selected="selected"{% endif %}>{{ t(c[1]) }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="shrink-0"><button type="submit">{{ t("Save") }}</button></div>
+      </form>
+    </div>
+    <div class="flex justify-end border-t border-gray-200 px-5 py-3 dark:border-gray-800"><a class="btn btn-secondary btn-sm" href="{{ '/site/' ~ site.domainName ~ '/protection/modsecurity' }}">{{ t("Settings") }}</a></div>
+  </section>
+  {% endif %}
+  <section class="card" data-protection-card="ips">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("IP Addresses") }}</h2>
+      {% if cloudflareOnly %}<span class="badge badge-primary">{{ t("Cloudflare only") }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Blocked IPs") }}</dt><dd class="mt-1 font-medium">{{ blockedIPs }}</dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Traffic from Cloudflare only") }}</dt><dd class="mt-1 font-medium">{% if cloudflareOnly %}{{ t("Enabled") }}{% else %}{{ t("Disabled") }}{% endif %}</dd></div>
+      </dl>
+    </div>
+    <div class="flex justify-end border-t border-gray-200 px-5 py-3 dark:border-gray-800"><a class="btn btn-secondary btn-sm" href="{{ '/site/' ~ site.domainName ~ '/protection/ip-addresses' }}">{{ t("Manage") }}</a></div>
+  </section>
+  <section class="card" data-protection-card="bots">
+    <div class="card-header"><h2 class="card-title">{{ t("Bots") }}</h2></div>
+    <div class="card-body">
+      <dl class="text-sm"><dt class="text-gray-500 dark:text-gray-400">{{ t("Blocked Bots") }}</dt><dd class="mt-1 font-medium">{{ blockedBots }}</dd></dl>
+    </div>
+    <div class="flex justify-end border-t border-gray-200 px-5 py-3 dark:border-gray-800"><a class="btn btn-secondary btn-sm" href="{{ '/site/' ~ site.domainName ~ '/protection/bots' }}">{{ t("Manage") }}</a></div>
+  </section>
+  <section class="card" data-protection-card="login">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Login") }}</h2>
+      {% if loginLimitOn %}<span class="badge badge-primary">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Login Page Address") }}</dt><dd class="mt-1 font-mono text-xs break-all">{% if loginLimitPath %}{{ loginLimitPath }}{% else %}-{% endif %}</dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Attempts per Minute") }}</dt><dd class="mt-1 font-medium">{{ loginLimitAttempts }}</dd></div>
+      </dl>
+    </div>
+    <div class="flex justify-end border-t border-gray-200 px-5 py-3 dark:border-gray-800"><a class="btn btn-secondary btn-sm" href="{{ '/site/' ~ site.domainName ~ '/protection/login' }}">{{ t("Manage") }}</a></div>
+  </section>
+  <section class="card" data-protection-card="access">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Protected Access") }}</h2>
+      {% if basicAuthActive %}<span class="badge badge-primary">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}
+    </div>
+    <div class="card-body text-sm text-gray-600 dark:text-gray-400">{{ t("Login and password asked by the web server before the site (HTTP authentication).") }}</div>
+    <div class="flex justify-end border-t border-gray-200 px-5 py-3 dark:border-gray-800"><a class="btn btn-secondary btn-sm" href="{{ '/site/' ~ site.domainName ~ '/protection/access' }}">{{ t("Manage") }}</a></div>
+  </section>
+  {% if canManageWAF %}
+  <section class="card overflow-hidden lg:col-span-2" data-protection-card="latest">
+    <div class="card-header"><h2 class="card-title">{{ t("Latest Blocked Requests") }}</h2></div>
+    {% if latestBlocked|length %}
+    <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+      {% for event in latestBlocked %}
+      <li class="px-5 py-3 text-sm" data-protection-blocked>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="badge badge-red">{{ t("Blocked") }} {{ event.status }}</span>
+          <span class="text-gray-500 dark:text-gray-400">{{ event.time }}</span>
+          <span class="font-mono text-xs">{% if event.visitorIP %}{{ event.visitorIP }}{% else %}{{ t("unknown visitor") }}{% endif %}</span>
+        </div>
+        <p class="mt-1 font-mono text-xs break-all"><span class="font-semibold">{{ event.method }}</span> {{ event.uri }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No blocked requests.") }}</div>
+    {% endif %}
+    <div class="flex justify-end border-t border-gray-200 px-5 py-3 dark:border-gray-800"><a class="btn btn-secondary btn-sm" href="{{ '/site/' ~ site.domainName ~ '/protection/events' }}">{{ t("All events") }}</a></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

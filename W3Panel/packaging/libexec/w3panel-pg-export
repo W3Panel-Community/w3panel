@@ -1,0 +1,64 @@
+#!/bin/bash
+# w3panel-pg-export — dump d'une base PostgreSQL vers un fichier d'un utilisateur de site :
+#   w3panel-pg-export <base> <fichier> <utilisateur> <gz|plain>
+# Installé par le paquet W3Panel en /usr/lib/w3panel/libexec/ (root, 0755) ; seul programme
+# de dump PostgreSQL autorisé en root par /etc/sudoers.d/w3panel (décision G-052).
+# Connexion sur l'entrée standard, jamais en argument : hôte, port, utilisateur et mot de passe
+# (une ligne chacun), puis le certificat d'autorité facultatif du serveur (vérifié alors). Le
+# mot de passe ne passe que par la variable PGPASSWORD de pg_dump, posée pour lui seul (libpq
+# refuse un fichier .pgpass qui ne serait qu'un tube).
+# pg_dump et gzip tournent en root ; le fichier n'est écrit que sous l'identité de
+# l'utilisateur du site (tee via runuser), dans son dossier personnel. Dump en SQL, sans
+# propriétaires ni droits : réimportable dans n'importe quelle base. Chaque objet est d'abord
+# supprimé s'il existe (--clean --if-exists, comme DROP TABLE IF EXISTS de mysqldump --opt) :
+# sans cela, recharger le dump dans la base existante (restauration d'une sauvegarde distante,
+# G-067) échouait sur « relation … already exists » et laissait les anciennes lignes.
+set -o pipefail
+export LC_ALL=C
+[ "$#" -eq 4 ] || { echo "usage: w3panel-pg-export <base> <fichier> <utilisateur> <gz|plain>" >&2; exit 2; }
+db=$1 file=$2 user=$3 mode=$4
+[[ $db =~ ^[A-Za-z][-A-Za-z0-9]{1,56}$ ]] || { echo "base invalide" >&2; exit 2; }
+[[ $user =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || { echo "utilisateur invalide" >&2; exit 2; }
+case $user in root|wpanel|nobody|www-data|mysql|postgres) echo "utilisateur refusé" >&2; exit 2 ;; esac
+uid=$(/usr/bin/id -u -- "$user") || exit 2
+[ "$uid" -ge 1000 ] && [ "$uid" -ne 65534 ] || { echo "utilisateur refusé" >&2; exit 2; }
+# Compte géré par le panneau seulement (groupe w3panel-sites ; audits AE-7 et AM-19) :
+# « UID ≥ 1000 » vaut aussi pour le compte d'une personne (sudoer d'une image cloud).
+case " $(/usr/bin/id -nG -- "$user") " in *" w3panel-sites "*) ;; *) echo "utilisateur refusé : pas un compte géré par W3Panel" >&2; exit 2 ;; esac
+case $file in /home/"$user"/*) ;; *) echo "fichier hors du dossier de l'utilisateur" >&2; exit 2 ;; esac
+case $file in *..*|*$'\n'*) echo "fichier invalide" >&2; exit 2 ;; esac
+case $mode in gz) pack=(/usr/bin/gzip -c) ;; plain) pack=(/usr/bin/cat) ;; *) echo "mode invalide" >&2; exit 2 ;; esac
+[ -x /usr/bin/pg_dump ] || { echo "pg_dump absent : installer postgresql-client" >&2; exit 1; }
+input=$(/usr/bin/cat) || exit 1
+# --- découpage de l'entrée : quatre lignes de connexion, puis certificat facultatif ---
+{ IFS= read -r host; IFS= read -r port; IFS= read -r dbuser; IFS= read -r password; } <<<"$input"
+ca=$(printf '%s\n' "$input" | /usr/bin/tail -n +5)
+# --- fin du découpage ---
+[[ $host =~ ^[A-Za-z0-9.:-]{1,253}$ ]] || { echo "hôte invalide" >&2; exit 2; }
+[[ $port =~ ^[0-9]{1,5}$ ]] || { echo "port invalide" >&2; exit 2; }
+[[ $dbuser =~ ^[A-Za-z0-9_.@-]{1,63}$ ]] || { echo "utilisateur SQL invalide" >&2; exit 2; }
+# --- lancement du dump ---
+# Variables de libpq données au seul pg_dump, jamais exportées (SYS-01, G-368) : le tee lancé
+# sous le compte du site en héritait, et le site lisait le mot de passe de l'administrateur du
+# serveur PostgreSQL dans /proc/<pid>/environ. Le tee part en plus d'un environnement vide.
+# Dump écrit dans <fichier>.part, renommé seulement si toute la chaîne a réussi (OPS-05, G-373 ;
+# voir w3panel-db-export).
+part=$file.part
+as_site() { /usr/sbin/runuser -u "$user" -- /usr/bin/env -i "$@"; }
+unset PGPASSWORD PGSSLMODE PGSSLROOTCERT PGCONNECT_TIMEOUT PGAPPNAME
+if [ -n "$ca" ]; then
+  sslmode=verify-full sslroot=/dev/fd/4
+else
+  sslmode=disable sslroot=
+fi
+PGPASSWORD=$password PGCONNECT_TIMEOUT=10 PGAPPNAME=w3panel-pg-export PGSSLMODE=$sslmode PGSSLROOTCERT=$sslroot \
+/usr/bin/pg_dump --no-password --no-owner --no-privileges --clean --if-exists --format=plain -h "$host" -p "$port" -U "$dbuser" -d "$db" 4< <(printf '%s\n' "$ca") \
+  | "${pack[@]}" \
+  | as_site /usr/bin/tee -- "$part" >/dev/null
+st=("${PIPESTATUS[@]}")
+if [ "${st[0]}" -ne 0 ] || [ "${st[1]}" -ne 0 ] || [ "${st[2]}" -ne 0 ]; then
+  as_site /usr/bin/rm -f -- "$part"
+  echo "dump en échec (pg_dump ${st[0]}, compression ${st[1]}, écriture ${st[2]}) : aucun fichier écrit" >&2
+  exit 1
+fi
+as_site /usr/bin/mv -f -T -- "$part" "$file" || { as_site /usr/bin/rm -f -- "$part"; exit 1; }

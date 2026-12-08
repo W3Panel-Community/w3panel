@@ -1,0 +1,247 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Settings") }}{% endblock %}
+{% block siteTab %}settings{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon, field, fieldHelp, password, toggle %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+
+{{ form_start(domainSettingsForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Domain Settings") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    {{ field(domainSettingsForm.domainName) }}
+    <div>
+      {{ field(domainSettingsForm.rootDirectory) }}
+      <p class="mt-1.5 truncate font-mono text-xs text-gray-500 dark:text-gray-400">/home/{{ site.user }}/htdocs/<span data-mirror="site_domain_settings_rootDirectory">{{ site.rootDirectory }}</span></p>
+    </div>
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(domainSettingsForm.submit) }}</div>
+</section>
+{{ form_end(domainSettingsForm) }}
+
+{#- Domaines associés (todo_domaines-multiples.md, G-345) : servis par le vhost du site, même
+    racine ; chacun peut être redirigé en 301 vers le domaine principal. Formulaires propres
+    (POST /site/<domaine>/domains), mêmes droits que la page Certificates. -#}
+<section class="card" id="domains" data-site-domains>
+  <div class="card-header"><h2 class="card-title">{{ t("Domains") }}</h2><span class="badge badge-gray">{{ domains.aliases|length }} / {{ domains.max }}</span></div>
+  <div class="card-body space-y-4">
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Associated domains are served by this site, with the same root directory and settings. Point their DNS to this server, then issue a certificate that covers them in Certificates.") }}</p>
+    <ul class="divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800" data-site-domains-list>
+      <li class="flex flex-wrap items-center gap-2 px-4 py-3">
+        <span class="font-mono text-sm text-gray-900 dark:text-gray-100">{{ domains.primary }}</span>
+        <span class="badge badge-primary">{{ t("Primary domain") }}</span>
+      </li>
+      {% for name in domains.redirected %}
+      <li class="flex flex-wrap items-center gap-2 px-4 py-3">
+        <span class="font-mono text-sm text-gray-900 dark:text-gray-100">{{ name }}</span>
+        <span class="badge badge-gray">{{ t("Redirected to the primary domain") }}</span>
+      </li>
+      {% endfor %}
+      {% for a in domains.aliases %}
+      <li class="px-4 py-3" data-site-domain="{{ a.name }}">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-sm text-gray-900 dark:text-gray-100">{{ a.name }}</span>
+          {% if a.redirect %}<span class="badge badge-gray">{{ t("301 redirect to the primary domain") }}</span>{% else %}<span class="badge badge-green">{{ t("Served") }}</span>{% endif %}
+          {% if a.wildcard %}<span class="badge badge-amber">{{ t("Wildcard") }}</span>{% endif %}
+          <span class="ms-auto flex items-center gap-1">
+            {#- Domaine principal (todo_identifiant-site.md, lot P1, G-361) : domaine associé servi,
+                pas un joker, site dont les fichiers portent le nom du compte. -#}
+            {% if domains.canPrimary and not a.redirect and not a.wildcard %}
+            <form method="post" action="{{ domains.action }}" class="contents" data-site-domain-primary>
+              <input type="hidden" name="_token" value="{{ csrf_token(domains.csrfId) }}">
+              <input type="hidden" name="action" value="primary">
+              <input type="hidden" name="name" value="{{ a.name }}">
+              <button type="submit" class="btn btn-secondary btn-sm"
+                data-confirm="{{ t("Make %domain% the primary domain of the site? %primary% becomes an associated domain redirected to it with a 301. WordPress and other applications that store their own address must be updated separately.", {'%domain%': a.name, '%primary%': domains.primary}) }}" data-confirm-label="{{ t("Make primary") }}">{{ t("Make primary") }}</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ domains.action }}" class="contents">
+              <input type="hidden" name="_token" value="{{ csrf_token(domains.csrfId) }}">
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="name" value="{{ a.name }}">
+              <button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}"
+                data-confirm="{{ t("Remove the domain %domain% from this site? It is no longer served once nginx is reloaded.", {'%domain%': a.name}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button>
+            </form>
+          </span>
+        </div>
+        <details class="mt-2">
+          <summary class="cursor-pointer text-xs text-gray-500 dark:text-gray-400">{{ t("Edit") }}</summary>
+          <form method="post" action="{{ domains.action }}" class="form-modern mt-2 flex flex-wrap items-center gap-3">
+            <input type="hidden" name="_token" value="{{ csrf_token(domains.csrfId) }}">
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="old" value="{{ a.name }}">
+            <input type="text" name="name" value="{{ a.name }}" required maxlength="128" class="font-mono sm:w-80" aria-label="{{ t("Domain name") }}" autocomplete="off" spellcheck="false">
+            <label class="mb-0 flex items-center gap-2 font-normal"><input type="checkbox" name="redirect" value="1"{% if a.redirect %} checked{% endif %}>{{ t("301 redirect to the primary domain") }}</label>
+            <button type="submit" class="btn btn-secondary btn-sm">{{ t("Save") }}</button>
+          </form>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if domains.uncovered %}
+    <div class="alert alert-warning" role="status" data-site-domains-uncovered>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Not covered by the active certificate:") }} <span class="font-mono">{{ domains.uncovered|join(', ') }}</span>. <a class="underline" href="{{ domains.certsURL }}">{{ t("Certificates") }}</a></div></div>
+    {% endif %}
+    {% if not domains.serverName %}
+    <div class="alert alert-warning" role="alert" data-site-domains-server-name>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The vhost of the site no longer contains {{server_name}}: put the placeholder back to serve associated domains.") }}</div></div>
+    {% elif domains.full %}
+    <p class="text-sm text-gray-500 dark:text-gray-400" data-site-domains-full>{{ t("A site can have at most %limit% associated domains.", {'%limit%': domains.max}) }}</p>
+    {% else %}
+    <form method="post" action="{{ domains.action }}" class="form-modern flex flex-wrap items-center gap-3" data-site-domains-add>
+      <input type="hidden" name="_token" value="{{ csrf_token(domains.csrfId) }}">
+      <input type="hidden" name="action" value="add">
+      <input type="text" name="name" required maxlength="128" class="font-mono sm:w-80" placeholder="example.org" aria-label="{{ t("Domain name") }}" autocomplete="off" spellcheck="false">
+      <label class="mb-0 flex items-center gap-2 font-normal"><input type="checkbox" name="redirect" value="1">{{ t("301 redirect to the primary domain") }}</label>
+      <button type="submit" class="btn btn-blue">{{ icon('plus', 'size-4') }}{{ t("Add domain") }}</button>
+    </form>
+    <p class="text-xs text-gray-500 dark:text-gray-400">{% if domains.wildcards %}{{ t("Wildcards (*.example.org) are accepted: their certificate is obtained through ACME-DNS.") }}{% else %}{{ t("Wildcards (*.example.org) need ACME-DNS to be enabled in Settings.") }}{% endif %}</p>
+    {% endif %}
+  </div>
+</section>
+
+{#- Bloc « Compte UNIX » déplacé dans l'onglet SSH / FTP (demande de l'utilisateur, 25 nov. 2026). -#}
+{#- Redis propre au site (G-083) : instance w3panel-redis@<compte>, socket Unix seulement. -#}
+{{ form_start(redisSettingsForm) }}
+<details class="card form-modern group" id="redis" data-settings-accordion="redis"{% if openSection == 'redisSettingsForm' %} open{% endif %}>
+  <summary class="card-header cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden"><h2 class="card-title">Redis {% if redis.enabled %}<span class="badge badge-green">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}</h2>{{ icon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180 dark:text-gray-400') }}</summary>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">{{ toggle(redisSettingsForm.isEnabled, t("A Redis server for this site only, reachable through a Unix socket by the site user. Its data is a cache: it is lost when Redis stops or when its memory limit changes.")) }}</div>
+    <div class="text-sm">
+      <p class="font-medium text-gray-900 dark:text-white">{{ t("Memory Limit (MB)") }} : {{ redis.limit }}</p>
+      <p class="mt-1.5 text-gray-500 dark:text-gray-400">{{ t("Set by the administrator.") }}{% if redis.isAdmin %} <a class="link" href="/admin/settings/redis">{{ t("Change") }}</a>{% endif %}</p>
+    </div>
+    <div class="text-sm">
+      <p class="font-medium text-gray-900 dark:text-white">{{ t("Status") }} :
+        {% if not redis.enabled %}{{ t("Disabled") }}{% elif redis.running %}{{ t("Running") }}{% else %}{{ t("Stopped") }}{% endif %}</p>
+      {% if redis.enabled %}
+      <p class="mt-2 text-gray-500 dark:text-gray-400">{{ t("Socket") }}</p>
+      <p class="truncate font-mono text-xs">{{ redis.socket }}</p>
+      {% endif %}
+    </div>
+    {% if redis.enabled and redis.isPHP %}
+    <div class="sm:col-span-2 text-sm">
+      <p class="text-gray-500 dark:text-gray-400">{{ t("WordPress (Redis Object Cache plugin): add these lines to wp-config.php.") }}</p>
+      <pre class="mt-1.5 overflow-x-auto rounded bg-gray-100 p-3 font-mono text-xs dark:bg-gray-800">define('WP_REDIS_SCHEME', 'unix');
+define('WP_REDIS_PATH', '{{ redis.socket }}');</pre>
+    </div>
+    {% endif %}
+    {% if redis.sharedRunning %}
+    <div class="alert alert-warning sm:col-span-2"><div>{{ t("The shared Redis server (127.0.0.1:6379) is running without a password: every site on this server can read and change its data. Move the sites that use it to their own Redis, then stop it (systemctl disable --now redis-server).") }}</div></div>
+    {% endif %}
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(redisSettingsForm.submit) }}</div>
+</details>
+{{ form_end(redisSettingsForm) }}
+
+{% if nodejsSettingsForm is defined %}
+<div data-submit-progress="{{ t("Saving") }}">
+{{ form_start(nodejsSettingsForm) }}
+<details class="card form-modern group" data-settings-accordion="nodejs"{% if openSection == 'nodejsSettingsForm' %} open{% endif %}>
+  <summary class="card-header cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden"><h2 class="card-title">{{ t("Node.js Settings") }}</h2>{{ icon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180 dark:text-gray-400') }}</summary>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    {{ field(nodejsSettingsForm.nodejsVersion) }}
+    {{ field(nodejsSettingsForm.appListen) }}
+    {{ fieldHelp(nodejsSettingsForm.port, t("Used in port mode only.")) }}
+    {% include "Frontend/Site/Partial/app-listen.html.twig" %}
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(nodejsSettingsForm.submit) }}</div>
+</details>
+{{ form_end(nodejsSettingsForm) }}
+</div>
+{% endif %}
+
+{% if pythonSettingsForm is defined %}
+{{ form_start(pythonSettingsForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Python Settings") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    {{ field(pythonSettingsForm.pythonVersion) }}
+    {{ field(pythonSettingsForm.appListen) }}
+    {{ fieldHelp(pythonSettingsForm.port, t("Used in port mode only.")) }}
+    {% include "Frontend/Site/Partial/app-listen.html.twig" %}
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(pythonSettingsForm.submit) }}</div>
+</section>
+{{ form_end(pythonSettingsForm) }}
+{% endif %}
+
+{% if phpSettingsForm is defined %}
+{{ form_start(phpSettingsForm) }}
+<details class="card form-modern group" data-settings-accordion="php"{% if openSection == 'phpSettingsForm' %} open{% endif %}>
+  <summary class="card-header cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden"><h2 class="card-title">{{ t("PHP Settings") }}</h2>{{ icon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180 dark:text-gray-400') }}</summary>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2 sm:max-w-sm">{{ field(phpSettingsForm.phpVersion) }}</div>
+    {{ fieldHelp(phpSettingsForm.memoryLimit, t("Sets the maximum amount of memory that a script is allowed to allocate.")) }}
+    {{ fieldHelp(phpSettingsForm.maxExecutionTime, t("Sets the maximum time a script is allowed to run before it is terminated by the parser.")) }}
+    {{ fieldHelp(phpSettingsForm.maxInputTime, t("Sets the maximum time a script is allowed to parse input data, like POST and GET.")) }}
+    {{ fieldHelp(phpSettingsForm.maxInputVars, t("Sets the limit of the number of inputs for posting forms.")) }}
+    {{ fieldHelp(phpSettingsForm.postMaxSize, t("Maximum size of POST data that PHP will accept.")) }}
+    {{ fieldHelp(phpSettingsForm.uploadMaxFilesize, t("The maximum size of an uploaded file.")) }}
+    <div class="sm:col-span-2 [&_textarea]:font-mono [&_textarea]:text-xs">{{ fieldHelp(phpSettingsForm.additionalConfiguration, t("You can define any PHP parameters like you would define in the php.ini.")) }}</div>
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(phpSettingsForm.submit) }}</div>
+</details>
+{{ form_end(phpSettingsForm) }}
+{% endif %}
+
+{#- Node.js d'un site PHP (G-387) : outils de construction (npm, Vite) dans la console et en SSH. -#}
+{% if phpNodejsForm is defined %}
+{{ form_start(phpNodejsForm) }}
+<details class="card form-modern group" id="nodejs" data-settings-accordion="nodejs"{% if openSection == 'phpNodejsForm' %} open{% endif %}>
+  <summary class="card-header cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden"><h2 class="card-title">{{ t("Node.js") }}{% if phpNodejsVersion %} <span class="badge badge-green">{{ phpNodejsVersion }}</span>{% endif %}</h2>{{ icon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180 dark:text-gray-400') }}</summary>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2 sm:max-w-sm">{{ fieldHelp(phpNodejsForm.nodejsVersion, t("Installs Node.js and npm with nvm in ~/.nvm of the site user, for build tools such as Vite in the console and over SSH. The site is still served by PHP.")) }}</div>
+    {% if phpNodejsVersion %}<p class="sm:col-span-2 text-sm text-amber-700 dark:text-amber-400">{{ t("Choosing No Node.js deletes ~/.nvm: the installed Node.js versions and global npm packages. The node_modules folders of your projects are kept.") }}</p>{% endif %}
+  </div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(phpNodejsForm.submit) }}</div>
+</details>
+{{ form_end(phpNodejsForm) }}
+{% endif %}
+
+{% if reverseProxySettingsForm is defined %}
+{{ form_start(reverseProxySettingsForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Reverse Proxy Settings") }}</h2></div>
+  <div class="card-body">{{ field(reverseProxySettingsForm.reverseProxyUrl) }}</div>
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(reverseProxySettingsForm.submit) }}</div>
+</section>
+{{ form_end(reverseProxySettingsForm) }}
+{% endif %}
+
+{#- Actions personnalisées (G-404) : administrateur et gestionnaire de sites seulement. -#}
+{% if siteActionsCard %}{% include "Frontend/Site/Partial/site-actions-card.html.twig" %}{% endif %}
+
+{#- Suppression réservée aux administrateurs et aux gestionnaires de sites (G-213, AG-31). -#}
+{% if siteDeleteForm is defined %}
+<section class="card border-red-200 dark:border-red-900/60">
+  <div class="card-header border-red-200 dark:border-red-900/60"><h2 class="card-title text-red-700 dark:text-red-400">{{ t("Delete Site") }}</h2></div>
+  <div class="card-body flex flex-wrap items-center justify-between gap-4">
+    <p class="max-w-2xl text-sm text-gray-600 dark:text-gray-400">{{ t("Deleting a site will permanently remove all site files, databases, users, and configs, and they will be non-recoverable.") }}</p>
+    <button type="button" class="btn btn-danger" data-dialog-open="delete-site-dialog">{{ icon('trash', 'size-4') }}{{ t("Delete Site") }}</button>
+  </div>
+</section>
+
+{#- Suppression (G-209, AG-47) : rouverte avec son erreur si la saisie est refusée ; pendant
+    l'envoi (plusieurs minutes), indicateur et bouton bloqués : pas de second envoi. -#}
+<dialog id="delete-site-dialog" aria-labelledby="delete-site-dialog-title"{% if form_errors(siteDeleteForm.domainName) %} data-dialog-show{% endif %} class="m-auto w-full max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100">
+  {{ form_start(siteDeleteForm) }}
+  <div data-submit-progress="{{ t("Deleting the site") }}" class="form-modern space-y-4 p-6 [&_button[type=submit]]:bg-red-600 [&_button[type=submit]]:hover:bg-red-700 [&_button[type=submit]]:disabled:opacity-50">
+    <div class="flex items-start gap-4">
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-none bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400">{{ icon('warning', 'size-5') }}</span>
+      <div>
+        <h2 class="text-base font-semibold" id="delete-site-dialog-title">{{ t("Delete Site") }}</h2>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t("Deleting a site will permanently remove all site files, databases, users, and configs, and they will be non-recoverable.") }}</p>
+      </div>
+    </div>
+    {#- Paramètre de t() échappé : domaine en texte (le PHP l'entourait de <strong>). -#}
+    <p class="text-sm">{{ t("To confirm deletion, type %domain% into the field.", {}, {'%domain%': site.domainName}) }}</p>
+    {{ form_widget(siteDeleteForm.domainName) }}
+    {% if form_errors(siteDeleteForm.domainName) %}<div class="field-errors" data-delete-site-error>{{ form_errors(siteDeleteForm.domainName) }}</div>{% endif %}
+    <div class="flex justify-end gap-3">
+      {{ form_widget(siteDeleteForm.cancel) }}
+      {{ form_widget(siteDeleteForm.submit) }}
+    </div>
+  </div>
+  {{ form_end(siteDeleteForm) }}
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+server {
+  listen 80;
+  listen [::]:80;
+  listen 443 ssl http2;
+  listen [::]:443 ssl http2;
+  {{ssl_certificate_key}}
+  {{ssl_certificate}}
+  {{redirect_server_name}}
+  {{root}}
+
+  # Défi ACME HTTP-01 du nom redirigé, servi depuis la racine du site sans redirection
+  # ni authentification (Let's Encrypt pour les deux noms, même avec la basic auth).
+  location ^~ /.well-known/acme-challenge/ {
+    allow all;
+    auth_basic off;
+    default_type text/plain;
+    try_files $uri =404;
+  }
+
+  location / {
+    return 301 https://{{redirect_domain}}$request_uri;
+  }
+}
+

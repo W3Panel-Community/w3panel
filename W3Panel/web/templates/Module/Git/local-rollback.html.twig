@@ -1,0 +1,50 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}Git{% endblock %}
+{% block siteTab %}git{% endblock %}
+{% block siteBody %}
+{#- Confirmation du retour arrière du dépôt local (module Git, G-423, docs/todo_publication-git.md
+    §10.3) : version actuelle et visée, commits retirés, fichiers touchés ; reset des commits pas
+    encore envoyés, ou revert (nouveau commit) quand l'un d'eux a été envoyé. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<form method="post" action="/site/{{ site.domainName }}/git/local/rollback" class="form-modern" data-git-local-rollback-confirm="{{ 'revert' if change.revert else 'reset' }}">
+  <input type="hidden" name="_token" value="{{ csrf_token(csrfLocal) }}">
+  <input type="hidden" name="commit" value="{{ change.target.hash }}">
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Roll back the local repository") }}</h2></div>
+    <div class="card-body space-y-4">
+      <dl class="grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2"><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Directory") }}</dt><dd class="mt-1 break-all font-mono text-sm">{{ sitePath }}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Current version") }}</dt><dd class="mt-1 text-sm" data-git-rollback-current><code class="font-mono" title="{{ change.current.hash }}">{{ change.current.short }}</code> {{ change.current.date }}<br>{{ change.current.subject }}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Version to restore") }}</dt><dd class="mt-1 text-sm" data-git-rollback-target><code class="font-mono" title="{{ change.target.hash }}">{{ change.target.short }}</code> {{ change.target.date }}<br>{{ change.target.subject }}</dd></div>
+      </dl>
+      <div>
+        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("Commits cancelled: %count%", {'%count%': change.removed}) }}</h3>
+        <ul class="mt-2 max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 text-sm dark:divide-gray-800 dark:border-gray-800" data-git-rollback-commits>
+          {% for c in change.commits %}<li class="flex min-w-0 items-center gap-2 px-3 py-1.5"><code class="shrink-0 font-mono text-xs" title="{{ c.hash }}">{{ c.short }}</code><span class="min-w-0 truncate" title="{{ c.subject }}">{{ c.subject }}</span><span class="ml-auto shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ c.date }}</span></li>{% endfor %}
+          {% if change.commitsMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
+        </ul>
+      </div>
+      <p class="text-sm" data-git-rollback-counts>{{ t("Files changed: %count%.", {'%count%': change.filesCount}) }}</p>
+      {% if change.files %}
+      <ul class="list-inside list-disc font-mono text-xs" data-git-rollback-files>{% for f in change.files %}<li>{{ f }}</li>{% endfor %}{% if change.more > 0 %}<li>… (+{{ change.more }})</li>{% endif %}</ul>
+      {% endif %}
+      {% if change.revert %}
+      <div class="alert alert-warning" role="status" data-git-rollback-revert>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+        {{ t("Some of these commits have already been sent to the remote repository: they are not removed, a new commit cancels them. Push it to update the remote repository.") }}
+      </div></div>
+      {% else %}
+      <div class="alert alert-info" role="status" data-git-rollback-reset>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+        {{ t("These commits have not been sent: they are removed from the branch.") }}
+      </div></div>
+      {% endif %}
+      <div class="alert alert-info" role="status">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+        {{ t("Only the files tracked by Git go back: the database, uploaded files and files that are not tracked by Git are not changed. A file changed but not committed that would be overwritten: nothing is done.") }}
+      </div></div>
+    </div>
+    <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git">{{ t("Cancel") }}</a>
+      <button type="submit" class="btn btn-danger" data-confirm="{{ t("Restore the version %version% of the site?", {'%version%': change.target.short}) }}" data-confirm-label="{{ t("Roll back") }}">{{ icon('undo', 'size-4') }}{{ t("Roll back") }}</button>
+    </div>
+  </section>
+</form>
+{% endblock %}

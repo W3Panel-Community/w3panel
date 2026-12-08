@@ -1,0 +1,22 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}users{% endblock %}
+{% block pageTitle %}{{ t("New User") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, password, icon %}
+<div class="space-y-6">
+  {% with title=t("New User") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  {{ form_start(form) }}
+  <section class="card form-modern">
+    <div class="card-header"><h2 class="card-title">{{ t("New User") }}</h2></div>
+    <div class="card-body">{% include "Admin/User/Partial/new-fields.html.twig" %}</div>
+    <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <div>
+      </div>
+      <div><div hidden>{{ form_widget(form.sites) }}</div>{{ form_widget(form.submit) }}</div>
+    </div>
+  </section>
+  {{ form_end(form) }}
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{#- Actions personnalisées du site (G-404) : carte de l'onglet Settings, pour l'administrateur et
+    le gestionnaire de sites. Les boutons s'affichent dans le menu burger et les tuiles de la
+    navigation du site (Layout/site.html.twig), pour tous ceux qui ont accès au site. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% set draft = siteActionsCard.draft %}
+<section class="card" id="site-actions" data-site-actions>
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Custom actions") }}</h2>
+    <span class="badge badge-gray">{{ siteActionsCard.count }} / {{ siteActionsCard.max }}</span>
+    {% if not siteActionsCard.full %}<button type="button" class="btn btn-primary ms-auto" data-dialog-open="site-action-new" data-site-action-add>{{ icon('plus', 'size-4') }}{{ t("Add action") }}</button>{% endif %}
+  </div>
+  <div class="card-body space-y-4">
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Buttons of shell commands, shown in the menu and the tiles of every section of this site. Only administrators and site managers can change them; the clients of the site see them and run them.") }}</p>
+    {% if siteActionsCard.items %}
+    <ul class="divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800" data-site-actions-list>
+      {% for a in siteActionsCard.items %}
+      <li class="flex flex-wrap items-center gap-2 px-4 py-3" data-site-action-item="{{ a.id }}">
+        <span class="text-primary-600 dark:text-primary-400">{{ icon('terminal', 'size-4') }}</span>
+        <span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ a.label }}</span>
+        <span class="truncate font-mono text-xs text-gray-500 dark:text-gray-400">/home/{{ site.user }}{% if a.dir %}/{{ a.dir }}{% endif %}</span>
+        <span class="ms-auto flex items-center gap-1">
+          <button type="button" class="icon-btn" data-dialog-open="site-action-edit-{{ a.id }}" title="{{ t("Edit") }}" aria-label="{{ t("Edit") }} {{ a.label }}">{{ icon('pencil') }}</button>
+          <form method="post" action="{{ siteActionsCard.action }}" class="contents">
+            <input type="hidden" name="_token" value="{{ csrf_token(siteActionsCard.csrfId) }}">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="id" value="{{ a.id }}">
+            <button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ a.label }}"
+              data-confirm="{{ t("Delete the action %label%?", {'%label%': a.label}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button>
+          </form>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-gray-500 dark:text-gray-400" data-site-actions-empty>{{ t("No custom action yet.") }}</p>
+    {% endif %}
+    {% if siteActionsCard.full %}<p class="text-sm text-gray-500 dark:text-gray-400" data-site-actions-full>{{ t("A site has 20 actions at most.") }}</p>{% endif %}
+  </div>
+</section>
+{% if draft and draft.mode == 'add' %}
+{% with dlg={'dialogId': 'site-action-new', 'mode': 'add', 'id': '', 'label': draft.label, 'dirChoice': draft.dirChoice, 'customDir': draft.customDir, 'commands': draft.commands, 'error': draft.error, 'title': t("Add action")} %}{% include "Frontend/Site/Partial/site-action-form.html.twig" %}{% endwith %}
+{% else %}
+{% with dlg={'dialogId': 'site-action-new', 'mode': 'add', 'id': '', 'label': '', 'dirChoice': siteActionsCard.newChoice, 'customDir': siteActionsCard.newCustom, 'commands': '', 'error': '', 'title': t("Add action")} %}{% include "Frontend/Site/Partial/site-action-form.html.twig" %}{% endwith %}
+{% endif %}
+{% for a in siteActionsCard.items %}
+{% if draft and draft.mode == 'update' and draft.id == a.id %}
+{% with dlg={'dialogId': 'site-action-edit-' ~ a.id, 'mode': 'update', 'id': a.id, 'label': draft.label, 'dirChoice': draft.dirChoice, 'customDir': draft.customDir, 'commands': draft.commands, 'error': draft.error, 'title': t("Edit action")} %}{% include "Frontend/Site/Partial/site-action-form.html.twig" %}{% endwith %}
+{% else %}
+{% with dlg={'dialogId': 'site-action-edit-' ~ a.id, 'mode': 'update', 'id': a.id, 'label': a.label, 'dirChoice': a.dirChoice, 'customDir': a.customDir, 'commands': a.commands, 'error': '', 'title': t("Edit action")} %}{% include "Frontend/Site/Partial/site-action-form.html.twig" %}{% endwith %}
+{% endif %}
+{% endfor %}

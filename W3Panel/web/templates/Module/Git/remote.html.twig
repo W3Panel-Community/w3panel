@@ -1,0 +1,136 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}Git{% endblock %}
+{% block siteTab %}git{% endblock %}
+{% block siteBody %}
+{#- Liaison du dépôt local du site à un dépôt distant (module Git, lot L3b,
+    docs/todo_publication-git.md §10) : formulaire, clé d'hôte d'un serveur personnel à accepter,
+    puis confirmation selon l'histoire du dépôt distant. La passphrase d'une clé est redemandée à
+    chaque étape, jamais gardée ni renvoyée dans la page. -#}
+{% from 'UI/ui.html.twig' import icon %}
+
+{% if stage == 'hostkeys' %}
+{#- Serveur personnel : clé d'hôte à accepter. -#}
+<form method="post" action="/site/{{ site.domainName }}/git/remote/check" class="form-modern" data-git-remote-hostkeys>
+  <input type="hidden" name="_token" value="{{ csrf_token(csrfRemote) }}">
+  <input type="hidden" name="provider" value="{{ form.provider }}">
+  <input type="hidden" name="url" value="{{ form.url }}">
+  <input type="hidden" name="branch" value="{{ form.branch }}">
+  <input type="hidden" name="keyId" value="{{ form.keyId }}">
+  {% if form.push %}<input type="hidden" name="allowPush" value="1">{% endif %}
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Identity of the Git server") }}</h2></div>
+    <div class="card-body space-y-4">
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("This server is not known yet. Compare the fingerprint below with the one given by the administrator of the server, then accept it: any later change of this key will be refused.") }}</p>
+      <p class="font-mono text-sm">{{ host }}</p>
+      {% for k in hostKeys %}
+      <label class="flex items-center gap-2"><input type="radio" name="acceptFingerprint" value="{{ k.fingerprint }}" required{% if loop.first %} checked{% endif %}> <span class="font-mono text-sm">{{ k.type }} {{ k.fingerprint }}</span></label>
+      {% endfor %}
+      <input type="hidden" name="passphrase" value="" data-passphrase="{{ '1' if needsPassphrase else '0' }}">
+    </div>
+    <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git">{{ t("Cancel") }}</a>
+      <button type="submit" class="btn btn-primary">{{ t("Accept this key and continue") }}</button>
+    </div>
+  </section>
+</form>
+
+{% elif stage == 'confirm' %}
+{#- Confirmation : histoire du dépôt distant, dépôt public (D6), origin à remplacer. -#}
+<form method="post" action="/site/{{ site.domainName }}/git/remote" class="form-modern" data-git-remote-confirm="{{ check.relation }}">
+  <input type="hidden" name="_token" value="{{ csrf_token(csrfRemote) }}">
+  <input type="hidden" name="provider" value="{{ form.provider }}">
+  <input type="hidden" name="url" value="{{ form.url }}">
+  <input type="hidden" name="branch" value="{{ form.branch }}">
+  <input type="hidden" name="keyId" value="{{ form.keyId }}">
+  {% if form.push %}<input type="hidden" name="allowPush" value="1">{% endif %}
+  {% if form.acceptFingerprint %}<input type="hidden" name="acceptFingerprint" value="{{ form.acceptFingerprint }}">{% endif %}
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Connect to a remote repository") }}</h2><span class="badge badge-green">{{ t("Access verified") }}</span></div>
+    <div class="card-body space-y-4">
+      <dl class="grid gap-4 sm:grid-cols-2">
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Repository") }}</dt><dd class="mt-1 break-all font-mono text-sm">{{ form.url }}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Directory") }}</dt><dd class="mt-1 break-all font-mono text-sm">{{ sitePath }}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Branch") }}</dt><dd class="mt-1 font-mono text-sm" data-git-remote-branch>{{ form.branch }}</dd></div>
+        <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Push") }}</dt><dd class="mt-1 text-sm" data-git-remote-push="{{ 'yes' if form.push else 'no' }}">{% if form.push %}{{ t("This site can push its changes") }}{% else %}{{ t("Read only (Pull)") }}{% endif %}</dd></div>
+        <div class="sm:col-span-2"><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Owner") }}</dt><dd class="mt-1 text-sm" data-git-remote-owner="{{ owner }}">{% if owner == 'client' %}{{ t("Repository of the client of the site") }}{% else %}{{ t("Repository of the host") }}{% endif %}</dd></div>
+      </dl>
+      <div class="alert alert-info" role="status" data-git-relation>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+        {% if check.relation == 'empty' %}{{ t("The branch %branch% does not exist in the remote repository yet: the first Push will create it.", {'%branch%': form.branch}) }}
+        {% elif check.relation == 'same' %}{{ t("The remote repository has the same version as the site.") }}
+        {% elif check.relation == 'ahead' %}{{ t("The site has %count% commit(s) that are not in the remote repository: Push sends them.", {'%count%': check.ahead}) }}
+        {% elif check.relation == 'behind' %}{{ t("The remote repository has %count% commit(s) that the site does not have: Pull applies them.", {'%count%': check.behind}) }}
+        {% elif check.relation == 'readme' %}{{ t("The remote repository was created with a README, a licence or a .gitignore: Pull first, then Push.") }}
+        {% else %}{{ t("The site and the remote repository both have new commits: Pull first (the commits of the site are placed on top), then Push.") }}{% endif %}
+      </div></div>
+      {% if check.public %}
+      <div class="alert alert-warning" role="alert" data-git-public>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+        <p>{{ t("This repository is public: anyone can read it.") }}</p>
+        {% if form.push %}<label class="mt-2 flex items-center gap-2"><input type="checkbox" name="confirmPublic" value="1" required> {{ t("I understand that the files sent by this site will be visible by everyone") }}</label>{% endif %}
+      </div></div>
+      {% endif %}
+      {% if check.originMismatch %}
+      <div class="alert alert-danger" role="alert" data-git-origin-mismatch>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+        <p>{{ t("The repository of this directory points to another URL:") }} <span class="font-mono">{{ check.origin }}</span></p>
+        <label class="mt-2 flex items-center gap-2"><input type="checkbox" name="replaceOrigin" value="1" required> {{ t("Replace it with the URL above") }}</label>
+      </div></div>
+      {% endif %}
+      <input type="hidden" name="passphrase" value="" data-passphrase="{{ '1' if needsPassphrase else '0' }}">
+    </div>
+    <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git">{{ t("Cancel") }}</a>
+      <button type="submit" class="btn btn-primary" data-confirm="{{ t("Connect the local repository to this remote repository?") }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Connect") }}">{{ t("Connect") }}</button>
+    </div>
+  </section>
+</form>
+
+{% else %}
+{#- Formulaire : fournisseur, URL (SSH : clé du site ; HTTPS : dépôt public, lecture seule),
+    branche, envoi permis (clé en écriture seulement, D12). -#}
+<form method="post" action="/site/{{ site.domainName }}/git/remote/check" class="form-modern" data-git-remote-form>
+  <input type="hidden" name="_token" value="{{ csrf_token(csrfRemote) }}">
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Connect to a remote repository") }}</h2></div>
+    <div class="card-body space-y-5">
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("The local repository of %path% is connected to a remote repository: Pull applies its new commits to the site, Push sends the commits of the site. No file of the site is changed now.", {'%path%': sitePath}) }}</p>
+      <fieldset>
+        <legend class="mb-2 text-sm font-medium">{{ t("Git provider") }}</legend>
+        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {% for p in providers %}
+          <label class="flex items-center gap-2 border border-gray-200 px-3 py-2 dark:border-gray-800"><input type="radio" name="provider" value="{{ p.id }}" required{% if p.id == form.provider %} checked{% endif %}> {{ p.label }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div>
+        <label class="required" for="git_remote_url">{{ t("Repository URL") }}</label>
+        <input type="text" id="git_remote_url" name="url" value="{{ form.url }}" required maxlength="512" class="font-mono" placeholder="git@github.com:owner/repository.git" autocomplete="off" spellcheck="false">
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("SSH URL (git@host:owner/repository.git) with an SSH key of the site; HTTPS URL (https://host/owner/repository.git) for a public repository, read only.") }}</p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="required" for="git_remote_branch">{{ t("Branch") }}</label>
+          <input type="text" class="font-mono" id="git_remote_branch" name="branch" value="{{ form.branch }}" required maxlength="255" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label for="git_remote_key">{{ t("SSH key of the site") }}</label>
+          <select id="git_remote_key" name="keyId" data-git-remote-keys>
+            {% for k in keys %}<option value="{{ k.id }}" data-passphrase="{{ '1' if k.passphrase else '0' }}"{% if k.id == form.keyId %} selected{% endif %}>{{ k.name }}{% if k.write %} ({{ t("write access") }}){% endif %} — {{ k.fingerprint }}</option>{% endfor %}
+            <option value="0" data-passphrase="0"{% if form.keyId == 0 %} selected{% endif %}>{{ t("No key: public repository (HTTPS URL)") }}</option>
+          </select>
+          {% if not keys %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("Generate an SSH key in the Git tab first, then add its public key to the repository.") }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="space-y-1">
+        <label class="flex items-center gap-2"><input type="checkbox" id="git_remote_push" name="allowPush" value="1"{% if form.push %} checked{% endif %} data-git-remote-push-box> {{ t("This site can push its changes") }}</label>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Needs an SSH URL and a key of this site generated with write access, added to the repository with write access. Without it, the site only pulls.") }}</p>
+      </div>
+      <input type="hidden" name="passphrase" value="" data-passphrase="key">
+    </div>
+    <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git">{{ t("Cancel") }}</a>
+      <button type="submit" class="btn btn-primary">{{ t("Check access") }}</button>
+    </div>
+  </section>
+</form>
+{% endif %}
+{% include 'Module/Git/passphrase-dialog.html.twig' %}
+{% endblock %}

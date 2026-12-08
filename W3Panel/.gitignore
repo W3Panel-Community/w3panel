@@ -1,0 +1,10 @@
+build/
+# Front compilé par Vite (web/ → internal/frontend/dist) : jamais versionné ; les .keep
+# permettent à go:embed de compiler, le binaire signale alors un front non compilé.
+internal/frontend/dist/*
+!internal/frontend/dist/templates/
+!internal/frontend/dist/assets/
+internal/frontend/dist/templates/*
+internal/frontend/dist/assets/*
+!internal/frontend/dist/templates/.keep
+!internal/frontend/dist/assets/.keep

@@ -1,0 +1,40 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("New Let's Encrypt Certificate") }}{% endblock %}
+{% block siteTab %}certificates{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+<div data-submit-progress="{{ t("Creating") }}">
+{{ form_start(form) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("New Let's Encrypt Certificate") }}</h2></div>
+  <div class="card-body space-y-5">
+    <p class="text-sm text-gray-600 dark:text-gray-400">{{ t("Enter domain names you want to secure with a Let's Encrypt SSL Certificate.") }}</p>
+    <div class="alert alert-warning">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("A DNS record pointing to this server is required to issue a Let's Encrypt Certificate.") }}</div></div>
+    <div>
+      <label>{{ t("Domain Names") }}</label>
+      <div id="certificate-domains" class="space-y-2">
+        {% for domain in domains %}
+          <div class="flex gap-2" data-list-item>
+            <input type="text" class="input font-mono" name="domains[]" value="{{ domain }}">
+            <button type="button" class="icon-btn shrink-0 hover:text-red-600" data-list-remove aria-label="{{ t("Delete") }}">{{ icon('close') }}</button>
+          </div>
+        {% endfor %}
+        <template>
+          <div class="flex gap-2" data-list-item>
+            <input type="text" class="input font-mono" name="domains[]" placeholder="www.domain.com">
+            <button type="button" class="icon-btn shrink-0 hover:text-red-600" data-list-remove aria-label="{{ t("Delete") }}">{{ icon('close') }}</button>
+          </div>
+        </template>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm mt-3" data-list-add="certificate-domains">{{ icon('plus', 'size-4') }}{{ t("Add Domain") }}</button>
+    </div>
+  </div>
+  <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+    <a href="{{ path('wpanel_site_certificates', {'domainName': site.domainName}) }}" class="btn btn-secondary">{{ t("Back") }}</a>
+    {{ form_widget(form.submit) }}
+  </div>
+</section>
+{{ form_end(form) }}
+</div>
+{% endblock %}

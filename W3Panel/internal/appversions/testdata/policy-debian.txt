@@ -1,0 +1,93 @@
+nginx:
+  Installed: 1.26.3-3+deb13u11
+  Candidate: 1.26.3-3+deb13u11
+  Version table:
+ *** 1.26.3-3+deb13u11 500
+        500 mirror+file:/etc/apt/mirrors/debian-security.list trixie-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     1.26.3-3+deb13u7 500
+        500 mirror+file:/etc/apt/mirrors/debian.list trixie/main amd64 Packages
+libnginx-mod-http-modsecurity:
+  Installed: 1.0.3-2+b2
+  Candidate: 1.0.3-2+b2
+  Version table:
+ *** 1.0.3-2+b2 500
+        500 mirror+file:/etc/apt/mirrors/debian.list trixie/main amd64 Packages
+        100 /var/lib/dpkg/status
+libmodsecurity3t64:
+  Installed: 3.0.14-1+deb13u1
+  Candidate: 3.0.14-1+deb13u1
+  Version table:
+ *** 3.0.14-1+deb13u1 500
+        500 mirror+file:/etc/apt/mirrors/debian.list trixie/main amd64 Packages
+        100 /var/lib/dpkg/status
+php8.3-fpm:
+  Installed: 8.3.37-2+debsuryorg13.1+php+1
+  Candidate: 8.3.37-2+debsuryorg13.1+php+1
+  Version table:
+ *** 8.3.37-2+debsuryorg13.1+php+1 500
+        500 https://packages.sury.org/php trixie/main amd64 Packages
+        100 /var/lib/dpkg/status
+php8.5-fpm:
+  Installed: 8.5.13-2+0~deb.sury.org.1+debian13
+  Candidate: 8.5.13-2+0~deb.sury.org.1+debian13
+  Version table:
+ *** 8.5.13-2+0~deb.sury.org.1+debian13 500
+        500 https://packages.sury.org/php trixie/main amd64 Packages
+        100 /var/lib/dpkg/status
+mariadb-server:
+  Installed: 1:11.8.10+maria~deb13
+  Candidate: 1:11.8.10+maria~deb13
+  Version table:
+ *** 1:11.8.10+maria~deb13 500
+        500 https://dlm.mariadb.com/repo/mariadb-server/11.8/repo/debian trixie/main amd64 Packages
+        100 /var/lib/dpkg/status
+     1:11.8.6-0+deb13u1 500
+        500 mirror+file:/etc/apt/mirrors/debian.list trixie/main amd64 Packages
+redis-server:
+  Installed: 6:8.10.3-1rl1~trixie1
+  Candidate: 6:8.10.3-1rl1~trixie1
+  Version table:
+ *** 6:8.10.3-1rl1~trixie1 500
+        500 https://packages.redis.io/deb trixie/main amd64 Packages
+        100 /var/lib/dpkg/status
+     6:8.10.2-1rl1~trixie1 500
+        500 https://packages.redis.io/deb trixie/main amd64 Packages
+     6:8.10.1-1rl1~trixie1 500
+        500 https://packages.redis.io/deb trixie/main amd64 Packages
+varnish:
+  Installed: 7.7.0-3+deb13u2
+  Candidate: 7.7.0-3+deb13u2
+  Version table:
+ *** 7.7.0-3+deb13u2 500
+        500 mirror+file:/etc/apt/mirrors/debian-security.list trixie-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     7.7.0-3+deb13u1 500
+        500 mirror+file:/etc/apt/mirrors/debian.list trixie/main amd64 Packages
+proftpd-core:
+  Installed: 1.3.8.c+dfsg-4+deb13u3
+  Candidate: 1.3.8.c+dfsg-4+deb13u3
+  Version table:
+ *** 1.3.8.c+dfsg-4+deb13u3 500
+        500 mirror+file:/etc/apt/mirrors/debian.list trixie/main amd64 Packages
+        100 /var/lib/dpkg/status
+ufw:
+  Installed: 0.36.2-9
+  Candidate: 0.36.2-9
+  Version table:
+ *** 0.36.2-9 500
+        500 mirror+file:/etc/apt/mirrors/debian.list trixie/main amd64 Packages
+        100 /var/lib/dpkg/status
+rclone:
+  Installed: 1.60.1+dfsg-4
+  Candidate: 1.60.1+dfsg-4
+  Version table:
+ *** 1.60.1+dfsg-4 500
+        500 mirror+file:/etc/apt/mirrors/debian.list trixie/main amd64 Packages
+        100 /var/lib/dpkg/status
+w3panel:
+  Installed: 0.5.0
+  Candidate: 0.5.0
+  Version table:
+ *** 0.5.0 100
+        100 /var/lib/dpkg/status

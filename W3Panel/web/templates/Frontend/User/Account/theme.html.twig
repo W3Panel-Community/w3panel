@@ -1,0 +1,63 @@
+{#- Thème de l'interface du compte (G-112, style refait par G-297) : 8 thèmes, chacun avec un aperçu dessiné dans ses
+    propres couleurs et sa propre forme (data-skin sur la carte), choix par bouton radio, enregistré pour ce compte
+    seulement. Le mode clair ou sombre reste celui du bouton de l'en-tête. -#}
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}account{% endblock %}
+{% block pageTitle %}{{ t("Theme") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  {% with title=t("Account") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with active='theme' %}{% include "Frontend/User/Account/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <form method="post" action="/settings/theme" data-user-theme>
+    <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">{{ t("Theme") }}</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Applies to your account only. Light or dark mode stays on the button of the header.") }}</p>
+      </div>
+      <div class="card-body grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {% for sk in skins %}
+        <label class="group mb-0 block cursor-pointer" data-skin="{{ sk.id }}" data-skin-choice="{{ sk.id }}">
+          <input type="radio" name="skin" value="{{ sk.id }}" class="peer sr-only"{% if sk.id == current %} checked{% endif %}>
+          <div class="overflow-hidden rounded-(--lp-radius-card) border-2 border-gray-200 transition-colors peer-checked:border-primary-500 group-hover:border-primary-300 peer-focus-visible:ring-4 peer-focus-visible:ring-primary-200 dark:border-gray-800">
+            {#- Aperçu (G-297) : fond de page, menu latéral et entrée active, carte avec en-tête de
+                tableau, badges et boutons, dessinés avec les variables du thème (classes skin-preview-*). -#}
+            <div class="skin-preview flex h-32" aria-hidden="true">
+              <div class="skin-preview-sidebar w-1/3 space-y-1.5 p-2">
+                <div class="h-2 w-10 rounded-(--lp-radius) bg-primary-500"></div>
+                <div class="skin-preview-active h-3"></div>
+                <div class="skin-preview-item h-2 w-3/4"></div>
+                <div class="skin-preview-item h-2 w-2/3"></div>
+              </div>
+              <div class="flex-1 space-y-2.5 p-2.5">
+                <div class="card overflow-hidden">
+                  <div class="skin-preview-th h-2.5"></div>
+                  <div class="space-y-1.5 p-2">
+                    <div class="h-2 w-1/2 rounded-(--lp-radius) bg-gray-700 dark:bg-gray-300"></div>
+                    <div class="h-1.5 w-5/6 rounded-(--lp-radius) bg-gray-200 dark:bg-gray-700"></div>
+                    <div class="flex gap-1"><span class="h-2.5 w-6 rounded-(--lp-badge-radius) bg-green-100 dark:bg-green-500/20"></span><span class="h-2.5 w-6 rounded-(--lp-badge-radius) bg-primary-100 dark:bg-primary-500/20"></span></div>
+                  </div>
+                </div>
+                <div class="flex gap-1.5"><span class="skin-preview-btn h-4 w-12"></span><span class="h-4 w-10 rounded-(--lp-btn-radius) bg-gray-900 dark:bg-gray-700"></span></div>
+              </div>
+            </div>
+            <div class="flex items-start justify-between gap-2 border-t border-gray-200 bg-white px-3 py-2.5 dark:border-gray-800 dark:bg-gray-900">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ t(sk.label) }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ t(sk.description) }}</p>
+              </div>
+              <span class="mt-0.5 hidden shrink-0 text-primary-600 group-has-checked:block dark:text-primary-400">{{ icon('success', 'size-5') }}</span>
+            </div>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+        <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+      </div>
+    </section>
+  </form>
+</div>
+{% endblock %}

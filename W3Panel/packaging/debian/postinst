@@ -1,0 +1,7 @@
+#!/bin/sh
+# Installation ou mise à jour : tout est fait par w3panel-setup (idempotent, relançable).
+set -e
+if [ "$1" = "configure" ]; then
+  /usr/lib/w3panel/w3panel-setup
+fi
+exit 0

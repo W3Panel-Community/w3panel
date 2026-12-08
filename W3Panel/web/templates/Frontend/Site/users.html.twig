@@ -1,0 +1,319 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("SSH / FTP") }}{% endblock %}
+{% block siteTab %}users{% endblock %}
+{% block siteBody %}
+{% from 'UI/ui.html.twig' import icon, fieldHelp, password %}
+{% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{#- Onglet SSH / FTP du site (G-243, G-244) : un seul compte par site, le sien (G-240, G-241). En haut le
+    compte UNIX (bloc venu de l'onglet Paramètres) et son état ; puis les paramètres de connexion
+    SSH/SFTP et, si le FTP est ouvert au site, FTPS ; puis les blocs d'authentification SSH/SFTP et
+    FTPS, séparés ; enfin les comptes créés avant le compte unique, jusqu'à la conversion du site. -#}
+<div class="space-y-6">
+
+<section class="card overflow-hidden" data-site-account data-site-login-mode="{{ login.mode }}" data-site-ftp-mode="{{ login.ftp }}">
+  <div class="card-header flex flex-wrap items-center justify-between gap-3">
+    <h2 class="card-title">{{ t("Site User Settings") }}</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      {% if login.mode == 'shell' %}<span class="badge badge-green" data-badge="ssh">SSH/SFTP</span>
+      {% else %}<span class="badge badge-gray" data-badge="ssh">SSH / SFTP : {{ t("Closed") }}</span>{% endif %}
+      {% if login.ftp == 'ftps' %}<span class="badge badge-green" data-badge="ftp">FTPS</span>
+      {% elif login.ftp == 'ftp' %}<span class="badge badge-amber" data-badge="ftp">FTP</span>
+      {% else %}<span class="badge badge-gray" data-badge="ftp">FTP : {{ t("Closed") }}</span>{% endif %}
+      {#- Icône qui ouvre la fenêtre des paramètres de connexion SSH/SFTP (demande du 25 nov. 2026). -#}
+      {% if login.mode != 'off' %}<button type="button" class="icon-btn" data-dialog-open="ssh-connection-dialog" title="{{ t("SSH / SFTP connection") }}" aria-label="{{ t("SSH / SFTP connection") }}">{{ icon('terminal') }}</button>{% endif %}
+    </div>
+  </div>
+  <div class="card-body space-y-4">
+    <dl class="grid gap-4 sm:grid-cols-3">
+      <div>
+        <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Site User") }}</dt>
+        <dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100" data-site-user-name>{{ site.user }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Home Directory") }}</dt>
+        <dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100">/home/{{ site.user }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Login") }}</dt>
+        <dd class="mt-1 text-sm text-gray-900 dark:text-gray-100">{% if login.hasKeys %}{{ t("%count% SSH key(s)", {'%count%': login.keyCount}) }}{% else %}{{ t("No SSH key") }}{% endif %}{% if login.passwordSet %} · {{ t("SSH/SFTP password") }}{% endif %}{% if login.ftpPasswordSet %} · {{ t("%proto% password", {'%proto%': login.ftpProto}) }}{% endif %}</dd>
+      </div>
+    </dl>
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("This site has a single account, %user%: it owns the files, runs PHP and is the only account used to connect over SSH or SFTP. FTP and FTPS use the separate name %ftpUser% with their own password, on the same files. No other account can be created for the site.", {'%user%': site.user, '%ftpUser%': login.ftpUser}) }}</p>
+    {% if login.closedByAccess %}
+    <div class="alert alert-warning" data-site-login-state="closed"><div>{{ t("SSH, SFTP and FTP are closed for this site (Settings > SSH / FTP): the account cannot connect. Its keys are kept and used once SSH or SFTP is opened.") }}</div></div>
+    {% elif not login.opened %}
+    <div class="alert alert-warning" data-site-login-state="never"><div>{{ t("The connection of this account has never been opened (site created before the single account): save an SSH key to open it.") }}</div></div>
+    {% elif login.sshClosed %}
+    <div class="alert alert-info" data-site-login-state="ftp-only"><div>{{ t("SSH and SFTP are closed for this site (Settings > SSH / FTP): the account connects over FTP only.") }}</div></div>
+    {% elif not login.usable %}
+    <div class="alert alert-warning" data-site-login-state="empty"><div>{{ t("No SSH key and no password: nobody can connect with this account yet. Add an SSH key below.") }}</div></div>
+    {% else %}
+    <div class="alert alert-info" data-site-login-state="shell"><div>{{ t("SSH and SFTP on the SSH port, without tunnel or forwarding.") }}
+      {% if login.passwordAllowed %}{{ t("Login with an SSH key or a password.") }}{% else %}{{ t("Login with an SSH key only: password login is off for this site (Settings > SSH / FTP).") }}{% endif %}</div></div>
+    {% endif %}
+  </div>
+  {#- Authentification SSH/SFTP dans la carte « Compte UNIX » (demande du 25 nov. 2026), seulement si SSH ou
+      SFTP est ouvert au site. -#}
+  {% if login.sshAvailable %}
+  {{ form_start(loginForm) }}
+  <div class="form-modern border-t border-gray-200 dark:border-gray-800" data-site-login-form="ssh">
+    <div class="space-y-5 px-5 py-5">
+      <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ t("SSH/SFTP Authentication") }}</h3>
+      <div>{{ fieldHelp(loginForm.sshKeys, t("Public SSH keys of the site account, one per line. The keys are held by the panel: a key the account adds itself in ~/.ssh/authorized_keys is not used.")) }}</div>
+      {% if loginForm.password is defined %}
+      {{ password(loginForm.password, siteLoginPasswordId, false, minPasswordLength) }}
+      <p class="text-sm text-gray-500 dark:text-gray-400">{% if login.passwordSet %}{{ t("A password is set. Leave the field empty to keep it.") }}{% else %}{{ t("No password is set.") }}{% endif %} {{ t("It must differ from the FTP/FTPS password.") }}</p>
+      {% else %}
+      <p class="text-sm text-gray-500 dark:text-gray-400" data-ssh-password-off>{{ t("Password login over SSH and SFTP is off for this site (Settings > SSH / FTP): SSH keys only.") }}</p>
+      {% endif %}
+    </div>
+    <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      {{ form_widget(loginForm.submit) }}
+    </div>
+  </div>
+  {{ form_end(loginForm) }}
+  {% endif %}
+</section>
+
+{#- Comptes FTPS du site (G-247, demande du 25 nov. 2026 : voir d'un coup d'œil si un compte FTPS a été
+    créé, avec son identifiant et son dossier), seulement si le FTP est ouvert au site. Le compte
+    principal <compte>.ftp est sur tout le dossier du compte ; les autres, jusqu'à 20 en tout, sont
+    chacun enfermés dans un dossier de la racine web. Leurs mots de passe sont tous différents, et
+    différents du mot de passe SSH/SFTP. -#}
+{% if login.ftpAvailable %}
+<section class="card overflow-hidden" data-site-login-form="ftp" data-ftp-accounts>
+  <div class="card-header flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <h2 class="card-title">{{ t("%proto% Accounts", {'%proto%': login.ftpProto}) }}</h2>
+      <span class="badge badge-gray" data-ftp-account-count>{{ ftpAccounts.count }} / {{ ftpAccounts.max }}</span>
+    </div>
+    {% if ftpAccounts.open and not ftpAccounts.full %}<button type="button" class="btn btn-blue" data-dialog-open="ftp-account-add-dialog" data-ftp-account-add>{{ icon('plus', 'size-4') }}{{ t("Add %proto% Account", {'%proto%': login.ftpProto}) }}</button>{% endif %}
+  </div>
+  <p class="px-5 pt-4 text-sm text-gray-500 dark:text-gray-400">{{ t("Each account connects with its own password and only sees its folder. The main account %user% sees the whole folder of the site user; the other accounts use a folder of the web root. All the passwords of the site must be different.", {'%user%': login.ftpUser}) }}</p>
+  {#- G-263 (LP-AUDIT-158) : le dossier d'un compte secondaire est dans la racine web, où PHP
+      tourne sous le compte du site. -#}
+  <p class="px-5 pt-2 text-sm text-amber-700 dark:text-amber-400" data-ftp-accounts-php-warning>{{ t("A PHP file uploaded by any of these accounts runs as the site user: it can read and change the whole site. Give an account only to someone you would trust with the site.") }}</p>
+  {% if not login.ftpPasswordSet %}
+  <div class="mx-5 mt-4 alert alert-warning" data-ftp-main-unset><div>{{ t("No %proto% password set: nobody can connect over %proto% yet.", {'%proto%': login.ftpProto}) }} <button type="button" class="link" data-dialog-open="ftp-main-password-dialog">{{ t("Set the password of %user%", {'%user%': login.ftpUser}) }}</button></div></div>
+  {% endif %}
+  {% if ftpAccounts.rows %}
+  <div class="mt-4 overflow-x-auto">
+    <table class="table-modern">
+      <thead><tr><th scope="col">{{ t("User Name") }}</th><th scope="col">{{ t("Folder") }}</th><th scope="col">{{ t("Created") }}</th><th scope="col" class="w-40 text-end">{{ t("Action") }}</th></tr></thead>
+      <tbody>
+      {% for a in ftpAccounts.rows %}
+        <tr data-ftp-account="{{ a.login }}">
+          <td class="font-mono text-sm">{{ a.login }}{% if a.main %} <span class="badge badge-gray" data-ftp-main>{{ t("Main") }}</span>{% endif %}</td>
+          <td class="font-mono text-xs" title="{{ a.directory }}">{% if a.main %}{{ a.directory }}{% else %}{{ a.webDirectory }}{% endif %}{% if a.unavailable %} <span class="badge badge-amber" data-ftp-unavailable title="{{ t(a.unavailable) }}">{{ t("Unavailable") }}</span>{% endif %}</td>
+          <td class="text-sm whitespace-nowrap">{{ a.createdAt|date('M j, Y') }}</td>
+          <td class="text-end whitespace-nowrap">
+            {% if a.main %}
+              {% if ftpConnection is defined %}<button type="button" class="icon-btn" data-dialog-open="ftp-connection-dialog" title="{{ t("FTP connection") }}" aria-label="{{ t("FTP connection") }} {{ a.login }}">{{ icon('folder') }}</button>{% endif %}
+              <button type="button" class="icon-btn" data-dialog-open="ftp-main-password-dialog" title="{{ t("Change Password") }}" aria-label="{{ t("Change Password") }} {{ a.login }}">{{ icon('lock') }}</button>
+            {% else %}
+              {% if a.connection is defined %}<button type="button" class="icon-btn" data-dialog-open="ftp-connection-dialog-{{ a.name }}" title="{{ t("FTP connection") }}" aria-label="{{ t("FTP connection") }} {{ a.login }}">{{ icon('folder') }}</button>{% endif %}
+              {% if ftpAccounts.open %}
+              <button type="button" class="icon-btn" data-dialog-open="ftp-password-dialog-{{ a.name }}" title="{{ t("Change Password") }}" aria-label="{{ t("Change Password") }} {{ a.login }}">{{ icon('lock') }}</button>
+              <button type="button" class="icon-btn" data-dialog-open="ftp-directory-dialog-{{ a.name }}" title="{{ t("Change Folder") }}" aria-label="{{ t("Change Folder") }} {{ a.login }}">{{ icon('pencil') }}</button>
+              {% endif %}
+              <form method="post" action="/site/{{ site.domainName }}/users" class="contents"><input type="hidden" name="_token" value="{{ ftpAccounts.deleteToken }}"><input type="hidden" name="_action" value="{{ ftpAccounts.deleteAction }}"><input type="hidden" name="ftpAccount" value="{{ a.name }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ a.login }}"
+                data-confirm="{{ t("Delete the %proto% account %name%? Its open sessions are closed; the files of the site are kept.", {'%name%': a.login, '%proto%': login.ftpProto}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="px-5 py-4 text-sm text-gray-500 dark:text-gray-400" data-ftp-accounts-empty>{{ t("No %proto% account has been created.", {'%proto%': login.ftpProto}) }}</p>
+  {% endif %}
+  <div class="h-4"></div>
+</section>
+
+{#- Mot de passe du compte principal (formulaire de G-244), dans une fenêtre ouverte depuis sa ligne. -#}
+<dialog id="ftp-main-password-dialog" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="ftp-main-password-dialog-title"{% if form_errors(ftpLoginForm.ftpPassword) %} data-dialog-show{% endif %}>
+  {{ form_start(ftpLoginForm) }}
+  <div class="form-modern space-y-5 p-6">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="ftp-main-password-dialog-title" class="text-base font-semibold">{{ t("%proto% Authentication", {'%proto%': login.ftpProto}) }} · <span class="font-mono" data-ftp-user>{{ login.ftpUser }}</span></h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    {{ password(ftpLoginForm.ftpPassword, ftpPasswordId, false, minPasswordLength) }}
+    <p class="text-sm text-gray-500 dark:text-gray-400">{% if login.ftpPasswordSet %}{{ t("%proto% password set: a new one replaces it.", {'%proto%': login.ftpProto}) }}{% else %}{{ t("No %proto% password set: nobody can connect over %proto% yet.", {'%proto%': login.ftpProto}) }}{% endif %} {{ t("It must differ from the SSH/SFTP password.") }}</p>
+  </div>
+  <div class="form-modern flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+    {{ form_widget(ftpLoginForm.submit) }}
+  </div>
+  {{ form_end(ftpLoginForm) }}
+</dialog>
+
+{% if ftpAccounts.open %}
+{#- Ajout d'un compte : nom, dossier de la racine web (liste des vrais dossiers, 3 niveaux), mot de passe. -#}
+{% set f = ftpAccounts.addForm %}
+<dialog id="ftp-account-add-dialog" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="ftp-account-add-dialog-title"{% if ftpAccounts.reopen == 'ftp-account-add-dialog' %} data-dialog-show{% endif %}>
+  {{ form_start(f) }}
+  <div class="form-modern space-y-5 p-6">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="ftp-account-add-dialog-title" class="text-base font-semibold">{{ t("Add %proto% Account", {'%proto%': login.ftpProto}) }}</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    {{ fieldHelp(f.name, t("User name: %user%.<name>. 2 to 16 characters: lowercase letters, digits and hyphens.", {'%user%': site.user})) }}
+    {{ fieldHelp(f.directory, t("The account only sees this folder and what it contains. Web root: %dir%.", {'%dir%': ftpAccounts.webDir})) }}
+    {{ password(f.password, ftpAccounts.addPasswordId, false, minPasswordLength) }}
+  </div>
+  <div class="form-modern flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+    {{ form_widget(f.submit) }}
+  </div>
+  {{ form_end(f) }}
+</dialog>
+{% for a in ftpAccounts.rows %}{% if not a.main %}
+{% set pf = a.passwordForm %}{% set df = a.directoryForm %}
+<dialog id="ftp-password-dialog-{{ a.name }}" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="ftp-password-dialog-{{ a.name }}-title"{% if ftpAccounts.reopen == 'ftp-password-dialog-' ~ a.name %} data-dialog-show{% endif %}>
+  {{ form_start(pf) }}
+  <div class="form-modern space-y-5 p-6">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="ftp-password-dialog-{{ a.name }}-title" class="text-base font-semibold">{{ t("Change Password") }} · <span class="font-mono">{{ a.login }}</span></h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    {{ password(pf.password, a.passwordId, false, minPasswordLength) }}
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Its open sessions are closed. All the passwords of the site must be different.") }}</p>
+  </div>
+  <div class="form-modern flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+    {{ form_widget(pf.submit) }}
+  </div>
+  {{ form_end(pf) }}
+</dialog>
+<dialog id="ftp-directory-dialog-{{ a.name }}" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="ftp-directory-dialog-{{ a.name }}-title"{% if ftpAccounts.reopen == 'ftp-directory-dialog-' ~ a.name %} data-dialog-show{% endif %}>
+  {{ form_start(df) }}
+  <div class="form-modern space-y-5 p-6">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="ftp-directory-dialog-{{ a.name }}-title" class="text-base font-semibold">{{ t("Change Folder") }} · <span class="font-mono">{{ a.login }}</span></h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    {{ fieldHelp(df.directory, t("The account only sees this folder and what it contains. Its open sessions are closed.")) }}
+  </div>
+  <div class="form-modern flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+    {{ form_widget(df.submit) }}
+  </div>
+  {{ form_end(df) }}
+</dialog>
+{% if a.connection is defined %}
+<dialog id="ftp-connection-dialog-{{ a.name }}" class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="ftp-connection-dialog-{{ a.name }}-title" data-connection-dialog="ftp-account"{% if a.saved is defined %} data-dialog-show data-saved-connection="{{ a.login }}"{% endif %}>
+  <div class="max-h-[80vh] space-y-5 overflow-y-auto p-6">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="ftp-connection-dialog-{{ a.name }}-title" class="text-base font-semibold">{{ t("FTP connection") }} · <span class="font-mono">{{ a.login }}</span></h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    <div class="space-y-4" data-account-connection="{{ a.login }}">{% with connection=a.connection %}{% include "Frontend/Site/Partial/account-connection-body.html.twig" %}{% endwith %}</div>
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    <button type="button" class="btn btn-secondary group" data-copy="{{ a.connection.copyAll }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy all") }}</button>
+    <button type="button" class="btn btn-primary" data-dialog-close>{{ t("Close") }}</button>
+  </div>
+</dialog>
+{% endif %}
+{% endif %}{% endfor %}
+{% endif %}
+{% endif %}
+
+{#- Comptes d'avant : ceux d'un type fermé au site (SSH, SFTP) ne sont pas montrés (consigne du
+    22 nov. 2026) ; les comptes FTP le sont toujours, marqués bloqués si le FTP est fermé. -#}
+{#- Fenêtres des paramètres de connexion (demande du 25 nov. 2026) : ouvertes par l'icône de la carte
+    « Compte UNIX » (SSH/SFTP) ou du bloc FTP/FTPS ; ouvertes d'office juste après un enregistrement, le
+    mot de passe y figure alors une seule fois. -#}
+{% if login.mode != 'off' %}
+<dialog id="ssh-connection-dialog" class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="ssh-connection-dialog-title" data-connection-dialog="ssh"{% if sshSaved is defined %} data-dialog-show data-saved-connection="ssh"{% endif %}>
+  <div class="max-h-[80vh] space-y-5 overflow-y-auto p-6">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="ssh-connection-dialog-title" class="text-base font-semibold">{{ t("SSH / SFTP connection") }}</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    {% if sshConnection is defined %}
+    <div class="space-y-4" data-account-connection="ssh">{% with connection=sshConnection %}{% include "Frontend/Site/Partial/account-connection-body.html.twig" %}{% endwith %}</div>
+    {% else %}
+    <p class="text-sm text-gray-500 dark:text-gray-400" data-connection-unavailable="ssh">{{ t("Add an SSH key to the site account to connect over SSH or SFTP.") }}</p>
+    {% endif %}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    {% if sshConnection is defined %}<button type="button" class="btn btn-secondary group" data-copy="{{ sshConnection.copyAll }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy all") }}</button>{% endif %}
+    <button type="button" class="btn btn-primary" data-dialog-close>{{ t("Close") }}</button>
+  </div>
+</dialog>
+{% endif %}
+{% if ftpConnection is defined %}
+<dialog id="ftp-connection-dialog" class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="ftp-connection-dialog-title" data-connection-dialog="ftp"{% if ftpSaved is defined %} data-dialog-show data-saved-connection="ftp"{% endif %}>
+  <div class="max-h-[80vh] space-y-5 overflow-y-auto p-6">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="ftp-connection-dialog-title" class="text-base font-semibold">{{ t("FTP connection") }}</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    <div class="space-y-4" data-account-connection="ftp">{% with connection=ftpConnection %}{% include "Frontend/Site/Partial/account-connection-body.html.twig" %}{% endwith %}</div>
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    <button type="button" class="btn btn-secondary group" data-copy="{{ ftpConnection.copyAll }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy all") }}</button>
+    <button type="button" class="btn btn-primary" data-dialog-close>{{ t("Close") }}</button>
+  </div>
+</dialog>
+{% endif %}
+
+{%- set legacyCount = site.ftpUsers|length %}{% if access.ssh %}{% set legacyCount = legacyCount + site.sshUsers|length %}{% endif %}{% if access.sftp %}{% set legacyCount = legacyCount + site.sftpUsers|length %}{% endif %}
+{% if legacyCount %}
+<section class="card overflow-hidden" data-legacy-accounts>
+  <div class="card-header flex flex-wrap items-center justify-between gap-3">
+    <h2 class="card-title">{{ t("Accounts created before the single account") }}</h2>
+    <span class="badge badge-amber">{{ legacyCount }}</span>
+  </div>
+  <p class="px-5 pt-4 text-sm text-gray-500 dark:text-gray-400">{{ t("They can still be edited and deleted, not created. An administrator moves them to the site account with: wpanelctl site:single-account:convert --domainName=%domain%", {'%domain%': site.domainName}) }}</p>
+  <div class="overflow-x-auto">
+    <table class="table-modern">
+      <thead><tr><th scope="col">{{ t("Type") }}</th><th scope="col">{{ t("User Name") }}</th><th scope="col">{{ t("Home Directory") }}</th><th scope="col">{{ t("Login") }}</th><th scope="col" class="w-24 text-end">{{ t("Action") }}</th></tr></thead>
+      <tbody>
+      {% if access.ssh %}{% for u in site.sshUsers %}
+        <tr data-legacy-account="ssh">
+          <td><span class="badge badge-gray">SSH</span></td>
+          <td><a class="link" href="{{ path('wpanel_site_ssh_user_edit', {'domainName': site.domainName, 'userName': u.userName}) }}">{{ u.userName }}</a></td>
+          <td class="font-mono text-xs">/home/{{ u.userName }}/</td>
+          <td class="text-sm">{{ t("Password") }}</td>
+          <td class="text-end">
+            <form method="post" action="{{ path('wpanel_site_ssh_user_delete', {'domainName': site.domainName, 'userName': u.userName}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('user-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ u.userName }}"
+              data-confirm="{{ t("Delete the account %name%? Its open sessions are closed; the files of the site are kept.", {'%name%': u.userName}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+          </td>
+        </tr>
+      {% endfor %}{% endif %}
+      {% if access.sftp %}{% for u in site.sftpUsers %}
+        <tr data-legacy-account="sftp">
+          <td><span class="badge badge-gray">SFTP</span></td>
+          <td><a class="link" href="/site/{{ site.domainName }}/user/sftp/edit/{{ u.userName }}">{{ u.userName }}</a></td>
+          <td class="font-mono text-xs">/home/{{ site.user }}/</td>
+          <td class="text-sm">{% if u.keys %}{{ t("SSH key") }}{% endif %}{% if u.keys and u.passwordSet %}, {% endif %}{% if u.passwordSet %}{{ t("Password") }}{% endif %}</td>
+          <td class="text-end">
+            <form method="post" action="/site/{{ site.domainName }}/user/sftp/delete/{{ u.userName }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('user-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ u.userName }}"
+              data-confirm="{{ t("Delete the account %name%? Its open sessions are closed; the files of the site are kept.", {'%name%': u.userName}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+          </td>
+        </tr>
+      {% endfor %}{% endif %}
+      {% for u in site.ftpUsers %}
+        <tr data-legacy-account="ftp">
+          <td><span class="badge badge-gray">FTP</span>{% if not access.ftp %} <span class="badge badge-amber" data-blocked>{{ t("Blocked") }}</span>{% endif %}</td>
+          <td><a class="link" href="{{ path('wpanel_site_ftp_user_edit', {'domainName': site.domainName, 'userName': u.userName}) }}">{{ u.userName }}</a></td>
+          <td class="font-mono text-xs">{{ u.homeDirectory }}</td>
+          <td class="text-sm">{{ t("Password") }}</td>
+          <td class="text-end">
+            <form method="post" action="{{ path('wpanel_site_ftp_user_delete', {'domainName': site.domainName, 'userName': u.userName}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('user-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ u.userName }}"
+              data-confirm="{{ t("Delete the account %name%? Its open sessions are closed; the files of the site are kept.", {'%name%': u.userName}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+</div>
+{% endblock %}

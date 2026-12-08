@@ -1,0 +1,607 @@
+#!/bin/bash
+# install — script d'amorçage de W3Panel, servi en https://w3panel.siladel.fr/release/install
+# (décisions G-053 et G-058).
+# Installation, sur une machine neuve (Debian 13 ou Ubuntu 26.04 ; amd64 ou arm64) :
+#   curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash
+#   curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --with-postgresql
+#   wget -qO- https://w3panel.siladel.fr/release/install | sudo bash -s -- --php "8.3 8.4"
+# Mise à jour d'une installation existante (paquet seul, configuration modifiée gardée) :
+#   curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update
+# Options : --version X.Y.Z (défaut : dernière version publiée, fichier LATEST) ; --update ; les
+# autres (--php, --with-postgresql, --domain, --no-hidepid) sont passées à w3panel-install (installation
+# seulement).
+# Installation : télécharge le paquet de l'architecture de la machine, w3panel-install et
+# SHA256SUMS, vérifie les deux empreintes puis lance w3panel-install.
+# Mise à jour : télécharge le paquet et SHA256SUMS, vérifie l'empreinte puis installe le paquet
+# par apt (dpkg garde les fichiers de configuration modifiés) ; rien n'est réinstallé ni
+# reconfiguré en dehors du paquet (versions de PHP, nginx, ProFTPD) ; seuls le module TLS de
+# ProFTPD et le module de purge de nginx sont ajoutés, et Varnish désinstallé (0.10). Refus :
+# W3Panel absent, version plus ancienne que celle installée ; même version : rien à faire.
+# Retour arrière automatique (G-117, revu après l'audit du 18 nov. 2026 : AM-13 à AM-15) :
+#   1. le paquet de la version installée est téléchargé et vérifié (sinon refus) ; --no-rollback
+#      met à jour sans copie ni retour arrière ;
+#   2. l'installation actuelle doit passer les contrôles (paquet configuré, services actifs,
+#      nginx -t, /healthz du panneau), sinon refus : rien n'est changé ;
+#   3. attente des tâches en cours (G-122) : sauvegarde ou restauration distante (verrou
+#      remote-backup.lock), tâches de l'API (w3panel-api jobs active), installations de PHP ou
+#      de PostgreSQL ; 30 min au plus (--wait-timeout=SECONDES), puis abandon sans rien changer ;
+#      --no-wait n'attend pas ;
+#   4. les bases du panneau et de l'API sont copiées à chaud (w3panel db snapshot du nouveau
+#      paquet, VACUUM INTO) avec l'ancien paquet dans /var/lib/w3panel/pre-update (seule la
+#      dernière mise à jour y est gardée) ; les services ne sont pas arrêtés ;
+#   5. phase critique, journalisée dans /var/log/w3panel-update.log, insensible à Ctrl-C et à
+#      la coupure du terminal : installation, mêmes contrôles ; en cas d'échec : services arrêtés,
+#      bases remises, ancien paquet réinstallé, contrôles ; toute sortie imprévue relance les
+#      services. Code de sortie 1 après un retour arrière, réussi ou non.
+#   6. après une mise à jour réussie, Composer de la distribution installé s'il manque (G-386) ;
+#      un échec n'est qu'un avertissement.
+# Passage aux noms W3Panel (todo_renommage-w3panel.md) : --update sur un serveur où l'ancien
+# paquet « lightpanel » (0.39.0 au moins) est installé. Contrôles et relevé des services du
+# panneau par « w3panel migrate-name --prepare » du nouveau paquet, avant qu'apt ne retire
+# l'ancien (son prerm arrête et désactive les services) ; puis installation, la migration étant
+# lancée par w3panel-setup ; enfin l'état « rc » de l'ancien paquet est purgé. Pas de retour
+# arrière automatique (décision D2) : copie de sécurité dans /var/backups/w3panel-avant-0.40.0,
+# reprise par /usr/lib/w3panel/w3panel-setup.
+# Tout le script est dans main, appelée à la dernière ligne : un téléchargement interrompu
+# n'exécute rien.
+# Essai sans root (tests) : W3PANEL_RELEASE_URL remplace l'adresse des versions,
+# W3PANEL_TEST_ROOT non vide lève le contrôle de root. Seulement hors root avec
+# W3PANEL_TEST_ROOT (jamais en root, AF-37) : W3PANEL_CONFIG, W3PANEL_STATE_DIR,
+# W3PANEL_PANEL_URL, W3PANEL_HEALTH_TRIES, W3PANEL_UPDATE_LOG, W3PANEL_WAIT_POLL,
+# W3PANEL_JOBS_CMD (écrit le nombre de tâches de l'API), W3PANEL_SNAPSHOT_CMD (copie les
+# bases dans le dossier reçu en argument) et W3PANEL_PREPARE_CMD (contrôles du passage).
+set -euo pipefail
+
+die() { echo "w3panel : $*" >&2; exit 1; }
+
+# fetch <url> <fichier> : curl, ou wget sur une image qui n'a pas curl.
+fetch() {
+  if command -v curl >/dev/null; then
+    curl -fsSL --retry 3 --connect-timeout 15 -o "$2" -- "$1"
+  elif command -v wget >/dev/null; then
+    wget -q --tries=3 --timeout=15 -O "$2" -- "$1"
+  else
+    die "curl ou wget est nécessaire"
+  fi
+}
+
+readonly PANEL_UNITS="w3panel w3panel-api w3paneld"
+# État de la mise à jour, lu par on_exit : phase critique en cours, dossiers à retirer, tee du journal.
+CRITICAL="" TOOLS_DIR="" WORK_DIR="" TEE_PID=""
+
+# test_var <NOM> <défaut> : valeur d'une variable d'essai, honorée seulement hors root avec
+# W3PANEL_TEST_ROOT (AF-37) : en root, l'environnement ne change jamais le comportement.
+test_var() {
+  if [[ -n ${W3PANEL_TEST_ROOT:-} && $EUID -ne 0 && -n ${!1:-} ]]; then
+    printf '%s' "${!1}"
+  else
+    printf '%s' "$2"
+  fi
+}
+
+# Noms du panneau installé : ceux de l'ancien paquet avant le passage aux noms W3Panel
+# (cross_over), jusqu'à l'installation du nouveau.
+PANEL=w3panel
+PANEL_USER=wpanel
+
+# as_wpanel <commande…> : sous l'identité du compte du panneau en root (LP-AUDIT-183, 194) ;
+# telle quelle dans les essais sans root. Tout ce qui est lu ou écrit dans un dossier de ce
+# compte passe par là : root n'y suit jamais un lien qu'il aurait posé.
+as_wpanel() {
+  if ((EUID == 0)); then
+    runuser -u "$PANEL_USER" -- "$@"
+  else
+    "$@"
+  fi
+}
+
+# start_units : relance les services du panneau (l'API seulement si elle est activée).
+start_units() {
+  systemctl start w3panel w3paneld 2>/dev/null || true
+  if systemctl is-enabled --quiet w3panel-api 2>/dev/null; then
+    systemctl start w3panel-api 2>/dev/null || true
+  fi
+}
+
+# on_exit : toute sortie du script. Pendant la phase critique (AM-14), une sortie imprévue relance
+# les services du panneau ; les dossiers de travail sont retirés ; le journal est vidé.
+on_exit() {
+  local rc=$?
+  if [[ -n $CRITICAL ]]; then
+    echo "w3panel : arrêt imprévu pendant la mise à jour : services du panneau relancés (journal : /var/log/w3panel-update.log)" >&2
+    start_units
+  fi
+  [[ -z $TOOLS_DIR ]] || rm -rf -- "$TOOLS_DIR"
+  [[ -z $WORK_DIR ]] || rm -rf -- "$WORK_DIR"
+  if [[ -n $TEE_PID ]]; then
+    exec >&- 2>&-
+    wait "$TEE_PID" 2>/dev/null || true
+  fi
+  exit "$rc"
+}
+
+# enter_critical : début de la phase critique (installation, contrôles, retour arrière). Ctrl-C,
+# coupure du terminal (SIGHUP) et tube fermé sont ignorés, y compris par apt-get ; la sortie est
+# doublée dans un journal qui survit à la coupure du terminal (AM-14).
+enter_critical() {
+  local log
+  log=$(test_var W3PANEL_UPDATE_LOG /var/log/w3panel-update.log)
+  CRITICAL=1
+  trap '' INT TERM HUP PIPE
+  # Journal en 0600 (LP-AUDIT-180) : il recopie toute la sortie des scripts du paquet.
+  (umask 077 && : >>"$log") && chmod 0600 "$log"
+  exec > >(tee -i --output-error=warn -a "$log") 2>&1
+  TEE_PID=$!
+  echo "== $(date -u '+%Y-%m-%d %H:%M:%S UTC') : W3Panel $current → $version"
+}
+
+# conf_value <section> <clé> : valeur entre guillemets d'une clé de config.toml (vide si absente).
+conf_value() {
+  awk -v s="[$1]" -v k="$2" '/^\[/ { sect = $0 } sect == s && $1 == k { sub(/^[^=]*= *"/, ""); sub(/".*$/, ""); print }' "$conf" 2>/dev/null | tail -n 1
+}
+
+# deb_name <SHA256SUMS> <version> : nom du paquet publié pour cette version
+# (w3panel_<version>_<arch>.deb ; le script ne sert que les versions du paquet w3panel).
+deb_name() {
+  echo "w3panel_${2}_${arch}.deb"
+}
+
+# apt_install <paquet> [options] : installation non interactive (Lock::Timeout : attend la fin
+# d'une opération d'apt en cours, G-096 ; configuration modifiée gardée).
+apt_install() {
+  local deb=$1
+  shift
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends -o DPkg::Lock::Timeout=1800 \
+    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@" "$deb" </dev/null
+}
+
+# healthy <version> [<paquet>] : paquet (w3panel par défaut, lightpanel avant le passage aux
+# noms W3Panel) configuré à cette version, services du panneau et nginx actifs (l'API seulement
+# si elle est activée), nginx -t, /healthz du panneau en 200. /healthz (AM-13) répond sans
+# session, sans administrateur créé et sous l'authentification HTTP du panneau, contrairement à
+# la page de connexion. Affiche la première vérification qui échoue.
+healthy() {
+  local want=$1 pkg=${2:-w3panel} unit tries code=""
+  tries=$(test_var W3PANEL_HEALTH_TRIES 15)
+  [[ $(dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null) == "install ok installed" ]] || { echo "  paquet non configuré"; return 1; }
+  [[ $(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null) == "$want" ]] || { echo "  version installée différente de $want"; return 1; }
+  for unit in "$pkg" "${pkg}d" nginx; do
+    systemctl is-active --quiet "$unit" || { echo "  service $unit arrêté"; return 1; }
+  done
+  if systemctl is-enabled --quiet "$pkg-api" 2>/dev/null; then
+    systemctl is-active --quiet "$pkg-api" || { echo "  service $pkg-api arrêté"; return 1; }
+  fi
+  nginx -t >/dev/null 2>&1 || { echo "  configuration de nginx refusée (nginx -t)"; return 1; }
+  while ((tries-- > 0)); do
+    code=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 "$panel_url" 2>/dev/null || true)
+    [[ $code == 200 ]] && return 0
+    ((tries > 0)) && sleep 2
+  done
+  echo "  le panneau ne répond pas ($panel_url : ${code:-aucune réponse})"
+  return 1
+}
+
+# new_tools : extrait le nouveau paquet dans $TOOLS_DIR, hors de /tmp (souvent noexec, AF-36) et
+# lisible par wpanel, pour lancer ses commandes de lecture (tâches de l'API, copie des bases)
+# avant de l'installer. Le dossier existe même si l'extraction échoue.
+new_tools() {
+  [[ -z $TOOLS_DIR ]] || return 0
+  local parent=/var/lib/$PANEL
+  if [[ ! -d $parent || ! -w $parent ]]; then
+    parent=$work
+    chmod 0755 "$work"
+  fi
+  TOOLS_DIR=$(mktemp -d "$parent/update-tools.XXXXXX")
+  chmod 0755 "$TOOLS_DIR"
+  dpkg-deb -x "$work/$deb" "$TOOLS_DIR" 2>/dev/null
+}
+
+# snapshot_dbs : copies cohérentes des bases du panneau et de l'API dans $state (AM-15), par
+# « w3panel db snapshot » du nouveau paquet (VACUUM INTO, sous wpanel, sans arrêter les
+# services, quel que soit le mode de journal). Les copies sont reprises par root, fichiers
+# ordinaires seulement ; propriétaire et droits d'origine notés pour le retour arrière.
+snapshot_dbs() {
+  local tmp="$TOOLS_DIR/db" cmd db name
+  [[ -n $TOOLS_DIR ]] || return 1
+  cmd=$(test_var W3PANEL_SNAPSHOT_CMD "")
+  mkdir -m 0700 "$tmp" || return 1
+  if [[ -n $cmd ]]; then
+    bash -c "$cmd" snapshot "$tmp" || return 1
+  else
+    chown wpanel: "$tmp" || return 1
+    runuser -u wpanel -- "$TOOLS_DIR/usr/bin/w3panel" --config "$conf" db snapshot --dir "$tmp" >/dev/null || return 1
+  fi
+  for db in "$panel_db" "$api_db"; do
+    [[ -n $db && -e $db ]] || continue
+    name=$(basename -- "$db")
+    [[ -f $tmp/$name && ! -L $tmp/$name ]] || { echo "  copie de $db absente"; return 1; }
+    # Lue sous wpanel (LP-AUDIT-183) : le dossier lui appartient ; root qui contrôlait puis
+    # copiait suivait un lien glissé entre les deux (vers /etc/shadow, rendu à wpanel par le
+    # retour arrière). Écrite par root dans $state, en 0600.
+    (umask 077 && as_wpanel cat -- "$tmp/$name" >"$state/$name.new") || { rm -f -- "$state/$name.new"; return 1; }
+    mv -f -- "$state/$name.new" "$state/$name" || return 1
+    stat -c '%U %G %a' -- "$db" >"$state/$name.owner" || return 1
+  done
+  rm -rf -- "$tmp"
+}
+
+# restore_db <base> : remet la copie de $state à la place de la base (ses fichiers -journal,
+# -wal et -shm retirés : un journal resté serait rejoué sur la base remise, AM-15), avec ses
+# droits d'origine. Base de wpanel (cas normal) : retrait et écriture sous son identité
+# (LP-AUDIT-183), la copie lui étant passée sur l'entrée standard ; root n'agit jamais dans son
+# dossier. Autre propriétaire (configuration particulière) : install par root, comme avant.
+restore_db() {
+  local name owner group mode
+  name=$(basename -- "$1")
+  [[ -f $state/$name ]] || return 0
+  read -r owner group mode <"$state/$name.owner" || return 1
+  [[ $mode =~ ^[0-7]{3,4}$ ]] || return 1
+  if ((EUID != 0)) || [[ $owner == wpanel ]]; then
+    as_wpanel rm -f -- "$1-journal" "$1-wal" "$1-shm"
+    as_wpanel install -m "$mode" -- /dev/stdin "$1" <"$state/$name"
+  else
+    rm -f -- "$1-journal" "$1-wal" "$1-shm"
+    install -o "$owner" -g "$group" -m "$mode" -- "$state/$name" "$1"
+  fi
+}
+
+# api_jobs_active : nombre de tâches de l'API en attente ou en cours ; rien si le nombre est
+# inconnu. Seulement si l'API tourne (sinon d'anciennes tâches « en cours » ne sont que des
+# restes). Commande du nouveau paquet, sous wpanel, base ouverte en lecture seule ; au passage
+# aux noms W3Panel, celle de l'ancien paquet (le nouveau ne lit pas ses tables).
+api_jobs_active() {
+  local cmd
+  systemctl is-active --quiet "$PANEL-api" 2>/dev/null || { echo 0; return 0; }
+  cmd=$(test_var W3PANEL_JOBS_CMD "")
+  if [[ -n $cmd ]]; then
+    bash -c "$cmd" 2>/dev/null || true
+    return 0
+  fi
+  if [[ $PANEL == w3panel ]]; then
+    runuser -u wpanel -- "$TOOLS_DIR/usr/bin/w3panel-api" --config "$conf" jobs active 2>/dev/null || true
+  else
+    runuser -u "$PANEL_USER" -- "/usr/bin/$PANEL-api" --config "$conf" jobs active 2>/dev/null || true
+  fi
+}
+
+# wait_for_tasks : attend la fin d'une sauvegarde ou restauration distante (verrou tenu), des
+# tâches de l'API et des installations de PHP ou de PostgreSQL lancées par le panneau (unités
+# transitoires, qui tiennent le verrou d'apt), $wait_timeout secondes au plus ; dépassé : abandon
+# sans rien changer. Un nombre de tâches inconnu vaut « occupé » (AF-36).
+wait_for_tasks() {
+  ((wait_timeout > 0)) || return 0
+  local lock="" deadline=$((SECONDS + wait_timeout)) busy n shown="" unit poll
+  poll=$(test_var W3PANEL_WAIT_POLL 10)
+  [[ -n $panel_db ]] && lock="$(dirname -- "$panel_db")/remote-backup.lock"
+  while :; do
+    busy=""
+    # Verrou du dossier de wpanel essayé sous son identité, fichier ordinaire seulement, borné
+    # (LP-AUDIT-194) : flock ouvre en créant et suit les liens ; en root, un lien posé à sa place
+    # faisait créer un fichier n'importe où (/etc/nologin), un tube nommé bloquait tout.
+    if [[ -n $lock && -e $lock ]] && { [[ -L $lock || ! -f $lock ]] || ! as_wpanel timeout 5 flock -n "$lock" true 2>/dev/null; }; then
+      busy="sauvegarde ou restauration distante"
+    fi
+    n=$(api_jobs_active)
+    if [[ ! $n =~ ^[0-9]+$ ]]; then
+      busy="${busy:+$busy, }tâches de l'API : nombre inconnu"
+    elif ((n > 0)); then
+      busy="${busy:+$busy, }$n tâche(s) de l'API"
+    fi
+    for unit in "$PANEL-php" "$PANEL-postgresql" "$PANEL-clamav"; do
+      if systemctl is-active --quiet "$unit" 2>/dev/null; then
+        busy="${busy:+$busy, }installation en cours ($unit)"
+      fi
+    done
+    if [[ -z $busy ]]; then
+      [[ -z $shown ]] || echo "Tâches terminées."
+      return 0
+    fi
+    if ((SECONDS >= deadline)); then
+      die "tâches toujours en cours après ${wait_timeout} s ($busy) : rien n'a été changé ; relancer plus tard, ou avec --no-wait pour les interrompre"
+    fi
+    if [[ $busy != "$shown" ]]; then
+      echo "En attente de la fin des tâches en cours : $busy (${wait_timeout} s au plus ; --no-wait pour ne pas attendre)…"
+      shown=$busy
+    fi
+    sleep "$poll"
+  done
+}
+
+# install_composer : Composer de la distribution (G-386), installé après une mise à jour réussie
+# sur un serveur qui ne l'a pas encore (w3panel-install l'installe d'office). Hors de la
+# transaction du paquet et sans retour arrière : un échec n'est qu'un avertissement, la mise à
+# jour suivante réessaie. Pas en dépendance du paquet w3panel : composer dépend de php-cli, et
+# retirer la dernière version de PHP emporterait le panneau.
+install_composer() {
+  [[ $(dpkg-query -W -f='${Status}' composer 2>/dev/null || true) != *"ok installed"* ]] || return 0
+  if ! apt-cache show composer >/dev/null 2>&1; then
+    echo "Avertissement : Composer n'est pas publié pour ce système."
+    return 0
+  fi
+  if DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends -o DPkg::Lock::Timeout=1800 composer </dev/null; then
+    echo "Composer installé (/usr/bin/composer)."
+  else
+    echo "Avertissement : installation de Composer impossible (apt-get install composer) ; elle sera retentée à la prochaine mise à jour."
+  fi
+}
+
+# extra_packages : paquets installés dans la même opération d'apt que W3Panel (variable extra de
+# l'appelant).
+extra_packages() {
+  # Module TLS de ProFTPD (FTPS, G-187) : installé avec la mise à jour quand ProFTPD l'est (la
+  # mise à jour n'installe pas les paquets recommandés).
+  if [[ $(dpkg-query -W -f='${Status}' proftpd-core 2>/dev/null || true) == *"ok installed"* ]] &&
+    [[ $(dpkg-query -W -f='${Status}' proftpd-mod-crypto 2>/dev/null || true) != *"ok installed"* ]] &&
+    apt-cache show proftpd-mod-crypto >/dev/null 2>&1; then
+    extra+=(proftpd-mod-crypto)
+  fi
+  # Cache de pages par nginx (todo_cache-nginx.md, lot C5) : module de purge installé avec la
+  # mise à jour (sans lui, « nginx -t » refuse le vhost d'un site dont le cache est activé), et
+  # Varnish désinstallé dans la même opération (« varnish- » : décision 2 de l'utilisateur ;
+  # w3panel-setup, lancé par le postinst, ne peut pas appeler apt). Le retour arrière ne le
+  # réinstalle pas : aucun site ne s'en servait.
+  if [[ $(dpkg-query -W -f='${Status}' libnginx-mod-http-cache-purge 2>/dev/null || true) != *"ok installed"* ]] &&
+    apt-cache show libnginx-mod-http-cache-purge >/dev/null 2>&1; then
+    extra+=(libnginx-mod-http-cache-purge)
+  fi
+  if [[ $(dpkg-query -W -f='${Status}' varnish 2>/dev/null || true) == *"ok installed"* ]]; then
+    extra+=(varnish-)
+  fi
+  # Bases SQLite liées : extension SQLite3 du PHP d'Adminer (lien de w3panel-setup), dont
+  # l'Adminer SQLite des sites a besoin. w3panel-install la pose pour chaque version de PHP ;
+  # ici pour les serveurs installés avant.
+  local fpm phpv
+  fpm=$(readlink "$(test_var W3PANEL_ADMINER_FPM "/usr/lib/$PANEL/php-fpm")" 2>/dev/null || true)
+  phpv=${fpm##*/php-fpm}
+  if [[ $phpv =~ ^[0-9]+\.[0-9]+$ ]] &&
+    [[ $(dpkg-query -W -f='${Status}' "php$phpv-sqlite3" 2>/dev/null || true) != *"ok installed"* ]] &&
+    apt-cache show "php$phpv-sqlite3" >/dev/null 2>&1; then
+    extra+=("php$phpv-sqlite3")
+  fi
+}
+
+# cross_over : passage d'une installation d'avant 0.40.0 (paquet lightpanel) au paquet w3panel,
+# une seule fois (todo_renommage-w3panel.md ; variables de main : current, version, deb, work,
+# wait_timeout). Pas de retour arrière automatique (décision D2) : la migration lancée par
+# w3panel-setup fait sa copie de sécurité et reprend à l'étape interrompue quand on relance
+# w3panel-setup.
+cross_over() {
+  local conf port panel_db panel_url prep backup=/var/backups/w3panel-avant-0.40.0
+  PANEL=lightpanel PANEL_USER=lpanel
+  conf=$(test_var W3PANEL_CONFIG /etc/lightpanel/config.toml)
+  port=$(conf_value server listen)
+  port=${port##*:}
+  panel_url=$(test_var W3PANEL_PANEL_URL "https://127.0.0.1:${port:-8443}/healthz")
+  panel_db=$(conf_value database path)
+
+  if ! healthy "$current" lightpanel; then
+    die "l'installation actuelle ne passe pas les contrôles (ci-dessus) : passage refusé, rien n'a été changé ; corriger d'abord"
+  fi
+  echo "Passage aux noms W3Panel : $current → $version (comptes, dossiers, services et tables renommés ; pas de retour arrière automatique)."
+  # Contrôles (noms déjà pris…) et relevé des services du panneau par le nouveau programme, tant
+  # que l'ancien paquet est là : dpkg lance le prerm de l'ancien (arrêt et désactivation des
+  # services) avant le preinst du nouveau. Le programme extrait ne sert qu'ici : son dossier, dans
+  # celui de l'ancien paquet que la migration renomme, est retiré tout de suite.
+  new_tools || true
+  prep=$(test_var W3PANEL_PREPARE_CMD "")
+  if [[ -n $prep ]]; then
+    bash -c "$prep" || die "contrôles du passage refusés (ci-dessus) : rien n'a été changé"
+  else
+    "$TOOLS_DIR/usr/bin/w3panel" migrate-name --prepare || die "contrôles du passage refusés (ci-dessus) : rien n'a été changé"
+  fi
+  rm -rf -- "$TOOLS_DIR"
+  TOOLS_DIR=""
+  wait_for_tasks
+
+  enter_critical
+  local extra=()
+  extra_packages
+  PANEL=w3panel PANEL_USER=wpanel
+  if apt_install "$work/$deb" "${extra[@]}" && healthy "$version"; then
+    CRITICAL=""
+    purge_legacy
+    echo "W3Panel $version installé : serveur passé sous les noms W3Panel (copie de sécurité : $backup)."
+    install_composer
+    return 0
+  fi
+  CRITICAL=""
+  start_units
+  die "le passage à W3Panel $version a échoué (journal : /var/log/w3panel-update.log), sans retour arrière automatique : corriger la cause puis relancer /usr/lib/w3panel/w3panel-setup (la migration reprend à l'étape interrompue) ; copie de sécurité : $backup"
+}
+
+# purge_legacy : état « rc » de l'ancien paquet effacé après le passage (son postrm « purge » ne
+# trouve plus rien : tout est sous les nouveaux noms). Un fichier de configuration livré par les
+# deux paquets au même chemin (/etc/bashrc/bashrc) est mis de côté, puis remis s'il a disparu.
+purge_legacy() {
+  [[ $(dpkg-query -W -f='${Status}' lightpanel 2>/dev/null || true) == "deinstall ok config-files" ]] || return 0
+  local keep="$work/keep" f
+  mkdir -p "$keep"
+  while read -r f _; do
+    [[ $f == /* && -f $f && ! -L $f ]] || continue
+    mkdir -p "$keep$(dirname -- "$f")" && cp -a -- "$f" "$keep$f"
+  done < <(dpkg-query -W -f='${Conffiles}\n' lightpanel 2>/dev/null || true)
+  if ! dpkg --purge lightpanel >/dev/null; then
+    echo "Avertissement : ancien paquet non purgé (dpkg --purge lightpanel à relancer)."
+  fi
+  while IFS= read -r -d '' f; do
+    [[ -e ${f#"$keep"} ]] || cp -a -- "$f" "${f#"$keep"}"
+  done < <(find "$keep" -type f -print0)
+}
+
+# update_with_rollback : mise à jour de $current vers $version avec retour arrière (variables
+# de main : base, arch, current, version, deb, work, no_rollback, wait_timeout).
+update_with_rollback() {
+  local conf state old="" rollback="" port panel_db api_db panel_url
+  conf=$(test_var W3PANEL_CONFIG /etc/w3panel/config.toml)
+  state=$(test_var W3PANEL_STATE_DIR /var/lib/w3panel/pre-update)
+  port=$(conf_value server listen)
+  port=${port##*:}
+  panel_url=$(test_var W3PANEL_PANEL_URL "https://127.0.0.1:${port:-8443}/healthz")
+  panel_db=$(conf_value database path)
+  api_db=$(conf_value api database_path)
+
+  # Paquet de la version installée, pour le retour arrière : publié sur le même site, vérifié.
+  # --no-rollback : ni copie ni retour arrière, que ce paquet soit disponible ou non.
+  mkdir -p "$work/old"
+  if [[ -n $no_rollback ]]; then
+    echo "Avertissement : mise à jour sans retour arrière ni copie des bases (--no-rollback)."
+  elif fetch "$base/$current/SHA256SUMS" "$work/old/SHA256SUMS" 2>/dev/null && old=$(deb_name "$work/old/SHA256SUMS" "$current") &&
+    fetch "$base/$current/$old" "$work/old/$old" 2>/dev/null &&
+    awk -v a="$old" '$2 == a' "$work/old/SHA256SUMS" >"$work/old/sums" && [[ -s $work/old/sums ]] &&
+    (cd "$work/old" && sha256sum --quiet -c sums); then
+    rollback=1
+  else
+    die "paquet de la version installée ($current) introuvable ou altéré sur $base : retour arrière impossible ; relancer avec --no-rollback pour mettre à jour quand même"
+  fi
+
+  # État de départ (AM-13) : les contrôles faits après l'installation doivent déjà passer, sinon
+  # une mise à jour réussie passerait pour un échec et le retour arrière échouerait de même.
+  if ! healthy "$current"; then
+    if [[ -n $rollback ]]; then
+      die "l'installation actuelle ne passe pas les contrôles (ci-dessus) : mise à jour refusée, rien n'a été changé ; corriger d'abord, ou relancer avec --no-rollback"
+    fi
+    echo "Avertissement : l'installation actuelle ne passe pas les contrôles (ci-dessus) ; mise à jour poursuivie (--no-rollback)."
+  fi
+
+  echo "Mise à jour : W3Panel $current → $version"
+  new_tools || true
+  wait_for_tasks
+  if [[ -n $rollback ]]; then
+    # Copie des bases et de l'ancien paquet ; seule la dernière mise à jour est gardée. Rien
+    # n'est encore arrêté : un échec ici ne change rien.
+    rm -rf -- "$state"
+    mkdir -p -m 0700 "$state"
+    cp -p -- "$work/old/$old" "$state/"
+    snapshot_dbs || die "copie des bases impossible : mise à jour refusée, rien n'a été changé (--no-rollback pour mettre à jour sans copie ni retour arrière)"
+    printf '%s\n' "$current" >"$state/VERSION"
+    echo "Copie de sauvegarde : $state (bases et paquet $current)."
+  fi
+
+  # Phase critique : les services ne sont arrêtés que par le paquet lui-même (w3panel-setup
+  # les relance), jamais avant qu'apt ait son verrou.
+  enter_critical
+  local extra=()
+  extra_packages
+  if apt_install "$work/$deb" "${extra[@]}" && healthy "$version"; then
+    CRITICAL=""
+    echo "W3Panel $version installé."
+    install_composer
+    return 0
+  fi
+  if [[ -z $rollback ]]; then
+    start_units
+    CRITICAL=""
+    die "la mise à jour vers $version a échoué, sans retour arrière possible (--no-rollback)"
+  fi
+
+  echo "La mise à jour vers $version a échoué : retour arrière vers $current."
+  # shellcheck disable=SC2086 # liste fixe de services
+  systemctl stop $PANEL_UNITS 2>/dev/null || true
+  local restored=1
+  restore_db "$panel_db" || restored=""
+  [[ -z $api_db ]] || restore_db "$api_db" || restored=""
+  [[ -n $restored ]] || echo "  une base n'a pas pu être remise (copies dans $state)"
+  if apt_install "$state/$old" --allow-downgrades && healthy "$current" && [[ -n $restored ]]; then
+    CRITICAL=""
+    die "mise à jour annulée : W3Panel $current rétabli (bases remises). Copie gardée dans $state."
+  fi
+  start_units
+  CRITICAL=""
+  die "retour arrière incomplet : bases et paquet de W3Panel $current dans $state (à remettre à la main) ; services du panneau relancés"
+}
+
+main() {
+  local base=${W3PANEL_RELEASE_URL:-https://w3panel.siladel.fr/release}
+  local version="" update="" no_rollback="" wait_timeout=1800 wait_opt="" args=()
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --version) version=${2:?--version demande un numéro de version (ex. 0.4.1)}; shift 2 ;;
+      --update) update=1; shift ;;
+      --no-rollback) no_rollback=1; shift ;;
+      --no-wait) wait_timeout=0; wait_opt=1; shift ;;
+      --wait-timeout=*) wait_timeout=${1#*=}; wait_opt=1; shift ;;
+      *) args+=("$1"); shift ;;
+    esac
+  done
+  if [[ (-n $no_rollback || -n $wait_opt) && -z $update ]]; then
+    die "--no-rollback, --no-wait et --wait-timeout ne valent qu'avec --update"
+  fi
+  [[ $wait_timeout =~ ^[0-9]+$ ]] || die "--wait-timeout attend un nombre de secondes"
+  if [[ -n $update && ${#args[@]} -gt 0 ]]; then
+    die "--update ne prend que --version (options d'installation : ${args[*]})"
+  fi
+  if [[ -z ${W3PANEL_TEST_ROOT:-} && $EUID -ne 0 ]]; then
+    die "à lancer en root : curl -fsSL $base/install | sudo bash"
+  fi
+  command -v dpkg >/dev/null || die "Debian ou Ubuntu attendu (dpkg absent)"
+  local arch current="" cross=""
+  arch=$(dpkg --print-architecture)
+  case "$arch" in amd64 | arm64) ;; *) die "architecture non prise en charge : $arch (amd64 ou arm64)" ;; esac
+  if [[ -n $update ]]; then
+    if [[ $(dpkg-query -W -f='${Status}' w3panel 2>/dev/null) == "install ok installed" ]]; then
+      current=$(dpkg-query -W -f='${Version}' w3panel)
+    elif [[ $(dpkg-query -W -f='${Status}' lightpanel 2>/dev/null) == "install ok installed" ]]; then
+      # Paquet d'avant 0.40.0 : passage aux noms W3Panel, depuis la 0.39.0 seulement (la
+      # migration des noms est écrite pour son arborescence).
+      cross=1
+      current=$(dpkg-query -W -f='${Version}' lightpanel)
+      dpkg --compare-versions "$current" ge 0.39.0 ||
+        die "W3Panel $current est trop ancien pour passer directement aux noms W3Panel : mettre d'abord à jour en 0.39.0"
+      [[ -z $no_rollback ]] || die "--no-rollback ne vaut pas pour le passage aux noms W3Panel (jamais de retour arrière automatique)"
+    else
+      die "W3Panel n'est pas installé : lancer l'installation sans --update"
+    fi
+  fi
+
+  local work
+  work=$(mktemp -d /tmp/w3panel-install.XXXXXX)
+  # shellcheck disable=SC2064 # chemin fixé maintenant, volontairement
+  WORK_DIR=$work
+  trap on_exit EXIT
+
+  if [[ -z $version ]]; then
+    fetch "$base/LATEST" "$work/LATEST" || die "dernière version introuvable ($base/LATEST)"
+    version=$(head -n 1 "$work/LATEST" | tr -d ' \r\n')
+  fi
+  [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version invalide : $version"
+  if [[ -n $update ]]; then
+    if [[ $current == "$version" ]]; then
+      echo "W3Panel $current est déjà installé : rien à mettre à jour."
+      return 0
+    fi
+    dpkg --compare-versions "$version" gt "$current" ||
+      die "W3Panel $current est plus récent que $version : retour en arrière refusé"
+    if [[ -n $cross ]] && dpkg --compare-versions "$version" lt 0.40.0; then
+      die "le passage aux noms W3Panel demande la 0.40.0 au moins (version demandée : $version)"
+    fi
+  fi
+  echo "W3Panel $version ($arch) : téléchargement depuis $base/$version/"
+  fetch "$base/$version/SHA256SUMS" "$work/SHA256SUMS" || die "téléchargement impossible : $base/$version/SHA256SUMS"
+  # Nom du paquet (w3panel_ ou w3panel_) : celui que nomment les empreintes publiées.
+  local deb
+  deb=$(deb_name "$work/SHA256SUMS" "$version")
+  local files=(SHA256SUMS "$deb")
+  [[ -n $update ]] || files+=(w3panel-install)
+  local f
+  for f in "${files[@]:1}"; do
+    fetch "$base/$version/$f" "$work/$f" || die "téléchargement impossible : $base/$version/$f"
+  done
+
+  # Chaque fichier téléchargé doit figurer dans SHA256SUMS, et son empreinte correspondre.
+  awk -v a="$deb" -v u="$update" '$2 == a || (u == "" && $2 == "w3panel-install")' "$work/SHA256SUMS" >"$work/sums"
+  [[ $(wc -l <"$work/sums") -eq $((${#files[@]} - 1)) ]] || die "SHA256SUMS ne couvre pas tous les fichiers téléchargés"
+  (cd "$work" && sha256sum --quiet -c sums) || die "empreinte incorrecte : fichiers altérés ou téléchargement incomplet"
+  echo "Empreintes vérifiées."
+
+  if [[ -n $cross ]]; then
+    cross_over
+    return
+  fi
+  if [[ -n $update ]]; then
+    update_with_rollback
+    return
+  fi
+  bash "$work/w3panel-install" --package "$work/$deb" "${args[@]}" </dev/null
+}
+
+main "$@"

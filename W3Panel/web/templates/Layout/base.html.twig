@@ -1,0 +1,27 @@
+{#- Mise en page de base de la nouvelle interface (G-038). Une page qui étend ce gabarit
+    (directement ou par Layout/app, Layout/auth, Layout/site) est servie avec un CSP
+    strict : aucune balise script, aucun attribut on* ou style dans le HTML, tout passe par
+    src/main.js (attributs data-*, composants Alpine). -#}
+<!doctype html>
+<html lang="{{ app.request.locale|replace('_', '-') }}"{% if app.request.locale in ['ar', 'fa', 'he'] %} dir="rtl"{% endif %} class="h-full{% if isDarkMode %} dark{% endif %}"{% if uiSkin and uiSkin != 'nordique' %} data-skin="{{ uiSkin }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="W3Panel">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}W3Panel{% endblock %}{% if (self.pageTitle()|trim) %} | {% endif %}{% block pageTitle %}{% endblock %}</title>
+  <link rel="icon" href="{{ asset('/assets/images/favicon.ico') }}" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="{{ asset('/assets/images/favicon.svg') }}">
+  <link rel="apple-touch-icon" href="{{ asset('/assets/images/apple-touch-icon.png') }}">
+  {%- if styleNonce %}
+  {#- Nonce de style propre à la réponse (page Console, G-353) : lu par la cale de
+      src/console.js et par le chargeur de Vite, permis par le CSP de cette réponse seule. #}
+  <meta property="csp-nonce" nonce="{{ styleNonce }}">
+  {%- endif %}
+  {{ vite('src/main.js') }}
+</head>
+<body class="app-body h-full font-sans text-sm text-gray-600 antialiased dark:text-gray-300" data-nav="{% block nav %}{% endblock %}">
+{% block page %}{% endblock %}
+{% include "UI/confirm-dialog.html.twig" %}
+</body>
+</html>

@@ -1,0 +1,704 @@
+#!/bin/bash
+# w3panel-clamav — antivirus ClamAV des sites, installé à la demande depuis Sécurité > ClamAV
+# (lot A1 de docs/todo_antivirus.md, décision G-220). Désactivé par défaut : rien n'est
+# installé tant que l'administrateur ne l'active pas.
+#   w3panel-clamav status                 dernière opération : lignes clé=valeur, puis « -- »
+#                                            et la fin de son journal (format de w3panel-php)
+#   w3panel-clamav info                   état de la machine : installed, mode, daemon,
+#                                            freshclam, engine, signatures, socket (clé=valeur)
+#   w3panel-clamav start install <mode>   installe les paquets en tâche de fond (unité
+#   w3panel-clamav start remove           transitoire w3panel-clamav), puis applique le
+#                                            mode (on-demand ou permanent) ; remove retire les
+#                                            paquets et les signatures. Refusées si une
+#                                            opération tourne (code 3) ou s'il n'y a rien à
+#                                            faire (code 4)
+#   w3panel-clamav run install <mode>     exécution (lancée par start)
+#   w3panel-clamav run remove
+#   w3panel-clamav mode off|on-demand|permanent
+#                                            applique le mode (ClamAV installé ; code 4 sinon)
+#   w3panel-clamav config                 réécrit la configuration de clamd et celle de
+#                                            mod_clamav (lancée par w3panel-setup à chaque
+#                                            mise à jour) ; sans effet sans ClamAV
+#   w3panel-clamav lmd on|off|update      signatures web de Linux Malware Detect (lot A5,
+#                                            G-224) : on les active et les télécharge, off les
+#                                            retire, update les met à jour si leur version a
+#                                            changé (tâche quotidienne). Refusées antivirus
+#                                            désactivé (code 4) ; téléchargement ou contrôle en
+#                                            échec : code 1, anciennes signatures gardées
+#   w3panel-clamav daemon start|stop      démon chargé pour une analyse (lot A2, G-221) :
+#                                            start attend qu'il réponde (5 min au plus) ; refusé
+#                                            antivirus désactivé (code 4), sans signatures
+#                                            (code 6) ou sous DAEMON_MEMORY de mémoire
+#                                            disponible, fichier d'échange compris (code 5).
+#                                            stop ne l'arrête qu'en mode on-demand
+#
+# Modes (mémorisés dans /var/lib/w3panel/clamav/mode ; absent : off) :
+#   off        antivirus désactivé : démon et mise à jour des signatures arrêtés ;
+#   on-demand  signatures tenues à jour (clamav-freshclam), démon chargé pendant les analyses
+#              seulement (lot A2) : environ 1 Go de mémoire le temps d'une analyse ;
+#   permanent  démon toujours chargé (serveurs de 4 Go et plus) ; les envois FTP sont analysés
+#              par mod_clamav de ProFTPD (lot A4, G-223).
+#
+# Envois FTP (G-223) : le paquet proftpd-mod-clamav est installé avec ClamAV quand ProFTPD est
+# là ; sa configuration (/etc/proftpd/conf.d/w3panel-clamav.conf) n'est posée qu'en mode
+# permanent, retirée sinon. ProFTPD envoie le contenu du fichier au démon (ClamStream : le
+# démon ne lit pas /home) ; un fichier détecté est supprimé et l'envoi refusé ; démon arrêté ou
+# en erreur : envoi accepté (ClamFailsafe off), comme pour le gestionnaire de fichiers.
+#
+# Signatures web (G-224) : rfxn.hdb et rfxn.ndb de Linux Malware Detect (GPL), seulement (A0 :
+# rfxn.yara rallonge les analyses de 65 %), posées dans /var/lib/clamav sous les noms
+# w3panel-rfxn.* et chargées par le démon comme signatures non officielles (« .UNOFFICIAL »).
+# Activées par défaut avec l'antivirus (§8, décision 5). Téléchargées depuis cdn.rfxn.com en
+# HTTPS, empreinte SHA-256 publiée à côté contrôlée ; téléchargement et extraction sous le compte
+# clamav (setpriv), jamais en root ; fichiers ordinaires de taille bornée, chargés à blanc par
+# clamscan avant d'être posés ; démon rechargé s'il tourne.
+#
+# Démon : unité w3panel-clamd.service du paquet W3Panel, sous le compte clamav, avec la
+# configuration /etc/w3panel/clamav/clamd.conf écrite ici (socket
+# /run/w3panel-clamd/clamd.sock en 0600, réservé au compte clamav, ConcurrentDatabaseReload
+# no). Les sites joignent /run/w3panel-clamav/clamd.sock, tenu par le relais
+# w3panel-clamav-relay.service (G-264, LP-AUDIT-143), qui ne transmet que les commandes
+# d'analyse ; leur clamdscan lit /etc/w3panel/clamav/clamdscan.conf, écrite ici aussi. Les unités clamav-daemon de la distribution sont masquées avant l'installation : leur
+# socket, activé par les paquets, rechargerait 1 Go de signatures à la première connexion de
+# n'importe quel compte (A0, docs/doc_essais-vm-antivirus-2026-11-22.md), et leur clamd.conf
+# est tenu par ucf.
+#
+# Installé par le paquet W3Panel en /usr/lib/w3panel/libexec/ (root, 0755), autorisé en
+# root par /etc/sudoers.d/w3panel. Aucun argument libre : actions et modes en liste fermée.
+#
+# Essai sans root (tests) : W3PANEL_TEST_ROOT préfixe les chemins de fichiers,
+# W3PANEL_TEST_BIN est placé en tête du PATH (commandes simulées), W3PANEL_TEST_CLAMAV_USER
+# remplace le compte clamav (propriétaire des signatures web). sudo retire ces variables
+# (env_reset) : elles n'atteignent jamais une exécution réelle.
+set -o pipefail
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+export PATH="${W3PANEL_TEST_BIN:+$W3PANEL_TEST_BIN:}/usr/sbin:/usr/bin:/sbin:/bin"
+readonly R="${W3PANEL_TEST_ROOT:-}"
+readonly STATE_DIR="$R/var/lib/w3panel/clamav"
+readonly CONF_DIR="$R/etc/w3panel/clamav"
+readonly CONF="$CONF_DIR/clamd.conf"
+# Socket joint par les sites (relais w3panel-clamav-relay.service, G-264) et socket du démon,
+# réservé au compte clamav ; configuration des clients (clamdscan) qui vise le relais.
+readonly SOCKET=/run/w3panel-clamav/clamd.sock
+readonly DAEMON_SOCKET=/run/w3panel-clamd/clamd.sock
+readonly CLIENT_CONF="$CONF_DIR/clamdscan.conf"
+readonly DB_DIR="$R/var/lib/clamav"
+readonly SELF=/usr/lib/w3panel/libexec/w3panel-clamav
+readonly UNIT=w3panel-clamav
+readonly DAEMON=w3panel-clamd.service
+readonly FRESHCLAM=clamav-freshclam.service
+readonly DISTRO_UNITS=(clamav-daemon.service clamav-daemon.socket)
+# Analyse des envois FTP (G-223) : module de ProFTPD et sa configuration.
+readonly FTP_PACKAGE=proftpd-mod-clamav
+readonly FTP_MODULE="$R/usr/lib/proftpd/mod_clamav.so"
+readonly FTP_CONF="$R/etc/proftpd/conf.d/w3panel-clamav.conf"
+# Paquets de la distribution (A0) ; libclamav12 (et libmspack0t64 sous Debian) viennent en
+# dépendances.
+readonly PACKAGES=(clamav clamav-base clamav-daemon clamav-freshclam clamdscan)
+readonly APT_OPTS=(-y -q --no-install-recommends -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+# Attente au plus des premières signatures après l'installation (freshclam), en secondes.
+readonly SIGNATURES_WAIT=${W3PANEL_CLAMAV_WAIT:-600}
+# Démon chargé pour une analyse : mémoire disponible exigée (Mio ; A0 : environ 1 Go occupé)
+# et attente au plus de sa première réponse (secondes).
+readonly DAEMON_MEMORY_MIB=1200
+readonly DAEMON_WAIT=${W3PANEL_CLAMAV_DAEMON_WAIT:-300}
+# Signatures web de Linux Malware Detect (G-224).
+readonly LMD_URL=https://cdn.rfxn.com/downloads
+readonly LMD_FILES=(rfxn.hdb rfxn.ndb)
+readonly LMD_PREFIX=w3panel-
+readonly CLAMAV_USER=${W3PANEL_TEST_CLAMAV_USER:-clamav}
+readonly LMD_MAX_PACK=$((32 << 20)) LMD_MAX_FILE=$((16 << 20))
+
+# ftp_present : ProFTPD installé (w3panel-install le pose).
+ftp_present() { [[ -x "$R/usr/sbin/proftpd" ]]; }
+
+usage() { echo "usage: w3panel-clamav status | info | start install on-demand|permanent | start remove | run install on-demand|permanent | run remove | mode off|on-demand|permanent | config | daemon start|stop | lmd on|off|update" >&2; exit 2; }
+fail() { echo "w3panel-clamav : $*" >&2; exit 1; }
+
+[ "$#" -ge 1 ] || usage
+cmd=$1
+case $cmd in
+  status | info | config) [ "$#" -eq 1 ] || usage ;;
+  start | run)
+    case "$#:${2:-}:${3:-}" in
+      3:install:on-demand | 3:install:permanent | 2:remove:) ;;
+      *) usage ;;
+    esac ;;
+  mode)
+    [ "$#" -eq 2 ] || usage
+    case $2 in off | on-demand | permanent) ;; *) usage ;; esac ;;
+  daemon)
+    [ "$#" -eq 2 ] || usage
+    case $2 in start | stop) ;; *) usage ;; esac ;;
+  lmd)
+    [ "$#" -eq 2 ] || usage
+    case $2 in on | off | update) ;; *) usage ;; esac ;;
+  *) usage ;;
+esac
+readonly action=${2:-} target=${3:-}
+
+# installed : clamd et clamdscan présents.
+installed() { [[ -x "$R/usr/sbin/clamd" && -x "$R/usr/bin/clamdscan" ]]; }
+# current_mode : mode mémorisé (off s'il n'y en a pas ou s'il est inconnu).
+current_mode() {
+  local m
+  m=$(cat "$STATE_DIR/mode" 2>/dev/null)
+  case $m in on-demand | permanent) echo "$m" ;; *) echo off ;; esac
+}
+# signatures_ready : bases main et daily présentes (condition de démarrage du démon).
+signatures_ready() {
+  compgen -G "$DB_DIR/main.c[vl]d" >/dev/null || [[ -f "$DB_DIR/main.inc" ]] || return 1
+  compgen -G "$DB_DIR/daily.c[vl]d" >/dev/null || [[ -f "$DB_DIR/daily.inc" ]]
+}
+
+# apparmor_clamd : le profil AppArmor de clamd livré par le paquet clamav (usr.sbin.clamd, actif
+# sur Debian 13 et Ubuntu) ne permet que /etc/clamav : clamd ne pouvait pas lire sa configuration
+# (« Can't open/parse the config file », essai VM G-269) ni créer son socket. Bloc W3Panel
+# posé dans /etc/apparmor.d/local/usr.sbin.clamd (inclus par le profil), puis profil rechargé
+# s'il est chargé. Sans le profil : rien. Ne fait jamais échouer l'appelant.
+readonly AA_PROFILE="$R/etc/apparmor.d/usr.sbin.clamd"
+readonly AA_LOCAL="$R/etc/apparmor.d/local/usr.sbin.clamd"
+readonly AA_BEGIN="# Début du bloc W3Panel (écrit par w3panel-clamav, ne pas modifier)"
+readonly AA_END="# Fin du bloc W3Panel"
+apparmor_clamd() {
+  [[ -f $AA_PROFILE ]] || return 0
+  install -d -m 0755 "${AA_LOCAL%/*}" || return 0
+  local kept=""
+  [[ -f $AA_LOCAL ]] && kept=$(awk -v b="$AA_BEGIN" -v e="$AA_END" '$0 == b { skip = 1 } !skip { print } $0 == e { skip = 0 }' "$AA_LOCAL")
+  {
+    [[ -z $kept ]] || printf '%s\n' "$kept"
+    printf '%s\n' "$AA_BEGIN" \
+      "/etc/w3panel/clamav/ r," \
+      "/etc/w3panel/clamav/** r," \
+      "/run/w3panel-clamd/ rw," \
+      "/run/w3panel-clamd/** rwk," \
+      "$AA_END"
+  } >"$AA_LOCAL.new" || return 0
+  chmod 0644 "$AA_LOCAL.new"
+  if cmp -s "$AA_LOCAL.new" "$AA_LOCAL"; then
+    rm -f "$AA_LOCAL.new"
+    return 0
+  fi
+  mv -f "$AA_LOCAL.new" "$AA_LOCAL" || return 0
+  if grep -qs '^/usr/sbin/clamd ' "$R/sys/kernel/security/apparmor/profiles"; then
+    apparmor_parser -r "$AA_PROFILE" >/dev/null 2>&1 || echo "w3panel-clamav : profil AppArmor de clamd non rechargé" >&2
+  fi
+  return 0
+}
+
+# write_config : configuration de clamd pour W3Panel et configuration des clients
+# (clamdscan), réécrites atomiquement (lisibles par tous). Rend 0 si un fichier a changé.
+write_config() {
+  local tmp="$CONF.tmp" changed=1
+  install -d -m 0755 "$CONF_DIR" || return 2
+  cat >"$tmp" <<EOF || return 2
+# Configuration de clamd pour W3Panel (w3panel-clamd.service). Écrite par
+# /usr/lib/w3panel/libexec/w3panel-clamav et réécrite à chaque mise à jour du panneau :
+# ne pas la modifier. Celle de la distribution (/etc/clamav/clamd.conf) n'est pas utilisée.
+
+# Socket réservé au compte clamav (G-264) : les sites passent par le relais
+# w3panel-clamav-relay.service, qui ne transmet que les commandes d'analyse
+# (analyse sous leur identité, clamdscan --fdpass ; le démon ne lit jamais les sites lui-même).
+# Aucun port TCP.
+LocalSocket $DAEMON_SOCKET
+LocalSocketMode 600
+FixStaleSocket yes
+Foreground yes
+DatabaseDirectory /var/lib/clamav
+TemporaryDirectory /tmp
+LogSyslog yes
+LogFacility LOG_LOCAL6
+
+# Mémoire : pas de second jeu de signatures en mémoire pendant un rechargement (le réglage de
+# la distribution double la mémoire, environ 1 Go de plus). Signatures relues une fois par heure.
+ConcurrentDatabaseReload no
+SelfCheck 3600
+MaxThreads 2
+MaxQueue 50
+IdleTimeout 30
+ReadTimeout 180
+CommandReadTimeout 30
+
+# Analyse : liens symboliques jamais suivis (un site ne fait pas analyser les fichiers d'un
+# autre), limites par fichier et par archive.
+FollowDirectorySymlinks no
+FollowFileSymlinks no
+MaxDirectoryRecursion 20
+MaxFileSize 25M
+MaxScanSize 100M
+StreamMaxLength 25M
+MaxRecursion 16
+MaxFiles 10000
+MaxScanTime 120000
+Bytecode yes
+EOF
+  chmod 0644 "$tmp" || return 2
+  if cmp -s "$tmp" "$CONF"; then
+    rm -f "$tmp"
+  else
+    mv -f "$tmp" "$CONF" || return 2
+    changed=0
+  fi
+  apparmor_clamd
+  tmp="$CLIENT_CONF.tmp"
+  cat >"$tmp" <<EOF || return 2
+# Configuration des clients de l'antivirus (clamdscan sous l'identité des sites, G-264). Écrite
+# par /usr/lib/w3panel/libexec/w3panel-clamav : ne pas la modifier. Elle vise le relais,
+# qui ne transmet au démon que les commandes d'analyse.
+LocalSocket $SOCKET
+EOF
+  chmod 0644 "$tmp" || return 2
+  if cmp -s "$tmp" "$CLIENT_CONF"; then
+    rm -f "$tmp"
+  else
+    mv -f "$tmp" "$CLIENT_CONF" || return 2
+    changed=0
+  fi
+  return $changed
+}
+
+# mask_distro : unités clamav-daemon de la distribution arrêtées et masquées (rejouable).
+mask_distro() {
+  systemctl stop "${DISTRO_UNITS[@]}" >/dev/null 2>&1 || true
+  systemctl mask "${DISTRO_UNITS[@]}" >/dev/null || return 1
+}
+
+# apply_mode <mode> : démon et mise à jour des signatures selon le mode, puis mode mémorisé.
+apply_mode() {
+  local m=$1
+  case $m in
+    off)
+      systemctl disable --now "$DAEMON" >/dev/null 2>&1 || true
+      systemctl disable --now "$FRESHCLAM" >/dev/null 2>&1 || true
+      ;;
+    on-demand)
+      systemctl disable --now "$DAEMON" >/dev/null 2>&1 || true
+      systemctl enable --now "$FRESHCLAM" >/dev/null || return 1
+      ;;
+    permanent)
+      systemctl enable --now "$FRESHCLAM" >/dev/null || return 1
+      # Démarré seulement avec des signatures (condition de l'unité) : sinon il le sera à la
+      # prochaine application du mode, ou au démarrage de la machine.
+      systemctl enable "$DAEMON" >/dev/null || return 1
+      if signatures_ready; then
+        systemctl start "$DAEMON" || return 1
+      fi
+      ;;
+  esac
+  install -d -m 0755 "$STATE_DIR" || return 1
+  echo "$m" >"$STATE_DIR/mode.tmp" && chmod 0644 "$STATE_DIR/mode.tmp" && mv -f "$STATE_DIR/mode.tmp" "$STATE_DIR/mode" || return 1
+  sync_ftp "$m"
+}
+
+# sync_ftp <mode> : analyse des envois FTP par mod_clamav en mode permanent seulement (G-223) ;
+# dans les autres modes, ou sans ProFTPD ou son module, la configuration est retirée. Refusée
+# par « proftpd -t » : retirée, avec un avertissement. ProFTPD rechargé si elle a changé.
+# Rend toujours 0 : l'antivirus des sites ne dépend pas du FTP.
+sync_ftp() {
+  local m=$1 tmp="$FTP_CONF.tmp"
+  if [[ $m == permanent ]] && ftp_present && [[ -f $FTP_MODULE && -d ${FTP_CONF%/*} ]]; then
+    cat >"$tmp" <<EOF || return 0
+# Analyse des fichiers envoyés par FTP (W3Panel, G-223). Écrit par
+# /usr/lib/w3panel/libexec/w3panel-clamav en mode permanent de l'antivirus (Sécurité >
+# ClamAV), retiré dans les autres modes : ne pas modifier.
+<IfModule !mod_clamav.c>
+  LoadModule mod_clamav.c
+</IfModule>
+<IfModule mod_clamav.c>
+  ClamAV on
+  ClamLocalSocket $SOCKET
+  # Contenu envoyé au démon par ProFTPD, sous l'identité du compte FTP (membre de
+  # w3panel-sites) : le démon ne lit jamais /home.
+  ClamStream on
+  # Démon arrêté ou en erreur : envoi accepté (pas d'analyse plutôt qu'un FTP en panne).
+  ClamFailsafe off
+  # Au-delà, non analysé (StreamMaxLength du démon).
+  ClamMaxSize 25 Mb
+</IfModule>
+EOF
+    chmod 0644 "$tmp"
+    if cmp -s "$tmp" "$FTP_CONF"; then
+      rm -f "$tmp"
+      return 0
+    fi
+    mv -f "$tmp" "$FTP_CONF" || return 0
+    if ! proftpd -t >/dev/null 2>&1; then
+      rm -f "$FTP_CONF"
+      echo "w3panel-clamav : configuration de mod_clamav refusée par proftpd -t : envois FTP non analysés" >&2
+    fi
+  else
+    [[ -e $FTP_CONF ]] || return 0
+    rm -f "$FTP_CONF"
+  fi
+  # Redémarré, pas rechargé (G-399) : ProFTPD 1.3.8c plante au rechargement avec mod_ban.
+  systemctl try-restart proftpd.service >/dev/null 2>&1 ||
+    echo "w3panel-clamav : redémarrage de ProFTPD impossible" >&2
+  return 0
+}
+
+# lmd_enabled : signatures web voulues (fichier absent : oui, réglage par défaut).
+lmd_enabled() { [[ $(cat "$STATE_DIR/lmd" 2>/dev/null) != off ]]; }
+# lmd_installed_version : version posée (vide si les fichiers manquent).
+lmd_installed_version() {
+  local f
+  for f in "${LMD_FILES[@]}"; do [[ -f "$DB_DIR/$LMD_PREFIX$f" ]] || return 0; done
+  cat "$STATE_DIR/lmd.ver" 2>/dev/null
+}
+# reload_daemon : signatures relues par le démon s'il tourne (sinon, au prochain chargement).
+reload_daemon() {
+  if systemctl is-active --quiet "$DAEMON"; then
+    systemctl reload "$DAEMON" || echo "w3panel-clamav : rechargement des signatures impossible" >&2
+  fi
+}
+# lmd_remove : signatures web retirées.
+lmd_remove() {
+  local f
+  for f in "${LMD_FILES[@]}"; do rm -f "$DB_DIR/$LMD_PREFIX$f"; done
+  rm -f "$STATE_DIR/lmd.ver"
+}
+# as_clamav <commande…> : commande lancée sous le compte clamav (téléchargement, extraction).
+as_clamav() { setpriv --reuid="$CLAMAV_USER" --regid="$CLAMAV_USER" --clear-groups --reset-env -- "$@"; }
+# lmd_fail <message> : échec de lmd_update, dossier de travail retiré.
+lmd_fail() {
+  echo "w3panel-clamav : $*" >&2
+  rm -rf "$STATE_DIR/lmd-work" "$STATE_DIR/lmd-check"
+  return 1
+}
+# lmd_update : signatures web téléchargées, contrôlées et posées si leur version a changé. Rend
+# 1 en échec, avec un message ; les signatures en place restent.
+lmd_update() {
+  local work="$STATE_DIR/lmd-work" check="$STATE_DIR/lmd-check" ver cur sum want f size
+  rm -rf "$work" "$check"
+  install -d -m 0700 -o "$CLAMAV_USER" -g "$CLAMAV_USER" "$work" "$work/x" || lmd_fail "dossier de travail impossible à créer" || return 1
+  ver=$(as_clamav curl -fsS --proto =https --tlsv1.2 --max-time 30 --max-filesize 64 "$LMD_URL/maldet.sigs.ver") ||
+    lmd_fail "version des signatures web impossible à lire ($LMD_URL)" || return 1
+  ver=${ver//[$'\r\n ']/}
+  [[ $ver =~ ^[0-9]{8,16}$ ]] || lmd_fail "version des signatures web illisible" || return 1
+  cur=$(lmd_installed_version)
+  if [[ $cur == "$ver" ]]; then
+    echo "signatures web à jour ($ver)"
+    rm -rf "$work"
+    return 0
+  fi
+  as_clamav curl -fsS --proto =https --tlsv1.2 --max-time 300 --max-filesize "$LMD_MAX_PACK" -o "$work/pack.tgz" "$LMD_URL/maldet-sigpack.tgz" &&
+    as_clamav curl -fsS --proto =https --tlsv1.2 --max-time 30 --max-filesize 1024 -o "$work/pack.sha256" "$LMD_URL/maldet-sigpack.tgz.sha256" ||
+    lmd_fail "téléchargement des signatures web impossible ($LMD_URL)" || return 1
+  want=$(awk 'NR == 1 { print $1 }' "$work/pack.sha256")
+  sum=$(sha256sum "$work/pack.tgz" | awk '{ print $1 }')
+  [[ $want =~ ^[0-9a-f]{64}$ && $sum == "$want" ]] || lmd_fail "empreinte des signatures web incorrecte : archive écartée" || return 1
+  local members=()
+  for f in "${LMD_FILES[@]}"; do members+=("sigs/$f"); done
+  as_clamav tar -xzf "$work/pack.tgz" -C "$work/x" --no-same-owner --no-same-permissions "${members[@]}" ||
+    lmd_fail "archive des signatures web illisible" || return 1
+  # Contrôle en root : fichiers ordinaires (pas de lien), non vides, de taille bornée, copiés
+  # dans un dossier que seul root écrit, puis chargés à blanc par clamscan.
+  # Dossier de contrôle hors du dossier de travail (LP-AUDIT-195) : celui-ci appartient au compte
+  # clamav, qui pouvait remplacer « check » ou « empty » par un lien entre le contrôle et la
+  # copie (lecture d'un fichier de root, ou fichier de root vidé par « : > »).
+  install -d -m 0700 "$check" || lmd_fail "dossier de contrôle impossible à créer" || return 1
+  for f in "${LMD_FILES[@]}"; do
+    if [[ -L "$work/x/sigs/$f" || ! -f "$work/x/sigs/$f" ]]; then
+      lmd_fail "signatures web : sigs/$f absent ou n'est pas un fichier ordinaire" || return 1
+    fi
+    size=$(stat -c %s "$work/x/sigs/$f")
+    ((size > 0 && size <= LMD_MAX_FILE)) || lmd_fail "signatures web : sigs/$f de taille inattendue ($size octets)" || return 1
+    cp --no-dereference -- "$work/x/sigs/$f" "$check/$LMD_PREFIX$f" || lmd_fail "copie de sigs/$f impossible" || return 1
+    # Revérifié après la copie, dans le dossier de root (le compte clamav ne peut plus le changer).
+    if [[ -L "$check/$LMD_PREFIX$f" || ! -f "$check/$LMD_PREFIX$f" ]] || (($(stat -c %s "$check/$LMD_PREFIX$f") > LMD_MAX_FILE)); then
+      lmd_fail "signatures web : sigs/$f changé pendant le contrôle" || return 1
+    fi
+  done
+  : >"$check/empty"
+  clamscan --no-summary --database="$check" "$check/empty" >/dev/null 2>&1 ||
+    lmd_fail "signatures web refusées par ClamAV : archive écartée" || return 1
+  install -d -m 0755 "$DB_DIR" || lmd_fail "dossier $DB_DIR impossible à créer" || return 1
+  for f in "${LMD_FILES[@]}"; do
+    { install -m 0644 -o "$CLAMAV_USER" -g "$CLAMAV_USER" "$check/$LMD_PREFIX$f" "$DB_DIR/.$LMD_PREFIX$f.tmp" &&
+      mv -f "$DB_DIR/.$LMD_PREFIX$f.tmp" "$DB_DIR/$LMD_PREFIX$f"; } ||
+      lmd_fail "signatures web impossibles à poser dans $DB_DIR" || return 1
+  done
+  echo "$ver" >"$STATE_DIR/lmd.ver.tmp" && chmod 0644 "$STATE_DIR/lmd.ver.tmp" && mv -f "$STATE_DIR/lmd.ver.tmp" "$STATE_DIR/lmd.ver"
+  rm -rf "$work" "$check"
+  echo "signatures web posées ($ver)"
+  reload_daemon
+  return 0
+}
+
+# set_state <statut> [message] : état de l'opération, écrit atomiquement (même format que
+# w3panel-php, lu par phpversions.ParseStatus).
+set_state() {
+  local tmp="$STATE_DIR/state.tmp"
+  {
+    echo "action=$action"
+    echo "version=$target"
+    echo "status=$1"
+    echo "started=$started"
+    [[ $1 == running ]] || echo "finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    [[ -z ${2:-} ]] || echo "message=${2//$'\n'/ }"
+  } >"$tmp" && chmod 0644 "$tmp" && mv -f "$tmp" "$STATE_DIR/state"
+}
+
+# available_mib : mémoire disponible, fichier d'échange compris (Mio).
+available_mib() {
+  awk '/^MemAvailable:/ {a = $2} /^SwapFree:/ {s = $2} END {printf "%d\n", (a + s) / 1024}' "$R/proc/meminfo" 2>/dev/null || echo 0
+}
+# daemon_ready : le démon a ouvert son socket (après le chargement des signatures) et répond
+# PONG à travers le relais (le chemin des sites, G-264). Le code de sortie de « --ping » ne
+# suffit pas : sans réponse du relais, clamdscan affiche PONG et sort avec 0 (essai VM G-269).
+daemon_ready() {
+  [[ -S $R$DAEMON_SOCKET ]] || return 1
+  [[ $(clamdscan --config-file="$CLIENT_CONF" --ping 1 2>/dev/null) == PONG ]]
+}
+
+case $cmd in
+daemon)
+  if ! installed || [[ $(current_mode) == off ]]; then
+    echo "l'antivirus est désactivé" >&2
+    exit 4
+  fi
+  if [[ $action == stop ]]; then
+    # Mode permanent : le démon reste chargé.
+    [[ $(current_mode) == on-demand ]] || exit 0
+    systemctl stop "$DAEMON" || fail "arrêt de $DAEMON impossible"
+    exit 0
+  fi
+  if ! systemctl is-active --quiet "$DAEMON"; then
+    if ! signatures_ready; then
+      echo "signatures absentes : freshclam ne les a pas encore téléchargées" >&2
+      exit 6
+    fi
+    avail=$(available_mib)
+    if ((avail < DAEMON_MEMORY_MIB)); then
+      echo "mémoire disponible insuffisante : ${avail} Mio, ${DAEMON_MEMORY_MIB} Mio nécessaires" >&2
+      exit 5
+    fi
+    [[ -f $CONF && -f $CLIENT_CONF ]] || write_config
+    apparmor_clamd
+    systemctl start "$DAEMON" || fail "démarrage de $DAEMON impossible"
+  fi
+  waited=0
+  until daemon_ready; do
+    if ((waited >= DAEMON_WAIT)); then
+      fail "le démon ne répond pas après $DAEMON_WAIT s"
+    fi
+    sleep 2
+    waited=$((waited + 2))
+  done
+  exit 0
+  ;;
+
+status)
+  [[ -f "$STATE_DIR/state" ]] || exit 0
+  # Opération interrompue (arrêt du serveur, du service) : l'état resté « running » sans unité
+  # active est lu comme un échec, sinon le panneau l'affichait en cours pour toujours (ARC-08 de
+  # l'audit du 3 déc. 2026). Rien n'est réécrit : la prochaine opération remplace l'état.
+  if grep -qx 'status=running' "$STATE_DIR/state" && ! systemctl is-active --quiet "$UNIT.service"; then
+    sed -e 's/^status=running$/status=failed/' -e '/^message=/d' "$STATE_DIR/state"
+    echo "message=opération interrompue avant la fin (arrêt du serveur ou du service) : relancez-la"
+  else
+    cat "$STATE_DIR/state"
+  fi
+  echo "--"
+  [[ ! -f "$STATE_DIR/log" ]] || tail -n 40 "$STATE_DIR/log"
+  exit 0
+  ;;
+
+info)
+  if ! installed; then
+    echo "installed=no"
+    echo "mode=off"
+    exit 0
+  fi
+  echo "installed=yes"
+  echo "mode=$(current_mode)"
+  if systemctl is-active --quiet "$DAEMON"; then echo "daemon=active"; else echo "daemon=inactive"; fi
+  if systemctl is-active --quiet "$FRESHCLAM"; then echo "freshclam=active"; else echo "freshclam=inactive"; fi
+  # « ClamAV 1.4.3/27831/Sat Nov 22 08:23:02 2026 » : moteur, version et date des signatures.
+  engine=$("$R/usr/sbin/clamd" --config-file="$CONF" --version 2>/dev/null | head -n 1)
+  [[ -z $engine ]] || echo "engine=$engine"
+  if signatures_ready; then echo "signatures=yes"; else echo "signatures=no"; fi
+  f=$(compgen -G "$DB_DIR/daily.c[vl]d" | head -n 1)
+  [[ -z $f ]] || echo "signatures_updated=$(date -u -r "$f" +%Y-%m-%dT%H:%M:%SZ)"
+  if [[ -S "$R$SOCKET" ]]; then echo "socket=yes"; else echo "socket=no"; fi
+  if lmd_enabled; then echo "lmd=on"; else echo "lmd=off"; fi
+  v=$(lmd_installed_version)
+  [[ -z $v ]] || echo "lmd_version=$v"
+  exit 0
+  ;;
+
+lmd)
+  if ! installed || [[ $(current_mode) == off ]]; then
+    echo "l'antivirus est désactivé" >&2
+    exit 4
+  fi
+  install -d -m 0755 "$STATE_DIR"
+  exec 8>"$STATE_DIR/lmd.lock"
+  flock -w 600 8 || fail "une mise à jour des signatures web est déjà en cours"
+  case $action in
+    off)
+      echo off >"$STATE_DIR/lmd.tmp" && chmod 0644 "$STATE_DIR/lmd.tmp" && mv -f "$STATE_DIR/lmd.tmp" "$STATE_DIR/lmd"
+      lmd_remove
+      reload_daemon
+      exit 0
+      ;;
+    on)
+      echo on >"$STATE_DIR/lmd.tmp" && chmod 0644 "$STATE_DIR/lmd.tmp" && mv -f "$STATE_DIR/lmd.tmp" "$STATE_DIR/lmd"
+      ;;
+  esac
+  lmd_enabled || exit 0
+  lmd_update || exit 1
+  exit 0
+  ;;
+
+config)
+  installed || exit 0
+  write_config
+  rc=$?
+  ((rc != 2)) || fail "configuration de clamd impossible à écrire ($CONF)"
+  mask_distro || fail "unités clamav-daemon de la distribution impossibles à masquer"
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  if ((rc == 0)) && systemctl is-active --quiet "$DAEMON"; then
+    systemctl restart "$DAEMON" || fail "redémarrage de $DAEMON impossible"
+  fi
+  sync_ftp "$(current_mode)"
+  exit 0
+  ;;
+
+mode)
+  if systemctl is-active --quiet "$UNIT.service"; then
+    echo "une opération sur l'antivirus est déjà en cours" >&2
+    exit 3
+  fi
+  if ! installed; then
+    echo "ClamAV n'est pas installé" >&2
+    exit 4
+  fi
+  if [[ $action != off && ( ! -f $CONF || ! -f $CLIENT_CONF ) ]]; then
+    write_config
+    (($? != 2)) || fail "configuration de clamd impossible à écrire ($CONF)"
+  fi
+  apply_mode "$action" || fail "mode $action impossible à appliquer"
+  exit 0
+  ;;
+
+start)
+  if systemctl is-active --quiet "$UNIT.service"; then
+    echo "une opération sur l'antivirus est déjà en cours" >&2
+    exit 3
+  fi
+  if [[ $action == install ]] && installed && [[ $(current_mode) != off ]]; then
+    echo "ClamAV est déjà installé et activé" >&2
+    exit 4
+  fi
+  if [[ $action == remove ]] && ! installed; then
+    echo "ClamAV n'est pas installé" >&2
+    exit 4
+  fi
+  install -d -m 0755 "$STATE_DIR"
+  started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  : >"$STATE_DIR/log" && chmod 0644 "$STATE_DIR/log"
+  set_state running
+  systemctl reset-failed "$UNIT.service" >/dev/null 2>&1 || true
+  args=(run "$action")
+  [[ $action == remove ]] || args+=("$target")
+  if ! systemd-run --unit="$UNIT" --description="W3Panel : antivirus ClamAV ($action)" --collect --quiet \
+    "$SELF" "${args[@]}"; then
+    set_state failed "lancement de l'opération impossible (systemd-run)"
+    fail "lancement de l'opération impossible (systemd-run)"
+  fi
+  exit 0
+  ;;
+esac
+
+# --- run : exécution, une seule à la fois ---
+install -d -m 0755 "$STATE_DIR"
+exec 9>"$STATE_DIR/lock"
+flock -n 9 || fail "une opération sur l'antivirus est déjà en cours"
+started=$(sed -n 's/^started=//p' "$STATE_DIR/state" 2>/dev/null)
+[[ -n $started ]] || started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+touch "$STATE_DIR/log" && chmod 0644 "$STATE_DIR/log"
+exec >>"$STATE_DIR/log" 2>&1
+set_state running
+message=""
+trap 'rc=$?; if [[ $rc -eq 0 ]]; then set_state success; else set_state failed "${message:-échec (code $rc), voir le journal}"; fi' EXIT
+die() { message=$*; echo "ERREUR : $*"; exit 1; }
+# apt_update : apt-get update, relancé toutes les 10 s (600 s au plus) tant qu'une autre
+# opération d'apt tient le verrou des listes (mises à jour automatiques, G-096).
+apt_update() {
+  local waited=0 out
+  until out=$(LC_ALL=C apt-get update -q 2>&1); do
+    if ! grep -q 'Could not get lock' <<<"$out" || ((waited >= 600)); then
+      printf '%s\n' "$out"
+      return 1
+    fi
+    if ((waited == 0)); then echo "apt est occupé par une autre opération : attente"; fi
+    sleep 10
+    waited=$((waited + 10))
+  done
+  printf '%s\n' "$out"
+}
+
+if [[ $action == remove ]]; then
+  echo "== ClamAV : retrait ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+  echo "-- Démon et signatures arrêtés"
+  apply_mode off || die "arrêt du démon impossible"
+  echo "-- Paquets"
+  pkgs=("${PACKAGES[@]}")
+  [[ ! -f $FTP_MODULE ]] || pkgs+=("$FTP_PACKAGE")
+  apt-get purge "${APT_OPTS[@]}" "${pkgs[@]}" || die "retrait des paquets impossible (apt-get purge)"
+  apt-get autoremove "${APT_OPTS[@]}" || echo "apt-get autoremove : échec (sans effet sur le retrait)"
+  echo "-- Configuration et signatures"
+  rm -f "$CONF" "$CLIENT_CONF" "$STATE_DIR/lmd" "$STATE_DIR/lmd.ver"
+  rm -rf "${DB_DIR:?}"
+  systemctl unmask "${DISTRO_UNITS[@]}" >/dev/null 2>&1 || true
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  echo "ClamAV retiré."
+  exit 0
+fi
+
+echo "== ClamAV : installation, mode $target ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+# Compte « clamav » d'une personne ou d'un site (UID ordinaire, LP-AUDIT-191) : clamd et le
+# relais tourneraient sous son identité et recevraient les fichiers de tous les sites. Refusé.
+if clamav_uid=$(id -u clamav 2>/dev/null) && ((clamav_uid >= 1000)); then
+  die "le compte clamav existe avec l'UID $clamav_uid (compte ordinaire, pas un compte de service) : installation refusée"
+fi
+# Masquées avant l'installation : les paquets ne démarrent ni le démon de la distribution, ni
+# son socket ouvert à tous (0666).
+echo "-- Unités clamav-daemon de la distribution masquées"
+mask_distro || die "unités clamav-daemon de la distribution impossibles à masquer"
+# Module de ProFTPD (analyse des envois FTP, G-223) : avec les paquets, si ProFTPD est là.
+pkgs=()
+installed || pkgs=("${PACKAGES[@]}")
+if ftp_present && [[ ! -f $FTP_MODULE ]]; then pkgs+=("$FTP_PACKAGE"); fi
+if ((${#pkgs[@]} > 0)); then
+  apt_update || die "mise à jour de la liste des paquets impossible (apt-get update)"
+  echo "-- Paquets : ${pkgs[*]}"
+  apt-get install "${APT_OPTS[@]}" "${pkgs[@]}" || die "installation des paquets impossible (apt-get install)"
+  installed || die "clamd ou clamdscan absent après l'installation"
+else
+  echo "Paquets déjà installés."
+fi
+echo "-- Configuration de clamd ($CONF)"
+write_config
+(($? != 2)) || die "configuration de clamd impossible à écrire"
+systemctl daemon-reload >/dev/null 2>&1 || true
+echo "-- Signatures (freshclam)"
+systemctl enable --now "$FRESHCLAM" >/dev/null || die "démarrage de $FRESHCLAM impossible"
+waited=0
+until signatures_ready; do
+  if ((waited >= SIGNATURES_WAIT)); then
+    echo "Signatures pas encore téléchargées après $SIGNATURES_WAIT s : freshclam continue en arrière-plan."
+    break
+  fi
+  if ((waited == 0)); then echo "téléchargement des signatures (environ 110 Mo)…"; fi
+  sleep 5
+  waited=$((waited + 5))
+done
+signatures_ready && echo "Signatures présentes."
+echo "-- Mode : $target"
+apply_mode "$target" || die "mode $target impossible à appliquer"
+if lmd_enabled; then
+  echo "-- Signatures web (Linux Malware Detect)"
+  lmd_update || echo "Signatures web non posées (nouvel essai par la tâche quotidienne)."
+fi
+echo "ClamAV installé (mode $target)."

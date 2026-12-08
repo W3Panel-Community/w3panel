@@ -1,0 +1,17 @@
+# Secrets : ne jamais versionner
+.env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# Archives (peuvent contenir .env et clés privées)
+*.tar.gz
+*.tgz
+*.zip
+# Sauf les règles tierces figées du pare-feu applicatif (OWASP CRS et extensions, empreintes
+# contrôlées par packaging/waf/versions et TestWAFRulesArchivesPinned).
+!W3Panel/packaging/waf/sources/*.tar.gz

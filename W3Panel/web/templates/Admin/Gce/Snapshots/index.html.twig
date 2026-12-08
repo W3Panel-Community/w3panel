@@ -1,0 +1,23 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}cloud{% endblock %}
+{% block pageTitle %}Google Compute Engine{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  {% include "Admin/CloudSnapshots/Partial/header.html.twig" %}
+  {% with active='snapshots' %}{% include "Admin/Gce/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  <section class="card overflow-hidden">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Snapshots") }}</h2>
+      <a href="{{ path('wpanel_admin_gce_snapshot_create') }}" class="btn btn-primary">{{ icon('plus', 'size-4') }}{{ t("Create Snapshot") }}</a>
+    </div>
+    <div id="snapshots-container" data-fetch-html="{{ path('wpanel_admin_gce_snapshots_load') }}" data-fetch-key="snapshotsHtml" aria-busy="true" data-fetch-error="{{ t("The list could not be loaded. Reload the page; if it persists, see the journal of the panel.") }}">
+      <div class="card-body flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+        <span class="size-4 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600"></span>{{ t("Loading") }}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

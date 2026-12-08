@@ -1,0 +1,4 @@
+// Services PHP-FPM des sites (G-268) : après chaque passage de dpkg (mise à jour à la main, par
+// l'onglet Applications ou par unattended-upgrades), ceux dont le programme a été remplacé sont
+// relancés ; apt ne relance que le PHP-FPM de la distribution. Ne fait jamais échouer apt.
+DPkg::Post-Invoke { "if [ -x /usr/lib/w3panel/libexec/w3panel-php-fpm ]; then /usr/lib/w3panel/libexec/w3panel-php-fpm restart-updated || true; fi"; };

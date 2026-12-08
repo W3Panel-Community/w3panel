@@ -1,0 +1,316 @@
+#!/bin/bash
+# w3panel-install — installe W3Panel sur une machine neuve : dépôts APT signés, services
+# des sites (nginx, PHP-FPM, MariaDB, Redis, ProFTPD), puis le paquet w3panel.
+#
+# Usage (root) : w3panel-install --package w3panel_<version>_<arch>.deb [options]
+#   --php "8.3 8.4"      versions de PHP-FPM (défaut : $PHP_VERSIONS ou « 8.1 8.2 8.3 8.4 8.5 »)
+#   --with-postgresql    installe aussi PostgreSQL 18 (dépôt officiel PGDG) et php-pgsql (G-052)
+#   --domain NOM         domaine du panneau : certificat Let's Encrypt (HTTP-01), panneau servi
+#                        par lui-même sur https://NOM:8443 (G-088) ; échec non bloquant
+#   --no-hidepid         laisse les processus de chaque compte visibles par les autres (sans
+#                        cette option, /proc est monté avec hidepid, G-308)
+#
+# Systèmes : Debian 13 et Ubuntu 26.04 ; amd64 et arm64 (catalogue des dépôts intégré au
+# binaire w3panel, décisions G-039 et G-133). Le binaire est pris dans le paquet : la
+# détection du système, la vérification des dépôts (InRelease, empreintes des clés) et
+# l'écriture des sources (deb822, Signed-By) sont celles de « w3panel repos setup ». Un
+# autre système est refusé avant toute modification.
+#
+# Étapes :
+#  1. contrôles : root, paquet lisible et de la bonne architecture, ports libres, disque ;
+#  2. ca-certificates, puis dépôts tiers (w3panel repos setup) ;
+#  3. paquets : PHP-FPM (Sury), MariaDB 11.8, Redis, puis ceux de la distribution (nginx et
+#     son module ModSecurity, G-134 et G-135 ; module de purge du cache de pages, ProFTPD, rclone, age, ufw…) ; locale
+#     en_US.UTF-8 ; WP-CLI vérifié ;
+#  4. configuration : nginx (site par défaut de la distribution retiré, configuration de
+#     W3Panel dans conf.d), ProFTPD ;
+#  5. paquet w3panel (son postinst lance w3panel-setup : utilisateur wpanel, base, services) ;
+#  6. compte d'administration MariaDB de W3Panel, enregistré dans le panneau ;
+#  7. avec --with-postgresql : PostgreSQL par le script du paquet w3panel-postgresql (le même
+#     que le bouton de l'administration, G-064) : dépôt PGDG, paquets, php-pgsql, rôle
+#     d'administration de W3Panel, enregistré dans le panneau.
+# Relançable : chaque étape vérifie l'état avant d'agir ; ufw n'est jamais activé.
+#
+# Essai sans root (tests) : W3PANEL_TEST_ROOT préfixe les chemins de fichiers,
+# W3PANEL_TEST_BIN est placé en tête du PATH (commandes simulées).
+set -euo pipefail
+
+readonly R="${W3PANEL_TEST_ROOT:-}"
+export PATH="${W3PANEL_TEST_BIN:+$W3PANEL_TEST_BIN:}/usr/sbin:/usr/bin:/sbin:/bin"
+export DEBIAN_FRONTEND=noninteractive
+die() { echo "w3panel-install : $*" >&2; exit 1; }
+warn() { echo "w3panel-install : $*" >&2; }
+step() { echo; echo "== $*"; }
+
+# apt occupé : sur une machine neuve, les tâches automatiques d'apt (apt-daily,
+# unattended-upgrades) démarrent souvent pendant l'installation et prennent son verrou ; un
+# apt-get lancé à ce moment échouait aussitôt (« Could not get lock », G-096). apt_get attend la
+# fin de l'autre opération, APT_LOCK_WAIT secondes au plus : DPkg::Lock::Timeout pour install, et,
+# pour update, que l'option ne couvre pas (verrou des listes, essayé avec apt 3.2), un nouvel essai
+# toutes les 10 s tant que le verrou est pris.
+readonly APT_LOCK_WAIT=1800
+apt_get() {
+  if [[ $1 != update ]]; then
+    apt-get "$1" -o "DPkg::Lock::Timeout=$APT_LOCK_WAIT" "${@:2}"
+    return
+  fi
+  local waited=0 out
+  until out=$(LC_ALL=C apt-get "$@" 2>&1); do
+    if ! grep -q 'Could not get lock' <<<"$out" || ((waited >= APT_LOCK_WAIT)); then
+      printf '%s\n' "$out" >&2
+      return 1
+    fi
+    if ((waited == 0)); then echo "   apt est occupé par une autre opération (mises à jour automatiques ?) : attente"; fi
+    sleep 10
+    waited=$((waited + 10))
+  done
+  printf '%s\n' "$out"
+}
+
+# WP-CLI (sites WordPress) : version figée, empreinte publiée par le projet et vérifiée ici.
+readonly WP_CLI_VERSION=2.12.0
+readonly WP_CLI_SHA256=ce34ddd838f7351d6759068d09793f26755463b4a4610a5a5c0a97b68220d85c
+readonly WP_CLI_URL="https://github.com/wp-cli/wp-cli/releases/download/v$WP_CLI_VERSION/wp-cli-$WP_CLI_VERSION.phar"
+# Extensions installées pour chaque version de PHP (toutes publiées par Sury de 7.4 à 8.5 ;
+# opcache est ajouté quand un paquet séparé existe : il est intégré à PHP depuis 8.5).
+readonly PHP_EXTENSIONS="fpm cli mysql sqlite3 curl gd intl mbstring xml zip bcmath soap imagick redis readline"
+readonly MIN_DISK_KB=6000000
+
+deb="" php_versions="${PHP_VERSIONS:-8.1 8.2 8.3 8.4 8.5}" with_postgresql="" domain="" no_hidepid=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --package) deb="${2:?--package demande un fichier .deb}"; shift 2 ;;
+    --php) php_versions="${2:?--php demande une liste de versions}"; shift 2 ;;
+    --with-postgresql) with_postgresql=--with-postgresql; shift ;;
+    --domain) domain="${2:?--domain demande un nom de domaine}"; shift 2 ;;
+    --no-hidepid) no_hidepid=1; shift ;;
+    -h | --help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) die "option inconnue : $1 (voir --help)" ;;
+  esac
+done
+[[ -n $deb ]] || die "--package w3panel_<version>_<arch>.deb est obligatoire"
+if [[ -z $R ]]; then [[ $EUID -eq 0 ]] || die "à lancer en root"; fi
+[[ -f $deb ]] || die "paquet introuvable : $deb"
+deb=$(realpath "$deb")
+for v in $php_versions; do
+  [[ $v =~ ^[5-9]\.[0-9]$ ]] || die "version de PHP invalide : $v"
+done
+# Domaine du panneau (G-088) : nom DNS simple (étiquettes de 1 à 63 caractères, ni joker ni
+# adresse IP), vérifié avant toute installation ; le panneau le contrôle de nouveau (suffixe
+# public, nom déjà pris par un site).
+if [[ -n $domain ]]; then
+  domain=${domain,,}
+  domain_re='^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$'
+  [[ ${#domain} -le 253 && $domain =~ $domain_re ]] || die "nom de domaine invalide : $domain"
+fi
+
+step "Contrôles"
+arch=$(dpkg --print-architecture)
+deb_arch=$(dpkg-deb --field "$deb" Architecture)
+[[ $deb_arch == "$arch" ]] || die "paquet pour $deb_arch, machine en $arch"
+# Ports des services installés : un service déjà présent rendrait l'installation incohérente.
+# Reprise (G-096) : une installation interrompue après ces contrôles (verrou d'apt, coupure)
+# laisse ses propres services à l'écoute ; le marqueur posé plus bas, retiré à la fin d'une
+# installation réussie, permet de la relancer.
+readonly STARTED="$R/var/lib/w3panel-install/started"
+busy=$(ss -Hltn | awk '{print $4}' | sed -n 's/.*:\(21\|80\|443\|3306\|8443\)$/\1/p' | sort -un | tr '\n' ' ')
+if [[ -n $busy && ! -e "$R/etc/w3panel/config.toml" && ! -e $STARTED ]]; then
+  die "ports déjà utilisés : $busy(machine neuve attendue)"
+fi
+[[ ! -e $STARTED ]] || echo "   reprise d'une installation interrompue ($(cat "$STARTED" 2>/dev/null))"
+avail=$(df --output=avail / | tail -n 1 | tr -d ' ')
+((avail >= MIN_DISK_KB)) || die "espace disque insuffisant sur / : ${avail} Ko (${MIN_DISK_KB} Ko attendus)"
+getent hosts "$(hostname)" >/dev/null || warn "le nom de la machine ($(hostname)) ne se résout pas : à ajouter dans /etc/hosts"
+
+# Binaire et fichiers de configuration pris dans le paquet, sans l'installer.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+dpkg-deb -x "$deb" "$work/deb"
+readonly W3PANEL="$work/deb/usr/bin/w3panel"
+readonly SYSTEM="$work/deb/usr/share/w3panel/system"
+[[ -x $W3PANEL && -d $SYSTEM ]] || die "paquet incomplet : $deb"
+
+# Système pris en charge (G-133) : vérifié avant toute modification (dépôts, paquets). Le
+# message du binaire nomme les systèmes acceptés.
+"$W3PANEL" repos platform >/dev/null || die "système non pris en charge : installation annulée, rien n'a été modifié"
+
+install -d -m 0700 "$R/var/lib/w3panel-install"
+[[ -e $STARTED ]] || date -u '+commencée le %Y-%m-%d à %H:%M UTC' >"$STARTED"
+
+step "Dépôts APT"
+apt_get update
+apt_get install -y ca-certificates
+"$W3PANEL" repos setup
+apt_get update
+
+step "Paquets"
+# Redis commun (AM-12, G-083) : déjà présent avant ce script, des sites peuvent s'en servir et
+# il n'est pas touché ; installé ici, il est arrêté et retiré du démarrage plus bas (chaque site
+# active son propre Redis dans ses réglages, w3panel-redis@<compte>).
+redis_preinstalled=0
+if [[ $(dpkg-query -W -f='${Status}' redis-server 2>/dev/null || true) == *"ok installed"* ]]; then redis_preinstalled=1; fi
+# mariadb-client-compat : mysql et mysqldump, utilisés par les scripts d'export et d'import.
+packages=(mariadb-server mariadb-client mariadb-client-compat redis-server python3 python3-venv)
+for v in $php_versions; do
+  for e in $PHP_EXTENSIONS; do packages+=("php$v-$e"); done
+  if apt-cache show "php$v-opcache" >/dev/null 2>&1; then packages+=("php$v-opcache"); fi
+done
+# Paquets de la distribution, listés par le catalogue (groupes web, waf, ftp, cache, tools) :
+# nginx (G-134) et son module ModSecurity (G-135), qui entraîne libmodsecurity et s'active
+# lui-même dans /etc/nginx/modules-enabled.
+while IFS=: read -r _ list; do
+  read -r -a group <<<"$list"
+  packages+=("${group[@]}")
+done < <("$W3PANEL" repos packages)
+# modsecurity-crs (G-140) : règles CRS 3.3 de la distribution, recommandées par le module
+# ModSecurity de nginx. W3Panel livre et charge ses propres règles (CRS 4, /usr/share/
+# w3panel/waf/crs) : ce paquet resterait installé sans servir, et ferait croire à deux jeux de
+# règles. Le « - » final demande à apt de ne pas l'installer. Déjà présent avant ce script, il
+# est laissé : l'administrateur l'a voulu.
+if [[ $(dpkg-query -W -f='${Status}' modsecurity-crs 2>/dev/null || true) != *"ok installed"* ]] &&
+  apt-cache show modsecurity-crs >/dev/null 2>&1; then
+  packages+=("modsecurity-crs-")
+fi
+apt_get install -y "${packages[@]}"
+
+# Sortie lue d'abord : avec pipefail, « locale -a | grep -q » peut échouer quand grep sort au
+# premier résultat (SIGPIPE), G-127.
+locales=$(locale -a 2>/dev/null || true)
+if ! grep -qi '^en_US\.utf-\?8$' <<<"$locales"; then
+  sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' "$R/etc/locale.gen"
+  locale-gen
+fi
+
+if [[ ! -x "$R/usr/bin/wp" ]] || ! echo "$WP_CLI_SHA256  $R/usr/bin/wp" | sha256sum -c --status; then
+  curl -fsSL --proto '=https' -o "$work/wp-cli.phar" "$WP_CLI_URL"
+  echo "$WP_CLI_SHA256  $work/wp-cli.phar" | sha256sum -c --status || die "WP-CLI : empreinte inattendue"
+  install -m 0755 "$work/wp-cli.phar" "$R/usr/bin/wp"
+fi
+
+step "Configuration de nginx"
+# Dossiers écrits par W3Panel (vhosts, certificats, accès protégés, adresses de Cloudflare).
+install -d -m 0755 "$R/etc/nginx/sites-enabled" "$R/etc/nginx/cloudflare"
+install -d -m 0750 "$R/etc/nginx/ssl-certificates"
+# Identifiants basic auth des sites : lisibles par nginx seulement (root:www-data 0750, fichiers
+# 0640 ; www-data est le compte du nginx de la distribution, G-134).
+install -d -m 0750 "$R/etc/nginx/basic-auth"
+chown root:www-data "$R/etc/nginx/basic-auth"
+# Site par défaut de la distribution (lien vers sites-available/default) : il déclare un
+# « default_server » sur le port 80, comme le serveur par défaut de W3Panel, et nginx
+# refuserait d'en avoir deux. Le fichier de sites-available n'est pas touché.
+rm -f "$R/etc/nginx/sites-enabled/default"
+# Plages de Cloudflare (liste, real_ip, bloc geo ; G-107) : fichiers vides que nginx accepte,
+# remplis plus bas par « wpanelctl cloudflare:update:ips ».
+for f in ips realip.conf geo-ranges; do
+  [[ -e "$R/etc/nginx/cloudflare/$f" ]] || install -m 0644 /dev/null "$R/etc/nginx/cloudflare/$f"
+done
+install -m 0644 "$SYSTEM/nginx-w3panel.conf" "$R/etc/nginx/conf.d/w3panel.conf"
+nginx -t
+systemctl enable nginx >/dev/null
+systemctl restart nginx
+
+step "Configuration de ProFTPD"
+install -d -m 0755 "$R/etc/proftpd/conf.d"
+# Comptes FTPS des sites (G-244) : fichiers nommés par la configuration, créés vides s'il le faut.
+for f in w3panel-ftp.passwd w3panel-ftp.group; do
+  [[ -e "$R/etc/proftpd/$f" ]] || install -m 0600 /dev/null "$R/etc/proftpd/$f"
+done
+install -m 0644 "$SYSTEM/proftpd-w3panel.conf" "$R/etc/proftpd/conf.d/w3panel.conf"
+if proftpd -t >/dev/null 2>&1; then
+  systemctl enable proftpd >/dev/null
+  systemctl restart proftpd
+else
+  warn "configuration de ProFTPD refusée (proftpd -t) : $R/etc/proftpd/conf.d/w3panel.conf retiré"
+  rm -f "$R/etc/proftpd/conf.d/w3panel.conf"
+fi
+
+systemctl enable mariadb >/dev/null
+systemctl start mariadb
+if [[ $redis_preinstalled == 0 ]]; then
+  # Sans mot de passe et joignable par tous les comptes (AM-12) : jamais démarré.
+  systemctl disable --now redis-server >/dev/null 2>&1 || warn "Redis commun (redis-server) non arrêté"
+fi
+
+step "Paquet W3Panel"
+# --no-hidepid (G-308) : marque lue par w3panel-setup (postinst du paquet), qui laisse alors
+# /proc sans hidepid, à cette installation comme aux mises à jour suivantes.
+if [[ -n $no_hidepid ]]; then
+  install -d -m 0751 "$R/etc/w3panel"
+  : >"$R/etc/w3panel/hidepid.disabled"
+fi
+apt_get install -y --no-install-recommends "$deb"
+
+step "Compte MariaDB de W3Panel"
+w3panel_as_wpanel() { runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml "$@"; }
+if w3panel_as_wpanel db register-server --user w3panel --check; then
+  echo "   déjà enregistré"
+else
+  # Mot de passe aléatoire, jamais affiché ni passé en argument : SQL et panneau le lisent
+  # sur leur entrée standard.
+  password=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  mariadb <<SQL
+CREATE USER IF NOT EXISTS 'w3panel'@'localhost' IDENTIFIED BY '$password';
+CREATE USER IF NOT EXISTS 'w3panel'@'127.0.0.1' IDENTIFIED BY '$password';
+CREATE USER IF NOT EXISTS 'w3panel'@'::1' IDENTIFIED BY '$password';
+ALTER USER 'w3panel'@'localhost' IDENTIFIED BY '$password';
+ALTER USER 'w3panel'@'127.0.0.1' IDENTIFIED BY '$password';
+ALTER USER 'w3panel'@'::1' IDENTIFIED BY '$password';
+GRANT ALL PRIVILEGES ON *.* TO 'w3panel'@'localhost' WITH GRANT OPTION;
+GRANT ALL PRIVILEGES ON *.* TO 'w3panel'@'127.0.0.1' WITH GRANT OPTION;
+GRANT ALL PRIVILEGES ON *.* TO 'w3panel'@'::1' WITH GRANT OPTION;
+SQL
+  echo "$password" | w3panel_as_wpanel db register-server --host 127.0.0.1 --port 3306 --user w3panel
+  unset password
+fi
+
+if [[ -n $with_postgresql ]]; then
+  # Script du paquet (G-064), pris dans le paquet extrait : mêmes étapes que l'installation
+  # depuis l'administration ; journal dans /var/lib/w3panel/postgresql/log.
+  step "PostgreSQL"
+  if "$work/deb/usr/lib/w3panel/libexec/w3panel-postgresql" run install; then
+    tail -n 1 "$R/var/lib/w3panel/postgresql/log"
+  else
+    tail -n 40 "$R/var/lib/w3panel/postgresql/log" >&2 || true
+    die "installation de PostgreSQL impossible (journal : /var/lib/w3panel/postgresql/log)"
+  fi
+fi
+
+# Adresses de Cloudflare (mises à jour ensuite chaque jour par le cron du paquet).
+wpanelctl cloudflare:update:ips >/dev/null 2>&1 || warn "adresses de Cloudflare non téléchargées (cron du paquet)"
+
+# Domaine du panneau (G-088), après l'installation complète : DNS, vhost nginx du port 80
+# (défis et redirection), certificat Let's Encrypt et vérification sont faits par le panneau
+# lui-même (même code que Admin > Réglages). Un échec ne fait qu'avertir : l'installation est
+# faite, le panneau reste joignable par son adresse IP, la commande peut être relancée.
+domain_ok=""
+if [[ -n $domain ]]; then
+  step "Domaine du panneau"
+  if wpanelctl lets-encrypt:install:custom-domain:certificate --domainName="$domain"; then
+    domain_ok=1
+  else
+    warn "domaine $domain non configuré (message ci-dessus) ; à relancer quand le DNS et le port 80 sont prêts :"
+    warn "  wpanelctl lets-encrypt:install:custom-domain:certificate --domainName=$domain"
+  fi
+fi
+
+step "W3Panel installé"
+rm -rf "$R/var/lib/w3panel-install"
+echo "Installation terminée avec succès !"
+if [[ -n $domain_ok ]]; then
+  printf '\nURL du panel :\nhttps://%s:8443\n\n' "$domain"
+elif [[ -n $domain ]]; then
+  ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+  printf '\nLa configuration SSL du domaine n%sa pas abouti.\n\nURL alternative du panel :\nhttps://%s:8443\n\n' "'" "${ip:-<IP du serveur>}"
+else
+  echo "Panneau : https://<serveur>:8443/ (créer le premier administrateur)"
+fi
+# Liens de création du premier administrateur, jeton compris (G-048), tant qu'il n'existe pas ;
+# avec le domaine s'il est servi, sinon par les adresses de la machine.
+if [[ -x "$R/usr/lib/w3panel/w3panel-setup" ]]; then
+  if [[ -n $domain_ok ]]; then
+    "$R/usr/lib/w3panel/w3panel-setup" --setup-links "$domain"
+  else
+    "$R/usr/lib/w3panel/w3panel-setup" --setup-links
+  fi
+fi
+echo "Pare-feu : ufw est installé mais pas activé ; ouvrir 22, 80, 443, 8443 et 21 avant de l'activer."

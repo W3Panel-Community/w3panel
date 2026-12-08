@@ -1,0 +1,355 @@
+#!/bin/bash
+# w3panel-rclone — opérations rclone de la sauvegarde distante, en root :
+#   w3panel-rclone obscure                          mot de passe sur l'entrée standard
+#   w3panel-rclone test    <chemin> <compte|->      configuration candidate sur l'entrée standard
+#   w3panel-rclone ls      <chemin> <compte|->      dossiers de remote:<chemin> (JSON)
+#   w3panel-rclone purge   <chemin> <compte|->
+#   w3panel-rclone site    <utilisateur> <domaine> <destination> <compte|-> <clé age|-> [exclusion...]
+#   w3panel-rclone catalog <chemin> <compte|->      archives de sites sous remote:<chemin> (JSON)
+#   w3panel-rclone fetch   <utilisateur> <source> <compte|-> <plain|age>
+#                                                      clé privée age sur l'entrée standard (age)
+#   w3panel-rclone download <utilisateur> <archive> <compte|->
+#                                                      archive d'un site sur la sortie standard, telle quelle
+#   w3panel-rclone delete  <utilisateur> <archive> <compte|->
+#                                                      suppression d'une archive d'un site
+#   w3panel-rclone hostkey <hôte> <port>            clés présentées par un serveur SFTP
+#   w3panel-rclone system  <destination> <compte|-> <clé age>   sauvegarde système chiffrée (G-267)
+# Installé par le paquet W3Panel en /usr/lib/w3panel/libexec/ (root, 0755) et seul accès du
+# panneau à rclone (/etc/sudoers.d/w3panel) : rclone en root avec des arguments libres
+# donnerait root (copie de fichiers locaux). Ici, rclone ne voit que le distant « remote: »
+# de /root/.config/rclone/rclone.conf (ou de la configuration candidate pour « test »).
+# <compte> : adresse passée à --drive-impersonate (Google Drive) ; « - » : aucune.
+# Une archive de site n'est jamais écrite sur disque : tar est envoyé à « rclone rcat », chiffré
+# en route par age si une clé publique est donnée (backup.tar.age, G-067).
+# fetch (restauration, G-067) : l'archive est lue par « rclone cat », déchiffrée par age (clé
+# privée lue sur l'entrée standard, passée à age par un tube, jamais écrite ni en argument),
+# puis extraite sous l'identité du site (runuser, w3panel-restore-files extract) dans
+# ~/.w3panel-restore : rien n'est extrait en root.
+#
+# Essai sans root (tests) : W3PANEL_TEST_ROOT préfixe les chemins de fichiers,
+# W3PANEL_TEST_BIN est placé en tête du PATH (commandes simulées). sudo retire ces variables
+# (env_reset) : elles n'atteignent jamais une exécution réelle.
+set -u
+export LC_ALL=C
+export PATH="${W3PANEL_TEST_BIN:+$W3PANEL_TEST_BIN:}/usr/sbin:/usr/bin:/sbin:/bin"
+readonly R="${W3PANEL_TEST_ROOT:-}"
+readonly CONF_DIR="$R/root/.config/rclone"
+readonly CONF="$CONF_DIR/rclone.conf"
+# Identité de root jamais prêtée à rclone (G-265, LP-AUDIT-142) : dossier personnel vide, donc
+# ni ~/.aws (identifiants AWS de root, « env_auth »), ni ~/.ssh, ni autre configuration de root
+# lus. La configuration est toujours donnée par --config ; la clé SFTP est sous
+# /root/.config/rclone/keys (contrôlée par w3panel-root).
+export HOME=/nonexistent
+unset XDG_CONFIG_HOME XDG_CACHE_HOME AWS_PROFILE AWS_SHARED_CREDENTIALS_FILE AWS_CONFIG_FILE
+readonly RESTORE_FILES="${W3PANEL_TEST_BIN:-/usr/lib/w3panel/libexec}/w3panel-restore-files"
+# ROOT_HELPER : contrôle de la configuration candidate de « test » (w3panel-root file check).
+readonly ROOT_HELPER="${W3PANEL_TEST_BIN:-/usr/lib/w3panel/libexec}/w3panel-root"
+# W3PANEL_BIN : binaire du panneau (copie des bases de la sauvegarde système).
+readonly W3PANEL_BIN="${W3PANEL_TEST_BIN:-/usr/bin}/w3panel"
+die() { echo "w3panel-rclone: $*" >&2; exit 2; }
+
+check_path() {
+  case $1 in *..*|*$'\n'*|*$'\r'*|*$'\t'*) die "chemin invalide" ;; esac
+}
+impersonate() {
+  imp=()
+  [ "$1" = "-" ] && return 0
+  [[ $1 =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || die "compte invalide"
+  imp=("--drive-impersonate=$1")
+}
+# check_user <utilisateur> : compte de site existant (UID ≥ 1000, membre du groupe
+# w3panel-sites), jamais un compte système ni le compte d'une personne.
+check_user() {
+  [[ $1 =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "utilisateur invalide"
+  case $1 in root|wpanel|nobody|www-data|mysql|nginx|redis|postgres|proftpd|varnish) die "utilisateur refusé" ;; esac
+  uid=$(id -u -- "$1") || exit 2
+  [ "$uid" -ge 1000 ] && [ "$uid" -ne 65534 ] || die "utilisateur refusé"
+  # Compte géré par le panneau seulement (groupe w3panel-sites ; audits AE-7 et AM-19).
+  case " $(id -nG -- "$1") " in *" w3panel-sites "*) ;; *) die "utilisateur refusé : pas un compte géré par W3Panel" ;; esac
+}
+# check_archive <utilisateur> <archive> : archive de ce site dans une sauvegarde
+# (…/<AAAA-MM-JJ>/<HH.MM>/home/<utilisateur>/backup.tar[.age]), rien d'autre sur le distant
+# (API des sauvegardes, G-154, docs/doc_api.md).
+check_archive() {
+  check_user "$1"
+  check_path "$2"
+  [[ $2 =~ /[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{2}\.[0-9]{2}/home/([a-z_][a-z0-9_-]{0,31})/backup\.tar(\.age)?$ ]] || die "archive invalide"
+  [ "${BASH_REMATCH[1]}" = "$1" ] || die "archive d'un autre site"
+}
+# need_age : age installé (paquet age, posé par w3panel-install).
+need_age() { command -v age >/dev/null 2>&1 || die "age absent : installer le paquet age"; }
+# report_pipeline <étape> <code> [<étape> <code>…] : étapes en échec d'un tube, sur une ligne
+# (les messages des programmes eux-mêmes la précèdent) ; code 1 si l'une a échoué.
+report_pipeline() {
+  local failed=""
+  while [ "$#" -ge 2 ]; do
+    [ "$2" -eq 0 ] || failed+="${failed:+, }$1: code $2"
+    shift 2
+  done
+  [ -z "$failed" ] && return 0
+  echo "w3panel-rclone: $failed" >&2
+  return 1
+}
+
+[ "$#" -ge 1 ] || die "opération manquante"
+op=$1; shift
+case $op in
+  obscure)
+    [ "$#" -eq 0 ] || die "usage: w3panel-rclone obscure"
+    exec rclone obscure -
+    ;;
+  test)
+    # test <chemin> <compte|-> [<dossier de stockage>] : identifiants (lecture de <chemin>),
+    # puis, si le dossier est donné, écriture d'un fichier témoin dedans, aussitôt effacé (L184 :
+    # en SFTP, le dossier part de la racine du serveur ; le seul test de lecture passait et
+    # chaque sauvegarde échouait ensuite). Code 3 : lecture réussie, écriture refusée.
+    [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || die "usage: w3panel-rclone test <chemin> <compte|-> [<dossier de stockage>]"
+    check_path "$1"; impersonate "$2"
+    [ "$#" -eq 3 ] && { [ -n "$3" ] || die "dossier de stockage vide"; check_path "$3"; }
+    umask 077
+    install -d -m 700 "$CONF_DIR" || exit 1
+    tmp=$(mktemp "$CONF_DIR/test-XXXXXXXX.conf") || exit 1
+    trap 'rm -f -- "$tmp"' EXIT
+    cat > "$tmp" || exit 1
+    # La configuration vient du panneau : même contrôle que pour rclone.conf (audit AE-7, lot 3).
+    # Un distant « local » lirait les fichiers du serveur en root, et « ssh = <commande> » d'un
+    # distant sftp lancerait cette commande en root.
+    "$ROOT_HELPER" file check /root/.config/rclone/rclone.conf < "$tmp" || die "configuration de rclone refusée"
+    rclone --config "$tmp" lsjson --max-depth 1 "${imp[@]}" -- "remote:$1" >/dev/null || exit 1
+    if [ "$#" -eq 3 ]; then
+      probe="${3%/}/.w3panel-write-test"
+      { rclone --config "$tmp" mkdir "${imp[@]}" -- "remote:$3" &&
+        printf 'W3Panel\n' | rclone --config "$tmp" rcat "${imp[@]}" -- "remote:$probe" &&
+        rclone --config "$tmp" deletefile "${imp[@]}" -- "remote:$probe"; } >/dev/null || exit 3
+    fi
+    ;;
+  ls)
+    [ "$#" -eq 2 ] || die "usage: w3panel-rclone ls <chemin> <compte|->"
+    check_path "$1"; impersonate "$2"
+    exec rclone --config "$CONF" lsjson --dirs-only "${imp[@]}" -- "remote:$1"
+    ;;
+  catalog)
+    [ "$#" -eq 2 ] || die "usage: w3panel-rclone catalog <chemin> <compte|->"
+    check_path "$1"; impersonate "$2"
+    # <date>/<heure>/home/<utilisateur>/backup.tar[.age] : cinq niveaux sous le dossier de stockage.
+    exec rclone --config "$CONF" lsjson -R --files-only --max-depth 5 --include backup.tar --include backup.tar.age "${imp[@]}" -- "remote:$1"
+    ;;
+  purge)
+    [ "$#" -eq 2 ] || die "usage: w3panel-rclone purge <chemin> <compte|->"
+    check_path "$1"; impersonate "$2"
+    # Au moins deux composants (dossier de stockage et date) : jamais un seau ni la racine.
+    segs=0
+    IFS=/ read -ra parts <<< "$1"
+    for p in "${parts[@]}"; do [ -n "$p" ] && segs=$((segs + 1)); done
+    [ "$segs" -ge 2 ] || die "chemin trop court"
+    exec rclone --config "$CONF" purge "${imp[@]}" -- "remote:$1"
+    ;;
+  site)
+    [ "$#" -ge 5 ] || die "usage: w3panel-rclone site <utilisateur> <domaine> <destination> <compte|-> <clé age|-> [exclusion...]"
+    user=$1 domain=$2 dest=$3; shift 3
+    impersonate "$1"; shift
+    recipient=$1; shift
+    check_user "$user"
+    [[ $domain =~ ^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$ ]] || die "domaine invalide"
+    check_path "$dest"
+    if [ "$recipient" != "-" ]; then
+      [[ $recipient =~ ^age1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}$ ]] || die "clé publique age invalide"
+      need_age
+    fi
+    [ -d "$R/home/$user" ] || die "dossier absent"
+    excl=(--exclude="home/$user/.ssh" --exclude="home/$user/tmp" --exclude="home/$user/logs" --exclude="home/$user/.w3panel-restore")
+    for e in "$@"; do
+      check_path "$e"
+      case $e in ''|/*|-*) die "exclusion invalide" ;; esac
+      excl+=(--exclude="home/$user/$e")
+    done
+    # Description du site (site-settings.json, site-vhost) reçue sur l'entrée standard (LP-AUDIT-186) :
+    # « <taille de site-settings.json>\n<site-settings.json><site-vhost> », 1 Mio au plus chacun ;
+    # écrite dans un dossier de root et ajoutée à l'archive sous home/<compte>/, comme avant. Le
+    # panneau l'écrivait dans le dossier du client, qui pouvait faire échouer la sauvegarde (un
+    # dossier à la place du fichier) et bloquer ainsi la rotation de tous les sites ; les fichiers
+    # de même nom du client ne sont pas archivés.
+    meta=$(mktemp -d) || exit 1
+    trap 'rm -rf -- "$meta"' EXIT
+    IFS= read -r size || die "description du site absente"
+    [[ $size =~ ^[0-9]{1,7}$ ]] && [ "$size" -le 1048576 ] || die "description du site invalide"
+    head -c "$size" >"$meta/site-settings.json"
+    [ "$(stat -c %s -- "$meta/site-settings.json")" -eq "$size" ] || die "description du site incomplète"
+    head -c 1048577 >"$meta/site-vhost"
+    [ "$(stat -c %s -- "$meta/site-vhost")" -le 1048576 ] || die "vhost du site trop grand"
+    excl+=(--exclude="home/$user/site-settings.json" --exclude="home/$user/site-vhost")
+    # Copies locales des bases (LP-AUDIT-213) : seul le jour le plus récent de chaque base part dans
+    # l'archive (la restauration ne reprend que le dernier dump) ; les jours précédents (7 par
+    # défaut) multipliaient sa taille. Noms pris tels quels (--no-wildcards), liens ignorés.
+    # Le jour gardé est le plus récent qui contient un dump (G-373) : un dump en échec laisse le
+    # dossier du jour vide, et l'archive partait alors sans aucun dump de la base.
+    excl_days=(--no-wildcards)
+    for base in "$R/home/$user/backups/databases"/*/; do
+      [ -d "$base" ] && [ ! -L "${base%/}" ] || continue
+      days=()
+      for day in "$base"*/; do
+        [ -d "$day" ] && [ ! -L "${day%/}" ] && days+=("$(basename -- "$day")")
+      done
+      [ "${#days[@]}" -gt 1 ] || continue
+      mapfile -t days < <(printf '%s\n' "${days[@]}" | LC_ALL=C sort)
+      keep=${days[${#days[@]}-1]}
+      for ((i = ${#days[@]} - 1; i >= 0; i--)); do
+        if find "$base${days[i]}" -maxdepth 1 -type f \( -name '*.sql' -o -name '*.sql.gz' \) -print -quit 2>/dev/null | grep -q .; then
+          keep=${days[i]}
+          break
+        fi
+      done
+      for day in "${days[@]}"; do
+        [ "$day" = "$keep" ] || excl_days+=(--exclude="home/$user/backups/databases/$(basename -- "$base")/$day")
+      done
+    done
+    meta_tar=(-C "$meta" --transform="s,^site-settings\.json\$,home/$user/site-settings.json,rSH" --transform="s,^site-vhost\$,home/$user/site-vhost,rSH" site-settings.json site-vhost)
+    sources=("home/$user")
+    # Vhost du site, nommé par son compte depuis G-358, ou par son domaine tant qu'il n'est pas migré.
+    for name in "$domain" "$user"; do
+      [ -f "$R/etc/nginx/sites-enabled/$name.conf" ] && sources+=("etc/nginx/sites-enabled/$name.conf")
+    done
+    fail=""
+    if [ "$recipient" = "-" ]; then
+      target="remote:${dest%/}/backup.tar"
+      tar --anchored "${excl[@]}" "${excl_days[@]}" --warning=no-file-changed -cf - "${meta_tar[@]}" -C "${R:-/}" -- "${sources[@]}" \
+        | rclone --config "$CONF" rcat "${imp[@]}" -- "$target"
+      st=("${PIPESTATUS[@]}")
+      up=${st[1]}
+    else
+      target="remote:${dest%/}/backup.tar.age"
+      tar --anchored "${excl[@]}" "${excl_days[@]}" --warning=no-file-changed -cf - "${meta_tar[@]}" -C "${R:-/}" -- "${sources[@]}" \
+        | age -r "$recipient" \
+        | rclone --config "$CONF" rcat "${imp[@]}" -- "$target"
+      st=("${PIPESTATUS[@]}")
+      [ "${st[1]}" -eq 0 ] || fail="age: code ${st[1]}"
+      up=${st[2]}
+    fi
+    # tar : 1 = fichiers modifiés pendant la lecture (site en service), accepté ; 2 = échec (un
+    # fichier illisible donne une archive qui a l'air valable).
+    [ "${st[0]}" -le 1 ] || fail="tar: code ${st[0]}${fail:+, $fail}"
+    [ "$up" -eq 0 ] || fail="${fail:+$fail, }rclone: code $up"
+    if [ -n "$fail" ]; then
+      # Archive incomplète retirée du stockage, comme pour l'action system (OPS-06, G-373) :
+      # jamais prise pour la dernière sauvegarde du site.
+      rclone --config "$CONF" deletefile "${imp[@]}" -- "$target" >/dev/null 2>&1 || true
+      echo "$fail" >&2
+      exit 1
+    fi
+    ;;
+  system)
+    # Sauvegarde « système » (G-267, LP-AUDIT-008, 028, 100 ; décision de l'utilisateur : même
+    # stockage que les sites, chiffrée par la même clé age, jamais en clair) : secret et
+    # configuration du panneau (/etc/w3panel), certificats des sites, état d'ACME-DNS,
+    # copies cohérentes des bases du panneau et de l'API, faites sous le compte wpanel (jamais
+    # de fichier de base créé par root), et liste des paquets PHP installés (G-385). Clé age
+    # exigée.
+    [ "$#" -eq 3 ] || die "usage: w3panel-rclone system <destination> <compte|-> <clé age>"
+    dest=$1
+    impersonate "$2"
+    recipient=$3
+    check_path "$dest"
+    [[ $recipient =~ ^age1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}$ ]] || die "clé publique age exigée : la sauvegarde système n'est jamais envoyée en clair"
+    need_age
+    work=$(mktemp -d) || exit 1
+    trap 'rm -rf -- "$work"' EXIT
+    # Traversable par wpanel (0711, pas listable) : la copie des bases est écrite sous son compte
+    # dans le sous-dossier qui lui appartient (mktemp crée le dossier en 0700 : essai VM G-269).
+    chmod 0711 "$work"
+    install -d -m 0700 -o wpanel -g wpanel "$work/databases" 2>/dev/null || install -d -m 0700 "$work/databases"
+    runuser -u wpanel -- "$W3PANEL_BIN" --config /etc/w3panel/config.toml db snapshot --dir "$work/databases" >/dev/null ||
+      { echo "w3panel-rclone: copie des bases du panneau impossible" >&2; exit 1; }
+    # Paquets PHP installés (L379, G-385) : versions et extensions ajoutées par PHP > Extensions,
+    # que rien d'autre n'inscrit (le panneau lit l'état de dpkg). Remise avec le reste
+    # (« tar -C / -xpf system.tar etc var »), lue par w3panel-rebuild, qui réinstalle ce qui
+    # manque. Le fichier seul est archivé : les droits de /var/lib/w3panel ne sont pas touchés.
+    install -d -m 0755 "$work/var/lib/w3panel"
+    dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'php*' 2>/dev/null |
+      awk '$1 == "ii" && $2 ~ /^php[0-9]+\.[0-9]+-[a-z0-9][a-z0-9-]*$/ { print $2 }' |
+      sort -u >"$work/var/lib/w3panel/php-packages.list" ||
+      { echo "w3panel-rclone: liste des paquets PHP impossible" >&2; exit 1; }
+    sources=("etc/w3panel")
+    for extra in etc/nginx/ssl-certificates var/lib/w3panel-acmedns; do
+      [ -e "$R/$extra" ] && sources+=("$extra")
+    done
+    # Pas de « -- » : le « -C » qui suit doit rester une option de tar (sources fixes, sans tiret
+    # en tête ; essai VM G-269).
+    target="remote:${dest%/}/w3panel-system.tar.age"
+    tar -C "${R:-/}" --warning=no-file-changed -cf - "${sources[@]}" -C "$work" databases var/lib/w3panel/php-packages.list \
+      | age -r "$recipient" \
+      | rclone --config "$CONF" rcat "${imp[@]}" -- "$target"
+    st=("${PIPESTATUS[@]}")
+    fail=""
+    [ "${st[0]}" -le 1 ] || fail="tar: code ${st[0]}"
+    [ "${st[1]}" -eq 0 ] || fail="${fail:+$fail, }age: code ${st[1]}"
+    [ "${st[2]}" -eq 0 ] || fail="${fail:+$fail, }rclone: code ${st[2]}"
+    if [ -n "$fail" ]; then
+      # Archive incomplète retirée du stockage : jamais prise pour une sauvegarde valable.
+      rclone --config "$CONF" deletefile "${imp[@]}" -- "$target" >/dev/null 2>&1 || true
+      echo "$fail" >&2
+      exit 1
+    fi
+    exit 0
+    ;;
+  fetch)
+    [ "$#" -eq 4 ] || die "usage: w3panel-rclone fetch <utilisateur> <source> <compte|-> <plain|age>"
+    user=$1 src=$2 mode=$4
+    impersonate "$3"
+    check_user "$user"
+    check_path "$src"
+    case $mode in
+      plain) [[ $src == */home/"$user"/backup.tar ]] || die "archive d'un autre site" ;;
+      age) [[ $src == */home/"$user"/backup.tar.age ]] || die "archive d'un autre site" ;;
+      *) die "mode invalide" ;;
+    esac
+    [ -d "$R/home/$user" ] || die "dossier absent"
+    if [ "$mode" = plain ]; then
+      rclone --config "$CONF" cat "${imp[@]}" -- "remote:$src" \
+        | runuser -u "$user" -- "$RESTORE_FILES" extract "$user"
+      st=("${PIPESTATUS[@]}")
+      report_pipeline rclone "${st[0]}" extraction "${st[1]}"
+      exit $?
+    fi
+    need_age
+    key=
+    IFS= read -r key || true
+    [[ $key =~ ^AGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}$ ]] || { key=; die "clé privée age invalide"; }
+    # La clé passe à age par un tube (/dev/fd/N) écrit par le shell (printf est interne) : ni
+    # fichier, ni argument visible dans ps.
+    rclone --config "$CONF" cat "${imp[@]}" -- "remote:$src" \
+      | age -d -i <(printf '%s\n' "$key") \
+      | runuser -u "$user" -- "$RESTORE_FILES" extract "$user"
+    st=("${PIPESTATUS[@]}")
+    key=
+    report_pipeline rclone "${st[0]}" "age (wrong private key?)" "${st[1]}" extraction "${st[2]}"
+    exit $?
+    ;;
+  download)
+    [ "$#" -eq 3 ] || die "usage: w3panel-rclone download <utilisateur> <archive> <compte|->"
+    impersonate "$3"
+    check_archive "$1" "$2"
+    # Envoyée telle quelle : une archive chiffrée le reste (la clé privée n'est jamais demandée).
+    exec rclone --config "$CONF" cat "${imp[@]}" -- "remote:$2"
+    ;;
+  delete)
+    [ "$#" -eq 3 ] || die "usage: w3panel-rclone delete <utilisateur> <archive> <compte|->"
+    impersonate "$3"
+    check_archive "$1" "$2"
+    rclone --config "$CONF" deletefile "${imp[@]}" -- "remote:$2" || exit 1
+    # Dossiers devenus vides sous la date (heure, home, utilisateur) : rmdirs ne retire que des
+    # dossiers vides ; un échec ne change rien à la suppression faite.
+    date_dir=${2%/*/*/*/*}
+    rclone --config "$CONF" rmdirs "${imp[@]}" -- "remote:$date_dir" >/dev/null 2>&1 || true
+    ;;
+  hostkey)
+    [ "$#" -eq 2 ] || die "usage: w3panel-rclone hostkey <hôte> <port>"
+    host=$1 port=$2
+    [[ $host =~ ^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$ || $host =~ ^[0-9A-Fa-f:.]+$ ]] || die "hôte invalide"
+    [[ $port =~ ^[1-9][0-9]{0,4}$ ]] && [ "$port" -le 65535 ] || die "port invalide"
+    command -v ssh-keyscan >/dev/null 2>&1 || die "ssh-keyscan absent : installer openssh-client"
+    exec ssh-keyscan -T 10 -p "$port" -t ed25519,ecdsa,rsa -- "$host" 2>/dev/null
+    ;;
+  *)
+    die "opération inconnue"
+    ;;
+esac

@@ -1,0 +1,54 @@
+[Unit]
+Description=W3Panel : mesures du serveur pour le tableau de bord (w3paneld)
+Documentation=file:///usr/share/doc/w3panel/README.md
+# Écrit chaque minute les mesures du serveur (tables instance_*) ; doc_decisions.md G-034.
+After=local-fs.target
+
+[Service]
+Type=simple
+User=wpanel
+Group=wpanel
+ExecStart=/usr/bin/w3paneld --config /etc/w3panel/config.toml
+Restart=on-failure
+RestartSec=10
+UMask=0027
+# Aucun accès réseau : seule une socket Unix (journald) est autorisée. Le démon ne peut
+# rien envoyer à l'extérieur, même par erreur (contrat vérifié aussi par
+# TestNoNetworkImports).
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+# Lecture de /proc, statfs(/, /home) et de la configuration ; écriture limitée au dossier
+# de la base (fichiers -journal / -wal de SQLite). À adapter si database.path change.
+# Mesures par site (G-068) : lecture de /proc/<pid>/stat et /proc/<pid>/status de tous les
+# processus. /proc est monté avec hidepid=invisible,gid=w3proc (G-308) : wpanel est membre du
+# groupe w3proc (w3panel-setup), que systemd lui donne au démarrage, et voit donc tous les
+# processus. Ne pas ajouter ProtectProc=invisible ni ProcSubset=pid, qui cacheraient les
+# processus des sites (ou /proc/stat).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+# Dossier des données : /opt/w3panel (G-313), ou /home/wpanel tant que le déplacement est
+# reporté (« - » : chemin absent ignoré).
+ReadWritePaths=-/opt/w3panel/htdocs/app/data -/home/wpanel/htdocs/app/data
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

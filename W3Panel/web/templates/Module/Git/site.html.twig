@@ -1,0 +1,425 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}Git{% endblock %}
+{% block siteTab %}git{% endblock %}
+{% block siteBody %}
+{#- Onglet Git d'un site (module Git, docs/todo_module-git.md, lot G1, G-333 ; deux zones depuis
+    G-422) : à gauche le dépôt local du site (htdocs/<site> : création, Changes, identité Git dans
+    une fenêtre, historique local) ; à droite le dépôt distant (liaison ou clonage, Pull, Push,
+    Roll back, clés SSH, historique distant). État lu sous le compte du site par w3panel-root. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="grid items-start gap-6 xl:grid-cols-2" data-git-state="{{ 'connected' if connected else 'disconnected' }}" data-git-local="{{ localState }}">
+<div class="min-w-0 space-y-6" data-git-zone="local">
+<section class="card" id="git-local" data-git-local-card>
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Local repository") }}</h2>
+    {% if localState == 'none' %}<span class="badge badge-gray">{{ t("Not created") }}</span>{% endif %}
+  </div>
+  <div class="card-body space-y-4">
+    {% if localState == 'local' %}
+    {#- Dépôt local du site (lot L3a). -#}
+    <dl class="grid gap-4 sm:grid-cols-2" data-git-local-repo>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Directory") }}</dt><dd class="mt-1 break-all font-mono text-sm text-gray-900 dark:text-gray-100">{{ sitePath }}</dd></div>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Branch") }}</dt><dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100" data-git-local-branch>{{ local.branch or '—' }}</dd></div>
+      <div class="min-w-0 sm:col-span-2"><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Last commit") }}</dt><dd class="mt-1 flex min-w-0 items-center gap-2 text-sm text-gray-900 dark:text-gray-100">{% if local.head %}<code class="shrink-0 font-mono" title="{{ local.head }}" data-git-local-head>{{ local.short }}</code><span class="min-w-0 truncate" title="{{ local.subject }}">{{ local.subject }}</span>{% else %}{{ t("No commit yet") }}{% endif %}</dd></div>
+    </dl>
+    {% if not connected %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ t("The repository is in the directory of the site. Its commits stay on the server until the site is connected to a remote repository.") }}</p>{% endif %}
+    {#- Retour arrière local (G-423) : version d'avant le dernier commit ; une autre version depuis
+        « Local operations ». -#}
+    <div class="flex flex-wrap gap-2">
+      {% if local.parent %}
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git/local/rollback?commit={{ local.parent }}" data-git-local-rollback>{{ icon('undo', 'size-4') }}{{ t("Roll back") }}</a>
+      {% else %}
+      <button type="button" class="btn btn-secondary" disabled title="{{ t("No earlier version of the site is known yet.") }}" data-git-local-rollback-disabled>{{ icon('undo', 'size-4') }}{{ t("Roll back") }}</button>
+      {% endif %}
+    </div>
+    {% elif localState == 'error' %}
+    <div class="alert alert-danger" role="alert" data-git-local-error>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ localError }}</div></div>
+    {% elif localState == 'none' %}
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Create a local repository in %path% to commit the changes of the site, then send them to your repository; or connect an existing repository to clone it.", {'%path%': sitePath}) }}</p>
+    <div class="flex flex-wrap gap-2"><a class="btn btn-primary" href="/site/{{ site.domainName }}/git/local" data-git-create-local>{{ icon('plus', 'size-4') }}{{ t("Create a local repository") }}</a></div>
+    {% elif connected %}
+    <p class="text-sm text-gray-500 dark:text-gray-400" data-git-local-elsewhere>{{ t("The connected repository is not in the directory of the site: its changes are not managed here.") }}</p>
+    {% else %}
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("This site has no directory for a local repository.") }}</p>
+    {% endif %}
+    {% if identity %}
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-git-author>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Author: %author%", {'%author%': identity.author}) }}{% if not identity.custom %} <span class="badge badge-gray">{{ t("Default") }}</span>{% endif %}</p>
+      <button type="button" class="btn btn-secondary btn-sm" data-dialog-open="git-identity-dialog" data-git-identity-open>{{ icon('pencil', 'size-4') }}{{ t("Change") }}</button>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{% if localState == 'local' %}
+{#- Changes (lot L3a) : fichiers prêts pour le commit, modifiés, nouveaux ; Add, Unstage (l'index
+    seul, D20), Commit avec l'identité du site (D3). Le .gitignore est toujours respecté. -#}
+<section class="card" id="git-changes" data-git-changes>
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Changes") }}</h2>
+    {% if local.clean %}<span class="badge badge-green" data-git-clean>{{ t("Nothing to commit") }}</span>{% endif %}
+  </div>
+  <div class="card-body space-y-6">
+    {% if local.trackedIgnoredCount > 0 %}
+    <div class="alert alert-warning" role="alert" data-git-tracked-ignored>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+      <p>{{ t("These files are tracked by Git although the .gitignore excludes them: they stay in the repository and are sent with it. The .gitignore never removes a file that is already tracked.") }}</p>
+      <ul class="mt-2 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in local.trackedIgnored %}<li>{{ f }}</li>{% endfor %}{% if local.trackedIgnoredMore %}<li>…</li>{% endif %}</ul>
+    </div></div>
+    {% endif %}
+    <form method="post" action="/site/{{ site.domainName }}/git/unstage" class="form-modern space-y-2" data-git-staged>
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfLocal) }}">
+      <h3 class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("Staged for the next commit") }} <span class="badge badge-gray">{{ local.stagedCount }}</span></h3>
+      {% if local.staged %}
+      <ul class="max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
+        {% for f in local.staged %}<li class="px-3 py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="files" value="{{ f.path }}"><span class="break-all">{{ f.path }}</span><span class="badge badge-gray">{{ f.change }}</span></label></li>{% endfor %}
+        {% if local.stagedMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
+      </ul>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="submit" class="btn btn-secondary btn-sm">{{ t("Unstage selected") }}</button>
+        <button type="submit" class="btn btn-secondary btn-sm" name="all" value="1">{{ t("Unstage all") }}</button>
+      </div>
+      {% else %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No file is staged.") }}</p>{% endif %}
+    </form>
+    <form method="post" action="/site/{{ site.domainName }}/git/add" class="form-modern space-y-2" data-git-unstaged>
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfLocal) }}">
+      <h3 class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("Changed, not staged") }} <span class="badge badge-gray">{{ local.notStagedCount }}</span></h3>
+      {% if local.notStaged %}
+      <ul class="max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
+        {% for f in local.notStaged %}<li class="px-3 py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="files" value="{{ f.path }}"><span class="break-all">{{ f.path }}</span><span class="badge badge-gray">{{ f.change }}</span></label></li>{% endfor %}
+        {% if local.notStagedMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
+      </ul>
+      {% else %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No tracked file has been changed.") }}</p>{% endif %}
+      <h3 class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("New files") }} <span class="badge badge-gray">{{ local.newCount }}</span></h3>
+      {% if local.new %}
+      <ul class="max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
+        {% for f in local.new %}<li class="px-3 py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="files" value="{{ f }}"><span class="break-all">{{ f }}</span></label></li>{% endfor %}
+        {% if local.newMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
+      </ul>
+      {% else %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No new file.") }}</p>{% endif %}
+      <p class="text-sm text-gray-500 dark:text-gray-400" data-git-ignored>{{ t("%count% file(s) or directories excluded by the .gitignore are not listed and are never added.", {'%count%': local.ignored}) }}</p>
+      {% if local.notStaged or local.new %}
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="submit" class="btn btn-secondary btn-sm">{{ t("Add selected") }}</button>
+        <button type="submit" class="btn btn-secondary btn-sm" name="all" value="1">{{ t("Add all") }}</button>
+      </div>
+      {% endif %}
+    </form>
+    <form method="post" action="/site/{{ site.domainName }}/git/commit" class="form-modern space-y-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-git-commit>
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfLocal) }}">
+      <label class="required" for="git_commit_message">{{ t("Commit message") }}</label>
+      <textarea id="git_commit_message" name="message" rows="3" maxlength="{{ messageMax }}" required{% if local.stagedCount == 0 %} disabled{% endif %}></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Author: %author%", {'%author%': identity.author}) }} · <button type="button" class="link" data-dialog-open="git-identity-dialog">{{ t("Change") }}</button></p>
+        <button type="submit" class="btn btn-primary"{% if local.stagedCount == 0 %} disabled title="{{ t("Add files first.") }}"{% endif %}>{{ icon('check', 'size-4') }}{{ t("Commit") }}</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% with historyOps=localOperations, historyRemote=false, historyZone='local' %}{% include 'Module/Git/history.html.twig' %}{% endwith %}
+</div>
+
+<div class="min-w-0 space-y-6" data-git-zone="remote">
+<section class="card" data-git-remote-card>
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Remote repository") }}</h2>
+    {% if not connected %}<span class="badge badge-gray">{{ t("Not connected") }}</span>
+    {% elif repository.state == 'rolledback' %}<span class="badge badge-amber" data-git-rolledback>{{ t("Rolled back") }}</span>
+    {% elif repository.state == 'check' %}<span class="badge badge-amber" data-git-check>{{ t("To check") }}</span>
+    {% else %}<span class="badge badge-green">{{ t("Connected") }}</span>{% endif %}
+  </div>
+  <div class="card-body space-y-4">
+    {% if not connected and localState == 'local' %}
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No Git repository is connected to this site.") }}</p>
+    <div class="flex flex-wrap gap-2"><a class="btn btn-primary" href="/site/{{ site.domainName }}/git/remote" data-git-connect-remote>{{ icon('plus', 'size-4') }}{{ t("Connect to a remote repository") }}</a></div>
+    {% elif not connected %}
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No Git repository is connected to this site.") }}</p>
+    {% if localState != 'error' %}
+    <div class="flex flex-wrap gap-2"><a class="btn {{ 'btn-secondary' if localState == 'none' else 'btn-primary' }}" href="/site/{{ site.domainName }}/git/connect" data-git-connect>{{ icon('plus', 'size-4') }}{{ t("Connect a repository") }}</a></div>
+    {% endif %}
+    {% else %}
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Repository") }}</dt><dd class="mt-1 break-all font-mono text-sm text-gray-900 dark:text-gray-100" data-git-url>{{ repository.url }}</dd></div>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Directory") }}</dt><dd class="mt-1 break-all font-mono text-sm text-gray-900 dark:text-gray-100" data-git-path>{{ repository.path }}</dd></div>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Branch") }}</dt><dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100" data-git-branch>{{ repository.branch }}</dd></div>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Last update") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100">{% if repository.lastPullAt %}{{ repository.lastPullAt }}{% else %}—{% endif %}</dd></div>
+    </dl>
+    {% if stateError %}
+    <div class="alert alert-danger" role="alert" data-git-state-error>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ stateError }}</div></div>
+    {% elif not state.exists %}
+    <div class="alert alert-danger" role="alert" data-git-missing>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The directory of the repository no longer exists.") }}</div></div>
+    {% elif not state.repo %}
+    <div class="alert alert-danger" role="alert" data-git-not-repo>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The directory is no longer a Git repository.") }}</div></div>
+    {% else %}
+    <dl class="grid gap-4 sm:grid-cols-2" data-git-live>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Active branch") }}</dt><dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100" data-git-active-branch>{% if state.branch %}{{ state.branch }}{% else %}—{% endif %}</dd></div>
+      <div class="min-w-0"><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Current commit") }}</dt><dd class="mt-1 flex min-w-0 items-center gap-2 text-sm text-gray-900 dark:text-gray-100">{% if state.head %}<code class="shrink-0 font-mono" title="{{ state.head }}" data-git-head>{{ state.short }}</code><span class="min-w-0 truncate" title="{{ state.subject }}">{{ state.subject }}</span><button type="button" class="icon-btn shrink-0" data-dialog-open="git-commit-dialog" title="{{ t("Details") }}" aria-label="{{ t("Details") }}" data-git-commit-open>{{ icon('info', 'size-4') }}</button>{% else %}—{% endif %}</dd></div>
+    </dl>
+    {% if state.dirty %}
+    <div class="alert alert-info" role="status" data-git-dirty>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+      <p>{{ t("Files tracked by Git have been changed on the server. They must be committed or reverted before the site can be updated.") }}</p>
+      <ul class="mt-2 list-inside list-disc font-mono text-xs">{% for c in state.changes %}<li>{{ c }}</li>{% endfor %}</ul>
+    </div></div>
+    {% endif %}
+    {% if state.behind > 0 %}
+    <div class="alert alert-info" role="status" data-git-behind>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+      {% if localLinked %}{{ t("The site is %count% commit(s) behind the branch %branch% of the remote repository (version %version%, known at the last fetch). Pull applies them.", {'%count%': state.behind, '%branch%': repository.branch, '%version%': state.trackingShort}) }}
+      {% else %}{{ t("The site is %count% commit(s) behind the branch %branch% of the remote repository (version %version%, known at the last fetch). Update site applies them.", {'%count%': state.behind, '%branch%': repository.branch, '%version%': state.trackingShort}) }}{% endif %}
+    </div></div>
+    {% endif %}
+    {% if state.ahead > 0 and localLinked %}
+    <div class="alert alert-info" role="status" data-git-ahead>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+      {{ t("The site has %count% commit(s) that are not in the remote repository (known at the last fetch).", {'%count%': state.ahead}) }}
+      {% if canPush and repository.pushEnabled %}{{ t("Push sends them.") }}{% else %}{{ t("They stay on the server: this site cannot push.") }}{% endif %}
+    </div></div>
+    {% elif state.ahead > 0 %}
+    <div class="alert alert-danger" role="alert" data-git-ahead>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+      {{ t("The repository of the server has %count% commit(s) that are not in the remote repository: the site can only be updated by fast-forward.", {'%count%': state.ahead}) }}
+    </div></div>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+  </div>
+  {% if connected and state.repo %}
+  {#- Actions (lot G4, G-336) : Update site et Roll back (décision 5), branche, accès, déconnexion. -#}
+  <div class="space-y-4 border-t border-gray-200 px-5 py-4 dark:border-gray-800" data-git-actions>
+    <div class="flex flex-wrap items-end gap-2">
+      <form method="post" action="/site/{{ site.domainName }}/git/update" class="form-modern flex flex-wrap items-end gap-2" data-git-update>
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfOps) }}">
+        <input type="hidden" name="passphrase" value="" data-passphrase="{{ '1' if needsPassphrase else '0' }}">
+        {% if localLinked %}
+        {% set updateConfirm = t("Pull the branch %branch% of %url% into %path%? The commits of the site that are not in the remote repository are placed on top of it.", {'%branch%': repository.branch, '%url%': repository.url, '%path%': repository.path}) %}
+        {% elif repository.state == 'rolledback' %}
+        {% set updateConfirm = t("Update the site from the branch %branch% of %url% into %path%? The commits removed by the roll back will be applied again.", {'%branch%': repository.branch, '%url%': repository.url, '%path%': repository.path}) %}
+        {% else %}
+        {% set updateConfirm = t("Update the site from the branch %branch% of %url% into %path%? Last update: %date%.", {'%branch%': repository.branch, '%url%': repository.url, '%path%': repository.path, '%date%': repository.lastPullAt or '—'}) %}
+        {% endif %}
+        {% set updateLabel = t("Pull") if localLinked else t("Update site") %}
+        <button type="submit" class="btn btn-primary" data-confirm="{{ updateConfirm }}" data-confirm-tone="neutral" data-confirm-label="{{ updateLabel }}"{% if localLinked %} data-git-pull{% endif %}>{{ icon('refresh', 'size-4') }}{{ updateLabel }}</button>
+      </form>
+      {% if localLinked and canPush and repository.pushEnabled %}
+      {#- Push (lot L3b) : commits du site envoyés sur la branche suivie, jamais de force ; fichiers
+          suivis que le .gitignore écarte : envoi seulement confirmé (D18). -#}
+      <form method="post" action="/site/{{ site.domainName }}/git/push" class="form-modern flex flex-wrap items-end gap-2" data-git-push>
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfOps) }}">
+        <input type="hidden" name="passphrase" value="" data-passphrase="{{ '1' if needsPassphrase else '0' }}">
+        {% if local.trackedIgnoredCount > 0 %}<label class="flex items-center gap-2 text-sm" data-git-confirm-ignored><input type="checkbox" name="confirmIgnored" value="1" required> {{ t("Also send the tracked files that the .gitignore excludes") }}</label>{% endif %}
+        <button type="submit" class="btn btn-primary" data-confirm="{{ t("Push the commits of the site to the branch %branch% of %url%?", {'%branch%': repository.branch, '%url%': repository.url}) }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Push") }}">{{ icon('upload', 'size-4') }}{{ t("Push") }}</button>
+      </form>
+      {% endif %}
+      {% if localLinked %}
+      {% elif rollbackTarget %}
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git/rollback" data-git-rollback>{{ icon('undo', 'size-4') }}{{ t("Roll back") }}</a>
+      {% else %}
+      <button type="button" class="btn btn-secondary" disabled title="{{ t("No earlier version of the site is known yet.") }}" data-git-rollback-disabled>{{ icon('undo', 'size-4') }}{{ t("Roll back") }}</button>
+      {% endif %}
+      {% if needsPassphrase %}
+      <form method="post" action="/site/{{ site.domainName }}/git/branch/list" data-git-change-branch>
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfOps) }}">
+        <input type="hidden" name="passphrase" value="" data-passphrase="1">
+        <button type="submit" class="btn btn-secondary">{{ icon('branch', 'size-4') }}{{ t("Change branch") }}</button>
+      </form>
+      {% else %}
+      <a class="btn btn-secondary" href="/site/{{ site.domainName }}/git/branch" data-git-change-branch>{{ icon('branch', 'size-4') }}{{ t("Change branch") }}</a>
+      {% endif %}
+    </div>
+    {#- Commandes après la mise à jour (G-403) : écrites par l'administrateur ou le gestionnaire
+        de sites, lues seulement par un client ; lancées sous le compte du site, dans le dossier
+        du dépôt, après une mise à jour qui applique des commits. -#}
+    <div id="git-commands" class="space-y-2" data-git-commands>
+      {% if commandsRunning %}
+      <div class="alert alert-info" role="status" data-git-commands-running>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The commands after update have been running since %time%. Their result will be in the operation history.", {'%time%': commandsRunning}) }}</div></div>
+      {% endif %}
+      {% set commandsHelp = t("Shell commands run in %path% under the account of the site, after an update that applies commits (not after a roll back or a branch change). The first command that fails stops the next ones; they are stopped after %minutes% minutes. Their output is in the operation history.", {'%path%': repository.path, '%minutes%': commandsMinutes}) %}
+      {% if canEditCommands %}
+      <form method="post" action="/site/{{ site.domainName }}/git/commands" class="form-modern space-y-2" data-git-commands-form>
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfOps) }}">
+        <label for="git_commands">{{ t("Commands after update") }}</label>
+        <textarea id="git_commands" name="commands" rows="4" class="font-mono" maxlength="{{ commandsMaxLength }}" spellcheck="false" autocomplete="off" placeholder="php /usr/bin/composer install --no-dev --optimize-autoloader">{{ repository.commands }}</textarea>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ commandsHelp }} {{ t("Only administrators and site managers can change them (%lines% lines at most).", {'%lines%': commandsMaxLines}) }}</p>
+        <div class="flex justify-end"><button type="submit" class="btn btn-secondary">{{ t("Save the commands") }}</button></div>
+      </form>
+      {% elif repository.commands %}
+      <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("Commands after update") }}</h3>
+      <pre class="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs dark:border-gray-800 dark:bg-gray-950" data-git-commands-readonly>{{ repository.commands }}</pre>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ commandsHelp }}</p>
+      {% endif %}
+    </div>
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Only the files tracked by Git are updated or rolled back: the database, uploaded files, ignored directories (vendor, node_modules) and the page cache are not changed. Purge the page cache after an update if the site uses it.") }}</p>
+    {% if localLinked %}
+    {#- Envoi (D10 à D12) : propriétaire du dépôt, clé en écriture ; l'interrupteur se coupe en
+        supprimant la clé en écriture du serveur. -#}
+    <div class="space-y-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-git-push-access="{{ 'on' if repository.pushEnabled else 'off' }}">
+      <h3 class="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("Push") }}
+        {% if repository.pushEnabled %}<span class="badge badge-green">{{ t("Allowed") }}</span>{% else %}<span class="badge badge-gray">{{ t("Read only") }}</span>{% endif %}
+        {% if repository.public %}<span class="badge badge-amber" data-git-public>{{ t("Public repository") }}</span>{% endif %}
+      </h3>
+      {% if repository.owner == 'client' %}{% set ownerText = t("Repository of the client of the site") %}{% elif repository.owner == 'host' %}{% set ownerText = t("Repository of the host") %}{% else %}{% set ownerText = t("not noted yet (noted when the push is allowed)") %}{% endif %}
+      <p class="text-sm text-gray-500 dark:text-gray-400" data-git-owner="{{ repository.owner }}">{{ t("Owner: %owner%", {'%owner%': ownerText}) }}</p>
+      {% if repository.pushEnabled %}
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("This site can push its changes with its key that has write access. Stopping deletes this key from the server; the site then needs a read-only key to keep pulling.") }}</p>
+        {% if canPush %}
+        <form method="post" action="/site/{{ site.domainName }}/git/push/stop" data-git-push-stop>
+          <input type="hidden" name="_token" value="{{ csrf_token(csrfOps) }}">
+          <button type="submit" class="btn btn-secondary" data-confirm="{{ t("Stop the push? The key with write access is deleted from the server: remove it from the repository too.") }}" data-confirm-label="{{ t("Stop the push") }}">{{ t("Stop the push") }}</button>
+        </form>
+        {% endif %}
+      </div>
+      {% else %}
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("This site pulls but cannot push. To push: generate a key with write access below, add it to the repository with write access, then choose it in Test access.") }}</p>
+      {% endif %}
+      {% if not canPush %}<p class="text-sm text-gray-500 dark:text-gray-400" data-git-push-forbidden>{{ t("Only an administrator or a site manager can push to the repository of the host.") }}</p>{% endif %}
+    </div>
+    {% endif %}
+    <div class="flex flex-wrap items-end justify-between gap-4 border-t border-gray-200 pt-4 dark:border-gray-800">
+      <form method="post" action="/site/{{ site.domainName }}/git/test" class="form-modern flex flex-wrap items-end gap-2" data-git-test>
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfOps) }}">
+        {% if repository.private %}
+        <div>
+          <label for="git_test_key">{{ t("SSH key of the site") }}</label>
+          <select id="git_test_key" name="keyId">
+            {% for k in keys %}<option value="{{ k.id }}" data-passphrase="{{ '1' if k.passphrase else '0' }}"{% if k.inUse %} selected{% endif %}>{{ k.name }}{% if k.write %} ({{ t("write access") }}){% endif %} — {{ k.fingerprint }}</option>{% endfor %}
+          </select>
+        </div>
+        <input type="hidden" name="passphrase" value="" data-passphrase="key">
+        {% endif %}
+        <button type="submit" class="btn btn-secondary">{{ t("Test access") }}</button>
+      </form>
+      <form method="post" action="/site/{{ site.domainName }}/git/disconnect" data-git-disconnect>
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfOps) }}">
+        <button type="submit" class="btn btn-danger" data-confirm="{{ t("Disconnect the repository? Its directory, the .git directory and the files of the site are not changed; the SSH key is kept.") }}" data-confirm-label="{{ t("Disconnect") }}">{{ t("Disconnect") }}</button>
+      </form>
+    </div>
+  </div>
+  {% elif connected %}
+  <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+    <form method="post" action="/site/{{ site.domainName }}/git/disconnect" data-git-disconnect>
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfOps) }}">
+      <button type="submit" class="btn btn-danger" data-confirm="{{ t("Disconnect the repository? Its directory, the .git directory and the files of the site are not changed; the SSH key is kept.") }}" data-confirm-label="{{ t("Disconnect") }}">{{ t("Disconnect") }}</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+{#- Clés SSH du site (lot G2, G-334) : Ed25519 générée sur le serveur, clé publique seule affichée,
+    abrégée (G-339 ; entière par le bouton de copie) ;
+    la clé privée ne quitte jamais le serveur et n'est jamais montrée. -#}
+<section class="card" data-git-keys>
+  <div class="card-header"><h2 class="card-title">{{ t("SSH keys") }}</h2></div>
+  <div class="card-body space-y-4">
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("A private repository is reached with an SSH key that belongs to this site only. The public key can be given to your Git provider; the private key stays secret on the server and is never shown.") }}</p>
+    <div class="alert alert-info" role="status" data-git-deploy-keys>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+      <p>{{ t("Add the public key as a read-only deploy key of the repository: it opens this repository only.") }}
+        {% for p in providers %}<a class="link" href="{{ p.help }}" target="_blank" rel="noopener noreferrer">{{ p.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+      <p class="mt-2">{{ t("A key added to your account instead (for example in https://github.com/settings/keys) opens all the repositories of the account, with write access: if this site were compromised, all of them would be exposed.") }}</p>
+      <p class="mt-2" data-git-write-help>{{ t("To let the site push its commits, generate a key with write access and add it to the repository with write access: on GitHub, tick “Allow write access”; on GitLab, tick “Grant write permissions to this key”; elsewhere, give the deploy key write access.") }}</p>
+    </div></div>
+    {% for k in keys %}
+    <div class="space-y-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-git-key="{{ k.name }}">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-mono text-sm font-medium text-gray-900 dark:text-gray-100">{{ k.name }}</span>
+          {% if k.inUse %}<span class="badge badge-green">{{ t("In use") }}</span>{% endif %}
+          {% if k.write %}<span class="badge badge-amber" data-git-key-write>{{ t("Write access") }}</span>{% endif %}
+          {% if k.passphrase %}<span class="badge badge-gray">{{ t("Passphrase") }}</span>{% endif %}
+          <div class="font-mono text-xs text-gray-500 dark:text-gray-400" data-git-key-fingerprint>{{ k.fingerprint }} · {{ k.createdAt }} · {{ k.createdBy }}</div>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-secondary btn-sm group" data-copy="{{ k.public }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy the public key") }}</button>
+          {% if not k.inUse %}
+          <form method="post" action="/site/{{ site.domainName }}/git/keys/{{ k.id }}/delete" class="contents">
+            <input type="hidden" name="_token" value="{{ csrf_token(csrfKeys) }}">
+            <button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}" data-confirm="{{ t("Delete the SSH key %name%? Remove it from your Git provider too.", {'%name%': k.name}) }}">{{ icon('trash') }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      <div class="truncate font-mono text-xs text-gray-600 dark:text-gray-400" title="{{ t("Public key") }}" data-git-public-key>{{ k.publicShort }}</div>
+    </div>
+    {% endfor %}
+    {% if keysFull %}
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("This site already has 5 SSH keys: delete one before generating another.") }}</p>
+    {% else %}
+    <form method="post" action="/site/{{ site.domainName }}/git/keys" class="form-modern grid gap-4 border-t border-gray-200 pt-4 sm:grid-cols-3 dark:border-gray-800" data-git-key-form>
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfKeys) }}">
+      <div>
+        <label class="required" for="git_key_name">{{ t("Key name") }}</label>
+        <input type="text" class="font-mono" id="git_key_name" name="name" value="{{ keyName }}" required maxlength="63" pattern="[a-z0-9][a-z0-9_.\-]{0,62}" autocomplete="off">
+      </div>
+      <div>
+        <label for="git_key_passphrase">{{ t("Passphrase (optional)") }}</label>
+        <input type="password" id="git_key_passphrase" name="passphrase" minlength="8" maxlength="1024" autocomplete="new-password">
+      </div>
+      <div>
+        <label for="git_key_passphrase_confirm">{{ t("Confirm the passphrase") }}</label>
+        <input type="password" id="git_key_passphrase_confirm" name="passphraseConfirm" maxlength="1024" autocomplete="new-password">
+      </div>
+      <label class="flex items-center gap-2 sm:col-span-3"><input type="checkbox" name="write" value="1" data-git-key-write-box> {{ t("Write access: this key will let the site push its commits") }}</label>
+      <p class="text-sm text-gray-500 dark:text-gray-400 sm:col-span-2">{{ t("With a passphrase, it is asked at every operation that uses the key, and never stored.") }}</p>
+      <div class="flex justify-end"><button type="submit" class="btn btn-primary">{{ icon('plus', 'size-4') }}{{ t("Generate an Ed25519 key") }}</button></div>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+{% with historyOps=operations, historyRemote=true, historyZone='remote' %}{% include 'Module/Git/history.html.twig' %}{% endwith %}
+</div>
+</div>
+
+{% if identity %}
+{#- Identité Git du site (D3) : auteur des commits faits depuis le panneau ; fenêtre ouverte par
+    « Change » (carte du dépôt local, formulaire du commit). -#}
+<dialog id="git-identity-dialog" aria-labelledby="git-identity-dialog-title" class="m-auto w-[calc(100%-2rem)] max-w-xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" data-git-identity>
+  <form method="post" action="/site/{{ site.domainName }}/git/identity" class="form-modern grid gap-4 p-6 sm:grid-cols-2">
+    <input type="hidden" name="_token" value="{{ csrf_token(csrfLocal) }}">
+    <h2 class="text-base font-semibold sm:col-span-2" id="git-identity-dialog-title">{{ t("Git identity") }}</h2>
+    <p class="text-sm text-gray-500 dark:text-gray-400 sm:col-span-2">{{ t("Name and email address of the author of the commits made from this panel. Leave both empty to use %author%. You can use the private email address of your Git provider (for example ...@users.noreply.github.com).", {'%author%': identity.defaultName ~ ' <' ~ identity.defaultEmail ~ '>'}) }}</p>
+    <div>
+      <label for="git_identity_name">{{ t("Name") }}</label>
+      <input type="text" id="git_identity_name" name="name" value="{{ identity.name }}" maxlength="100" placeholder="{{ identity.defaultName }}" autocomplete="name">
+    </div>
+    <div>
+      <label for="git_identity_email">{{ t("Email address") }}</label>
+      <input type="email" id="git_identity_email" name="email" value="{{ identity.email }}" maxlength="254" placeholder="{{ identity.defaultEmail }}" autocomplete="email">
+    </div>
+    <div class="flex justify-end gap-2 sm:col-span-2">
+      <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+      <button type="submit" class="btn btn-primary">{{ t("Save the identity") }}</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% include 'Module/Git/passphrase-dialog.html.twig' %}
+{% if connected and state.head %}
+{#- Détail du commit actuel : message complet, auteur, fichiers changés (premier parent), lus
+    avec l'état du dépôt (gitexec.InspectBranch). -#}
+<dialog id="git-commit-dialog" aria-labelledby="git-commit-dialog-title" class="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" data-git-commit-dialog>
+  <div class="space-y-4 p-6">
+    <div>
+      <h2 class="text-base font-semibold" id="git-commit-dialog-title">{{ t("Current commit") }}</h2>
+      <p class="mt-1 break-all font-mono text-xs text-gray-500 dark:text-gray-400" data-git-commit-hash>{{ state.head }}</p>
+      <p class="mt-1 break-words text-sm text-gray-600 dark:text-gray-400">{% if state.author %}<span data-git-commit-author>{{ state.author }}</span> · {% endif %}{{ state.date }}</p>
+    </div>
+    <div>
+      <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ t("Message") }}</h3>
+      <div class="mt-1 max-h-72 overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm dark:border-gray-800 dark:bg-gray-950">
+        <p class="break-words font-semibold" data-git-commit-subject>{{ state.subject }}</p>
+        {% if state.body %}<pre class="mt-2 whitespace-pre-wrap break-words font-sans" data-git-commit-body>{{ state.body }}</pre>{% endif %}
+      </div>
+    </div>
+    {% if state.filesCount > 0 %}
+    <div>
+      <h3 class="flex items-center gap-2 text-sm font-medium text-gray-500 dark:text-gray-400">{{ t("Files") }} <span class="badge badge-gray" data-git-commit-count>{{ state.filesCount }}</span><span class="font-mono text-xs"><span class="text-green-600 dark:text-green-400">+{{ state.insertions }}</span> <span class="text-red-600 dark:text-red-400">−{{ state.deletions }}</span></span></h3>
+      <ul class="mt-1 max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800" data-git-commit-files>
+        {% for f in state.files %}<li class="flex items-center justify-between gap-3 px-3 py-1.5"><span class="break-all">{{ f.path }}</span><span class="shrink-0 tabular-nums">{% if f.binary %}—{% else %}<span class="text-green-600 dark:text-green-400">+{{ f.added }}</span> <span class="text-red-600 dark:text-red-400">−{{ f.deleted }}</span>{% endif %}</span></li>{% endfor %}
+        {% if state.filesMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
+      </ul>
+    </div>
+    {% endif %}
+    <div class="flex justify-end"><button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Close") }}</button></div>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

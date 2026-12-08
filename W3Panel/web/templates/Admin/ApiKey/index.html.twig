@@ -1,0 +1,258 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}api-keys{% endblock %}
+{% block pageTitle %}{{ t("API Keys") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("API Keys") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <button type="button" class="btn btn-primary" data-dialog-open="api-key-dialog">{{ icon('plus', 'size-4') }}{{ t("Create API Key") }}</button>
+  </div>
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+
+  {% if createdToken is defined %}
+  <div class="alert alert-success" id="api-key-created" role="status">
+    {{ icon('success', 'mt-0.5 size-5 shrink-0') }}
+    <div class="min-w-0 flex-1 space-y-3">
+      {% if renewed is defined %}
+      <p class="font-medium" data-api-key-renewed>{{ t("API key regenerated") }}: {{ createdName }}</p>
+      <p>{{ t("The previous token no longer works. Copy this token now: it is shown only once and cannot be retrieved later.") }}</p>
+      {% else %}
+      <p class="font-medium">{{ t("API key created") }}: {{ createdName }}</p>
+      <p>{{ t("Copy this token now: it is shown only once and cannot be retrieved later.") }}</p>
+      {% endif %}
+      <div class="flex flex-wrap items-center gap-3">
+        <code class="break-all rounded-lg border border-green-200 bg-white px-3 py-2 font-mono text-sm text-gray-900 dark:border-green-900 dark:bg-gray-950 dark:text-gray-100" id="api-key-token">{{ createdToken }}</code>
+        <button type="button" class="btn btn-secondary btn-sm group" data-copy="{{ createdToken }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
+      </div>
+    </div>
+  </div>
+  {#- G-277 (constats API N-05 à N-12 du lot 6) : clé limitée à 127.0.0.1, joignable par tout compte du serveur. -#}
+  {% if loopbackOnly is defined and loopbackOnly %}
+  <div class="alert alert-warning" role="status" data-api-key-loopback>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("This key only accepts requests from this server (127.0.0.1): every site account and program of the server can reach the API from there, so the secret of the key is its only protection.") }}</div></div>
+  {% endif %}
+  {% endif %}
+
+  {#- Accès à l'API (G-111) : adresse de base, authentification, documentation. -#}
+  <section class="card" data-api-access>
+    <div class="card-header"><h2 class="card-title">{{ t("API Access") }}</h2></div>
+    <div class="card-body grid gap-5 text-sm md:grid-cols-3">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Base URL") }}</p>
+        {% if apiBaseURL %}
+        <div class="mt-1.5 flex items-center gap-2">
+          <code class="min-w-0 truncate rounded-md bg-gray-100 px-2 py-1 font-mono text-xs dark:bg-gray-800">{{ apiBaseURL }}{{ apiPrefix }}</code>
+          <button type="button" class="icon-btn group shrink-0" data-copy="{{ apiBaseURL }}{{ apiPrefix }}" title="{{ t("Copy") }}" aria-label="{{ t("Copy") }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}</button>
+        </div>
+        {% else %}
+        <p class="mt-1.5"><code class="rounded-md bg-gray-100 px-2 py-1 font-mono text-xs dark:bg-gray-800">{{ apiPrefix }}</code></p>
+        {% endif %}
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Authentication") }}</p>
+        <p class="mt-1.5"><code class="rounded-md bg-gray-100 px-2 py-1 font-mono text-xs break-all dark:bg-gray-800">Authorization: Bearer lpk_…</code></p>
+        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{{ t("Each key only reaches the endpoints of its scopes, from its allowed IPs.") }}</p>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Documentation") }}</p>
+        {% if apiBaseURL %}
+        <ul class="mt-1.5 space-y-1">
+          <li><a class="link inline-flex items-center gap-1" href="{{ apiDocsURL }}" target="_blank" rel="noopener">Swagger UI {{ icon('external', 'size-3.5') }}</a></li>
+          <li><a class="link inline-flex items-center gap-1" href="{{ apiSpecURL }}" target="_blank" rel="noopener">OpenAPI 3.1 (JSON) {{ icon('external', 'size-3.5') }}</a></li>
+        </ul>
+        {% else %}
+        <p class="mt-1.5 font-mono text-xs">/api/docs/ · {{ apiPrefix }}/openapi.json</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">{{ t("Keys") }}</h2></div>
+    {% if apiKeys|length %}
+    {#- Une clé par accordéon (<details>, sans JavaScript) : ligne repliée avec le nom, la
+        description, la clé masquée, le nombre de portées et l'état ; dépliée : portées,
+        adresses autorisées (modifiables), activité et révocation. -#}
+    <div class="divide-y divide-gray-200 dark:divide-gray-800" data-api-key-list>
+    {% for key in apiKeys %}
+      <details class="group" data-api-key="{{ key.name }}">
+        <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-gray-50 focus:outline-none focus-visible:bg-gray-50 dark:hover:bg-gray-800/50 dark:focus-visible:bg-gray-800/50 [&::-webkit-details-marker]:hidden{% if key.revoked %} opacity-60{% endif %}">
+          <span class="shrink-0 text-gray-400 transition-transform group-open:rotate-90 rtl:-scale-x-100 dark:text-gray-500">{{ icon('chevron-right', 'size-4') }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block font-medium text-gray-900 dark:text-white">{{ key.name }}</span>
+            {% if key.description %}<span class="block truncate text-xs text-gray-500 dark:text-gray-400" data-api-key-description>{{ key.description }}</span>{% endif %}
+          </span>
+          <code class="hidden shrink-0 font-mono text-xs text-gray-600 md:block dark:text-gray-400" data-api-key-masked>{{ key.masked }}</code>
+          <span class="hidden shrink-0 sm:inline-flex badge badge-gray">{{ key.scopeList|length }} {% if key.scopeList|length == 1 %}{{ t("Scope")|lower }}{% else %}{{ t("Scopes")|lower }}{% endif %}</span>
+          {% if key.revoked %}<span class="badge badge-gray shrink-0">{{ t("Revoked") }}</span>{% elif key.expired %}<span class="badge badge-amber shrink-0" data-key-expired>{{ t("Expired") }}</span>{% elif key.allowedIPs is empty %}<span class="badge badge-red shrink-0">{{ t("Refused") }}</span>{% else %}<span class="badge badge-green shrink-0">{{ t("Active") }}</span>{% endif %}
+        </summary>
+        <div class="grid gap-5 border-t border-gray-100 bg-gray-50/60 px-5 py-4 text-sm sm:grid-cols-2 lg:ps-12 dark:border-gray-800 dark:bg-gray-950/30">
+          <div class="min-w-0 md:hidden">
+            <p class="mb-1.5 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Key") }}</p>
+            <code class="font-mono text-xs break-all">{{ key.masked }}</code>
+          </div>
+          <div class="min-w-0">
+            <p class="mb-1.5 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Scopes") }}</p>
+            <div class="flex flex-wrap gap-1">{% for scope in key.scopeList %}<span class="badge badge-primary font-mono">{{ scope }}</span>{% endfor %}</div>
+          </div>
+          <div class="min-w-0">
+            <p class="mb-1.5 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Allowed IPs") }}</p>
+            {% if key.revoked %}
+              <span class="font-mono text-xs">{{ key.allowedIPs }}</span>
+            {% else %}
+              {#- Adresses, réseaux et noms de domaine (0.6.1) : un nom est résolu en IPv4 et IPv6 à
+                  l'enregistrement ; « Ajouter mon adresse » ajoute le réseau du navigateur. -#}
+              <form method="post" action="/admin/api-keys/ips" class="flex items-center gap-2" data-api-key-ips="{{ key.name }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('api-key') }}">
+                <input type="hidden" name="name" value="{{ key.name }}">
+                <input class="input py-1.5 font-mono text-xs" type="text" id="api-key-ips-{{ key.name }}" name="allowed_ips" value="{{ key.allowedInput }}" required aria-label="{{ t("Allowed IPs") }}" placeholder="203.0.113.10, 10.0.0.0/8, api.example.com">
+                {% if myNetwork %}<button type="button" class="icon-btn shrink-0" data-append-to="api-key-ips-{{ key.name }}" data-append-value="{{ myNetwork }}" title="{{ t("Add my address") }} ({{ myNetwork }})" aria-label="{{ t("Add my address") }} ({{ myNetwork }})">{{ icon('plus', 'size-4') }}</button>{% endif %}
+                <button type="submit" class="btn btn-secondary btn-sm shrink-0">{{ t("Save") }}</button>
+              </form>
+              {% if key.allowedHosts|length %}
+              <div class="mt-1.5 space-y-0.5 text-xs text-gray-500 dark:text-gray-400" data-api-key-hosts="{{ key.name }}">
+                {% for h in key.allowedHosts %}<p><span class="font-mono">{{ h.name }}</span> → <span class="font-mono">{{ h.addrs }}</span></p>{% endfor %}
+                <form method="post" action="/admin/api-keys/resolve" data-api-key-resolve="{{ key.name }}">
+                  <input type="hidden" name="_token" value="{{ csrf_token('api-key') }}">
+                  <input type="hidden" name="name" value="{{ key.name }}">
+                  <button type="submit" class="link text-xs">{{ icon('refresh', 'size-3.5') }} {{ t("Resolve again") }}</button>
+                </form>
+              </div>
+              {% endif %}
+              {% if key.allowedIPs is empty %}<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ t("No allowed IP address: this key is refused.") }}</p>{% endif %}
+            {% endif %}
+          </div>
+          <div class="min-w-0 text-xs">
+            <p class="mb-1.5 font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("Activity") }}</p>
+            <p><span class="text-gray-500 dark:text-gray-400">{{ t("Created") }} :</span> {{ key.createdAt|date('M j, Y H:i', user.timezone) }}</p>
+            <p class="mt-0.5"><span class="text-gray-500 dark:text-gray-400">{{ t("Last Used") }} :</span> {% if key.lastUsed %}{{ key.lastUsed|date('M j, Y H:i', user.timezone) }}{% else %}—{% endif %}</p>
+            <p class="mt-0.5" data-key-user="{{ key.user }}"><span class="text-gray-500 dark:text-gray-400">{{ t("User") }} :</span> {% if key.user %}{{ key.user }}{% else %}{{ t("No user (administrator rights)") }}{% endif %}</p>
+            {% if key.expiresAt %}<p class="mt-0.5" data-key-expires><span class="text-gray-500 dark:text-gray-400">{{ t("Expires") }} :</span> {{ key.expiresAt|date('M j, Y H:i', user.timezone) }}</p>{% endif %}
+            {% if key.revoked and key.revokedAt %}<p class="mt-0.5"><span class="text-gray-500 dark:text-gray-400">{{ t("Revoked") }} :</span> {{ key.revokedAt|date('M j, Y H:i', user.timezone) }}</p>{% endif %}
+          </div>
+          {% if not key.revoked %}
+          <div class="flex flex-wrap items-end gap-2 sm:justify-end">
+            {#- Régénération (G-178) : nouveau jeton, l'ancien cesse de fonctionner ; validité à choisir. -#}
+            <form method="post" action="/admin/api-keys/renew" class="flex items-end gap-2" data-api-key-renew>
+              <input type="hidden" name="_token" value="{{ csrf_token('api-key') }}">
+              <input type="hidden" name="name" value="{{ key.name }}">
+              <select class="input py-1.5 text-xs" name="validity" aria-label="{{ t("Validity") }}" title="{{ t("Validity") }}">
+                <option value="90">{{ t("90 days") }}</option>
+                <option value="365" selected>{{ t("1 year") }}</option>
+                <option value="730">{{ t("2 years") }}</option>
+                <option value="never">{{ t("No expiry") }}</option>
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm" data-confirm="{{ t("Regenerate") }}: {{ key.name }}">{{ icon('refresh', 'size-4') }}{{ t("Regenerate") }}</button>
+            </form>
+            <form method="post" action="/admin/api-keys/revoke">
+              <input type="hidden" name="_token" value="{{ csrf_token('api-key') }}">
+              <input type="hidden" name="name" value="{{ key.name }}">
+              <button type="submit" class="btn btn-sm border border-red-200 bg-white text-red-600 hover:bg-red-50 dark:border-red-900 dark:bg-transparent dark:text-red-400 dark:hover:bg-red-950/40" data-confirm="{{ t("Revoke") }}: {{ key.name }}">{{ icon('trash', 'size-4') }}{{ t("Revoke") }}</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      </details>
+    {% endfor %}
+    </div>
+    {% else %}
+      <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No API keys found.") }}</div>
+    {% endif %}
+  </section>
+
+
+  {#- Portées (G-111) : leurs points d'accès dans une fenêtre, lecture puis écriture, pour ne pas
+      charger la page. -#}
+  <section class="card overflow-hidden" data-api-scopes>
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Scopes") }}</h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Select a scope to see its endpoints.") }}</p>
+    </div>
+    <div class="card-body grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      {% for sc in apiScopes %}
+      <button type="button" class="group flex w-full min-w-0 items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2.5 text-start hover:border-primary-400 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/60" data-dialog-open="{{ sc.dialog }}" aria-label="{{ t("Endpoints") }} : {{ sc.scope }}">
+        <span class="flex min-w-0 items-center gap-2"><code class="truncate font-mono text-sm text-gray-900 dark:text-gray-100">{{ sc.scope }}</code>{% include "Admin/ApiKey/Partial/scope-kind.html.twig" %}</span>
+        <span class="flex shrink-0 items-center gap-1.5 text-xs text-gray-500 group-hover:text-primary-600 dark:text-gray-400 dark:group-hover:text-primary-400">{{ sc.count }} {{ icon('list', 'size-4') }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    {% if apiOpenEndpoints|length %}
+    <div class="card-body border-t border-gray-200 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
+      {{ t("Open to every valid key:") }}
+      {% for ep in apiOpenEndpoints %}<code class="ms-1 font-mono text-xs">{{ ep.method }} {{ ep.path }}</code>{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{#- Création d'une clé dans une fenêtre (même formulaire et même adresse POST qu'avant) ; refus :
+    page réaffichée avec la fenêtre ouverte, la saisie et les erreurs. -#}
+<dialog id="api-key-dialog" class="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="api-key-dialog-title"{% if errors|length %} data-dialog-show{% endif %}>
+  <form method="post" action="/admin/api-keys" class="form-modern" id="api-key-create-form">
+    <div class="max-h-[70vh] space-y-5 overflow-y-auto p-6 outline-none">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="api-key-dialog-title" class="text-base font-semibold">{{ t("Create API Key") }}</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    {% with formErrors=errors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <label class="required" for="api_key_name">{{ t("Name") }}</label>
+        <input type="text" id="api_key_name" name="name" value="{{ name }}" required maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" placeholder="saas-front" autocomplete="off">
+      </div>
+      <div class="sm:col-span-2">
+        <label for="api_key_description">{{ t("Description") }}</label>
+        <input type="text" id="api_key_description" name="description" value="{{ description }}" maxlength="{{ maxDescription }}" placeholder="{{ t("What the key is used for, e.g. billing front end") }}" autocomplete="off">
+      </div>
+      <div>
+        <label class="required" for="api_key_allowed_ips">{{ t("Allowed IPs") }}</label>
+        <div class="flex items-start gap-2">
+          <textarea class="font-mono" id="api_key_allowed_ips" name="allowed_ips" rows="3" required placeholder="203.0.113.10&#10;10.0.0.0/8&#10;api.example.com">{{ allowedIPs }}</textarea>
+          {% if myNetwork %}<button type="button" class="icon-btn mt-1 shrink-0" data-append-to="api_key_allowed_ips" data-append-value="{{ myNetwork }}" title="{{ t("Add my address") }} ({{ myNetwork }})" aria-label="{{ t("Add my address") }} ({{ myNetwork }})">{{ icon('plus', 'size-5') }}</button>{% endif %}
+        </div>
+        <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("At least one IP address or network (CIDR) is required; several are allowed, one per line or separated by commas. The key is refused from any other address.") }} {{ t("A domain name is resolved to its IPv4 and IPv6 addresses when the key is saved (not a name proxied by Cloudflare).") }}</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label for="api_key_user">{{ t("User") }}</label>
+          <select id="api_key_user" name="user">
+            {% for u in keyUsers %}<option value="{{ u.userName }}"{% if u.userName == keyUser %} selected{% endif %}>{{ u.userName }} ({{ t(u.role) }})</option>{% endfor %}
+            <option value=""{% if keyUser == "" %} selected{% endif %}>{{ t("No user (administrator rights)") }}</option>
+          </select>
+          <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("The key has the rights of this user in the panel, limited by its scopes: a user only reaches their own sites. It stops working when the user is disabled or deleted.") }}</p>
+        </div>
+        <div>
+          <label for="api_key_validity">{{ t("Validity") }}</label>
+          <select id="api_key_validity" name="validity">
+            <option value="90"{% if validity == "90" %} selected{% endif %}>{{ t("90 days") }}</option>
+            <option value="365"{% if validity == "365" %} selected{% endif %}>{{ t("1 year") }}</option>
+            <option value="730"{% if validity == "730" %} selected{% endif %}>{{ t("2 years") }}</option>
+            <option value="never"{% if validity == "never" %} selected{% endif %}>{{ t("No expiry") }}</option>
+          </select>
+        </div>
+      </div>
+      <fieldset class="sm:col-span-2">
+        <legend class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("Scopes") }}</legend>
+        <div class="alert alert-warning mb-3">
+          {{ icon('warning', 'mt-0.5 size-5 shrink-0') }}
+          <div>{{ t("Grant only the scopes the application needs. admin, vhosts:write and databases:credentials give full control of the server.") }}</div>
+        </div>
+        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {% for sc in apiScopes %}
+          <div class="flex items-center gap-1 rounded-lg border border-gray-200 pe-1 hover:bg-gray-50 has-checked:border-primary-500 has-checked:bg-primary-50 dark:border-gray-700 dark:hover:bg-gray-800 dark:has-checked:border-primary-500 dark:has-checked:bg-primary-500/10">
+            <label class="mb-0 flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-2 font-mono text-sm font-normal"><input type="checkbox" name="scopes" value="{{ sc.scope }}"{% if sc.scope in selectedScopes %} checked{% endif %}><span class="truncate" title="{{ sc.scope }}">{{ sc.scope }}</span></label>
+            <button type="button" class="icon-btn shrink-0" data-dialog-open="{{ sc.dialog }}" title="{{ t("Endpoints") }}" aria-label="{{ t("Endpoints") }} : {{ sc.scope }}">{{ icon('info', 'size-4') }}</button>
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+    </div>
+    </div>
+    <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+      <input type="hidden" name="_token" value="{{ csrf_token('api-key') }}">
+      <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+      <button type="submit" class="btn btn-primary">{{ icon('plus', 'size-4') }}{{ t("Create API Key") }}</button>
+    </div>
+  </form>
+</dialog>
+{% for sc in apiScopes %}{% include "Admin/ApiKey/Partial/scope-dialog.html.twig" %}{% endfor %}
+{% endblock %}

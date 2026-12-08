@@ -1,0 +1,108 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}security{% endblock %}
+{% block pageTitle %}{{ t("Firewall") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon, field %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Security") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"></div>
+  </div>
+  {% with active='firewall' %}{% include "Admin/Security/Partial/tab-container.html.twig" %}{% endwith %}
+  {% if not addDialogOpen %}{% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}{% endif %}
+  {#- Sites qui ont le FTP et ports du FTP fermés (24 nov. 2026). La règle “FTP” ajoute aussi les ports passifs. -#}
+  {% if ftpSites.blockedFTPS %}
+  <div class="alert alert-warning" role="alert" data-ftp-ports-firewall="ftps">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("%count% site(s) have FTPS access, but this firewall blocks the port(s) %ports%: their FTP clients cannot connect. Add the “FTP” rule (the passive ports of ProFTPD are added with it), open to everyone.", {'%count%': ftpSites.ftps, '%ports%': ftpSites.blockedFTPS}) }}</div></div>
+  {% endif %}
+  {% if ftpSites.blockedPlain %}
+  <div class="alert alert-warning" role="alert" data-ftp-ports-firewall="ftp">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("%count% site(s) accept unencrypted FTP, but this firewall blocks the port(s) %ports%: add the “FTP (unencrypted)” rule and the passive ports of ProFTPD, open to everyone.", {'%count%': ftpSites.plain, '%ports%': ftpSites.blockedPlain}) }}</div></div>
+  {% endif %}
+  {% if ftpSites.inactiveRisk %}
+  <div class="alert alert-info" role="status" data-ftp-ports-firewall="inactive">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The network firewall (UFW) is inactive, but its rules do not open the port(s) %ports% used by the FTP of %count% site(s): adding, changing or deleting a rule activates it and FTP is then blocked. Add the “FTP” rule first.", {'%ports%': ftpSites.inactiveRisk, '%count%': ftpSites.total}) }}</div></div>
+  {% endif %}
+  <section class="card overflow-hidden">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Rules") }}</h2>
+      <a href="{{ path('wpanel_admin_firewall_rule_add') }}" class="btn btn-primary" data-dialog-open="firewall-rule-dialog" data-firewall-add>{{ icon('plus', 'size-4') }}{{ t("Add Rule") }}</a>
+    </div>
+    {% if rules|length %}
+      <div class="overflow-x-auto">
+        <table class="table-modern">
+          <thead><tr><th scope="col">{{ t("Type") }}</th><th scope="col">{{ t("Port Range") }}</th><th scope="col">{{ t("IP Version") }}</th><th scope="col">{{ t("Source") }}</th><th scope="col">{{ t("Description") }}</th><th scope="col" class="text-end">{{ t("Actions") }}</th></tr></thead>
+          <tbody>
+          {% for rule in rules %}
+            <tr>
+              <td><a class="link" href="{{ path('wpanel_admin_firewall_rule_edit', {'id': rule.id}) }}">{{ rule.type }}</a></td>
+              <td class="font-mono text-xs">{{ rule.portRange }}</td>
+              <td>{{ rule.ipVersion }}</td>
+              <td class="font-mono text-xs">{{ rule.source }}</td>
+              <td>{{ rule.description }}{% if rule.cloudflareOnly %} <span class="badge badge-amber">{{ t("Cloudflare only") }}</span>{% endif %}</td>
+              <td class="text-end"><form method="post" action="{{ path('wpanel_admin_firewall_rule_delete', {'id': rule.id}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('delete-firewall-rule') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}" data-confirm="{{ t("Delete") }}: {{ rule.type }} {{ rule.portRange }}">{{ icon('trash') }}</button></form></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No rules found.") }}</div>
+    {% endif %}
+  </section>
+  {#- « Cloudflare seulement » (G-107) : sous la liste des règles, replié derrière un bouton que
+      l'administrateur ouvre pour voir le bloc (demande de l'utilisateur, 18 nov. 2026, G-118) ;
+      <details> natif, sans JavaScript ; l'état reste visible sur le bouton. -#}
+  <details class="group" data-firewall-cloudflare>
+    <summary class="btn btn-secondary w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+      {{ icon('chevron-right', 'size-4 transition-transform group-open:rotate-90 rtl:-scale-x-100') }}{{ t("HTTP and HTTPS from Cloudflare only") }}
+      {% if cloudflareOnly %}<span class="badge badge-primary">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}
+    </summary>
+    <section class="card mt-3">
+    <div class="card-body space-y-3 text-sm">
+      <p>{{ t("When enabled, the rules that open ports 80 and 443 to every address only allow the Cloudflare IP ranges, and UDP port 443 (HTTP/3) is closed: visitors reach the sites only through the Cloudflare proxy. The ranges are updated every day. The rules above are kept as they are.") }}</p>
+      <p class="text-amber-700 dark:text-amber-400">{{ t("Every site must be proxied by Cloudflare: any other site becomes unreachable, and Let's Encrypt HTTP validations that do not go through Cloudflare fail. The panel port and SSH are not affected. If the firewall is not active yet, it is enabled with the rules above.") }}</p>
+      {% if cloudflareRanges %}<p class="text-gray-500 dark:text-gray-400">{{ t("Cloudflare IP ranges known:") }} {{ cloudflareRanges }}</p>{% else %}<p class="text-gray-500 dark:text-gray-400">{{ t("The Cloudflare IP ranges are not known yet: they will be downloaded when the option is enabled.") }}</p>{% endif %}
+      {% if not rules|length %}<p class="text-gray-500 dark:text-gray-400">{{ t("The firewall has no rules and is disabled: the option applies once rules are added.") }}</p>{% endif %}
+      <form method="post" action="/admin/firewall/cloudflare">
+        <input type="hidden" name="_token" value="{{ csrf_token(cloudflareToken) }}">
+        {% if cloudflareOnly %}
+        <input type="hidden" name="enable" value="0">
+        <button type="submit" class="btn btn-secondary">{{ t("Disable") }}</button>
+        {% else %}
+        <input type="hidden" name="enable" value="1">
+        <button type="submit" class="btn btn-primary" data-confirm="{{ t("HTTP and HTTPS from Cloudflare only") }}">{{ t("Enable") }}</button>
+        {% endif %}
+      </form>
+    </div>
+    </section>
+  </details>
+</div>
+{#- Ajout d'une règle dans une fenêtre (même formulaire et même adresse que la page d'ajout, qui
+    reste pour un lien direct ou sans JavaScript). Ajout refusé : page réaffichée avec la fenêtre
+    ouverte (data-dialog-show), la saisie, les erreurs et les messages du refus dedans. -#}
+<dialog id="firewall-rule-dialog" class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="firewall-rule-dialog-title"{% if addDialogOpen %} data-dialog-show{% endif %}>
+  <div class="form-modern">
+  {{ form_start(addForm) }}
+  <div class="space-y-5 p-6">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="firewall-rule-dialog-title" class="text-base font-semibold">{{ t("Add Firewall Rule") }}</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+    </div>
+    {% if addDialogOpen %}{% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}{% endif %}
+    {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {{ field(addForm.type) }}
+      {{ field(addForm.portRange) }}
+      {{ field(addForm.sourceChoice) }}
+      {{ field(addForm.source) }}
+      <div class="sm:col-span-2">{{ field(addForm.description) }}</div>
+    </div>
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+    <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+    {{ form_widget(addForm.submit) }}
+  </div>
+  {{ form_end(addForm) }}
+  </div>
+  <div hidden data-copy-select="admin_firewall_rule_add_type" data-copy-target="admin_firewall_rule_add_portRange" data-copy-empty="custom"></div>
+  <div hidden data-copy-select="admin_firewall_rule_add_sourceChoice" data-copy-target="admin_firewall_rule_add_source"></div>
+</dialog>
+{% endblock %}

@@ -1,0 +1,56 @@
+# Adminer des bases SQLite3 liées d'un site (bases SQLite liées ; instance : compte du site).
+# Tourne sous le compte du site, confiné comme la console : seul son dossier personnel est
+# visible et modifiable, aucun réseau hors des sockets Unix. Activé par le panneau (w3panel-
+# root, verbes enable-now / disable-now) tant que le site a au moins une base SQLite liée.
+# Seul le panneau (wpanel, membre du groupe w3panel-adminer-sqlite) joint la socket
+# /run/w3panel-adminer-sqlite/<compte>/php-fpm.sock (0660).
+[Unit]
+Description=W3Panel : Adminer SQLite du site %i
+Documentation=file:///usr/share/doc/w3panel/doc_installation.md
+After=network.target
+ConditionPathIsDirectory=/home/%i
+
+[Service]
+Type=notify
+User=%i
+Group=%i
+SupplementaryGroups=w3panel-adminer-sqlite
+Environment=LP_ACCOUNT=%i
+# /usr/lib/w3panel/php-fpm : PHP-FPM choisi par w3panel-setup (celui de l'autre Adminer).
+ExecStart=/usr/lib/w3panel/php-fpm --nodaemonize --fpm-config /etc/w3panel/adminer-sqlite-fpm.conf
+ExecReload=/bin/kill -USR2 $MAINPID
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=w3panel-adminer-sqlite/%i
+RuntimeDirectoryMode=0755
+UMask=0027
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=16
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=/home/%i
+ReadWritePaths=/home/%i
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,33 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}instance{% endblock %}
+{% block pageTitle %}{{ t("Settings") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle, icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Instance") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"><form method="post" action="{{ path('wpanel_admin_instance_restart') }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('instance-restart') }}"><button type="submit" class="btn btn-danger" data-confirm="{{ t("Reboot the server now? All sites are unavailable until it has restarted.") }}" data-confirm-label="{{ t("Reboot") }}">{{ icon('power', 'size-4') }}{{ t("Reboot") }}</button></form></div>
+  </div>
+  {% with active='settings' %}{% include "Admin/Instance/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+{{ form_start(proftpdSettingsForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Proftpd Settings") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    {{ fieldHelp(proftpdSettingsForm.masqueradeAddress, t("MasqueradeAddress causes the server to display the network information for the specified IP address or DNS hostname to the client.")) }}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(proftpdSettingsForm.submit) }}</div>
+</section>
+{{ form_end(proftpdSettingsForm) }}
+{{ form_start(instanceSettingsForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Instance Settings") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    {{ fieldHelp(instanceSettingsForm.timezone, t("It's recommended to reboot the instance after changing the timezone.")) }}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(instanceSettingsForm.submit) }}</div>
+</section>
+{{ form_end(instanceSettingsForm) }}
+</div>
+{% endblock %}

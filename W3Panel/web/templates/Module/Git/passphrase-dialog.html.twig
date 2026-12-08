@@ -1,0 +1,19 @@
+{#- Passphrase de la clé SSH demandée au moment de l'opération (G-339) : formulaires avec
+    input[name=passphrase][data-passphrase] (src/behaviors.js). Jamais gardée. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<dialog id="passphrase-dialog" aria-labelledby="passphrase-dialog-title" aria-describedby="passphrase-dialog-message" class="m-auto w-full max-w-md rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" data-git-passphrase-dialog>
+  <form method="dialog" class="form-modern space-y-4 p-6">
+    <div class="flex items-start gap-4">
+      <div class="flex size-10 shrink-0 items-center justify-center rounded-none bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">{{ icon('key', 'size-5') }}</div>
+      <div>
+        <h2 class="text-base font-semibold" id="passphrase-dialog-title">{{ t("Passphrase of the SSH key") }}</h2>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400" id="passphrase-dialog-message">{{ t("The SSH key of the site has a passphrase: it is used for this operation only, and never stored.") }}</p>
+      </div>
+    </div>
+    <div><label class="required" for="passphrase-dialog-input">{{ t("Passphrase") }}</label><input type="password" id="passphrase-dialog-input" required autocomplete="off"></div>
+    <div class="flex justify-end gap-3">
+      <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+      <button type="submit" value="ok" class="btn btn-primary">{{ t("Continue") }}</button>
+    </div>
+  </form>
+</dialog>

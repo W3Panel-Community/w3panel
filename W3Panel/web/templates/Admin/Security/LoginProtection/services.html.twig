@@ -1,0 +1,154 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}security{% endblock %}
+{% block pageTitle %}{{ t("Login Protection") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+{#- Sécurité > Login Protection > Services (G-397) : un service par ligne (état, adresses
+    bloquées en ce moment) ; un clic sur le nom ouvre la fenêtre de ses réglages. -#}
+<div class="space-y-6">
+  {% with back='services' %}{% include "Admin/Security/LoginProtection/Partial/header.html.twig" %}{% endwith %}
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">{{ t("Services") }}</h2></div>
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead><tr><th scope="col">{{ t("Service") }}</th><th scope="col">{{ t("Status") }}</th><th scope="col" class="text-end">{{ t("Blocked Addresses") }}</th></tr></thead>
+        <tbody>
+        {% for s in services %}
+          <tr data-lp-service="{{ s.key }}">
+            <td><button type="button" class="link inline-flex items-center gap-2 font-medium" data-dialog-open="{{ s.dialog }}">{{ s.name }}{{ icon('settings', 'size-4 text-gray-400') }}</button></td>
+            <td>{% if s.state == 'active' %}<span class="badge badge-green">{{ t("Active") }}</span>
+              {%- elif s.state == 'manual' %}<span class="badge badge-amber" title="{{ t("The values in force differ from these settings: another file of the server sets them.") }}">{{ t("Modified by hand") }}</span>
+              {%- elif s.state == 'unknown' %}<span class="badge badge-amber">{{ t("Unknown") }}</span>
+              {%- elif s.state == 'absent' %}<span class="badge badge-gray">{{ t("Not installed") }}</span>
+              {%- elif s.state == 'unused' %}<span class="badge badge-gray" title="{{ t("No site uses plain FTP.") }}">{{ t("Not used") }}</span>
+              {%- else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}</td>
+            <td class="text-end">{% if s.blocked > 0 %}<a class="link" href="/admin/security/login-protection/blocked">{{ s.blocked }}</a>{% elif s.blocked < 0 %}–{% else %}0{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{#- Réglages SSH / SFTP (G-398) : pénalités d'OpenSSH par adresse après une connexion ratée,
+    essais de mot de passe par connexion. Enregistrer fait relire sshd (sessions gardées,
+    pénalités en cours effacées). -#}
+<dialog id="lp-ssh-dialog" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="lp-ssh-dialog-title">
+  <form method="post" action="/admin/security/login-protection/ssh" class="form-modern">
+    <input type="hidden" name="_token" value="{{ csrf_token(csrfID) }}">
+    <div class="space-y-5 p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="lp-ssh-dialog-title" class="text-base font-semibold">SSH / SFTP</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Each connection that ends with a failed password blocks its address for the penalty; repeated failures add up, within the maximum. Each SSH key offered by the client uses one attempt of the connection, exceptions included, but a refused key does not block the address. Saving reloads SSH: open sessions are kept, current blocks are cleared.") }}</p>
+      <div class="switch flex items-center gap-3">
+        <input type="checkbox" id="lp_ssh_enabled" name="enabled" value="1"{% if ssh.enabled %} checked{% endif %}>
+        <label for="lp_ssh_enabled" class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ t("Block addresses after failed connections") }}</label>
+      </div>
+      <div class="grid gap-x-5 gap-y-5 sm:grid-cols-3">
+        <div class="grid gap-y-0 sm:row-span-3 sm:grid-rows-subgrid">
+          <label class="required" for="lp_ssh_tries">{{ t("Attempts per Connection") }}</label>
+          <input type="number" id="lp_ssh_tries" name="tries" value="{{ ssh.tries }}" min="{{ ssh.triesMin }}" max="{{ ssh.triesMax }}" required>
+          <p class="mt-1.5 self-start text-sm text-gray-500 dark:text-gray-400">{{ ssh.triesMin }}–{{ ssh.triesMax }}</p>
+        </div>
+        <div class="grid gap-y-0 sm:row-span-3 sm:grid-rows-subgrid">
+          <label class="required" for="lp_ssh_penalty">{{ t("Penalty (minutes)") }}</label>
+          <input type="number" id="lp_ssh_penalty" name="penalty" value="{{ ssh.penalty }}" min="1" max="{{ ssh.penaltyMax }}" required>
+          <p class="mt-1.5 self-start text-sm text-gray-500 dark:text-gray-400">1–{{ ssh.penaltyMax }}</p>
+        </div>
+        <div class="grid gap-y-0 sm:row-span-3 sm:grid-rows-subgrid">
+          <label class="required" for="lp_ssh_max">{{ t("Maximum Block (minutes)") }}</label>
+          <input type="number" id="lp_ssh_max" name="max" value="{{ ssh.max }}" min="1" max="1440" required>
+          <p class="mt-1.5 self-start text-sm text-gray-500 dark:text-gray-400">{{ t("From the penalty to 1440") }}</p>
+        </div>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Default values: %tries% attempts per connection, %penalty% minutes per failed connection, %max% minutes at most.", {'%tries%': sshDefault.MaxAuthTries, '%penalty%': sshDefault.PenaltyMinutes, '%max%': sshDefault.MaxMinutes}) }}</p>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+      <button type="submit" name="reset" value="1" class="btn btn-secondary" formnovalidate data-confirm="{{ t("Restore the default values?") }}">{{ t("Restore Defaults") }}</button>
+      <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+      <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+    </div>
+  </form>
+</dialog>
+{#- Réglages FTP et FTPS (G-399) : ProFTPD n'a qu'une règle pour ses deux serveurs (FTPS sur le
+    port 21, FTP en clair sur le port 2121) ; les lignes FTPS et FTP ouvrent la même fenêtre.
+    Enregistrer redémarre ProFTPD (sessions coupées, bannissements en cours effacés). -#}
+<dialog id="lp-ftp-dialog" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="lp-ftp-dialog-title">
+  <form method="post" action="/admin/security/login-protection/ftp" class="form-modern">
+    <input type="hidden" name="_token" value="{{ csrf_token(csrfID) }}">
+    <div class="space-y-5 p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="lp-ftp-dialog-title" class="text-base font-semibold">FTPS / FTP</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Each connection gets a single password attempt. An address that fails too often is blocked from the service it targeted: FTPS (port 21) or plain FTP (port %port%). The same settings apply to both. Saving restarts the FTP server: open FTP sessions are cut, current blocks are cleared.", {'%port%': ftpPlainPort}) }}</p>
+      <div class="switch flex items-center gap-3">
+        <input type="checkbox" id="lp_ftp_enabled" name="enabled" value="1"{% if ftp.enabled %} checked{% endif %}>
+        <label for="lp_ftp_enabled" class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ t("Block addresses after failed passwords") }}</label>
+      </div>
+      <div class="grid gap-x-5 gap-y-5 sm:grid-cols-3">
+        <div class="grid gap-y-0 sm:row-span-3 sm:grid-rows-subgrid">
+          <label class="required" for="lp_ftp_attempts">{{ t("Failed Attempts") }}</label>
+          <input type="number" id="lp_ftp_attempts" name="attempts" value="{{ ftp.attempts }}" min="{{ panel.attemptsMin }}" max="{{ panel.attemptsMax }}" required>
+          <p class="mt-1.5 self-start text-sm text-gray-500 dark:text-gray-400">{{ panel.attemptsMin }}–{{ panel.attemptsMax }}</p>
+        </div>
+        <div class="grid gap-y-0 sm:row-span-3 sm:grid-rows-subgrid">
+          <label class="required" for="lp_ftp_window">{{ t("Within (minutes)") }}</label>
+          <input type="number" id="lp_ftp_window" name="window" value="{{ ftp.window }}" min="{{ panel.minutesMin }}" max="{{ panel.minutesMax }}" required>
+          <p class="mt-1.5 self-start text-sm text-gray-500 dark:text-gray-400">{{ panel.minutesMin }}–{{ panel.minutesMax }}</p>
+        </div>
+        <div class="grid gap-y-0 sm:row-span-3 sm:grid-rows-subgrid">
+          <label class="required" for="lp_ftp_block">{{ t("Block Duration (minutes)") }}</label>
+          <input type="number" id="lp_ftp_block" name="block" value="{{ ftp.block }}" min="{{ panel.minutesMin }}" max="{{ panel.minutesMax }}" required>
+          <p class="mt-1.5 self-start text-sm text-gray-500 dark:text-gray-400">{{ panel.minutesMin }}–{{ panel.minutesMax }}</p>
+        </div>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Default values: %attempts% failed attempts within %window% minutes block the address for %block% minutes.", {'%attempts%': ftpDefault.Attempts, '%window%': ftpDefault.WindowMinutes, '%block%': ftpDefault.BlockMinutes}) }}</p>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+      <button type="submit" name="reset" value="1" class="btn btn-secondary" formnovalidate data-confirm="{{ t("Restore the default values?") }}">{{ t("Restore Defaults") }}</button>
+      <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+      <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+    </div>
+  </form>
+</dialog>
+{#- Réglages du limiteur du panneau : connexion, code de double authentification et mot de passe
+    actuel redemandé. -#}
+<dialog id="lp-panel-dialog" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="lp-panel-dialog-title">
+  <form method="post" action="/admin/security/login-protection/panel" class="form-modern">
+    <input type="hidden" name="_token" value="{{ csrf_token(csrfID) }}">
+    <div class="space-y-5 p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="lp-panel-dialog-title" class="text-base font-semibold">W3Panel</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Failed logins, two-factor codes and current passwords are counted per address and per account and address. An account is also blocked after 50 failures from all addresses together.") }}</p>
+      <div class="grid gap-x-5 gap-y-5 sm:grid-cols-3">
+        <div class="grid gap-y-0 sm:row-span-3 sm:grid-rows-subgrid">
+          <label class="required" for="lp_panel_attempts">{{ t("Failed Attempts") }}</label>
+          <input type="number" id="lp_panel_attempts" name="attempts" value="{{ panel.attempts }}" min="{{ panel.attemptsMin }}" max="{{ panel.attemptsMax }}" required>
+          <p class="mt-1.5 self-start text-sm text-gray-500 dark:text-gray-400">{{ panel.attemptsMin }}–{{ panel.attemptsMax }}</p>
+        </div>
+        <div class="grid gap-y-0 sm:row-span-3 sm:grid-rows-subgrid">
+          <label class="required" for="lp_panel_window">{{ t("Within (minutes)") }}</label>
+          <input type="number" id="lp_panel_window" name="window" value="{{ panel.window }}" min="{{ panel.minutesMin }}" max="{{ panel.minutesMax }}" required>
+          <p class="mt-1.5 self-start text-sm text-gray-500 dark:text-gray-400">{{ panel.minutesMin }}–{{ panel.minutesMax }}</p>
+        </div>
+        <div class="grid gap-y-0 sm:row-span-3 sm:grid-rows-subgrid">
+          <label class="required" for="lp_panel_block">{{ t("Block Duration (minutes)") }}</label>
+          <input type="number" id="lp_panel_block" name="block" value="{{ panel.block }}" min="{{ panel.minutesMin }}" max="{{ panel.minutesMax }}" required>
+          <p class="mt-1.5 self-start text-sm text-gray-500 dark:text-gray-400">{{ panel.minutesMin }}–{{ panel.minutesMax }}</p>
+        </div>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Default values: %attempts% failed attempts within %window% minutes block the address for %block% minutes.", {'%attempts%': panelDefault.Attempts, '%window%': panelDefault.WindowMinutes, '%block%': panelDefault.BlockMinutes}) }}</p>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+      <button type="submit" name="reset" value="1" class="btn btn-secondary" formnovalidate data-confirm="{{ t("Restore the default values?") }}">{{ t("Restore Defaults") }}</button>
+      <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+      <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

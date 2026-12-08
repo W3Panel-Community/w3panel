@@ -1,0 +1,11 @@
+{#- Pare-feu applicatif indisponible sur le serveur (module ou règles non chargés). -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if not moduleLoaded %}
+<div class="alert alert-warning" role="alert" data-waf-unavailable>
+  {{ icon('warning', 'size-5 shrink-0') }}
+  <div>
+    {{ t("The application firewall is not available on this server: the site is served without analysis.") }}
+    {% if statusLine %}<details class="mt-1"><summary class="cursor-pointer text-xs">{{ t("Details") }}</summary><p class="mt-1 font-mono text-xs break-words">{{ statusLine }}</p></details>{% endif %}
+  </div>
+</div>
+{% endif %}

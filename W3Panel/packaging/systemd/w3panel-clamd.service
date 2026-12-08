@@ -1,0 +1,63 @@
+[Unit]
+# Démon de l'antivirus des sites (G-220) : installé et réglé par
+# /usr/lib/w3panel/libexec/w3panel-clamav depuis Sécurité > ClamAV. Sans ClamAV, sans sa
+# configuration ou sans signatures, l'unité ne démarre pas (conditions ci-dessous). Remplace
+# clamav-daemon.service et clamav-daemon.socket de la distribution, masqués.
+Description=W3Panel : antivirus ClamAV (clamd)
+Documentation=man:clamd(8) file:///usr/share/doc/w3panel/doc_installation.md
+ConditionPathExists=/usr/sbin/clamd
+ConditionPathExists=/etc/w3panel/clamav/clamd.conf
+ConditionPathExistsGlob=/var/lib/clamav/main.{c[vl]d,inc}
+ConditionPathExistsGlob=/var/lib/clamav/daily.{c[vl]d,inc}
+After=network.target
+# Relais ouvert aux sites (G-264) : démarré avec le démon.
+Wants=w3panel-clamav-relay.service
+
+[Service]
+Type=simple
+User=clamav
+Group=clamav
+# Socket réservé au compte clamav (0600, G-264, LP-AUDIT-143) : les sites passent par
+# w3panel-clamav-relay.service, qui ne transmet que les commandes d'analyse.
+ExecStart=/usr/sbin/clamd --foreground=true --config-file=/etc/w3panel/clamav/clamd.conf
+ExecReload=/bin/kill -USR2 $MAINPID
+# Chargement des signatures : de 20 s à plus d'une minute sur un petit serveur.
+TimeoutStartSec=420
+# Toujours relancé : un arrêt propre (SHUTDOWN, code 0) ne laisse plus l'antivirus coupé.
+Restart=always
+RestartSec=10
+# Dossier du socket réservé au compte clamav (le relais tourne sous le même compte).
+RuntimeDirectory=w3panel-clamd
+RuntimeDirectoryMode=0700
+UMask=0077
+# Analyses bornées : le démon fait le travail, les sites et la base passent avant lui.
+Nice=10
+CPUWeight=20
+IOSchedulingClass=idle
+# Les fichiers sont passés par descripteur (clamdscan --fdpass, sous l'identité du site) :
+# aucun accès à /home, système en lecture seule.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

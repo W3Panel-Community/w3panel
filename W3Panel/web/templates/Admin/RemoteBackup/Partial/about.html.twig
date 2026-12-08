@@ -1,0 +1,24 @@
+{#- Ce que sauvegarde cette page, et les deux autres sauvegardes du panneau (demande de
+    l'utilisateur, 24 nov. 2026 : rien n'expliquait la différence avec Cloud Provider). -#}
+<details class="card" data-backup-about{% if open is defined and open %} open{% endif %}>
+  <summary class="card-header cursor-pointer"><h2 class="card-title">{{ t("What does this page back up?") }}</h2></summary>
+  <div class="card-body space-y-4 text-sm text-gray-600 dark:text-gray-300">
+    <div>
+      <p class="font-semibold text-gray-900 dark:text-white">{{ t("Remote backup of the sites (this page)") }}</p>
+      <ul class="mt-1 list-disc space-y-1 pl-5">
+        <li>{{ t("Copies the folder of each site (its files, and its databases exported just before) to a storage outside this server: Amazon S3, Wasabi, DigitalOcean Spaces, Dropbox, Google Drive, an SFTP server or any rclone remote. The exclusions set on a site are left out.") }}</li>
+        <li>{{ t("From every three hours to once a day, kept from 3 to 30 days, optionally encrypted on this server with an age public key.") }}</li>
+        <li>{{ t("A site is restored on its own from the Backups tab: its files and databases are replaced by those of the chosen backup. The other sites are not touched.") }}</li>
+      </ul>
+    </div>
+    <div>
+      <p class="font-semibold text-gray-900 dark:text-white">{{ t("Database exports on this server") }}</p>
+      <p class="mt-1">{{ t("Every night, each database is exported into /home/<site user>/backups/databases and kept 7 days. These files stay on this server: they do not protect against its loss; the remote backup copies the sites elsewhere.") }}</p>
+    </div>
+    <div>
+      <p class="font-semibold text-gray-900 dark:text-white">{{ t("Snapshots of the whole machine") }}</p>
+      <p class="mt-1">{{ t("Taken by the hosting provider (AWS, DigitalOcean, Google Cloud, Hetzner, Vultr): a snapshot copies the whole disk, and restoring it puts the whole server back as it was, all sites included. Managed in the Cloud Snapshots menu; not available at other hosting providers.") }}
+        <a class="font-medium text-primary-600 hover:underline dark:text-primary-400" href="/admin/cloud-snapshots">{{ t("Open Cloud Snapshots") }}</a></p>
+    </div>
+  </div>
+</details>

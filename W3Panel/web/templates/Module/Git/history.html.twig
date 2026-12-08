@@ -1,0 +1,35 @@
+{#- Historique des opérations d'une zone de l'onglet Git (G-422) : historyOps, historyRemote
+    (colonne du dépôt distant), historyZone (local ou remote). -#}
+<section class="card overflow-hidden" data-git-history="{{ historyZone }}">
+  <div class="card-header"><h2 class="card-title">{% if historyRemote %}{{ t("Remote operations") }}{% else %}{{ t("Local operations") }}{% endif %}</h2></div>
+  {% if historyOps %}
+  <div class="overflow-x-auto">
+    <table class="table-modern">
+      <thead><tr><th scope="col">{{ t("Date") }}</th><th scope="col">{{ t("User") }}</th><th scope="col">{{ t("Operation") }}</th>{% if historyRemote %}<th scope="col">{{ t("Repository") }}</th>{% endif %}<th scope="col">{{ t("Branch") }}</th><th scope="col">{{ t("Versions") }}</th><th scope="col">{{ t("Result") }}</th><th scope="col">{{ t("Duration") }}</th></tr></thead>
+      <tbody>
+      {% for op in historyOps %}
+        <tr data-git-operation="{{ op.kind }}">
+          <td class="whitespace-nowrap">{{ op.date }}</td>
+          <td>{{ op.user }}</td>
+          <td><code class="font-mono text-xs">{{ op.kind }}</code></td>
+          {% if historyRemote %}<td class="max-w-0"><span class="block truncate font-mono text-xs" title="{{ op.url }}">{{ op.url }}</span></td>{% endif %}
+          <td class="font-mono text-xs">{{ op.branch }}</td>
+          <td class="whitespace-nowrap font-mono text-xs">
+            {%- for v in [op.before, op.after] -%}
+            {% if v.hash %}{% if loop.last and op.before.hash %} → {% endif %}{% if v.restore %}<a class="link" href="/site/{{ site.domainName }}/git/{{ 'rollback' if historyRemote and not localLinked else 'local/rollback' }}?commit={{ v.hash }}" title="{{ t("Restore this version") }}" data-git-restore="{{ v.hash }}">{{ v.short }}</a>{% else %}<span title="{{ v.hash }}">{{ v.short }}</span>{% endif %}{% endif %}
+            {%- endfor -%}
+          </td>
+          <td>{% if op.success %}<span class="badge badge-green">{{ t("Success") }}</span>{% else %}<span class="badge badge-amber"{% if op.kind != 'commands' %} title="{{ op.message }}"{% endif %}>{{ t("Failure") }}</span>{% endif %}</td>
+          <td class="whitespace-nowrap">{{ op.duration }}</td>
+        </tr>
+        {% if op.kind == 'commands' and op.message %}
+        <tr><td colspan="{{ 8 if historyRemote else 7 }}"><details{% if not op.success %} open{% endif %} data-git-commands-output><summary class="cursor-pointer text-xs text-gray-500 dark:text-gray-400">{{ t("Output of the commands") }}</summary><pre class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs dark:border-gray-800 dark:bg-gray-950{% if not op.success %} text-red-700 dark:text-red-400{% endif %}">{{ op.message }}</pre></details></td></tr>
+        {% elif not op.success and op.message %}<tr><td colspan="{{ 8 if historyRemote else 7 }}" class="font-mono text-xs text-red-700 dark:text-red-400">{{ op.message }}</td></tr>{% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No operation yet.") }}</div>
+  {% endif %}
+</section>

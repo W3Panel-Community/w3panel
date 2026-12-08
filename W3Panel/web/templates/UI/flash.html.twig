@@ -1,0 +1,14 @@
+{#- Messages flash : paires [type, [messages]] (success, danger, warning, info). -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if flashBagMessages %}
+<div class="space-y-3" role="status">
+  {% for label, flashes in flashBagMessages %}
+    {% for flash in flashes %}
+      <div class="alert alert-{{ label }}">
+        {{ icon(iif(label == 'success', 'success', iif(label == 'info', 'info', 'warning')), 'mt-0.5 size-5 shrink-0') }}
+        <div>{{ flash }}</div>
+      </div>
+    {% endfor %}
+  {% endfor %}
+</div>
+{% endif %}

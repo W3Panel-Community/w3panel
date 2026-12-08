@@ -1,0 +1,19 @@
+{% extends 'Layout/auth.html.twig' %}
+{% block pageTitle %}{{ t("Two-Factor Authentication") }}{% endblock %}
+{% block body %}
+<div class="card p-6 sm:p-8">
+  <h1 class="text-xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ t("Two-Factor Authentication") }}</h1>
+  <div class="mt-5 space-y-3">
+    {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+    {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  </div>
+  {{ form_start(form) }}
+  <div class="form-modern mt-5 space-y-4">
+    <div class="{{ iif(form_errors(form.mfaCode), 'field-error', '') }} [&_input]:text-center [&_input]:font-mono [&_input]:text-lg [&_input]:tracking-[0.4em] [&_input]:placeholder:font-sans [&_input]:placeholder:text-sm [&_input]:placeholder:tracking-normal">
+      {{ form_widget(form.mfaCode) }}
+    </div>
+    <div class="[&_button]:w-full">{{ form_widget(form.submit) }}</div>
+  </div>
+  {{ form_end(form) }}
+</div>
+{% endblock %}

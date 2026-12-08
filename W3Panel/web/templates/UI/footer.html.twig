@@ -1,0 +1,22 @@
+{#- Pied de page (sous-requête W3Panel\UI::footer) : langue, marque ; version sur toutes les
+    pages pour un utilisateur connecté (demande du 17 nov. 2026), jamais sans session (page de
+    connexion, /admin/user/creation). Contrôle de mise à jour : Paramètres > General (G-116). -#}
+{% set currentLocale = app.request.locale %}
+{% set locales = app.request.attributes.get('locales') %}
+<footer class="mt-auto border-t border-gray-200 dark:border-gray-800">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-gray-500 sm:px-6 lg:px-8 dark:text-gray-400">
+    <div class="flex flex-wrap items-center gap-3">
+      <span>© {{ "now"|date("Y") }} W3Panel{% if app.user %} · v{{ app_version }}{% endif %}</span>
+    </div>
+    {% if locales|length %}
+      <form name="localeSelector" action="{{ path('wpanel_change_locale') }}" method="post">
+        <label for="localeSelector" class="sr-only">{{ t("Language") }}</label>
+        <select id="localeSelector" name="locale" data-auto-submit class="rounded-lg border border-gray-300 bg-white py-1.5 ps-3 pe-8 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+          {% for key, locale in locales %}
+            <option {% if currentLocale == key %}selected{% endif %} value="{{ key }}">{{ locale|trans }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    {% endif %}
+  </div>
+</footer>

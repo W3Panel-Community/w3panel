@@ -1,0 +1,173 @@
+{#- Versions de PHP de la machine (G-056) : installation et retrait en tâche de fond par
+    w3panel-php ; [data-php-versions] suit l'opération en cours puis recharge la page. La case
+    « Disponible » (proposée à la création des sites) est aussi dans Serveur > PHP (G-089, G-093). -#}
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}settings{% endblock %}
+{% block pageTitle %}PHP{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+{% set actionLabel = iif(job.action == 'remove', t("Delete"), iif(job.action == 'ext-remove', t("Uninstall"), t("Install"))) %}
+{%- set jobTarget = iif(job.package, job.package, 'PHP ' ~ job.version) %}
+<div class="space-y-6" data-php-versions data-status-url="/admin/php-versions/status" data-token="{{ csrf_token('php-version') }}"{% if job.running %} data-job-running{% endif %}>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2">{% include "UI/tab-nav-toggle.html.twig" %}</div>
+  </div>
+  {% with active='php-versions' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <div class="alert alert-danger" role="alert" data-php-error hidden>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div data-message></div></div>
+  <div class="alert alert-info" role="status" data-php-job{% if not job.running %} hidden{% endif %}>
+    <span class="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" aria-hidden="true"></span>
+    <div><span data-php-job-version>{{ jobTarget }}</span> : <span data-php-job-action>{{ actionLabel }}</span>…</div>
+  </div>
+  {% if job.status == 'failed' %}
+    <div class="alert alert-danger" role="alert">
+      {{ icon('warning', 'mt-0.5 size-5 shrink-0') }}
+      <div class="min-w-0 flex-1 space-y-2">
+        <div><span class="font-semibold">{{ t("Failed") }}</span> : {{ jobTarget }} ({{ actionLabel }}){% if job.message %} — {{ job.message }}{% endif %}</div>
+        {% if job.log %}<details><summary class="cursor-pointer text-sm">{{ t("Logs") }}</summary><pre class="mt-2 max-h-80 overflow-auto bg-gray-900 p-3 text-xs text-gray-100">{{ job.log }}</pre></details>{% endif %}
+      </div>
+    </div>
+  {% elif job.status == 'success' %}
+    <div class="alert alert-success" role="status">{{ icon('success', 'mt-0.5 size-5 shrink-0') }}<div>{{ jobTarget }}: {{ actionLabel }} ✓</div></div>
+  {% endif %}
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">PHP</h2></div>
+    <div class="overflow-x-auto">
+      <table class="table-modern">
+        <thead><tr><th scope="col" class="w-40">{{ t("PHP Version") }}</th><th scope="col">{{ t("Status") }}</th><th scope="col" title="{{ t("New Site") }}">{{ t("Available") }}</th><th scope="col">{{ t("Sites") }}</th><th scope="col" class="text-end">{{ t("Action") }}</th></tr></thead>
+        <tbody>
+        {% for v in versions %}
+          <tr>
+            <td class="font-medium text-gray-900 dark:text-white">PHP {{ v.version }}</td>
+            <td>
+              {% if v.installed %}
+                <span class="inline-flex items-center gap-1.5 text-sm font-medium text-green-700 dark:text-green-400"><span class="size-2 shrink-0 rounded-full bg-green-500" aria-hidden="true"></span>{{ t("Installed") }}</span>
+              {% else %}
+                <span class="inline-flex items-center gap-1.5 text-sm text-gray-400 dark:text-gray-500"><span class="size-2 shrink-0 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden="true"></span>—</span>
+              {% endif %}
+            </td>
+            <td>
+              {#- Proposée à la création des sites (G-059) : la même case que Serveur > PHP (G-093),
+                  enregistrée au changement par phpversions.js ; inactive pour une version non installée. -#}
+              <form method="post" action="/admin/php-versions/offer/{{ v.version }}" class="inline-flex items-center gap-2">
+                <input type="hidden" name="_token" value="{{ csrf_token('php-version') }}">
+                <input type="hidden" name="offered" value="{{ iif(v.offered, '0', '1') }}">
+                <input type="checkbox" class="size-4 rounded-none border-gray-300 text-primary-600 focus:ring-primary-500 disabled:opacity-40 dark:border-gray-600" data-php-offer="{{ v.version }}" aria-label="{{ t("Available") }}: PHP {{ v.version }}"{% if v.offered %} checked{% endif %}{% if not v.installed %} disabled{% endif %}>
+                <span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" data-spinner aria-hidden="true" hidden></span>
+              </form>
+            </td>
+            <td class="text-sm text-gray-600 dark:text-gray-400">{{ v.sites }}</td>
+            <td class="text-end">
+              {#- Extensions de la version (G-292) : fenêtre remplie par phpversions.js. -#}
+              {% if v.installed %}<button type="button" class="icon-btn me-1 align-middle" data-php-extensions="{{ v.version }}" title="{{ t("Extensions") }}" aria-label="{{ t("Extensions") }}: PHP {{ v.version }}">{{ icon('puzzle', 'size-4') }}</button>{% endif %}
+              <form method="post" action="/admin/php-versions/{{ iif(v.installed, 'remove', 'install') }}/{{ v.version }}" class="inline">
+                <input type="hidden" name="_token" value="{{ csrf_token('php-version') }}">
+                {% if v.installed %}
+                  <button type="submit" class="btn btn-secondary btn-sm" data-confirm="{{ t("Delete") }}: PHP {{ v.version }}" data-confirm-event data-php-version-action{% if v.sites > 0 or job.running %} disabled{% endif %}><span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" data-spinner aria-hidden="true" hidden></span>{{ t("Delete") }}</button>
+                {% else %}
+                  <button type="submit" class="btn btn-primary btn-sm" data-confirm="{{ t("Install") }}: PHP {{ v.version }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Install") }}" data-confirm-event data-php-version-action{% if job.running %} disabled{% endif %}><span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" data-spinner aria-hidden="true" hidden></span>{{ t("Install") }}</button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {#- Sécurité PHP (G-090) : extensions interdites, appliquées à PHP-FPM des versions installées. -#}
+  <section class="card" id="php-security">
+    <div class="card-header"><h2 class="card-title">{{ t("PHP Security") }}</h2></div>
+    <div class="card-body flex flex-wrap items-center justify-between gap-4">
+      <p class="text-sm text-gray-600 dark:text-gray-400">{{ t("Forbidden extensions") }} : <span class="font-semibold text-gray-900 dark:text-white" data-forbidden-count>{{ forbiddenExtensions|length }}</span></p>
+      <button type="button" class="btn btn-secondary" data-dialog-open="php-restrictions-dialog">{{ icon('lock', 'size-4') }}{{ t("Manage PHP restrictions") }}</button>
+    </div>
+  </section>
+</div>
+
+{#- Extensions d'une version (G-292) : catalogue chargé à l'ouverture (JSON), installation et
+    retrait d'un paquet en tâche de fond, désactivation d'un module pour PHP-FPM de cette version.
+    Libellés lus par phpversions.js dans [data-l]. -#}
+<dialog id="php-extensions-dialog" class="m-auto w-full max-w-3xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" data-php-extensions-dialog aria-labelledby="php-extensions-title">
+  <div class="space-y-4 p-6">
+    <div>
+      <h2 class="text-base font-semibold" id="php-extensions-title">{{ t("Extensions") }} — PHP <span data-ext-version></span></h2>
+      <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t("After each change, PHP-FPM of this version and the PHP-FPM services of its sites are reloaded. A disabled extension is no longer loaded by PHP-FPM of this version (PHP on the command line keeps it). A site that uses it stops working: check before disabling or removing.") }}</p>
+      <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t("Sites") }} : <span class="font-semibold text-gray-900 dark:text-white" data-ext-sites>—</span></p>
+    </div>
+    <div class="alert alert-danger" role="alert" data-ext-error hidden>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div class="min-w-0 flex-1 space-y-2"><div data-message></div><pre class="max-h-60 overflow-auto bg-gray-900 p-3 text-xs text-gray-100" data-log hidden></pre></div></div>
+    <div class="alert alert-success" role="status" data-ext-success hidden>{{ icon('success', 'mt-0.5 size-5 shrink-0') }}<div data-message></div></div>
+    <div class="alert alert-info" role="status" data-ext-job hidden>
+      <span class="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" aria-hidden="true"></span>
+      <div data-message></div>
+    </div>
+    <div class="form-modern">
+      <label for="php_ext_search" class="sr-only">{{ t("Search") }}</label>
+      <input type="search" id="php_ext_search" class="input w-full" placeholder="{{ t("Search") }}…" autocomplete="off" data-ext-search>
+    </div>
+    <div class="max-h-[55vh] overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-800">
+      <p class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400" data-ext-loading>{{ t("Loading") }}…</p>
+      <ul class="divide-y divide-gray-200 dark:divide-gray-800" data-ext-list></ul>
+    </div>
+    <p class="text-xs text-gray-500 dark:text-gray-400" data-ext-builtin-wrap hidden>{{ t("Built-in extensions (always loaded):") }} <span class="font-mono" data-ext-builtin></span></p>
+    <div class="flex justify-end"><button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Close") }}</button></div>
+  </div>
+  {#- Icônes clonées par phpversions.js ; info-bulles (Flowbite) placées dans [data-ext-tips]. -#}
+  <template data-icon="remove">{{ icon('trash', 'size-4') }}</template>
+  <template data-icon="disable">{{ icon('ban', 'size-4') }}</template>
+  <template data-icon="enable">{{ icon('check', 'size-4') }}</template>
+  <template data-icon="info">{{ icon('info', 'size-4') }}</template>
+  <template data-icon="locked">{{ icon('lock', 'size-4') }}</template>
+  <template data-icon="installed">{{ icon('success', 'size-5') }}</template>
+  <template data-icon="enabled">{{ icon('success', 'size-4') }}</template>
+  <div data-ext-tips></div>
+  <div hidden>
+    <span data-l="install">{{ t("Install") }}</span><span data-l="remove">{{ t("Uninstall") }}</span>
+    <span data-l="disable">{{ t("Disable") }}</span><span data-l="enable">{{ t("Enable") }}</span>
+    <span data-l="installed">{{ t("Installed") }}</span><span data-l="available">{{ t("Not installed") }}</span>
+    <span data-l="enabled">{{ t("Enabled") }}</span><span data-l="disabled">{{ t("Disabled") }}</span>
+    <span data-l="forbidden">{{ t("Forbidden in every PHP version (PHP Security)") }}</span><span data-l="off">{{ t("Disabled outside W3Panel") }}</span>
+    <span data-l="locked">{{ t("Needed by W3Panel") }}</span>
+    <span data-l="dev">{{ t("Development") }}</span><span data-l="wordpress">{{ t("Used by WordPress") }}</span>
+    <span data-l="other">{{ t("Modules without a known package") }}</span><span data-l="empty">{{ t("No extension found.") }}</span>
+    <span data-l="confirm-install">{{ t("Install") }}</span><span data-l="confirm-remove">{{ t("Uninstall") }}</span><span data-l="confirm-disable">{{ t("Disable") }}</span>
+    <span data-l="running">{{ t("In progress") }}</span><span data-l="done">{{ t("Done") }}</span><span data-l="failed">{{ t("Failed") }}</span>
+  </div>
+</dialog>
+
+<dialog id="php-restrictions-dialog" class="m-auto w-full max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100">
+  <div class="space-y-5 p-6">
+    <div>
+      <h2 class="text-base font-semibold">{{ t("Forbidden PHP extensions") }}</h2>
+      <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t("A forbidden extension is no longer loaded by PHP-FPM, in every installed PHP version (PHP on the command line keeps it). A site that uses it stops working: check before forbidding. Removing it from the list loads it again.") }}</p>
+    </div>
+    <ul class="divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800" data-forbidden-list>
+      {% for e in forbiddenExtensions %}
+        <li class="flex items-center justify-between gap-3 px-4 py-2">
+          <span class="font-mono text-sm">{{ e }}</span>
+          <form method="post" action="/admin/php-versions/extensions/allow">
+            <input type="hidden" name="_token" value="{{ csrf_token('php-version') }}">
+            <input type="hidden" name="extension" value="{{ e }}">
+            <button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}: {{ e }}" data-confirm="{{ t("Delete") }}: {{ e }}">{{ icon('trash', 'size-4') }}</button>
+          </form>
+        </li>
+      {% else %}
+        <li class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{{ t("No forbidden extension.") }}</li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="/admin/php-versions/extensions/forbid" class="form-modern space-y-2">
+      <input type="hidden" name="_token" value="{{ csrf_token('php-version') }}">
+      <label for="php_forbid_extension">{{ t("Add an extension") }}</label>
+      <div class="flex gap-2">
+        <input type="text" id="php_forbid_extension" name="extension" list="php-available-extensions" required pattern="[a-z][a-z0-9_]{1,31}" maxlength="32" autocomplete="off" class="input flex-1 font-mono" placeholder="ftp">
+        <button type="submit" class="btn btn-primary">{{ t("Add") }}</button>
+      </div>
+      <datalist id="php-available-extensions">{% for e in availableExtensions %}<option value="{{ e }}"></option>{% endfor %}</datalist>
+      <p class="text-xs text-gray-500 dark:text-gray-400">{{ t("Always allowed (needed by W3Panel):") }} <span class="font-mono">{{ protectedExtensions|join(', ') }}</span></p>
+    </form>
+    <div class="flex justify-end"><button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Close") }}</button></div>
+  </div>
+</dialog>
+{% endblock %}

@@ -1,0 +1,11 @@
+{#- Fragment rendu par le serveur et inséré par src/logs.js (journal d'erreurs). -#}
+{% if logMessages|length %}
+<ul class="divide-y divide-gray-200 dark:divide-gray-800">
+  {% for logMessage in logMessages %}
+    <li class="group flex cursor-pointer gap-3 px-4 py-2 hover:bg-white dark:hover:bg-gray-900" data-log-message>
+      <span class="mt-0.5 w-1 shrink-0 self-stretch rounded-none bg-red-500"></span>
+      <span class="min-w-0 truncate break-all text-gray-700 group-[.is-open]:whitespace-normal dark:text-gray-300">{{ logMessage.logLine }}</span>
+    </li>
+  {% endfor %}
+</ul>
+{% endif %}

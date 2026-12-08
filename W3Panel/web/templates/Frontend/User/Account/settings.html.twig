@@ -1,0 +1,27 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}account{% endblock %}
+{% block pageTitle %}{{ t("Settings") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field %}
+<div class="space-y-6">
+  {% with title=t("Account") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with active='settings' %}{% include "Frontend/User/Account/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
+  {{ form_start(form) }}
+  <section class="card form-modern">
+    <div class="card-header"><h2 class="card-title">{{ t("Settings") }}</h2></div>
+    <div class="card-body grid gap-5 sm:grid-cols-2">
+      {{ field(form.userName) }}
+      {{ field(form.email) }}
+      {{ field(form.firstName) }}
+      {{ field(form.lastName) }}
+      {{ field(form.plainPassword) }}
+      {{ field(form.currentPassword) }}
+      {{ field(form.timezone) }}
+    </div>
+    <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(form.submit) }}</div>
+  </section>
+  {{ form_end(form) }}
+</div>
+{% endblock %}

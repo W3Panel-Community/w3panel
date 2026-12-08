@@ -1,0 +1,174 @@
+# Intégration continue de W3Panel (décision G-066).
+# - À chaque poussée sur main (et pull request) : make test (front, tests du plugin Vite,
+#   go vet, gofmt, tests Go et JavaScript) avec un vrai nginx pour le contrôle des modèles de
+#   vhost, puis staticcheck ; essais sensibles au système dans les conteneurs Debian 13 et
+#   Ubuntu 26.04 (G-378).
+# - Chaque nuit (et à la demande) : tests avec le détecteur de concurrence, govulncheck, et
+#   construction des paquets .deb amd64 et arm64, gardés 14 jours comme artefacts.
+# - Pare-feu applicatif (G-135) : plus rien n'est compilé, le module ModSecurity de nginx vient
+#   de la distribution. À chaque poussée et chaque nuit, les règles livrées sont chargées par le
+#   nginx et le module de chaque système pris en charge, dans son conteneur officiel, et des
+#   attaques doivent être bloquées (packaging/waf/check-rules.sh, arm64 sur les machines arm64
+#   de GitHub) ; les paquets de nuit ne sont construits que si les quatre réussissent.
+# Versions des outils figées ; actions officielles de GitHub seulement.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: W3Panel
+
+jobs:
+  tests:
+    name: Tests
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Vrais serveurs SQL jetables (TST-6, G-383) : les essais de mysqladmin et pgadmin vérifient
+    # les droits réellement donnés (un compte ne voit que sa base), pas seulement le texte des
+    # requêtes. Mots de passe propres à la CI, sans valeur ailleurs.
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: w3panel-ci
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: w3panel-ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: W3Panel/go.mod
+          cache-dependency-path: W3Panel/go.sum
+      - name: Compte PostgreSQL d'essai (CREATEDB CREATEROLE, pas superutilisateur, comme le panneau)
+        env:
+          PGPASSWORD: w3panel-ci
+        run: psql -h 127.0.0.1 -U postgres -c "CREATE ROLE lpci LOGIN PASSWORD 'w3panel-ci' CREATEDB CREATEROLE"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: W3Panel/web/package-lock.json
+      - name: nginx (contrôle réel des modèles de vhost par nginx -t ; module de purge du cache de pages)
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends nginx libnginx-mod-http-cache-purge
+      - name: make test
+        env:
+          W3PANEL_TEST_MYSQL: "127.0.0.1:3306:root:w3panel-ci"
+          W3PANEL_TEST_PG: "127.0.0.1:5432:lpci:w3panel-ci"
+        run: make test
+      - name: W3Panel sans le module Git (go build et go vet -tags w3panel_nogit, G-333)
+        run: go build -tags w3panel_nogit ./... && go vet -tags w3panel_nogit ./...
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+  systems:
+    # Essais sensibles au système sur les deux systèmes pris en charge (TST-2, G-378) : le job
+    # « tests » tourne sur Ubuntu 24.04 (nginx 1.24, sudo classique), que W3Panel ne prend pas
+    # en charge. Ici : modèles de vhost contrôlés par le nginx de la distribution (1.26 / 1.28),
+    # ACL, w3panel-root et contenu du paquet, sous un compte ordinaire (pas root).
+    name: Essais sur ${{ matrix.image }}
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:13", "ubuntu:26.04"]
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    steps:
+      - name: Outils du système
+        working-directory: /
+        run: |
+          apt-get update -q
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+            ca-certificates curl git tar gzip nginx libnginx-mod-http-cache-purge acl openssh-server sudo
+          useradd -m ci
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: W3Panel/go.mod
+          cache: false
+      - name: Essais (vhosttpl, webaccess, rootop, packaging)
+        run: |
+          chown -R ci "$GITHUB_WORKSPACE"
+          runuser -u ci -- env PATH="$PATH" HOME=/home/ci GOFLAGS=-buildvcs=false \
+            go test -count=1 ./internal/vhosttpl/ ./internal/webaccess/ ./internal/rootop/ ./packaging/
+
+  waf-rules:
+    name: Règles du pare-feu applicatif (${{ matrix.system }}, ${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [trixie, resolute]
+        arch: [amd64, arm64]
+        include:
+          - { system: trixie, image: "debian:13" }
+          - { system: resolute, image: "ubuntu:26.04" }
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Règles chargées par le nginx et le module ModSecurity de la distribution
+        run: packaging/waf/check-rules.sh
+
+  nightly:
+    name: Nuit (race, vulnérabilités, paquets)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: waf-rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: W3Panel/go.mod
+          cache-dependency-path: W3Panel/go.sum
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: W3Panel/web/package-lock.json
+      - name: Front
+        run: make front
+      - name: Tests avec le détecteur de concurrence
+        run: go test -race -timeout 40m ./...
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+      - name: Paquets amd64 et arm64
+        run: |
+          packaging/build-deb.sh --arch amd64
+          packaging/build-deb.sh --arch arm64
+      - name: Contenu des paquets
+        run: go test -count=1 ./packaging/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: w3panel-deb
+          path: |
+            W3Panel/build/deb/*.deb
+            W3Panel/build/deb/w3panel-install
+          retention-days: 14

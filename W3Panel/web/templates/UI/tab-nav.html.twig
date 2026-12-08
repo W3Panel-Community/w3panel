@@ -1,0 +1,53 @@
+{#- Navigation par onglets commune aux pages d'un site et à Paramètres (G-405) : mêmes entrées
+    en onglets, dans le menu burger et en tuiles. Variables : navTabs (entrées [clé, adresse,
+    libellé, icône, affichée]), navActive (clé de l'onglet actif), navActions (actions
+    personnalisées d'un site, G-404 ; facultatif). Bascule Liste/Tuiles : UI/tab-nav-toggle.html.twig
+    (même cookie site_nav partout). Une seule navigation par page (#site-nav-more). -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if navActions is not defined %}{% set navActions = [] %}{% endif %}
+{% set siteNav = app.request.cookies.get('site_nav') %}
+{% if siteNav != 'list' and siteNav != 'cards' %}{% set siteNav = 'auto' %}{% endif %}
+{#- Navigation : mêmes entrées en onglets (.site-nav-list, présentation du bureau) et en
+    cartes (.site-nav-cards, mobile et tablette) ; présentation choisie par data-site-nav
+    (cookie site_nav : list, cards, sinon auto). Onglets trop larges pour l'écran (G-098) :
+    ceux qui ne tiennent pas passent dans le menu burger (#site-nav-more, web/src/behaviors.js) ;
+    sans JavaScript, la barre défile. -#}
+<div data-site-nav="{{ siteNav }}">
+  <div class="site-nav-list -mx-4 flex overflow-x-auto border-b border-gray-200 px-4 sm:mx-0 sm:px-0 dark:border-gray-800" data-site-nav-row>
+    <nav class="flex gap-6" aria-label="Tabs">
+      {% for st in navTabs %}{% if st[4] %}
+      <a class="tab" href="{{ st[1] }}"{% if navActive == st[0] %} aria-current="page"{% endif %}>{{ st[2] }}</a>
+      {% endif %}{% endfor %}
+    </nav>
+    <button type="button" id="site-nav-more-button" class="tab ms-auto ps-3" data-site-nav-more data-dropdown-toggle="site-nav-more" data-dropdown-placement="bottom-end" aria-label="{{ t("Open menu") }}" title="{{ t("Open menu") }}"{% if navActions %} data-site-nav-actions{% else %} hidden{% endif %}>{{ icon('menu', 'size-5') }}</button>
+  </div>
+  <div id="site-nav-more" class="z-40 hidden w-56 rounded-xl border border-gray-200 bg-white shadow-dropdown dark:border-gray-800 dark:bg-gray-900">
+    <ul class="p-1.5 text-sm" aria-labelledby="site-nav-more-button">
+      {% for st in navTabs %}{% if st[4] %}
+      <li data-site-nav-more-item><a class="nav-item" href="{{ st[1] }}"{% if navActive == st[0] %} aria-current="page"{% endif %}>{{ icon(st[3]) }}{{ st[2] }}</a></li>
+      {% endif %}{% endfor %}
+      {% if navActions %}
+      <li role="separator" class="site-nav-actions-separator" data-site-nav-actions-separator></li>
+      {% for a in navActions %}
+      <li><button type="button" class="nav-item nav-item-action" data-dialog-open="site-action-{{ a.id }}" data-site-action="{{ a.id }}">{{ icon('terminal') }}<span class="min-w-0 flex-1 truncate text-start">{{ a.label }}</span>{% if a.running %}<span class="badge badge-amber">{{ t("Running") }}</span>{% endif %}</button></li>
+      {% endfor %}
+      {% endif %}
+    </ul>
+  </div>
+  <nav class="site-nav-cards grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" aria-label="Tabs">
+    {% for st in navTabs %}{% if st[4] %}
+    <a class="site-nav-card" href="{{ st[1] }}"{% if navActive == st[0] %} aria-current="page"{% endif %}>
+      <span class="site-nav-card-icon">{{ icon(st[3], 'size-5') }}</span>
+      <span class="line-clamp-2 min-w-0 flex-1 leading-tight break-words">{{ st[2] }}</span>
+      {{ icon('chevron-right', 'size-4 shrink-0 opacity-50') }}
+    </a>
+    {% endif %}{% endfor %}
+    {% for a in navActions %}
+    <button type="button" class="site-nav-card site-nav-card-action" data-dialog-open="site-action-{{ a.id }}" data-site-action="{{ a.id }}">
+      <span class="site-nav-card-icon">{{ icon('terminal', 'size-5') }}</span>
+      <span class="line-clamp-2 min-w-0 flex-1 text-start leading-tight break-words">{{ a.label }}</span>
+      {% if a.running %}<span class="badge badge-amber">{{ t("Running") }}</span>{% endif %}
+    </button>
+    {% endfor %}
+  </nav>
+</div>

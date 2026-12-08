@@ -1,0 +1,32 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}security{% endblock %}
+{% block pageTitle %}{{ t("Basic Auth") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import field, password %}
+<div class="space-y-6">
+  {% with title=t("Security") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with active='basic-auth' %}{% include "Admin/Security/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {{ form_start(form) }}
+  <section class="card form-modern">
+    <div class="card-header"><h2 class="card-title">{{ t("Basic Auth") }}</h2></div>
+    <div class="card-body space-y-5">
+      <div>
+        <div class="switch flex items-center justify-between gap-4">
+          <label for="basic-auth-switch">{{ t("Enable Basic Auth") }}</label>
+          {#- Décochée : la protection est retirée aussitôt (POST, jeton basic-auth-disable). -#}
+          <input type="checkbox" id="basic-auth-switch"{% if isBasicAuthEnabled == true %} checked{% endif %}
+            data-post-on-uncheck="{{ path('wpanel_admin_basic_auth_disable') }}" data-token="{{ csrf_token('basic-auth-disable') }}">
+        </div>
+        <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Basic Auth in front of W3Panel adds an extra layer of security.") }}</p>
+      </div>
+      <div id="basic-auth-credentials-container" class="grid gap-5 sm:grid-cols-2" data-show-when="basic-auth-switch">
+        {{ field(form.userName) }}
+        {{ password(form.password, 'admin_basic_auth_password') }}
+      </div>
+    </div>
+    <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(form.submit) }}</div>
+  </section>
+  {{ form_end(form) }}
+</div>
+{% endblock %}

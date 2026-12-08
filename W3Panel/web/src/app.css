@@ -1,0 +1,1297 @@
+@import "tailwindcss";
+@import "flowbite/src/themes/default";
+/* Styles des graphiques Flowbite (ApexCharts) inutiles : les graphiques passent par Chart.js (G-294). */
+@plugin "flowbite/plugin" {
+  charts: false;
+}
+/* Police Inter (variable), servie par le panneau (CSP font-src 'self'). */
+@import "@fontsource-variable/inter";
+
+/* Classes utilisées : gabarits gonja et composants Flowbite. */
+@source "../templates";
+@source "../src";
+@source "../node_modules/flowbite";
+
+/* Mode sombre piloté par la classe .dark sur <html> (cookie theme=dark, isDarkMode). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Thème « Nordique » (décision G-051 ; rouge du logo W3Panel depuis le 4 déc. 2026) : rouge et noir, angles droits, sans
+   ombre ni dégradé, police Inter. Toutes les valeurs du thème sont ici ; les gabarits
+   utilisent les classes Tailwind (primary-*, gray-*) et les composants ci-dessous. */
+@theme {
+  /* Inter d'abord ; le coréen, le japonais et le chinois passent par les polices du système. */
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-body: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* Couleur principale (primary du thème). 950 : fonds du mode sombre. */
+  --color-primary-50: #fff1f0;
+  --color-primary-100: #ffdfdc;
+  --color-primary-200: #ffc4bf;
+  --color-primary-300: #ff9b93;
+  --color-primary-400: #ff5f55;
+  --color-primary-500: #ff0900;
+  --color-primary-600: #e00800;
+  --color-primary-700: #bc0700;
+  --color-primary-800: #9b0a04;
+  --color-primary-900: #800f0a;
+  --color-primary-950: #470300;
+
+  /* Gris : ceux du thème (fond #F8FAFC, bordure #E2E8F0, champ #CBD5E1, texte #475569,
+     discret #64748B, en-tête de tableau #F1F5F9 et #334155), puis les noirs neutres de la
+     couleur secondaire (titres #171717, survol #262626, fonds du mode sombre). */
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #262626;
+  --color-gray-900: #171717;
+  --color-gray-950: #0a0a0a;
+
+  /* Angles droits partout. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  --radius: 0px;
+  --radius-base: 0px;
+
+  /* Pas d'ombre, sauf celles du thème pour les fenêtres et les menus déroulants. */
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+  --shadow-modal: 0 10px 30px rgba(0, 0, 0, 0.08);
+  --shadow-dropdown: 0 4px 12px rgba(0, 0, 0, 0.06);
+
+  --default-transition-duration: 150ms;
+}
+
+
+/* Style des thèmes (G-112, refait par G-297) : au-delà des couleurs, chaque thème règle par ces
+   variables le fond de page, le menu latéral (fond, bordure, menu détaché, entrée active), la
+   barre du haut, les cartes (fond, bordure, ombre, liseré, en-tête), les boutons (forme, ombre,
+   casse), les champs, les en-têtes de tableau, les badges et la police des titres.
+   Valeurs par défaut : celles de Nordique (thème par défaut, G-051). Elles sont aussi posées sur
+   chaque [data-skin] pour que les aperçus de la page Theme calculent les couleurs de leur propre
+   thème. Le mode sombre ne redéfinit que les couleurs : un thème qui change l'une d'elles en
+   clair la redéfinit aussi en sombre (bloc .dark[data-skin=…]). */
+:root,
+[data-skin] {
+  --lp-radius: 0px;
+  --lp-radius-card: 0px;
+  --lp-heading-font: var(--font-sans);
+  --lp-page-bg: var(--color-gray-50);
+  --lp-sidebar-bg: var(--color-white);
+  --lp-sidebar-border: var(--color-gray-200);
+  --lp-sidebar-border-width: 1px;
+  --lp-sidebar-inset: 0px;
+  --lp-sidebar-radius: 0px;
+  --lp-sidebar-shadow: none;
+  --lp-sidebar-backdrop: none;
+  --lp-side-radius: var(--lp-radius);
+  --lp-side-fg: var(--color-gray-600);
+  --lp-side-hover-fg: var(--color-gray-900);
+  --lp-side-hover-bg: var(--color-gray-100);
+  --lp-side-active-fg: var(--color-primary-600);
+  --lp-side-active-bg: var(--color-primary-50);
+  --lp-side-active-shadow: none;
+  --lp-side-active-weight: 500;
+  --lp-side-section-fg: var(--color-gray-400);
+  --lp-header-bg: color-mix(in oklab, var(--color-white) 80%, transparent);
+  --lp-header-border: var(--color-gray-200);
+  --lp-header-border-width: 1px;
+  --lp-header-shadow: none;
+  --lp-card-bg: var(--color-white);
+  --lp-card-border: var(--color-gray-200);
+  --lp-card-border-width: 1px;
+  --lp-card-shadow: var(--shadow-sm);
+  --lp-card-accent: 0 0 #0000;
+  --lp-card-backdrop: none;
+  --lp-card-header-bg: transparent;
+  --lp-card-divider: var(--color-gray-200);
+  --lp-card-title-font: var(--lp-heading-font);
+  --lp-card-title-transform: none;
+  --lp-card-title-spacing: normal;
+  --lp-card-title-size: 1rem;
+  --lp-btn-radius: var(--lp-radius);
+  --lp-btn-font: var(--font-sans);
+  --lp-btn-weight: 500;
+  --lp-btn-transform: none;
+  --lp-btn-spacing: normal;
+  --lp-btn-border: 0px solid transparent;
+  --lp-btn-shadow: none;
+  --lp-btn-primary-bg: var(--color-primary-500);
+  --lp-btn-primary-hover-bg: var(--color-primary-600);
+  --lp-btn-primary-fg: var(--color-white);
+  --lp-btn-primary-shadow: var(--lp-btn-shadow);
+  --lp-input-bg: var(--color-white);
+  --lp-input-border: var(--color-gray-300);
+  --lp-input-border-width: 1px;
+  --lp-input-radius: var(--lp-radius);
+  --lp-th-bg: var(--color-gray-100);
+  --lp-th-fg: var(--color-gray-700);
+  --lp-th-transform: uppercase;
+  --lp-th-spacing: 0.025em;
+  --lp-th-border: 0 0 #0000;
+  --lp-row-border: var(--color-gray-200);
+  --lp-row-hover: var(--color-primary-50);
+  --lp-row-stripe: transparent;
+  --lp-badge-radius: var(--lp-radius);
+}
+.dark,
+.dark[data-skin],
+.dark [data-skin] {
+  --lp-page-bg: var(--color-gray-950);
+  --lp-sidebar-bg: var(--color-gray-900);
+  --lp-sidebar-border: var(--color-gray-800);
+  --lp-side-fg: var(--color-gray-400);
+  --lp-side-hover-fg: var(--color-white);
+  --lp-side-hover-bg: var(--color-gray-800);
+  --lp-side-active-fg: var(--color-primary-400);
+  --lp-side-active-bg: color-mix(in oklab, var(--color-primary-500) 10%, transparent);
+  --lp-side-section-fg: var(--color-gray-500);
+  --lp-header-bg: color-mix(in oklab, var(--color-gray-950) 80%, transparent);
+  --lp-header-border: var(--color-gray-800);
+  --lp-card-bg: var(--color-gray-900);
+  --lp-card-border: var(--color-gray-800);
+  --lp-card-header-bg: transparent;
+  --lp-card-divider: var(--color-gray-800);
+  --lp-input-bg: var(--color-gray-950);
+  --lp-input-border: var(--color-gray-700);
+  --lp-th-bg: var(--color-gray-800);
+  --lp-th-fg: var(--color-gray-300);
+  --lp-row-border: var(--color-gray-800);
+  --lp-row-hover: color-mix(in oklab, var(--color-primary-500) 10%, transparent);
+  --lp-row-stripe: transparent;
+}
+
+/* Thèmes du compte (G-112) : couleurs de chaque thème (couleur principale, gris). Arrondis,
+   ombres et style des blocs : blocs de style plus bas (G-297).
+   Posé sur <html data-skin> selon le choix du compte, et sur les aperçus de la page Theme.
+   « nordique » répète les valeurs de @theme pour un aperçu dans une page d'un autre thème. */
+/* Nordique : rouge (#FF0900, logo W3Panel) et noir, angles droits, sans ombre (thème par défaut, G-051) */
+[data-skin="nordique"] {
+  --color-primary-50: #fff1f0;
+  --color-primary-100: #ffdfdc;
+  --color-primary-200: #ffc4bf;
+  --color-primary-300: #ff9b93;
+  --color-primary-400: #ff5f55;
+  --color-primary-500: #ff0900;
+  --color-primary-600: #e00800;
+  --color-primary-700: #bc0700;
+  --color-primary-800: #9b0a04;
+  --color-primary-900: #800f0a;
+  --color-primary-950: #470300;
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #262626;
+  --color-gray-900: #171717;
+  --color-gray-950: #0a0a0a;
+  --lp-radius: 0px;
+  --lp-radius-card: 0px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-base: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  --radius: 0px;
+  --shadow-sm: 0 0 #0000;
+  --shadow-modal: 0 10px 30px rgba(0, 0, 0, 0.08);
+  --shadow-dropdown: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+/* Océan : bleu, gris ardoise, angles arrondis */
+[data-skin="ocean"] {
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af;
+  --color-primary-900: #1e3a8a;
+  --color-primary-950: #172554;
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-gray-900: #0f172a;
+  --color-gray-950: #020617;
+}
+/* Forêt : vert émeraude, gris pierre */
+[data-skin="forest"] {
+  --color-primary-50: #ecfdf5;
+  --color-primary-100: #d1fae5;
+  --color-primary-200: #a7f3d0;
+  --color-primary-300: #6ee7b7;
+  --color-primary-400: #34d399;
+  --color-primary-500: #10b981;
+  --color-primary-600: #059669;
+  --color-primary-700: #047857;
+  --color-primary-800: #065f46;
+  --color-primary-900: #064e3b;
+  --color-primary-950: #022c22;
+  --color-gray-50: #fafaf9;
+  --color-gray-100: #f5f5f4;
+  --color-gray-200: #e7e5e4;
+  --color-gray-300: #d6d3d1;
+  --color-gray-400: #a8a29e;
+  --color-gray-500: #78716c;
+  --color-gray-600: #57534e;
+  --color-gray-700: #44403c;
+  --color-gray-800: #292524;
+  --color-gray-900: #1c1917;
+  --color-gray-950: #0c0a09;
+}
+/* Améthyste : violet, gris zinc, angles très arrondis */
+[data-skin="amethyst"] {
+  --color-primary-50: #f5f3ff;
+  --color-primary-100: #ede9fe;
+  --color-primary-200: #ddd6fe;
+  --color-primary-300: #c4b5fd;
+  --color-primary-400: #a78bfa;
+  --color-primary-500: #8b5cf6;
+  --color-primary-600: #7c3aed;
+  --color-primary-700: #6d28d9;
+  --color-primary-800: #5b21b6;
+  --color-primary-900: #4c1d95;
+  --color-primary-950: #2e1065;
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+  --color-gray-950: #09090b;
+}
+/* Graphite : monochrome, noir et gris */
+[data-skin="graphite"] {
+  --color-primary-50: #f4f4f5;
+  --color-primary-100: #e4e4e7;
+  --color-primary-200: #d4d4d8;
+  --color-primary-300: #a1a1aa;
+  --color-primary-400: #71717a;
+  --color-primary-500: #3f3f46;
+  --color-primary-600: #27272a;
+  --color-primary-700: #18181b;
+  --color-primary-800: #18181b;
+  --color-primary-900: #09090b;
+  --color-primary-950: #09090b;
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+  --color-gray-950: #09090b;
+}
+/* Graphite en mode sombre : teintes claires pour les textes et liens actifs (sinon gris sur noir). */
+.dark[data-skin="graphite"],
+.dark [data-skin="graphite"] {
+  --color-primary-300: #f4f4f5;
+  --color-primary-400: #e4e4e7;
+}
+/* Rubis : rouge rosé, gris neutres */
+[data-skin="ruby"] {
+  --color-primary-50: #fff1f2;
+  --color-primary-100: #ffe4e6;
+  --color-primary-200: #fecdd3;
+  --color-primary-300: #fda4af;
+  --color-primary-400: #fb7185;
+  --color-primary-500: #f43f5e;
+  --color-primary-600: #e11d48;
+  --color-primary-700: #be123c;
+  --color-primary-800: #9f1239;
+  --color-primary-900: #881337;
+  --color-primary-950: #4c0519;
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f5f5f5;
+  --color-gray-200: #e5e5e5;
+  --color-gray-300: #d4d4d4;
+  --color-gray-400: #a3a3a3;
+  --color-gray-500: #737373;
+  --color-gray-600: #525252;
+  --color-gray-700: #404040;
+  --color-gray-800: #262626;
+  --color-gray-900: #171717;
+  --color-gray-950: #0a0a0a;
+}
+/* Lagon : bleu-vert, gris ardoise, angles très arrondis */
+[data-skin="lagoon"] {
+  --color-primary-50: #f0fdfa;
+  --color-primary-100: #ccfbf1;
+  --color-primary-200: #99f6e4;
+  --color-primary-300: #5eead4;
+  --color-primary-400: #2dd4bf;
+  --color-primary-500: #14b8a6;
+  --color-primary-600: #0d9488;
+  --color-primary-700: #0f766e;
+  --color-primary-800: #115e59;
+  --color-primary-900: #134e4a;
+  --color-primary-950: #042f2e;
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-gray-900: #0f172a;
+  --color-gray-950: #020617;
+}
+/* Minuit : indigo, gris froids */
+[data-skin="midnight"] {
+  --color-primary-50: #eef2ff;
+  --color-primary-100: #e0e7ff;
+  --color-primary-200: #c7d2fe;
+  --color-primary-300: #a5b4fc;
+  --color-primary-400: #818cf8;
+  --color-primary-500: #6366f1;
+  --color-primary-600: #4f46e5;
+  --color-primary-700: #4338ca;
+  --color-primary-800: #3730a3;
+  --color-primary-900: #312e81;
+  --color-primary-950: #1e1b4b;
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1f2937;
+  --color-gray-900: #111827;
+  --color-gray-950: #030712;
+}
+
+/* Océan : interface douce, cartes flottantes sans bordure, ombres bleutées, entrée active pleine */
+[data-skin="ocean"] {
+  --lp-radius: 0.625rem;
+  --lp-radius-card: 1rem;
+  --radius-xs: 0.625rem;
+  --radius-sm: 0.625rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.625rem;
+  --radius-base: 0.625rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1rem;
+  --radius-4xl: 1rem;
+  --radius: 0.625rem;
+  --lp-page-bg: linear-gradient(180deg, color-mix(in oklab, var(--color-primary-100) 75%, var(--color-gray-50)) 0, var(--color-gray-50) 26rem) top / 100% 26rem no-repeat, var(--color-gray-50);
+  --lp-sidebar-border-width: 0px;
+  --lp-sidebar-shadow: 1px 0 0 rgba(15, 23, 42, 0.04), 8px 0 32px -12px rgba(30, 64, 175, 0.16);
+  --lp-side-active-bg: var(--color-primary-600);
+  --lp-side-active-fg: var(--color-white);
+  --lp-side-active-shadow: 0 6px 16px -6px color-mix(in oklab, var(--color-primary-600) 70%, transparent);
+  --lp-side-active-weight: 600;
+  --lp-header-bg: color-mix(in oklab, var(--color-white) 70%, transparent);
+  --lp-header-border: transparent;
+  --lp-header-shadow: 0 1px 0 rgba(15, 23, 42, 0.04), 0 8px 24px -16px rgba(30, 64, 175, 0.25);
+  --lp-card-border-width: 0px;
+  --lp-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 32px -12px rgba(30, 64, 175, 0.20);
+  --lp-card-divider: var(--color-gray-100);
+  --lp-btn-weight: 600;
+  --lp-btn-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --lp-btn-primary-bg: var(--color-primary-600);
+  --lp-btn-primary-hover-bg: var(--color-primary-700);
+  --lp-btn-primary-shadow: 0 6px 16px -6px color-mix(in oklab, var(--color-primary-600) 75%, transparent);
+  --lp-input-bg: var(--color-gray-50);
+  --lp-input-border: var(--color-gray-200);
+  --lp-th-bg: var(--color-primary-50);
+  --lp-th-fg: var(--color-primary-800);
+  --lp-th-transform: none;
+  --lp-th-spacing: 0;
+  --lp-row-border: var(--color-gray-100);
+  --lp-badge-radius: 9999px;
+  --shadow-modal: 0 24px 48px -12px rgba(30, 64, 175, 0.25);
+  --shadow-dropdown: 0 12px 28px -8px rgba(30, 64, 175, 0.20);
+}
+.dark[data-skin="ocean"],
+.dark [data-skin="ocean"] {
+  --lp-page-bg: linear-gradient(180deg, color-mix(in oklab, var(--color-primary-900) 45%, var(--color-gray-950)) 0, var(--color-gray-950) 26rem) top / 100% 26rem no-repeat, var(--color-gray-950);
+  --lp-sidebar-shadow: 1px 0 0 rgba(148, 163, 184, 0.08);
+  --lp-side-active-bg: var(--color-primary-600);
+  --lp-side-active-fg: var(--color-white);
+  --lp-header-bg: color-mix(in oklab, var(--color-gray-950) 70%, transparent);
+  --lp-header-border: transparent;
+  --lp-header-shadow: 0 1px 0 rgba(148, 163, 184, 0.08);
+  --lp-card-shadow: 0 0 0 1px rgba(148, 163, 184, 0.08), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --lp-input-border: var(--color-gray-800);
+  --lp-th-bg: color-mix(in oklab, var(--color-primary-500) 12%, transparent);
+  --lp-th-fg: var(--color-primary-200);
+}
+/* Forêt : papier et vert profond, menu foncé à liseré, en-têtes de carte teintés, lignes alternées */
+[data-skin="forest"] {
+  --lp-radius: 0.25rem;
+  --lp-radius-card: 0.375rem;
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-base: 0.25rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.375rem;
+  --radius-4xl: 0.375rem;
+  --radius: 0.25rem;
+  --lp-page-bg: #efece5;
+  --lp-sidebar-bg: linear-gradient(180deg, #11291f, #0a1c15);
+  --lp-sidebar-border-width: 0px;
+  --lp-side-fg: rgba(236, 253, 245, 0.72);
+  --lp-side-hover-fg: var(--color-white);
+  --lp-side-hover-bg: rgba(255, 255, 255, 0.06);
+  --lp-side-active-fg: var(--color-primary-300);
+  --lp-side-active-bg: rgba(16, 185, 129, 0.14);
+  --lp-side-active-shadow: inset 3px 0 0 var(--color-primary-400);
+  --lp-side-active-weight: 600;
+  --lp-side-section-fg: rgba(167, 243, 208, 0.45);
+  --lp-header-bg: color-mix(in oklab, #efece5 85%, transparent);
+  --lp-header-border: #ddd8cc;
+  --lp-card-border: #ddd8cc;
+  --lp-card-shadow: 0 1px 0 rgba(68, 64, 60, 0.06);
+  --lp-card-header-bg: #f7f5f0;
+  --lp-card-divider: #e7e2d8;
+  --lp-card-title-transform: uppercase;
+  --lp-card-title-spacing: 0.06em;
+  --lp-card-title-size: 0.8125rem;
+  --lp-btn-weight: 600;
+  --lp-btn-primary-bg: var(--color-primary-700);
+  --lp-btn-primary-hover-bg: var(--color-primary-800);
+  --lp-input-border: #d6d0c4;
+  --lp-th-bg: #f7f5f0;
+  --lp-th-fg: var(--color-gray-600);
+  --lp-th-border: inset 0 -1px 0 #ddd8cc;
+  --lp-row-border: #e7e2d8;
+  --lp-row-stripe: #faf9f6;
+}
+.dark[data-skin="forest"],
+.dark [data-skin="forest"] {
+  --lp-page-bg: #0c0f0d;
+  --lp-sidebar-bg: linear-gradient(180deg, #0d2219, #07140f);
+  --lp-side-fg: rgba(236, 253, 245, 0.68);
+  --lp-side-hover-fg: var(--color-white);
+  --lp-side-hover-bg: rgba(255, 255, 255, 0.05);
+  --lp-side-active-fg: var(--color-primary-300);
+  --lp-side-active-bg: rgba(16, 185, 129, 0.12);
+  --lp-side-section-fg: rgba(167, 243, 208, 0.4);
+  --lp-header-bg: rgba(12, 15, 13, 0.8);
+  --lp-card-bg: #151a17;
+  --lp-card-border: #26302a;
+  --lp-card-header-bg: #111612;
+  --lp-card-divider: #26302a;
+  --lp-input-bg: #0c0f0d;
+  --lp-input-border: #334039;
+  --lp-th-bg: #111612;
+  --lp-th-fg: var(--color-gray-300);
+  --lp-th-border: inset 0 -1px 0 #26302a;
+  --lp-row-border: #1f2722;
+  --lp-row-stripe: #121714;
+}
+/* Améthyste : verre dépoli sur fond dégradé, cartes translucides, boutons en dégradé */
+[data-skin="amethyst"] {
+  --lp-radius: 0.75rem;
+  --lp-radius-card: 1.25rem;
+  --radius-xs: 0.75rem;
+  --radius-sm: 0.75rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.75rem;
+  --radius-base: 0.75rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 1.25rem;
+  --radius: 0.75rem;
+  --lp-page-bg: radial-gradient(at 0% 0%, #ede9fe 0, transparent 45%) fixed, radial-gradient(at 100% 0%, #fae8ff 0, transparent 40%) fixed, radial-gradient(at 50% 100%, #e0e7ff 0, transparent 55%) fixed, #faf8ff;
+  --lp-sidebar-bg: rgba(255, 255, 255, 0.55);
+  --lp-sidebar-border: rgba(255, 255, 255, 0.8);
+  --lp-sidebar-backdrop: blur(18px) saturate(1.4);
+  --lp-sidebar-shadow: 0 0 40px -12px rgba(109, 40, 217, 0.18);
+  --lp-side-hover-bg: rgba(139, 92, 246, 0.08);
+  --lp-side-active-bg: linear-gradient(135deg, var(--color-primary-600), #c026d3);
+  --lp-side-active-fg: var(--color-white);
+  --lp-side-active-shadow: 0 8px 20px -8px rgba(124, 58, 237, 0.6);
+  --lp-side-active-weight: 600;
+  --lp-header-bg: rgba(255, 255, 255, 0.5);
+  --lp-header-border: rgba(255, 255, 255, 0.8);
+  --lp-card-bg: rgba(255, 255, 255, 0.66);
+  --lp-card-border: rgba(255, 255, 255, 0.9);
+  --lp-card-backdrop: blur(16px) saturate(1.3);
+  --lp-card-shadow: 0 10px 40px -12px rgba(91, 33, 182, 0.20);
+  --lp-card-divider: rgba(139, 92, 246, 0.12);
+  --lp-btn-weight: 600;
+  --lp-btn-primary-bg: linear-gradient(135deg, var(--color-primary-600), #c026d3);
+  --lp-btn-primary-hover-bg: linear-gradient(135deg, var(--color-primary-700), #a21caf);
+  --lp-btn-primary-shadow: 0 8px 20px -8px rgba(124, 58, 237, 0.6);
+  --lp-input-bg: rgba(255, 255, 255, 0.7);
+  --lp-input-border: var(--color-primary-200);
+  --lp-th-bg: rgba(139, 92, 246, 0.07);
+  --lp-th-fg: var(--color-primary-800);
+  --lp-th-transform: none;
+  --lp-th-spacing: 0;
+  --lp-row-border: rgba(139, 92, 246, 0.10);
+  --lp-row-hover: rgba(139, 92, 246, 0.06);
+  --lp-badge-radius: 9999px;
+  --shadow-modal: 0 24px 60px -16px rgba(91, 33, 182, 0.35);
+  --shadow-dropdown: 0 12px 32px -10px rgba(91, 33, 182, 0.25);
+}
+.dark[data-skin="amethyst"],
+.dark [data-skin="amethyst"] {
+  --lp-page-bg: radial-gradient(at 0% 0%, rgba(124, 58, 237, 0.28) 0, transparent 45%) fixed, radial-gradient(at 100% 0%, rgba(192, 38, 211, 0.18) 0, transparent 40%) fixed, radial-gradient(at 50% 100%, rgba(79, 70, 229, 0.18) 0, transparent 55%) fixed, #0b0a12;
+  --lp-sidebar-bg: rgba(24, 24, 27, 0.5);
+  --lp-sidebar-border: rgba(255, 255, 255, 0.06);
+  --lp-side-hover-bg: rgba(255, 255, 255, 0.05);
+  --lp-side-active-bg: linear-gradient(135deg, var(--color-primary-600), #c026d3);
+  --lp-side-active-fg: var(--color-white);
+  --lp-header-bg: rgba(11, 10, 18, 0.55);
+  --lp-header-border: rgba(255, 255, 255, 0.06);
+  --lp-card-bg: rgba(24, 24, 27, 0.55);
+  --lp-card-border: rgba(255, 255, 255, 0.07);
+  --lp-card-shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.6);
+  --lp-card-divider: rgba(255, 255, 255, 0.06);
+  --lp-input-bg: rgba(9, 9, 11, 0.5);
+  --lp-input-border: rgba(167, 139, 250, 0.25);
+  --lp-th-bg: rgba(139, 92, 246, 0.12);
+  --lp-th-fg: var(--color-primary-200);
+  --lp-row-border: rgba(255, 255, 255, 0.05);
+  --lp-row-hover: rgba(139, 92, 246, 0.10);
+}
+/* Graphite : brut et technique, bordures épaisses, ombres décalées pleines, titres et boutons en chasse fixe */
+[data-skin="graphite"] {
+  --lp-radius: 0px;
+  --lp-radius-card: 0px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-base: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  --radius: 0px;
+  --lp-heading-font: var(--font-mono);
+  --lp-page-bg: radial-gradient(circle, var(--color-gray-300) 1px, transparent 1.2px) 0 0 / 16px 16px, var(--color-gray-100);
+  --lp-sidebar-border: var(--color-gray-900);
+  --lp-sidebar-border-width: 2px;
+  --lp-side-fg: var(--color-gray-700);
+  --lp-side-active-bg: var(--color-gray-900);
+  --lp-side-active-fg: var(--color-white);
+  --lp-side-active-weight: 600;
+  --lp-side-section-fg: var(--color-gray-500);
+  --lp-header-bg: var(--color-white);
+  --lp-header-border: var(--color-gray-900);
+  --lp-header-border-width: 2px;
+  --lp-card-border: var(--color-gray-900);
+  --lp-card-border-width: 2px;
+  --lp-card-shadow: 5px 5px 0 0 var(--color-gray-900);
+  --lp-card-divider: var(--color-gray-900);
+  --lp-card-title-transform: uppercase;
+  --lp-card-title-spacing: 0.04em;
+  --lp-card-title-size: 0.875rem;
+  --lp-btn-font: var(--font-mono);
+  --lp-btn-weight: 600;
+  --lp-btn-transform: uppercase;
+  --lp-btn-spacing: 0.04em;
+  --lp-btn-border: 2px solid var(--color-gray-900);
+  --lp-btn-shadow: 3px 3px 0 0 var(--color-gray-900);
+  --lp-btn-primary-bg: var(--color-white);
+  --lp-btn-primary-hover-bg: var(--color-gray-100);
+  --lp-btn-primary-fg: var(--color-gray-900);
+  --lp-input-border: var(--color-gray-900);
+  --lp-input-border-width: 2px;
+  --lp-th-bg: var(--color-gray-900);
+  --lp-th-fg: var(--color-white);
+  --lp-th-spacing: 0.06em;
+  --lp-row-border: var(--color-gray-300);
+  --lp-row-hover: var(--color-gray-100);
+  --shadow-modal: 8px 8px 0 0 var(--color-gray-900);
+  --shadow-dropdown: 4px 4px 0 0 var(--color-gray-900);
+}
+.dark[data-skin="graphite"],
+.dark [data-skin="graphite"] {
+  --lp-page-bg: radial-gradient(circle, var(--color-gray-800) 1px, transparent 1.2px) 0 0 / 16px 16px, var(--color-gray-950);
+  --lp-sidebar-border: var(--color-gray-500);
+  --lp-side-fg: var(--color-gray-300);
+  --lp-side-active-bg: var(--color-gray-100);
+  --lp-side-active-fg: var(--color-gray-900);
+  --lp-header-bg: var(--color-gray-950);
+  --lp-header-border: var(--color-gray-500);
+  --lp-card-border: var(--color-gray-500);
+  --lp-card-shadow: 5px 5px 0 0 var(--color-gray-700);
+  --lp-card-divider: var(--color-gray-600);
+  --lp-btn-border: 2px solid var(--color-gray-400);
+  --lp-btn-shadow: 3px 3px 0 0 var(--color-gray-700);
+  --lp-btn-primary-bg: var(--color-gray-950);
+  --lp-btn-primary-hover-bg: var(--color-gray-800);
+  --lp-btn-primary-fg: var(--color-white);
+  --lp-input-border: var(--color-gray-500);
+  --lp-th-bg: var(--color-gray-200);
+  --lp-th-fg: var(--color-gray-900);
+  --lp-row-border: var(--color-gray-800);
+  --lp-row-hover: var(--color-gray-800);
+  --shadow-modal: 8px 8px 0 0 var(--color-gray-700);
+  --shadow-dropdown: 4px 4px 0 0 var(--color-gray-700);
+}
+/* Rubis : éditorial, titres à empattements, fond ivoire, liseré rouge en haut des cartes, boutons en capitales */
+[data-skin="ruby"] {
+  --lp-radius: 0.125rem;
+  --lp-radius-card: 0.25rem;
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.125rem;
+  --radius-md: 0.125rem;
+  --radius-lg: 0.125rem;
+  --radius-base: 0.125rem;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.25rem;
+  --radius-3xl: 0.25rem;
+  --radius-4xl: 0.25rem;
+  --radius: 0.125rem;
+  --lp-heading-font: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --lp-page-bg: #faf7f4;
+  --lp-sidebar-bg: #faf7f4;
+  --lp-sidebar-border: #eadfd8;
+  --lp-side-radius: 0px;
+  --lp-side-hover-bg: rgba(225, 29, 72, 0.05);
+  --lp-side-active-bg: transparent;
+  --lp-side-active-fg: var(--color-primary-700);
+  --lp-side-active-shadow: inset 2px 0 0 var(--color-primary-600);
+  --lp-side-active-weight: 600;
+  --lp-header-bg: rgba(250, 247, 244, 0.85);
+  --lp-header-border: #eadfd8;
+  --lp-card-border: #ece3dc;
+  --lp-card-accent: inset 0 3px 0 0 var(--color-primary-600);
+  --lp-card-shadow: 0 1px 2px rgba(76, 5, 25, 0.04);
+  --lp-card-divider: #f1e9e3;
+  --lp-card-title-size: 1.0625rem;
+  --lp-btn-weight: 600;
+  --lp-btn-transform: uppercase;
+  --lp-btn-spacing: 0.08em;
+  --lp-btn-primary-bg: var(--color-primary-700);
+  --lp-btn-primary-hover-bg: var(--color-primary-800);
+  --lp-input-border: #e2d6ce;
+  --lp-th-bg: transparent;
+  --lp-th-fg: var(--color-gray-900);
+  --lp-th-spacing: 0.08em;
+  --lp-th-border: inset 0 -2px 0 var(--color-gray-900);
+  --lp-row-border: #f1e9e3;
+  --lp-row-hover: rgba(225, 29, 72, 0.035);
+}
+.dark[data-skin="ruby"],
+.dark [data-skin="ruby"] {
+  --lp-page-bg: #120c0d;
+  --lp-sidebar-bg: #120c0d;
+  --lp-sidebar-border: #2a1f21;
+  --lp-side-hover-bg: rgba(244, 63, 94, 0.08);
+  --lp-side-active-bg: transparent;
+  --lp-side-active-fg: var(--color-primary-300);
+  --lp-header-bg: rgba(18, 12, 13, 0.85);
+  --lp-header-border: #2a1f21;
+  --lp-card-bg: #1a1314;
+  --lp-card-border: #2e2224;
+  --lp-card-accent: inset 0 3px 0 0 var(--color-primary-500);
+  --lp-card-divider: #2a1f21;
+  --lp-input-bg: #120c0d;
+  --lp-input-border: #3a2c2f;
+  --lp-th-bg: transparent;
+  --lp-th-fg: var(--color-gray-100);
+  --lp-th-border: inset 0 -2px 0 var(--color-gray-300);
+  --lp-row-border: #2a1f21;
+  --lp-row-hover: rgba(244, 63, 94, 0.06);
+}
+/* Lagon : tout en rondeur, menu détaché en dégradé, boutons en pilule, cartes sans bordure */
+[data-skin="lagoon"] {
+  --lp-radius: 0.75rem;
+  --lp-radius-card: 1.5rem;
+  --radius-xs: 0.75rem;
+  --radius-sm: 0.75rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.75rem;
+  --radius-base: 0.75rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 1.5rem;
+  --radius: 0.75rem;
+  --lp-page-bg: linear-gradient(160deg, #ecfeff 0%, #f0fdfa 40%, #f8fafc 100%) fixed;
+  --lp-sidebar-bg: linear-gradient(170deg, var(--color-primary-600), var(--color-primary-800) 60%, #0b3b4a);
+  --lp-sidebar-border-width: 0px;
+  --lp-sidebar-inset: 0.75rem;
+  --lp-sidebar-radius: 1.5rem;
+  --lp-sidebar-shadow: 0 20px 40px -16px rgba(13, 148, 136, 0.45);
+  --lp-side-radius: 9999px;
+  --lp-side-fg: rgba(255, 255, 255, 0.82);
+  --lp-side-hover-fg: var(--color-white);
+  --lp-side-hover-bg: rgba(255, 255, 255, 0.12);
+  --lp-side-active-bg: var(--color-white);
+  --lp-side-active-fg: var(--color-primary-700);
+  --lp-side-active-shadow: 0 6px 16px -6px rgba(4, 47, 46, 0.45);
+  --lp-side-active-weight: 600;
+  --lp-side-section-fg: rgba(255, 255, 255, 0.55);
+  --lp-header-bg: rgba(240, 253, 250, 0.7);
+  --lp-header-border: transparent;
+  --lp-card-border-width: 0px;
+  --lp-card-shadow: 0 2px 4px rgba(15, 118, 110, 0.04), 0 16px 40px -16px rgba(15, 118, 110, 0.25);
+  --lp-card-divider: #e6f4f1;
+  --lp-btn-radius: 9999px;
+  --lp-btn-weight: 600;
+  --lp-btn-primary-bg: linear-gradient(135deg, var(--color-primary-500), #0891b2);
+  --lp-btn-primary-hover-bg: linear-gradient(135deg, var(--color-primary-600), #0e7490);
+  --lp-btn-primary-shadow: 0 8px 18px -8px rgba(13, 148, 136, 0.6);
+  --lp-input-bg: #f6fefc;
+  --lp-input-border: var(--color-primary-200);
+  --lp-input-radius: 0.875rem;
+  --lp-th-bg: transparent;
+  --lp-th-fg: var(--color-primary-700);
+  --lp-th-transform: none;
+  --lp-th-spacing: 0;
+  --lp-th-border: inset 0 -1px 0 #ccefe8;
+  --lp-row-border: #edf7f5;
+  --lp-row-hover: rgba(20, 184, 166, 0.06);
+  --lp-badge-radius: 9999px;
+  --shadow-modal: 0 24px 60px -16px rgba(15, 118, 110, 0.35);
+  --shadow-dropdown: 0 12px 32px -10px rgba(15, 118, 110, 0.25);
+}
+.dark[data-skin="lagoon"],
+.dark [data-skin="lagoon"] {
+  --lp-page-bg: radial-gradient(at 20% 0%, rgba(20, 184, 166, 0.18) 0, transparent 50%) fixed, radial-gradient(at 100% 100%, rgba(8, 145, 178, 0.15) 0, transparent 50%) fixed, #03141a;
+  --lp-sidebar-bg: linear-gradient(170deg, #0f4c4a, #082f35 60%, #061f26);
+  --lp-sidebar-shadow: 0 20px 40px -16px rgba(0, 0, 0, 0.6);
+  --lp-side-fg: rgba(255, 255, 255, 0.75);
+  --lp-side-hover-fg: var(--color-white);
+  --lp-side-hover-bg: rgba(255, 255, 255, 0.08);
+  --lp-side-active-bg: var(--color-primary-300);
+  --lp-side-active-fg: #042f2e;
+  --lp-side-section-fg: rgba(255, 255, 255, 0.45);
+  --lp-header-bg: rgba(3, 20, 26, 0.7);
+  --lp-header-border: transparent;
+  --lp-card-bg: #0a1f26;
+  --lp-card-shadow: 0 0 0 1px rgba(94, 234, 212, 0.08), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
+  --lp-card-divider: rgba(94, 234, 212, 0.08);
+  --lp-input-bg: #04161c;
+  --lp-input-border: rgba(94, 234, 212, 0.2);
+  --lp-th-bg: transparent;
+  --lp-th-fg: var(--color-primary-300);
+  --lp-th-border: inset 0 -1px 0 rgba(94, 234, 212, 0.12);
+  --lp-row-border: rgba(94, 234, 212, 0.06);
+  --lp-row-hover: rgba(20, 184, 166, 0.08);
+}
+/* Minuit : console de nuit, menu bleu nuit lumineux, en-têtes de tableau foncés, boutons à halo */
+[data-skin="midnight"] {
+  --lp-radius: 0.5rem;
+  --lp-radius-card: 0.625rem;
+  --radius-xs: 0.5rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.5rem;
+  --radius-base: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.625rem;
+  --radius-4xl: 0.625rem;
+  --radius: 0.5rem;
+  --lp-page-bg: var(--color-gray-100);
+  --lp-sidebar-bg: linear-gradient(180deg, #13113a, #0b0a24);
+  --lp-sidebar-border-width: 0px;
+  --lp-side-fg: rgba(199, 210, 254, 0.72);
+  --lp-side-hover-fg: var(--color-white);
+  --lp-side-hover-bg: rgba(129, 140, 248, 0.10);
+  --lp-side-active-bg: rgba(99, 102, 241, 0.22);
+  --lp-side-active-fg: var(--color-white);
+  --lp-side-active-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.45), 0 0 18px -2px rgba(99, 102, 241, 0.55);
+  --lp-side-active-weight: 600;
+  --lp-side-section-fg: rgba(165, 180, 252, 0.45);
+  --lp-header-bg: rgba(255, 255, 255, 0.85);
+  --lp-card-shadow: 0 1px 2px rgba(17, 24, 39, 0.05), 0 4px 12px -4px rgba(49, 46, 129, 0.10);
+  --lp-card-header-bg: linear-gradient(180deg, var(--color-gray-50), var(--color-white));
+  --lp-btn-primary-bg: var(--color-primary-600);
+  --lp-btn-primary-hover-bg: var(--color-primary-700);
+  --lp-btn-primary-shadow: 0 4px 14px -3px rgba(79, 70, 229, 0.6);
+  --lp-th-bg: #13113a;
+  --lp-th-fg: #e0e7ff;
+  --lp-th-spacing: 0.06em;
+  --lp-badge-radius: 9999px;
+  --shadow-modal: 0 24px 48px -12px rgba(30, 27, 75, 0.35);
+  --shadow-dropdown: 0 12px 28px -8px rgba(30, 27, 75, 0.25);
+}
+.dark[data-skin="midnight"],
+.dark [data-skin="midnight"] {
+  --lp-page-bg: radial-gradient(at 50% -10%, rgba(99, 102, 241, 0.18) 0, transparent 55%) fixed, #05051a;
+  --lp-sidebar-bg: linear-gradient(180deg, #0d0c2b, #06061a);
+  --lp-sidebar-shadow: 1px 0 0 rgba(129, 140, 248, 0.12);
+  --lp-side-fg: rgba(199, 210, 254, 0.7);
+  --lp-side-hover-fg: var(--color-white);
+  --lp-side-hover-bg: rgba(129, 140, 248, 0.10);
+  --lp-side-active-bg: rgba(99, 102, 241, 0.22);
+  --lp-side-active-fg: var(--color-white);
+  --lp-side-section-fg: rgba(165, 180, 252, 0.4);
+  --lp-header-bg: rgba(5, 5, 26, 0.8);
+  --lp-header-border: rgba(129, 140, 248, 0.12);
+  --lp-card-bg: #0c0d26;
+  --lp-card-border: rgba(129, 140, 248, 0.14);
+  --lp-card-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 10px 30px -10px rgba(79, 70, 229, 0.25);
+  --lp-card-header-bg: linear-gradient(180deg, rgba(129, 140, 248, 0.06), transparent);
+  --lp-card-divider: rgba(129, 140, 248, 0.12);
+  --lp-input-bg: #070818;
+  --lp-input-border: rgba(129, 140, 248, 0.25);
+  --lp-th-bg: rgba(99, 102, 241, 0.16);
+  --lp-th-fg: var(--color-primary-200);
+  --lp-row-border: rgba(129, 140, 248, 0.08);
+  --lp-row-hover: rgba(99, 102, 241, 0.10);
+}
+/* Menu latéral toujours foncé (forest, lagoon, midnight) : logo clair, même en mode clair. */
+[data-skin="forest"] .app-sidebar .app-logo-light,
+[data-skin="lagoon"] .app-sidebar .app-logo-light,
+[data-skin="midnight"] .app-sidebar .app-logo-light {
+  display: none;
+}
+[data-skin="forest"] .app-sidebar .app-logo-dark,
+[data-skin="lagoon"] .app-sidebar .app-logo-dark,
+[data-skin="midnight"] .app-sidebar .app-logo-dark {
+  display: block;
+}
+
+@layer base {
+  [x-cloak] {
+    display: none !important;
+  }
+  /* Place de la barre de défilement toujours réservée : une page courte et une page longue
+     ont la même largeur (G-054). */
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+  /* Titres en 700, couleur #171717 (thème). */
+  h1,
+  h2,
+  h3 {
+    @apply font-bold;
+    font-family: var(--lp-heading-font);
+  }
+}
+
+/* Composants W3Panel : classes courtes pour les motifs répétés des gabarits. */
+@layer components {
+  /* Boutons : principal rouge, secondaire noir, sans bordure ni ombre. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-60;
+    border-radius: var(--lp-btn-radius);
+    border: var(--lp-btn-border);
+    box-shadow: var(--lp-btn-shadow);
+    font-family: var(--lp-btn-font);
+    font-weight: var(--lp-btn-weight);
+    letter-spacing: var(--lp-btn-spacing);
+    text-transform: var(--lp-btn-transform);
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+  .btn-lg {
+    @apply px-5 py-2.5 text-base;
+  }
+  .btn-primary {
+    @apply focus-visible:ring-primary-300 dark:focus-visible:ring-primary-800;
+    background: var(--lp-btn-primary-bg);
+    box-shadow: var(--lp-btn-primary-shadow);
+    color: var(--lp-btn-primary-fg);
+  }
+  .btn-primary:hover {
+    background: var(--lp-btn-primary-hover-bg);
+  }
+  .btn-secondary {
+    @apply bg-gray-900 text-white hover:bg-gray-800 focus-visible:ring-gray-300 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200 dark:focus-visible:ring-gray-700;
+  }
+  /* Actions personnalisées d'un site (G-404) : contour de la couleur primaire, pour les
+     distinguer des boutons pleins du panneau. */
+  .btn-action {
+    @apply border border-primary-500 bg-transparent text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-300 dark:border-primary-400 dark:text-primary-400 dark:hover:bg-primary-500/10 dark:focus-visible:ring-primary-800;
+  }
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-300 dark:focus-visible:ring-red-900;
+  }
+  .btn-ghost {
+    @apply text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white dark:focus-visible:ring-gray-700;
+  }
+  .icon-btn {
+    @apply inline-flex size-9 items-center justify-center rounded-(--lp-radius) text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white dark:focus-visible:ring-gray-700;
+  }
+
+  /* Cartes : fond blanc, bordure #E2E8F0, sans ombre. */
+  .card {
+    border-radius: var(--lp-radius-card);
+    border: var(--lp-card-border-width) solid var(--lp-card-border);
+    background: var(--lp-card-bg);
+    box-shadow: var(--lp-card-accent), var(--lp-card-shadow);
+    -webkit-backdrop-filter: var(--lp-card-backdrop);
+    backdrop-filter: var(--lp-card-backdrop);
+  }
+  .card-header {
+    @apply flex flex-wrap items-center justify-between gap-3 px-5 py-4;
+    border-bottom: 1px solid var(--lp-card-divider);
+    background: var(--lp-card-header-bg);
+    border-start-start-radius: var(--lp-radius-card);
+    border-start-end-radius: var(--lp-radius-card);
+  }
+  .card-title {
+    @apply font-bold text-gray-900 dark:text-white;
+    font-family: var(--lp-card-title-font);
+    font-size: var(--lp-card-title-size);
+    letter-spacing: var(--lp-card-title-spacing);
+    line-height: 1.5rem;
+    text-transform: var(--lp-card-title-transform);
+  }
+  .card-body {
+    @apply px-5 py-4;
+  }
+
+  /* Tableaux : en-tête #F1F5F9 / #334155, survol #FFF7ED. */
+  .table-modern {
+    @apply w-full text-left text-sm text-gray-600 dark:text-gray-300;
+  }
+  .table-modern thead th {
+    @apply px-5 py-3 text-xs font-semibold;
+    background: var(--lp-th-bg);
+    box-shadow: var(--lp-th-border);
+    color: var(--lp-th-fg);
+    letter-spacing: var(--lp-th-spacing);
+    text-transform: var(--lp-th-transform);
+  }
+  .table-modern tbody tr {
+    @apply transition-colors;
+    border-top: 1px solid var(--lp-row-border);
+  }
+  .table-modern tbody tr:nth-child(even) {
+    background-color: var(--lp-row-stripe);
+  }
+  .table-modern tbody tr:hover {
+    background-color: var(--lp-row-hover);
+  }
+  .table-modern tbody td {
+    @apply px-5 py-3.5 align-middle;
+  }
+
+  /* Liens et badges (badge principal : #FFF1F0 / #BC0700). */
+  .link {
+    @apply font-medium text-primary-600 hover:text-primary-700 hover:underline dark:text-primary-400 dark:hover:text-primary-300;
+  }
+  .link-danger {
+    @apply font-medium text-red-600 hover:text-red-700 hover:underline dark:text-red-400 dark:hover:text-red-300;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-(--lp-badge-radius) px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset;
+  }
+  .badge-gray {
+    @apply bg-gray-100 text-gray-700 ring-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700;
+  }
+  .badge-primary {
+    @apply bg-primary-50 text-primary-700 ring-primary-200 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/30;
+  }
+  .badge-green {
+    @apply bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-500/10 dark:text-green-300 dark:ring-green-500/30;
+  }
+  .badge-red {
+    @apply bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/30;
+  }
+  .badge-amber {
+    @apply bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30;
+  }
+
+  /* Messages (flash : success #16A34A, danger #DC2626, warning #D97706, info #0284C7). */
+  .alert {
+    @apply flex items-start gap-3 rounded-(--lp-radius) border px-4 py-3 text-sm;
+  }
+  .alert-success {
+    @apply border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950/50 dark:text-green-300;
+  }
+  .alert-danger,
+  .alert-error {
+    @apply border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300;
+  }
+  .alert-warning {
+    @apply border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300;
+  }
+  .alert-info {
+    @apply border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950/50 dark:text-sky-300;
+  }
+
+  /* Formulaires : les widgets rendus par internal/form (form_widget) sont stylés ici,
+     sans classe à poser côté Go. Champ : fond blanc, bordure #CBD5E1, focus #FF0900. */
+  .form-modern label {
+    @apply mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300;
+  }
+  .form-modern label.required::after {
+    content: " *";
+    @apply text-red-500;
+  }
+  .form-modern input:where([type="text"], [type="password"], [type="email"], [type="number"], [type="url"], [type="search"]),
+  .form-modern select,
+  .form-modern textarea,
+  .input {
+    @apply block w-full px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:text-white dark:placeholder:text-gray-500;
+    border-radius: var(--lp-input-radius);
+    border: var(--lp-input-border-width) solid var(--lp-input-border);
+    background-color: var(--lp-input-bg);
+    &:focus {
+      border-color: var(--color-primary-500);
+    }
+    &:disabled {
+      background-color: var(--color-gray-100);
+    }
+    &:where(.dark, .dark *):disabled {
+      background-color: var(--color-gray-800);
+    }
+  }
+  .form-modern input[type="checkbox"] {
+    @apply size-4 rounded-(--lp-radius) border-gray-300 text-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800;
+  }
+  .form-modern .field-error input,
+  .form-modern .field-error select,
+  .form-modern .field-error textarea {
+    @apply border-red-500 focus:border-red-500 focus:ring-red-500/15;
+  }
+  /* Bascule (case à cocher rendue par internal/form dans un .switch), carrée. */
+  .switch input[type="checkbox"] {
+    @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-(--lp-radius) border-0 bg-gray-300 transition-colors checked:bg-primary-500 focus:ring-4 focus:ring-primary-500/20 focus:ring-offset-0 focus:outline-none dark:bg-gray-700 dark:checked:bg-primary-500;
+    background-image: none;
+  }
+  .switch input[type="checkbox"]::before {
+    content: "";
+    @apply absolute top-0.5 left-0.5 size-5 rounded-(--lp-radius) bg-white transition-transform;
+  }
+  .switch input[type="checkbox"]:checked::before {
+    @apply translate-x-5;
+  }
+  .switch label {
+    @apply mb-0;
+  }
+  /* Boutons secondaires rendus par internal/form (Annuler…) : classe « btn » sans couleur. */
+  .form-modern button[type="button"].btn:not(.btn-primary, .btn-danger, .btn-secondary, .btn-ghost) {
+    @apply border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800;
+  }
+  .form-modern .field-errors {
+    @apply mt-1.5 text-sm text-red-600 dark:text-red-400;
+  }
+  /* Bouton d'envoi sans couleur propre (internal/form) : couleur principale. Les boutons à
+     couleur ou à icône (G-198 : actions en formulaires POST ; AG-45 : un bouton de suppression
+     rendu en orange) gardent la leur. */
+  .form-modern button[type="submit"]:not(.btn-danger, .btn-secondary, .btn-ghost, .icon-btn) {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300 dark:focus-visible:ring-primary-800;
+    background: var(--lp-btn-primary-bg);
+    border-radius: var(--lp-btn-radius);
+    border: var(--lp-btn-border);
+    box-shadow: var(--lp-btn-primary-shadow);
+    color: var(--lp-btn-primary-fg);
+    font-family: var(--lp-btn-font);
+    font-weight: var(--lp-btn-weight);
+    letter-spacing: var(--lp-btn-spacing);
+    text-transform: var(--lp-btn-transform);
+  }
+  .form-modern button[type="submit"]:not(.btn-danger, .btn-secondary, .btn-ghost, .icon-btn):hover {
+    background: var(--lp-btn-primary-hover-bg);
+  }
+
+  /* Navigation latérale : fond blanc, texte #475569, entrée active #FFF1F0 / #E00800. */
+  .nav-item {
+    @apply flex items-center gap-3 rounded-(--lp-radius) px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white;
+  }
+  .nav-item[aria-current="page"] {
+    @apply bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400;
+  }
+  .nav-section {
+    @apply px-3 pt-5 pb-2 text-xs font-semibold tracking-wider text-gray-400 uppercase dark:text-gray-500;
+  }
+
+  /* Mise en page (G-297) : fond de page, menu latéral et barre du haut suivent le thème. */
+  .app-body {
+    background: var(--lp-page-bg);
+  }
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: 260px;
+    background: var(--lp-sidebar-bg);
+    border-inline-end: var(--lp-sidebar-border-width) solid var(--lp-sidebar-border);
+    box-shadow: var(--lp-sidebar-shadow);
+    -webkit-backdrop-filter: var(--lp-sidebar-backdrop);
+    backdrop-filter: var(--lp-sidebar-backdrop);
+  }
+  /* Menu détaché (Lagon) : en grand écran seulement ; le tiroir du mobile reste collé au bord. */
+  @media (width >= 64rem) {
+    .app-sidebar {
+      top: var(--lp-sidebar-inset);
+      bottom: var(--lp-sidebar-inset);
+      inset-inline-start: var(--lp-sidebar-inset);
+      width: calc(260px - 2 * var(--lp-sidebar-inset));
+      border-radius: var(--lp-sidebar-radius);
+    }
+  }
+  .app-sidebar .nav-item {
+    border-radius: var(--lp-side-radius);
+    color: var(--lp-side-fg);
+  }
+  .app-sidebar .nav-item:hover {
+    background: var(--lp-side-hover-bg);
+    color: var(--lp-side-hover-fg);
+  }
+  .app-sidebar .nav-item[aria-current="page"] {
+    background: var(--lp-side-active-bg);
+    box-shadow: var(--lp-side-active-shadow);
+    color: var(--lp-side-active-fg);
+    font-weight: var(--lp-side-active-weight);
+  }
+  .app-sidebar .nav-section {
+    color: var(--lp-side-section-fg);
+  }
+  .app-sidebar .icon-btn {
+    color: var(--lp-side-fg);
+  }
+  .app-sidebar .icon-btn:hover {
+    background: var(--lp-side-hover-bg);
+    color: var(--lp-side-hover-fg);
+  }
+  .app-header {
+    background: var(--lp-header-bg);
+    border-bottom: var(--lp-header-border-width) solid var(--lp-header-border);
+    box-shadow: var(--lp-header-shadow);
+  }
+
+  /* Aperçus de la page Theme (G-297) : mêmes variables que la mise en page. */
+  .skin-preview {
+    background: var(--lp-page-bg);
+  }
+  .skin-preview-sidebar {
+    margin: calc(var(--lp-sidebar-inset) / 3);
+    border-radius: calc(var(--lp-sidebar-radius) / 2);
+    border-inline-end: var(--lp-sidebar-border-width) solid var(--lp-sidebar-border);
+    background: var(--lp-sidebar-bg);
+    box-shadow: var(--lp-sidebar-shadow);
+  }
+  .skin-preview-item {
+    border-radius: var(--lp-side-radius);
+    background: var(--lp-side-fg);
+    opacity: 0.35;
+  }
+  .skin-preview-active {
+    border-radius: var(--lp-side-radius);
+    background: var(--lp-side-active-bg);
+    box-shadow: var(--lp-side-active-shadow);
+  }
+  .skin-preview-th {
+    background: var(--lp-th-bg);
+    box-shadow: var(--lp-th-border);
+  }
+  .skin-preview-btn {
+    border-radius: var(--lp-btn-radius);
+    border: var(--lp-btn-border);
+    background: var(--lp-btn-primary-bg);
+    box-shadow: var(--lp-btn-primary-shadow);
+  }
+
+  /* Onglets d'un site */
+  .tab {
+    @apply inline-flex shrink-0 items-center border-b-2 border-transparent px-1 py-3 text-sm font-medium whitespace-nowrap text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:border-gray-600 dark:hover:text-gray-200;
+  }
+  .tab[aria-current="page"],
+  .tab[data-active] {
+    @apply border-primary-500 text-primary-600 dark:border-primary-400 dark:text-primary-400;
+  }
+
+  /* Navigation d'un site en cartes (affichage : règles hors couche en fin de fichier). */
+  .site-nav-card {
+    @apply flex min-h-12 items-center gap-2 rounded-(--lp-radius) border border-gray-200 bg-white px-2.5 py-2.5 sm:gap-3 sm:px-3 text-sm font-medium text-gray-700 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-gray-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-primary-500/40 dark:hover:bg-primary-500/10 dark:hover:text-white dark:focus-visible:ring-primary-800;
+  }
+  .site-nav-card[aria-current="page"] {
+    @apply border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-400 dark:bg-primary-500/10 dark:text-primary-300;
+  }
+  .site-nav-card-icon {
+    @apply flex size-7 shrink-0 items-center justify-center rounded-(--lp-radius) bg-gray-100 text-gray-600 sm:size-8 dark:bg-gray-800 dark:text-gray-400;
+  }
+  .site-nav-card[aria-current="page"] .site-nav-card-icon {
+    @apply bg-primary-500 text-white dark:bg-primary-500 dark:text-white;
+  }
+  /* Actions personnalisées du site (G-404) : tuiles et entrées du menu burger au contour et au
+     texte de la couleur primaire, après les onglets. */
+  .site-nav-card-action {
+    @apply border-primary-500 text-primary-700 dark:border-primary-400 dark:text-primary-300;
+  }
+  .site-nav-card-action .site-nav-card-icon {
+    @apply bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400;
+  }
+  .nav-item-action {
+    @apply w-full text-primary-600 hover:bg-primary-50 hover:text-primary-700 dark:text-primary-400 dark:hover:bg-primary-500/10 dark:hover:text-primary-300;
+  }
+  .site-nav-actions-separator {
+    @apply my-1.5 border-t border-gray-200 dark:border-gray-800;
+  }
+  /* Console d'un site (module Console, G-353) : terminal xterm.js, toujours sombre, couleurs
+     du thème actif (lues par src/console.js dans le style calculé). */
+  .console-terminal {
+    @apply h-[60vh] min-h-72 overflow-hidden rounded-(--lp-radius) bg-gray-950 p-2 text-gray-100;
+  }
+  .console-fullscreen {
+    @apply flex flex-col overflow-auto bg-gray-50 p-4 dark:bg-gray-950;
+  }
+  .console-fullscreen .console-terminal {
+    @apply h-auto flex-1;
+  }
+}
+
+/* Navigation d'un site : onglets (.site-nav-list) ou cartes (.site-nav-cards), selon
+   data-site-nav (cookie site_nav, bascule de web/src/behaviors.js). auto : cartes sous lg
+   (mobile et tablette), onglets au-dessus (présentation du bureau inchangée). Hors @layer :
+   ces règles doivent l'emporter sur les utilitaires d'affichage (grid, flex) des éléments. */
+@media (width < 64rem) {
+  [data-site-nav="auto"] .site-nav-list {
+    display: none;
+  }
+}
+@media (width >= 64rem) {
+  [data-site-nav="auto"] .site-nav-cards {
+    display: none;
+  }
+}
+[data-site-nav="list"] .site-nav-cards,
+[data-site-nav="cards"] .site-nav-list {
+  display: none;
+}

@@ -1,0 +1,57 @@
+{#- Pages connectées : barre latérale (panneau et administration), barre du haut, contenu.
+    La page choisit l'entrée active par {% block nav %}sites{% endblock %}. -#}
+{% extends 'Layout/base.html.twig' %}
+{% block page %}
+{% from 'UI/ui.html.twig' import icon %}
+{% set nav = self.nav()|trim %}
+<div class="flex min-h-full">
+  {% include "UI/sidebar.html.twig" %}
+  <div class="flex min-w-0 flex-1 flex-col lg:ps-[260px]">
+    {{ render_controller('W3Panel\\UI::announcement') }}
+    <header class="app-header sticky top-0 z-30 backdrop-blur">
+      <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <button type="button" class="icon-btn lg:hidden" data-drawer-target="sidebar" data-drawer-toggle="sidebar" aria-controls="sidebar" aria-label="{{ t("Open menu") }}">
+          {{ icon('menu', 'size-6') }}
+        </button>
+        <div class="min-w-0 flex-1">
+          {% block breadcrumb %}{% endblock %}
+        </div>
+        {% if is_granted('ROLE_ADMIN') %}
+          {% set unread = render_controller('App\\Controller\\Admin\\NotificationsController::unreadNotifications')|trim %}
+          <a href="{{ path('wpanel_admin_notifications') }}" class="icon-btn relative"{% if nav == 'notifications' %} aria-current="page"{% endif %} title="{{ t("Notifications") }}" aria-label="{{ t("Notifications") }}">
+            {{ icon('bell', 'size-5') }}
+            {% if unread and unread != '0' %}<span class="absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-none bg-red-600 px-1 text-[10px] font-semibold text-white">{{ unread }}</span>{% endif %}
+          </a>
+        {% endif %}
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="{{ t("Toggle theme") }}">
+          {{ icon('moon', 'size-5 dark:hidden') }}{{ icon('sun', 'hidden size-5 dark:block') }}
+        </button>
+        <div class="relative">
+          <button type="button" id="user-menu-button" data-dropdown-toggle="user-menu" data-dropdown-placement="bottom-end"
+            class="flex items-center gap-2 rounded-none p-0.5 pe-2 hover:bg-gray-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-200 dark:hover:bg-gray-800 dark:focus-visible:ring-gray-700">
+            <span class="flex size-8 items-center justify-center rounded-none bg-primary-500 text-xs font-semibold text-white">{{ (app.user.firstName|first ~ app.user.lastName|first)|upper }}</span>
+            <span class="hidden text-sm font-medium text-gray-700 sm:block dark:text-gray-200">{{ app.user.firstName }} {{ app.user.lastName }}</span>
+            {{ icon('chevron-down', 'hidden size-4 text-gray-400 sm:block') }}
+          </button>
+          <div id="user-menu" class="z-40 hidden w-56 divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white shadow-dropdown dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+            <div class="px-4 py-3 text-sm">
+              <div class="font-medium text-gray-900 dark:text-white">{{ app.user.firstName }} {{ app.user.lastName }}</div>
+              <div class="truncate text-gray-500 dark:text-gray-400">{{ app.user.email }}</div>
+            </div>
+            <ul class="p-1.5 text-sm" aria-labelledby="user-menu-button">
+              <li><a class="nav-item" href="{{ path('wpanel_user_settings') }}">{{ icon('account') }}{{ t("Account") }}</a></li>
+              <li><a class="nav-item" href="{{ path('wpanel_logout') }}">{{ icon('logout') }}{{ t("Logout") }}</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="flex-1">
+      <div class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {% block body %}{% endblock %}
+      </div>
+    </main>
+    {{ render_controller('W3Panel\\UI::footer') }}
+  </div>
+</div>
+{% endblock %}

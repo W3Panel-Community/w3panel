@@ -1,0 +1,31 @@
+{#- Corps des informations de connexion d'un compte (alertes, lignes à copier, commande, notes) : variable
+    « connection » (accountConnection). Inclus par account-connection.html.twig et par la fenêtre
+    affichée après un enregistrement dans l'onglet SSH / FTP du site. -#}
+  {% if connection.passwordShown %}
+  <div class="alert alert-warning"><div>{{ t("Copy the password now: it is shown only this once and cannot be read again after the page is reloaded.") }}</div></div>
+  {% endif %}
+  {% if connection.warning %}
+  <div class="alert alert-danger"><div>{{ connection.warning }}</div></div>
+  {% endif %}
+  <dl class="divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+    {% for l in connection.lines %}
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+      <dt class="text-sm text-gray-500 dark:text-gray-400">{{ l.label }}</dt>
+      <dd class="flex items-center gap-2">
+        <code class="break-all font-mono text-sm {% if l.secret %}rounded bg-green-50 px-2 py-0.5 text-green-800 dark:bg-green-950 dark:text-green-300{% else %}text-gray-900 dark:text-gray-100{% endif %}"{% if l.secret %} data-account-password{% endif %}>{{ l.value }}</code>
+        <button type="button" class="icon-btn group shrink-0" data-copy="{{ l.value }}" title="{{ t("Copy") }}" aria-label="{{ t("Copy") }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}</button>
+      </dd>
+    </div>
+    {% endfor %}
+  </dl>
+  {% if connection.command %}
+  <div>
+    <p class="mb-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Command") }}</p>
+    <div class="flex items-center gap-2">
+      <code class="flex-1 break-all rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-sm text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100">{{ connection.command }}</code>
+      <button type="button" class="icon-btn group shrink-0" data-copy="{{ connection.command }}" title="{{ t("Copy") }}" aria-label="{{ t("Copy") }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}</button>
+    </div>
+  </div>
+  {% endif %}
+  {% if connection.hostNote %}<p class="text-sm text-gray-500 dark:text-gray-400" data-host-note>{{ connection.hostNote }}</p>{% endif %}
+  {% if connection.note %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ connection.note }}</p>{% endif %}

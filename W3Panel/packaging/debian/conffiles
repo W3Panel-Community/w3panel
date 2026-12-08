@@ -1,0 +1,9 @@
+/etc/w3panel/config.toml
+/etc/sudoers.d/w3panel
+/etc/w3panel/adminer-fpm.conf
+/etc/w3panel/adminer-sqlite-fpm.conf
+/etc/logrotate.d/w3panel
+/etc/bashrc/bashrc
+/etc/apt/apt.conf.d/90w3panel-nginx-modules
+/etc/apt/apt.conf.d/15w3panel-update-stamp
+/etc/apt/apt.conf.d/91w3panel-php-fpm

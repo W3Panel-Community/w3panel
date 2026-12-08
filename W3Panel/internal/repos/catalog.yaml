@@ -1,0 +1,173 @@
+# Dépôts et distributions pris en charge pour le panel VPS (catalogue de W3Panel).
+#
+# Source : fichier fourni par l'utilisateur le 14 nov. 2026, complété par ses décisions
+# du même jour (décision G-039) :
+#   - MariaDB 11.8 LTS partout (11.4 n'est pas publiée pour Debian 13 ni Ubuntu 26.04) ;
+#     MySQL et Percona ne sont plus proposés ;
+#   - ProFTPD et Varnish : paquets de la distribution ;
+#   - PostgreSQL : installé seulement avec --with-postgresql (G-052) ;
+#   - PageSpeed retiré (aucun module pour nginx).
+#
+# Ajouts par rapport au fichier d'origine :
+#   - clé de signature de chaque dépôt et empreintes des clés principales attendues
+#     (vérifiées avant installation : une clé inconnue arrête l'opération) ;
+#   - dépôt MariaDB décrit directement (au lieu du script mariadb_repo_setup exécuté en root),
+#     conformément à apt_security (signed-by, pas d'apt-key) ;
+#   - paquets pris dans la distribution.
+#
+# Vérifié le 14 nov. 2026 : InRelease présent et amd64 + arm64 publiés pour chaque couple
+# dépôt / suite ci-dessous (MariaDB 11.8 compris).
+#
+# Décisions de l'utilisateur des 19 et 20 nov. 2026 (G-133 à G-135) :
+#   - systèmes pris en charge : Debian 13 et Ubuntu 26.04 seulement ;
+#   - nginx : paquet de la distribution (le dépôt de nginx.org n'est plus déclaré) ;
+#   - ModSecurity : module de nginx et bibliothèque de la distribution, plus de compilation.
+
+platforms:
+  debian:
+    "13":
+      codename: trixie
+      architectures: [amd64, arm64]
+  ubuntu:
+    "26.04":
+      codename: resolute
+      architectures: [amd64, arm64]
+
+packages:
+  php:
+    publisher: "DEB.SURY.ORG (dépôt tiers maintenu par Ondřej Surý)"
+    type: apt
+    install_by_default: true
+    repository: "https://packages.sury.org/php/"
+    documentation: "https://packages.sury.org/php/README.txt"
+    signing_key: "https://packages.sury.org/php/apt.gpg"
+    key_fingerprints:
+      - 15058500A0235D97F5D10063B188E2B695BD4743
+    suites: [trixie, resolute]
+    architectures: [amd64, arm64]
+    components: [main]
+
+  nodejs:
+    publisher: "Node.js"
+    type: binary_archive
+    # Installé par nvm, pour chaque site Node.js (versions LTS 12 à 26) : pas de dépôt APT.
+    repository: "https://nodejs.org/dist/"
+    downloads: "https://nodejs.org/en/download"
+    architectures:
+      amd64:
+        node_arch: x64
+        archive_pattern: "node-v{version}-linux-x64.tar.xz"
+      arm64:
+        node_arch: arm64
+        archive_pattern: "node-v{version}-linux-arm64.tar.xz"
+    version_url_pattern: "https://nodejs.org/dist/v{version}/"
+    distributions: [trixie, resolute]
+    compatibility_note: "Vérifier la compatibilité de la version Node.js avec la glibc du système."
+
+  mariadb:
+    publisher: "MariaDB"
+    type: apt
+    install_by_default: true
+    version: "11.8"
+    # Dépôt décrit directement (celui qu'écrit mariadb_repo_setup), sans exécuter le script.
+    repositories:
+      debian: "https://dlm.mariadb.com/repo/mariadb-server/{version}/repo/debian"
+      ubuntu: "https://dlm.mariadb.com/repo/mariadb-server/{version}/repo/ubuntu"
+    signing_key: "https://supplychain.mariadb.com/mariadb-keyring-2025.gpg"
+    key_fingerprints:
+      - 177F4010FE56CA3336300305F1656F24C74CD1D8
+      - 7B963F525AD3AE6259058D30135659E928C12247
+      - 4C470FFFEFC4D3DC59778655CE1A3DD5E3C94F49
+      - BB2A36F36C3B4D373BAC328A5D87FACA8C27D14E
+    documentation: "https://mariadb.com/docs/server/server-management/install-and-upgrade-mariadb/installing-mariadb/binary-packages/installing-mariadb-deb-files"
+    suites: [trixie, resolute]
+    architectures: [amd64, arm64]
+    components: [main]
+
+  redis:
+    publisher: "Redis"
+    type: apt
+    install_by_default: true
+    repository: "https://packages.redis.io/deb/"
+    signing_key: "https://packages.redis.io/gpg"
+    key_fingerprints:
+      - 54318FA4052D1E61A6B6F7BB5F4349D6BF53AA0C
+    documentation: "https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/"
+    suites: [trixie, resolute]
+    architectures: [amd64, arm64]
+    components: [main]
+
+  postgresql:
+    publisher: "PostgreSQL Global Development Group (PGDG)"
+    type: apt
+    # Second moteur des bases des sites (G-052) : installé seulement avec --with-postgresql.
+    install_by_default: false
+    repository: "https://apt.postgresql.org/pub/repos/apt"
+    suite_suffix: "-pgdg"
+    signing_key: "https://www.postgresql.org/media/keys/ACCC4CF8.asc"
+    key_fingerprints:
+      - B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+    documentation: "https://www.postgresql.org/download/linux/debian/"
+    suites: [trixie, resolute]
+    architectures: [amd64, arm64]
+    components: [main]
+
+# Paquets pris dans la distribution (dépôts Debian et Ubuntu, déjà signés et configurés).
+distribution_packages:
+  # nginx de la distribution (G-134) : 1.26.3 sur Debian 13, 1.28.3 sur Ubuntu 26.04, avec HTTP/3.
+  web: [nginx]
+  # Pare-feu applicatif (G-135) : module ModSecurity de nginx de la distribution ; il entraîne
+  # libmodsecurity3t64 et s'active lui-même dans /etc/nginx/modules-enabled.
+  waf: [libnginx-mod-http-modsecurity]
+  # proftpd-mod-crypto : module TLS de ProFTPD (FTPS des comptes FTP, G-187).
+  ftp: [proftpd-core, proftpd-mod-crypto]
+  # Module de purge du cache de pages par nginx (todo_cache-nginx.md, remplace Varnish) : il
+  # s'active lui-même dans /etc/nginx/modules-enabled ; sans lui, « nginx -t » refuse le vhost
+  # d'un site dont le cache est activé.
+  cache: [libnginx-mod-http-cache-purge]
+  # composer (G-386) : paquet de la distribution, qui ne tire que des bibliothèques PHP « all » ;
+  # il s'exécute avec le PHP par défaut du serveur.
+  tools: [rclone, age, ufw, curl, ca-certificates, gnupg, libarchive-tools, unzip, chrony, locales, composer]
+
+# Épinglages de base, par distribution et version du système (docs/todo_epinglage-applications.md,
+# §2.2). Clé : nom du paquet ; valeur : motif de version APT. Ordre : section du système, puis
+# « all ». Les choix de l'administrateur (onglet « Applications ») passeront devant.
+#
+# Section pas encore appliquée aux serveurs (lot E2 de ce plan) : lue et contrôlée par les tests.
+#
+# nginx, Varnish et ProFTPD viennent de la distribution : le motif fixe la version amont et la
+# révision du paquet, et laisse libre la suite (+deb13u*, ubuntu1.*), pour que les correctifs de
+# sécurité d'une même version passent. Versions relevées les 19 et 20 nov. 2026, identiques en
+# amd64 et arm64 :
+#   Debian 13     nginx 1.26.3-3+deb13u11   proftpd-core 1.3.8.c+dfsg-4+deb13u3
+#   Ubuntu 26.04  nginx 1.28.3-2ubuntu1.13  proftpd-core 1.3.9~dfsg-4
+pins:
+  # Sous 1000 : ne rétrograde jamais un paquet installé.
+  priority: 950
+  # Tous les systèmes ({codename} y serait remplacé par le nom de code du système) : rien pour
+  # l'instant, chaque version est écrite en entier dans la ligne de son système.
+  all: {}
+  debian:
+    "13": {nginx: "1.26.3-3+deb13u*", proftpd-core: "1.3.8.c+dfsg-4+deb13u*"}
+  ubuntu:
+    "26.04": {nginx: "1.28.3-2ubuntu1*", proftpd-core: "1.3.9~dfsg-4*"}
+
+implementation:
+  os_detection:
+    file: "/etc/os-release"
+    fields: [ID, VERSION_ID, VERSION_CODENAME]
+  architecture_detection:
+    command: "dpkg --print-architecture"
+    supported: [amd64, arm64]
+  apt_security:
+    use_signed_by: true
+    avoid_apt_key: true
+    keyrings_dir: "/etc/apt/keyrings"
+    sources_dir: "/etc/apt/sources.list.d"
+    preferences_dir: "/etc/apt/preferences.d"
+  validation:
+    - "Vérifier la présence de la suite dans les métadonnées InRelease du dépôt."
+    - "Vérifier que l'architecture demandée est publiée."
+    - "Ne pas activer un dépôt si la suite ou l'architecture n'est pas disponible."
+    - "Ne pas supposer qu'une URL de dépôt commune garantit la disponibilité de tous les couples OS/architecture."
+    - "Refuser une clé de signature dont une clé principale n'a pas d'empreinte attendue."

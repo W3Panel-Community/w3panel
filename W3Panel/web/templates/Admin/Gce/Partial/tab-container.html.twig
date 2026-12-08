@@ -1,0 +1,5 @@
+{#- Onglets (G-038) : partiel commun des instantanés cloud depuis le 24 nov. 2026. -#}
+{% if active is not defined %}
+  {% set active = 'settings' %}
+{% endif %}
+{% include "Admin/CloudSnapshots/Partial/tabs.html.twig" %}

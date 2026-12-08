@@ -1,0 +1,17 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages will be REMOVED:
+  libfoo1
+The following NEW packages will be installed:
+  libfoo2
+The following packages will be upgraded:
+  php8.4-common php8.4-fpm
+2 upgraded, 1 newly installed, 1 to remove and 0 not upgraded.
+Remv libfoo1 [1.0-1]
+Inst libfoo2 (2.0-1 packages.sury.org:13/trixie [amd64])
+Inst php8.4-common [8.4.28-2+debsuryorg13.1+php+1] (8.4.29-1+debsuryorg13.1+php+1 packages.sury.org:13/trixie [all])
+Inst php8.4-fpm [8.4.28-2+debsuryorg13.1+php+1] (8.4.29-1+debsuryorg13.1+php+1 packages.sury.org:13/trixie [amd64]) []
+Conf libfoo2 (2.0-1 packages.sury.org:13/trixie [amd64])
+Conf php8.4-common (8.4.29-1+debsuryorg13.1+php+1 packages.sury.org:13/trixie [all])
+Conf php8.4-fpm (8.4.29-1+debsuryorg13.1+php+1 packages.sury.org:13/trixie [amd64])

@@ -1,0 +1,52 @@
+[Unit]
+Description=W3Panel : panneau d'hébergement (HTTPS natif sur :8443)
+Documentation=file:///usr/share/doc/w3panel/doc_installation.md
+After=network-online.target w3panel-adminer.service
+Wants=network-online.target w3panel-adminer.service
+
+[Service]
+Type=simple
+User=wpanel
+Group=wpanel
+ExecStart=/usr/bin/w3panel --config /etc/w3panel/config.toml serve
+Restart=on-failure
+RestartSec=3
+# Arrêt (AM-21) : SIGTERM au seul processus principal, qui laisse finir les requêtes en cours
+# (server.shutdown_timeout_secs, 20 s) et leurs commandes système ; sans KillMode=mixed, systemd
+# envoyait aussi SIGTERM aux commandes sudo en cours, coupées en plein milieu à chaque
+# redémarrage ou mise à jour. Les processus restants sont tués à l'échéance.
+# Passé ce délai, les opérations encore en cours sont annulées et leurs retours arrière attendus
+# 30 s au plus (OPS-01, G-371) : 20 + 30 s, plus de la marge (TestPanelStopTimeoutCoversUndo).
+KillMode=mixed
+TimeoutStopSec=70
+UMask=0027
+# Port 8443 > 1024 : aucune capacité. Les opérations système passent par sudo (règles
+# /etc/sudoers.d/w3panel) : NoNewPrivileges, ProtectSystem ou ProtectHome casseraient sudo
+# et ses écritures (/etc/nginx, /home/<site>).
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+# Durcissement compatible avec sudo (revue AI-16) : les commandes lancées par sudo héritent
+# du bac à sable de l'unité, d'où l'absence de NoNewPrivileges, ProtectSystem, ProtectHome et
+# CapabilityBoundingSet. Pas de RestrictSUIDSGID non plus (G-061) : systemd répond ENOSYS à
+# openat2, qu'il ne peut pas inspecter, et les outils qui l'utilisent sans repli échouaient
+# sous sudo (tar d'Ubuntu 26.04 à l'extraction de WordPress, w3panel-chown-tree).
+ProtectKernelLogs=yes
+ProtectHostname=yes
+ProtectClock=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+LimitNOFILE=65536
+# Mémoire du panneau bornée (SEC-03 de l'audit du 3 déc. 2026) : au-delà, le noyau ralentit
+# puis arrête le panneau (relancé par Restart=on-failure), jamais les PHP-FPM des sites. En part
+# de la mémoire du serveur : les commandes lancées par le panneau (extraction de WordPress,
+# sauvegardes) comptent dans la même limite, et les transferts du gestionnaire de fichiers
+# (deux à la fois, jusqu'à 3 fois 512 Mio) doivent passer sur un serveur de 4 Go.
+MemoryHigh=50%
+MemoryMax=75%
+
+[Install]
+WantedBy=multi-user.target

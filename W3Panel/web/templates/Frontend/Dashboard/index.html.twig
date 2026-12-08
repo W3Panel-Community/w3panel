@@ -1,0 +1,62 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}dashboard{% endblock %}
+{% block pageTitle %}{{ t("Dashboard") }}{% endblock %}
+{% block body %}
+{% set ranges = [
+  [constant('App\\Controller\\Frontend\\DashboardController::TIME_RANGE_LAST_THIRTY_MINUTES'), t("Last 30 Minutes")],
+  [constant('App\\Controller\\Frontend\\DashboardController::TIME_RANGE_LAST_HOUR'), t("Last Hour")],
+  [constant('App\\Controller\\Frontend\\DashboardController::TIME_RANGE_LAST_THREE_HOURS'), t("Last 3 Hours")],
+  [constant('App\\Controller\\Frontend\\DashboardController::TIME_RANGE_LAST_SIX_HOURS'), t("Last 6 Hours")],
+  [constant('App\\Controller\\Frontend\\DashboardController::TIME_RANGE_LAST_TWELVE_HOURS'), t("Last 12 Hours")]
+] %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Dashboard") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <form method="get" action="{{ path('wpanel_dashboard') }}">
+      <label for="time-range" class="sr-only">{{ t("Monitoring") }}</label>
+      <select id="time-range" name="timeRange" data-auto-submit class="input w-auto pe-9">
+        {% for r in ranges %}
+          <option value="{{ r[0] }}"{% if timeRange == r[0] %} selected{% endif %}>{{ r[1] }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <section class="card card-body">
+    <dl class="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+      {% if cloud == constant('App\\Environment::CLOUD_PROVIDER_AWS') %}
+        {% include "Frontend/Dashboard/Partial/aws-information.html.twig" %}
+      {% elif cloud == constant('App\\Environment::CLOUD_PROVIDER_DO') %}
+        {% include "Frontend/Dashboard/Partial/do-information.html.twig" %}
+      {% elif cloud == constant('App\\Environment::CLOUD_PROVIDER_HETZNER') %}
+        {% include "Frontend/Dashboard/Partial/hetzner-information.html.twig" %}
+      {% elif cloud == constant('App\\Environment::CLOUD_PROVIDER_GCE') %}
+        {% include "Frontend/Dashboard/Partial/gce-information.html.twig" %}
+      {% elif cloud == constant('App\\Environment::CLOUD_PROVIDER_VULTR') %}
+        {% include "Frontend/Dashboard/Partial/vultr-information.html.twig" %}
+      {% else %}
+        {% include "Frontend/Dashboard/Partial/information.html.twig" %}
+      {% endif %}
+    </dl>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    {% for c in [
+      [cpuChart, [{'name': cpuChart.name|trans, 'data': cpuChart.data}], '100', '%'],
+      [memoryChart, [{'name': memoryChart.name|trans, 'data': memoryChart.data}], '100', '%'],
+      [diskChart, diskChart.data, '100', '%'],
+      [loadAverageChart, loadAverageChart.data, loadAverageChart.greatestValue, '']
+    ] %}
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">{{ c[0].name|trans }}</h2>
+          {% if c[0].information %}<span class="badge badge-gray">{{ c[0].information }}</span>{% endif %}
+        </div>
+        <div class="px-3 pt-2 pb-1">
+          <div class="h-60" data-chart data-series="{{ c[1]|json_attr }}" data-categories="{{ c[0].categories|json_attr }}" data-max="{{ c[2] }}" data-unit="{{ c[3] }}"></div>
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

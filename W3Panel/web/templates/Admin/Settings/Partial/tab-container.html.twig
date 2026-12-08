@@ -1,0 +1,20 @@
+{#- Onglets de Paramètres (G-038) : même navigation que les pages d'un site (G-405) : onglets,
+    menu burger pour ceux qui ne tiennent pas, tuiles ; bascule Liste/Tuiles dans l'en-tête de
+    chaque page (UI/tab-nav-toggle.html.twig). Entrées : [onglet, adresse, libellé, icône, affichée]. -#}
+{% if active is not defined %}
+  {% set active = 'settings' %}
+{% endif %}
+{% set settingsTabs = [
+  ['settings', path('wpanel_admin_settings'), t("General"), 'settings', true],
+  ['applications', '/admin/settings/applications', t("Applications"), 'refresh', true],
+  ['database-servers', path('wpanel_admin_database_servers'), t("Database Servers"), 'database', true],
+  ['php-versions', '/admin/php-versions', 'PHP', 'terminal', true],
+  ['alerts', '/admin/settings/alerts', t("Alerts"), 'bell', true],
+  ['smtp', '/admin/settings/smtp', 'SMTP', 'megaphone', true],
+  ['redis', '/admin/settings/redis', 'Redis', 'gauge', true],
+  ['ssh', '/admin/settings/ssh', 'SSH / FTP', 'terminal', true],
+  ['nginx', '/admin/settings/nginx', 'Nginx', 'sites', true],
+  ['resources', '/admin/settings/resources', t("Resources"), 'activity', true],
+  ['acme-dns', '/admin/settings/acme-dns', 'ACME-DNS', 'lock', true]
+] %}
+{% set navTabs = settingsTabs %}{% set navActive = active %}{% include "UI/tab-nav.html.twig" %}

@@ -1,0 +1,65 @@
+#!/bin/bash
+# w3panel-db-import — import d'un dump dans une base, sous l'identité d'un utilisateur de site :
+#   w3panel-db-import <base> <fichier> <utilisateur> <gz|plain>
+# Installé par le paquet W3Panel en /usr/lib/w3panel/libexec/ (root, 0755) ; seul programme
+# d'import autorisé en root par /etc/sudoers.d/w3panel (aucun shell générique).
+# Identifiants SQL sur l'entrée standard (fichier d'options [client]), jamais en argument
+# ni dans un fichier temporaire : c'est un compte temporaire, limité à la base, créé et
+# supprimé par le panneau (audit AC-2). Le certificat d'autorité éventuel du serveur suit les
+# options (premier bloc « -----BEGIN ») ; le serveur est alors vérifié (L93).
+# Le fichier est lu, et le client SQL exécuté, sous l'identité de l'utilisateur du site
+# (runuser), jamais en root ; le client tourne en « --sandbox » : ses commandes internes
+# (shell, lecture et écriture de fichiers) sont refusées. Le PHP lisait le fichier et lançait
+# le client en root, avec le compte d'administration du serveur.
+set -o pipefail
+export LC_ALL=C
+[ "$#" -eq 4 ] || { echo "usage: w3panel-db-import <base> <fichier> <utilisateur> <gz|plain>" >&2; exit 2; }
+db=$1 file=$2 user=$3 mode=$4
+[[ $db =~ ^[A-Za-z0-9_][-A-Za-z0-9_]{0,63}$ ]] || { echo "base invalide" >&2; exit 2; }
+[[ $user =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || { echo "utilisateur invalide" >&2; exit 2; }
+case $user in root|wpanel|nobody|www-data|mysql|nginx|redis) echo "utilisateur refusé" >&2; exit 2 ;; esac
+case $file in /*) ;; *) echo "chemin absolu attendu" >&2; exit 2 ;; esac
+case $file in *$'\n'*) echo "fichier invalide" >&2; exit 2 ;; esac
+case $mode in gz) read=(/usr/bin/gunzip -c --) ;; plain) read=(/usr/bin/cat --) ;; *) echo "mode invalide" >&2; exit 2 ;; esac
+uid=$(/usr/bin/id -u -- "$user") || exit 2
+[ "$uid" -ge 1000 ] && [ "$uid" -ne 65534 ] || { echo "utilisateur refusé" >&2; exit 2; }
+# Compte géré par le panneau seulement (groupe w3panel-sites ; audits AE-7 et AM-19) :
+# « UID ≥ 1000 » vaut aussi pour le compte d'une personne (sudoer d'une image cloud).
+case " $(/usr/bin/id -nG -- "$user") " in *" w3panel-sites "*) ;; *) echo "utilisateur refusé : pas un compte géré par W3Panel" >&2; exit 2 ;; esac
+input=$(/usr/bin/cat) || exit 1
+# --- découpage de l'entrée : options [client], puis certificat d'autorité facultatif (L93) ---
+cfg=${input%%$'\n'-----BEGIN *}
+ca=
+[ "$cfg" = "$input" ] || ca=${input:${#cfg}+1}
+# --- fin du découpage ---
+# Options et certificat arrivent au shell de l'utilisateur par les descripteurs 3 et 4 ; il
+# les relit et crée lui-même les tubes qu'ouvre le client (/dev/fd/3 et 4) : un tube créé
+# par root est en mode 0600 et ne pourrait pas être rouvert sous l'identité du site (C217).
+# --defaults-extra-file doit être la première option du client.
+run_import() {
+  /usr/sbin/runuser -u "$user" -- "${read[@]}" "$file" \
+    | /usr/sbin/runuser -u "$user" -- /usr/bin/bash -c '
+        cfg=$(/usr/bin/cat <&3) || exit 1
+        ca=$(/usr/bin/cat <&4) || exit 1
+        exec 3<&- 4<&-
+        ssl=()
+        [ -n "$ca" ] && ssl=(--ssl-ca=/dev/fd/4 --ssl-verify-server-cert)
+        exec /usr/bin/mariadb --defaults-extra-file=/dev/fd/3 "${ssl[@]}" --sandbox --force -- "$1" 3< <(printf "%s\n" "$cfg") 4< <(printf "%s\n" "$ca")
+      ' w3panel-db-import "$db" 3< <(printf '%s\n' "$cfg") 4< <(printf '%s' "$ca")
+}
+# --- compte rendu du client ---
+# Avec --force, une instruction en erreur est sautée et mariadb répond 0 : ses messages
+# (« ERROR … at line N: … ») sont relus sur sa sortie d'erreur et renvoyés sur la nôtre, et
+# l'import est signalé partiel par le code 3 au lieu de passer pour réussi (L183). La sortie
+# standard du client passe telle quelle (descripteur 5).
+exec 5>&1
+errors=$(run_import 2>&1 1>&5)
+status=$?
+exec 5>&-
+[ -z "$errors" ] || printf '%s\n' "$errors" >&2
+[ "$status" -eq 0 ] || exit "$status"
+while IFS= read -r line; do
+  [[ $line == ERROR* ]] && exit 3
+done <<<"$errors"
+exit 0
+# --- fin du compte rendu ---

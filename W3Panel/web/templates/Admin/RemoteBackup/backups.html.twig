@@ -1,0 +1,52 @@
+{#- Sauvegardes distantes (G-067) : état de la dernière restauration (suivi par
+    remotebackup.js tant qu'elle tourne, [data-restore-job]) et catalogue chargé par la page. -#}
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}backups{% endblock %}
+{% block pageTitle %}{{ t("Backups") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6" data-restore-job data-status-url="/admin/remote-backup/restore/status"{% if job.running %} data-job-running{% endif %}>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Remote Backup") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2"></div>
+  </div>
+  {% with active='backups' %}{% include "Admin/RemoteBackup/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  {#- LP-AUDIT-205 : dernières sauvegardes réussies (passe complète, archive système). -#}
+  <dl class="card grid gap-4 p-5 text-sm sm:grid-cols-2" data-backup-last>
+    <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Last complete backup") }}</dt><dd class="font-medium text-gray-900 dark:text-white">{% if lastBackup %}{{ lastBackup }}{% else %}{{ t("Never") }}{% endif %}{% if not enabled %} <span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}</dd></div>
+    <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Last system backup (secret and databases of the panel)") }}</dt><dd class="font-medium text-gray-900 dark:text-white">{% if lastSystem %}{{ lastSystem }}{% elif not encrypted %}{{ t("Never: set an age public key in the settings") }}{% else %}{{ t("Never") }}{% endif %}</dd></div>
+  </dl>
+  {% if job.running %}
+    <div class="alert alert-info" role="status">
+      <span class="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" aria-hidden="true"></span>
+      <div>{{ t("Restore") }}: {{ job.domain }} ({{ job.date }} {{ job.time|replace('.', ':') }}) — {{ job.step }}…</div>
+    </div>
+  {% elif job.status %}
+    <div class="alert {{ iif(job.status == 'success', 'alert-success', 'alert-danger') }}" role="status">
+      {{ icon(iif(job.status == 'success', 'success', 'warning'), 'mt-0.5 size-5 shrink-0') }}
+      <div class="min-w-0 flex-1 space-y-2">
+        <div><span class="font-semibold">{{ t("Restore") }}: {{ job.domain }}</span> ({{ job.date }} {{ job.time|replace('.', ':') }}) —
+          {% if job.status == 'success' %}{{ t("completed") }}{% elif job.status == 'interrupted' %}{{ t("interrupted (the panel was restarted during the restore)") }}{% else %}{{ t("failed") }}{% endif %}{% if job.message %}: {{ job.message }}{% endif %}</div>
+        {% if job.replaced|length %}<div class="text-sm">{{ t("Replaced") }}: <span class="font-mono">{{ job.replaced|join(', ') }}</span></div>{% endif %}
+        {% if job.kept|length %}<div class="text-sm">{{ t("Kept (current version)") }}: <span class="font-mono">{{ job.kept|join(', ') }}</span></div>{% endif %}
+        {% if job.databases|length %}<ul class="list-disc ps-5 text-sm">{% for d in job.databases %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+        {% if job.notes|length %}<details><summary class="cursor-pointer text-sm">{{ t("Not restored") }} ({{ job.notes|length }})</summary><ul class="mt-2 list-disc ps-5 font-mono text-xs">{% for n in job.notes %}<li>{{ n }}</li>{% endfor %}</ul></details>{% endif %}
+        {% if job.vhost %}<details><summary class="cursor-pointer text-sm">{{ t("Archived vhost (not applied)") }}</summary><pre class="mt-2 max-h-80 overflow-auto bg-gray-900 p-3 text-xs text-gray-100">{{ job.vhost }}</pre></details>{% endif %}
+        {% if job.settings %}<details><summary class="cursor-pointer text-sm">{{ t("Archived site settings (not applied)") }}</summary><pre class="mt-2 max-h-80 overflow-auto bg-gray-900 p-3 text-xs text-gray-100">{{ job.settings }}</pre></details>{% endif %}
+      </div>
+    </div>
+  {% endif %}
+  <section class="card overflow-hidden">
+    <div class="card-header">
+      <h2 class="card-title">{{ t("Backups") }}</h2>
+      {% if encrypted %}<span class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">{{ icon('lock', 'size-4') }}{{ t("New backups are encrypted with age.") }}</span>{% endif %}
+    </div>
+    <div id="backups-container" data-fetch-html="/admin/remote-backup/backups/load" data-fetch-key="backupsHtml" aria-busy="true" data-fetch-error="{{ t("The list could not be loaded. Reload the page; if it persists, see the journal of the panel.") }}">
+      <div class="card-body flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+        <span class="size-4 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600"></span>{{ t("Loading") }}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

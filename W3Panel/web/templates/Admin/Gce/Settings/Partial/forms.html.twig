@@ -1,0 +1,22 @@
+{#- Formulaires des réglages du fournisseur (accès, instantanés automatiques), inclus par sa page. -#}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle, icon %}
+{{ form_start(serviceAccountKeysForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Service Account Keys") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">{{ field(serviceAccountKeysForm.serviceAccountKeys) }}</div>
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(serviceAccountKeysForm.submit) }}</div>
+</section>
+{{ form_end(serviceAccountKeysForm) }}
+{{ form_start(snapshotsSettingsForm) }}
+<section class="card form-modern">
+  <div class="card-header"><h2 class="card-title">{{ t("Snapshots Settings") }}</h2></div>
+  <div class="card-body grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">{{ toggle(snapshotsSettingsForm.automaticSnapshots) }}</div>
+    {{ field(snapshotsSettingsForm.frequency) }}
+    {{ field(snapshotsSettingsForm.retentionPeriod) }}
+  </div>
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(snapshotsSettingsForm.submit) }}</div>
+</section>
+{{ form_end(snapshotsSettingsForm) }}

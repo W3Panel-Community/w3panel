@@ -1,0 +1,22 @@
+{#- Pages sans session : connexion, double authentification, premier administrateur. -#}
+{% extends 'Layout/base.html.twig' %}
+{% block page %}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="relative flex min-h-full flex-col">
+  <div class="absolute end-4 top-4">
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="{{ t("Toggle theme") }}">
+      {{ icon('moon', 'size-5 dark:hidden') }}{{ icon('sun', 'hidden size-5 dark:block') }}
+    </button>
+  </div>
+  <main class="flex flex-1 flex-col items-center justify-center px-4 py-12">
+    <a href="{{ path('wpanel_login') }}" class="mb-8" title="W3Panel">
+      <img src="{{ asset('/assets/images/w3panel-logo.png') }}" alt="W3Panel" width="163" height="40" class="h-10 w-auto dark:hidden">
+      <img src="{{ asset('/assets/images/w3panel-logo-dark.png') }}" alt="W3Panel" width="163" height="40" class="hidden h-10 w-auto dark:block">
+    </a>
+    <div class="w-full {% block authWidth %}max-w-sm{% endblock %}">
+      {% block body %}{% endblock %}
+    </div>
+  </main>
+  {{ render_controller('W3Panel\\UI::footer') }}
+</div>
+{% endblock %}

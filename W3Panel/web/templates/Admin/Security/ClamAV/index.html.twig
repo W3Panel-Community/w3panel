@@ -1,0 +1,137 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}security{% endblock %}
+{% block pageTitle %}ClamAV{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import icon %}
+{#- Antivirus ClamAV (G-220) : désactivé par défaut, installé à la demande. Installation et
+    retrait en tâche de fond (w3panel-clamav), suivis par postgresql.js ([data-pg-install],
+    commun aux installations en tâche de fond) qui recharge la page à la fin. Le mode d'un
+    ClamAV installé est appliqué aussitôt (formulaire ordinaire). -#}
+{% set jobLabel = iif(job.action == 'remove', "ClamAV: " ~ t("Remove"), "ClamAV: " ~ t("Install")) %}
+<div class="space-y-6">
+  {% with title=t("Security") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with active='clamav' %}{% include "Admin/Security/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+  <div class="space-y-6" data-pg-install data-status-url="/admin/security/clamav/status"{% if job.running %} data-job-running{% endif %}>
+    <div class="alert alert-danger" role="alert" data-pg-error hidden>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div data-message></div></div>
+    <div class="alert alert-info" role="status" data-pg-job{% if not job.running %} hidden{% endif %}>
+      <span class="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" aria-hidden="true"></span>
+      <div><span data-pg-job-label>{{ jobLabel }}</span>…</div>
+    </div>
+    {% if job.status == 'failed' %}
+      <div class="alert alert-danger" role="alert">
+        {{ icon('warning', 'mt-0.5 size-5 shrink-0') }}
+        <div class="min-w-0 flex-1 space-y-2">
+          <div><span class="font-semibold">{{ t("Failed") }}</span> : {{ jobLabel }}{% if job.message %} — {{ job.message }}{% endif %}</div>
+          {% if job.log %}<details><summary class="cursor-pointer text-sm">{{ t("Logs") }}</summary><pre class="mt-2 max-h-80 overflow-auto bg-gray-900 p-3 text-xs text-gray-100">{{ job.log }}</pre></details>{% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-header flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title">ClamAV</h2>
+        {% if clamav.enabled %}
+          <span class="badge badge-green" data-clamav-state="enabled">{{ t("Enabled") }}</span>
+        {% else %}
+          <span class="badge badge-gray" data-clamav-state="disabled">{{ t("Disabled") }}</span>
+        {% endif %}
+      </div>
+      <div class="space-y-5 p-6">
+        <p class="max-w-3xl text-sm text-gray-600 dark:text-gray-400">{{ t("ClamAV looks for malicious files in the sites (htdocs and tmp folders): web shells, backdoors, spam scripts and phishing pages. Detections are reported, never deleted automatically. A scan without detection does not prove that a site is clean: recent or obfuscated PHP web shells are often missed.") }}</p>
+        {% if not clamav.installed %}
+          <p class="max-w-3xl text-sm text-gray-600 dark:text-gray-400">{{ t("The antivirus is disabled by default. Enabling it installs the ClamAV packages of the distribution and downloads about 110 MB of signatures, which are then kept up to date.") }}</p>
+        {% endif %}
+        <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+          <dt class="font-medium text-gray-700 dark:text-gray-200">{{ t("Memory") }}</dt>
+          <dd class="text-gray-600 dark:text-gray-400" data-clamav-memory>
+            {% if memory.known %}{{ memory.total }} ({{ t("available") }} : {{ memory.available }}){% else %}?{% endif %}
+            — {{ t("The ClamAV daemon needs about %size% of memory while it is loaded.", {"%size%": daemonMemory}) }}
+            {% if memory.tight %}<span class="badge badge-amber ms-1">{{ t("Not enough memory available") }}</span>{% endif %}
+          </dd>
+          {% if clamav.installed %}
+            <dt class="font-medium text-gray-700 dark:text-gray-200">{{ t("Daemon") }}</dt>
+            <dd>{% if clamav.daemon %}<span class="badge badge-green">{{ t("Running") }}</span>{% else %}<span class="badge badge-gray">{{ t("Stopped") }}</span>{% endif %}</dd>
+            <dt class="font-medium text-gray-700 dark:text-gray-200">{{ t("Signature updates") }}</dt>
+            <dd>{% if clamav.freshclam %}<span class="badge badge-green">{{ t("Running") }}</span>{% else %}<span class="badge badge-gray">{{ t("Stopped") }}</span>{% endif %}</dd>
+            <dt class="font-medium text-gray-700 dark:text-gray-200">{{ t("Signatures") }}</dt>
+            <dd class="text-gray-600 dark:text-gray-400">{% if clamav.signatures %}{{ clamav.signaturesUpdated }}{% if clamav.engine %} <span class="font-mono text-xs">({{ clamav.engine }})</span>{% endif %}{% else %}<span class="badge badge-amber">{{ t("Not downloaded yet") }}</span>{% endif %}</dd>
+            {#- Signatures web de Linux Malware Detect (G-224). -#}
+            <dt class="font-medium text-gray-700 dark:text-gray-200">{{ t("Web signatures") }}</dt>
+            <dd class="space-y-2 text-gray-600 dark:text-gray-400" data-clamav-lmd>
+              <div>
+                {% if not clamav.lmd %}<span class="badge badge-gray">{{ t("Disabled") }}</span>
+                {% elif clamav.lmdVersion %}<span class="badge badge-green">{{ t("Enabled") }}</span>
+                  {{ t("Linux Malware Detect, published on %date% (%days% days ago).", {"%date%": clamav.lmdDate, "%days%": clamav.lmdAge}) }}
+                  {% if clamav.lmdOld %}<span class="badge badge-amber ms-1">{{ t("Old") }}</span>{% endif %}
+                {% else %}<span class="badge badge-amber">{{ t("Not downloaded yet") }}</span>{% endif %}
+              </div>
+              <p class="max-w-3xl">{{ t("Signatures of Linux Malware Detect for web shells and PHP backdoors, added to the official ones and checked every night. Their detections end with .UNOFFICIAL.") }}</p>
+              {% if clamav.enabled %}
+                <form method="post" action="/admin/security/clamav/lmd">
+                  <input type="hidden" name="_token" value="{{ csrf_token('clamav') }}">
+                  {% if clamav.lmd %}
+                    <input type="hidden" name="lmd" value="off">
+                    <button type="submit" class="btn btn-secondary btn-sm" data-confirm="{{ t('Remove the web signatures?') }}">{{ t("Remove the web signatures") }}</button>
+                  {% else %}
+                    <input type="hidden" name="lmd" value="on">
+                    <button type="submit" class="btn btn-primary btn-sm">{{ t("Enable the web signatures") }}</button>
+                  {% endif %}
+                </form>
+              {% endif %}
+            </dd>
+          {% endif %}
+        </dl>
+
+        <form method="post" action="/admin/security/clamav/enable" class="space-y-4">
+          <input type="hidden" name="_token" value="{{ csrf_token('clamav') }}">
+          <fieldset class="space-y-3">
+            <legend class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-200">{{ t("Daemon mode") }}</legend>
+            <label class="flex items-start gap-3">
+              <input type="radio" name="mode" value="on-demand" class="mt-1"{% if clamav.mode != 'permanent' %} checked{% endif %}>
+              <span class="text-sm"><span class="font-medium">{{ t("During scans only") }}</span> <span class="badge badge-primary ms-1">{{ t("Recommended") }}</span><br>
+                <span class="text-gray-600 dark:text-gray-400">{{ t("The daemon is loaded at the start of each scheduled scan and stopped at the end: the memory is used only during scans.") }}
+                  {{ t("Files uploaded with the file manager are scanned only while a scan is running; FTP uploads are not scanned.") }}</span></span>
+            </label>
+            <label class="flex items-start gap-3">
+              <input type="radio" name="mode" value="permanent" class="mt-1"{% if clamav.mode == 'permanent' %} checked{% endif %}>
+              <span class="text-sm"><span class="font-medium">{{ t("Permanent") }}</span><br>
+                <span class="text-gray-600 dark:text-gray-400">{{ t("The daemon stays loaded. For servers with 4 GB of memory or more.") }}
+                  {{ t("Files uploaded with the file manager or by FTP are scanned before they are saved; an infected file is refused.") }}</span></span>
+            </label>
+            {% if memory.low %}
+              <label class="flex items-start gap-3 ps-7">
+                <input type="checkbox" name="confirm_memory" value="1" class="mt-1">
+                <span class="text-sm text-amber-700 dark:text-amber-400">{{ t("This server has less than 3 GB of memory: I confirm the permanent mode anyway.") }}</span>
+              </label>
+            {% endif %}
+          </fieldset>
+          <div class="flex flex-wrap gap-2">
+            {% if clamav.enabled %}
+              <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
+            {% elif clamav.installed %}
+              <button type="submit" class="btn btn-primary"{% if job.running %} disabled{% endif %}>{{ t("Enable") }}</button>
+            {% else %}
+              <button type="submit" class="btn btn-primary" data-confirm="{{ t("Enable") }}: ClamAV" data-confirm-tone="neutral" data-confirm-label="{{ t("Enable") }}" data-confirm-event data-pg-install-action data-pg-label="ClamAV: {{ t("Install") }}"{% if job.running %} disabled{% endif %}><span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" data-spinner aria-hidden="true" hidden></span>{{ t("Enable") }}</button>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+      {% if clamav.installed %}
+        <div class="flex flex-wrap justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+          {% if clamav.enabled %}
+            <form method="post" action="/admin/security/clamav/disable" class="inline">
+              <input type="hidden" name="_token" value="{{ csrf_token('clamav') }}">
+              <button type="submit" class="btn btn-secondary" data-confirm="{{ t("Disable") }}: ClamAV" data-confirm-label="{{ t("Disable") }}">{{ t("Disable") }}</button>
+            </form>
+          {% endif %}
+          <form method="post" action="/admin/security/clamav/remove" class="inline">
+            <input type="hidden" name="_token" value="{{ csrf_token('clamav') }}">
+            <button type="submit" class="btn btn-danger" data-confirm="{{ t("Remove") }}: ClamAV" data-confirm-label="{{ t("Remove") }}" data-confirm-event data-pg-install-action data-pg-label="ClamAV: {{ t("Remove") }}"{% if job.running %} disabled{% endif %}><span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" data-spinner aria-hidden="true" hidden></span>{{ t("Remove") }}</button>
+          </form>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

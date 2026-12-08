@@ -1,0 +1,14 @@
+{#- Annonce non lue (sous-requête W3Panel\UI::announcement). -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if announcement is not empty %}
+<div class="bg-gray-900 text-white dark:bg-primary-600" data-announcement>
+  <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 text-sm sm:px-6 lg:px-8">
+    {{ icon('megaphone', 'size-5 shrink-0') }}
+    <a class="font-medium underline-offset-2 hover:underline" target="_blank" rel="noopener noreferrer" href="{{ announcement.url }}">{{ announcement.subject }}</a>
+    <button type="button" class="ms-auto rounded-md p-1 hover:bg-white/15" aria-label="{{ t("Close") }}"
+      data-announcement-close data-announcement-id="{{ announcement.id }}" data-url="{{ path('wpanel_announcement_read') }}" data-token="{{ csrf_token('announcement-read') }}">
+      {{ icon('close', 'size-4') }}
+    </button>
+  </div>
+</div>
+{% endif %}

@@ -1,0 +1,16 @@
+{# Informations de connexion d'un compte SSH, SFTP ou FTP, montrées une seule fois après son
+   enregistrement (accountreveal.go) : le mot de passe n'est plus lisible à l'actualisation.
+   Facultatifs (onglet SSH / FTP du site, G-243) : connectionTitle, connectionId, connectionKind,
+   connectionInGrid (pas de marge au-dessus), connectionHidden (masqué, ouvert par une icône
+   data-reveal ; affiché d'office quand un mot de passe y est montré, une seule fois). #}
+{% if connection is defined %}
+<section class="card{% if connectionInGrid is not defined %} mt-6{% endif %}" id="{% if connectionId is defined %}{{ connectionId }}{% else %}account-connection{% endif %}" data-account-connection{% if connectionKind is defined %}="{{ connectionKind }}"{% endif %}{% if connectionHidden is defined and not connection.passwordShown %} hidden{% endif %}>
+  <div class="card-header flex flex-wrap items-center justify-between gap-3">
+    <h2 class="card-title">{% if connectionTitle is defined %}{{ connectionTitle }}{% else %}{{ t("Connection Details") }}{% endif %}</h2>
+    <button type="button" class="btn btn-secondary btn-sm group" data-copy="{{ connection.copyAll }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy all") }}</button>
+  </div>
+  <div class="card-body space-y-4">
+    {% include "Frontend/Site/Partial/account-connection-body.html.twig" %}
+  </div>
+</section>
+{% endif %}

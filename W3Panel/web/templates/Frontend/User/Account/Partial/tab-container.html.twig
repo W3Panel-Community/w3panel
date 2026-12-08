@@ -1,0 +1,9 @@
+{#- Onglets du compte (nouvelle interface) : active = settings | theme | security. -#}
+{% if active is not defined %}{% set active = 'settings' %}{% endif %}
+<div class="border-b border-gray-200 dark:border-gray-800">
+  <nav class="flex gap-6" aria-label="Tabs">
+    <a class="tab" href="{{ path('wpanel_user_settings') }}"{% if active == 'settings' %} aria-current="page"{% endif %}>{{ t("Settings") }}</a>
+    <a class="tab" href="/settings/theme"{% if active == 'theme' %} aria-current="page"{% endif %}>{{ t("Theme") }}</a>
+    <a class="tab" href="{{ path('wpanel_user_security') }}"{% if active == 'security' %} aria-current="page"{% endif %}>{{ t("Security") }}</a>
+  </nav>
+</div>

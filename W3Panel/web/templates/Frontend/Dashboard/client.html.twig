@@ -1,0 +1,59 @@
+{#- Tableau de bord d'un client (G-298) : ses sites seulement, additionnés et rapportés aux
+    ressources qui leur sont allouées (Paramètres > Resources). Rien du serveur : ni nom, ni
+    adresse, ni taille, ni charge. Administrateurs et gestionnaires de sites : index.html.twig. -#}
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}dashboard{% endblock %}
+{% block pageTitle %}{{ t("Dashboard") }}{% endblock %}
+{% block body %}
+{% from 'UI/ui.html.twig' import info %}
+<div class="space-y-6" data-client-dashboard>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Dashboard") %}{% with subtitle=t("Resources allocated to your sites") %}{% include "UI/page-header.html.twig" %}{% endwith %}{% endwith %}
+    {% if siteCount %}
+    <form method="get" action="{{ path('wpanel_dashboard') }}">
+      <label for="time-range" class="sr-only">{{ t("Monitoring") }}</label>
+      <select id="time-range" name="timeRange" data-auto-submit class="input w-auto pe-9">
+        {% for r in ranges %}
+          <option value="{{ r[0] }}"{% if timeRange == r[0] %} selected{% endif %}>{{ r[1]|trans }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if not siteCount %}
+  <section class="card card-body">
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No site is attached to your account yet.") }}</p>
+  </section>
+  {% else %}
+  {% for b in diskBanners %}
+    {% with diskQuota=b %}{% with domain=b.domain %}{% include "UI/disk-quota-banner.html.twig" %}{% endwith %}{% endwith %}
+  {% endfor %}
+  <section class="card card-body">
+    <dl class="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-6">
+      {{ info(t("Sites"), siteCount) }}
+      {{ info(t("Allocated Memory"), allocatedMemory) }}
+      {{ info(t("Allocated CPU"), allocatedCores ~ ' ' ~ t("Cores")) }}
+      {{ info(t("Allocated Processes"), allocatedTasks) }}
+      {{ info(t("Allocated Disk"), allocatedDisk) }}
+      {{ info(t("Disk Used"), diskUsed) }}
+    </dl>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    {% for c in charts %}
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">{{ c.name }}</h2>
+          {% if c.information %}<span class="badge badge-gray">{{ c.information }}</span>{% endif %}
+        </div>
+        <div class="px-3 pt-2 pb-1">
+          <div class="h-60" data-chart data-series="{{ c.series|json_attr }}" data-categories="{{ c.categories|json_attr }}" data-max="{{ c.max }}" data-unit="{{ c.unit }}"></div>
+        </div>
+        <p class="px-5 pb-4 text-xs text-gray-500 dark:text-gray-400">{{ c.help }}</p>
+      </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

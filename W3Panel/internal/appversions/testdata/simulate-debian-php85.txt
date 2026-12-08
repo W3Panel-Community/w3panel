@@ -1,0 +1,41 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+php8.5-igbinary is already the newest version (3.2.16-6+0~20260709.60+debian13~1.gbp1eff65).
+php8.5-imagick is already the newest version (3.8.1-1+0~20260621.55+debian13~1.gbpde1d95).
+php8.5-redis is already the newest version (6.3.0-2+0~20260711.69+debian13~1.gbpd148c3).
+The following packages will be upgraded:
+  php8.5-bcmath php8.5-cli php8.5-common php8.5-curl php8.5-fpm php8.5-gd
+  php8.5-intl php8.5-mbstring php8.5-mysql php8.5-readline php8.5-soap
+  php8.5-xml php8.5-zip
+13 upgraded, 0 newly installed, 0 to remove and 56 not upgraded.
+Inst php8.5-zip [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-xml [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-soap [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-readline [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-mysql [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-mbstring [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-intl [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-gd [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-cli [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-fpm [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-curl [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-bcmath [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64]) []
+Inst php8.5-common [8.5.13-2+0~deb.sury.org.1+debian13] (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-zip (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-xml (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-soap (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-readline (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-mysql (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-mbstring (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-intl (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-gd (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-cli (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-fpm (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-curl (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-bcmath (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])
+Conf php8.5-common (8.5.13-2+debsuryorg13.1+php+1 trixie [amd64])

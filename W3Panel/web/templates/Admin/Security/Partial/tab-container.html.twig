@@ -1,0 +1,16 @@
+{#- Onglets (nouvelle interface, G-038). -#}
+{% if active is not defined %}
+  {% set active = 'settings' %}
+{% endif %}
+<div class="border-b border-gray-200 dark:border-gray-800">
+  <nav class="flex gap-6 overflow-x-auto whitespace-nowrap" aria-label="Tabs">
+    <a class="tab" href="{{ path('wpanel_admin_firewall') }}"{% if active == 'firewall' %} aria-current="page"{% endif %}>{{ t("Network Firewall") }}</a>
+    <a class="tab" href="{{ path('wpanel_admin_basic_auth') }}"{% if active == 'basic-auth' %} aria-current="page"{% endif %}>{{ t("Basic Auth") }}</a>
+    {#- Protection des connexions des services (G-397) : panneau, puis SSH, FTP et nginx. -#}
+    <a class="tab" href="/admin/security/login-protection"{% if active == 'login-protection' %} aria-current="page"{% endif %}>{{ t("Login Protection") }}</a>
+    {#- Pare-feu applicatif du serveur (pages /protection, G-111). -#}
+    <a class="tab" href="/protection"{% if active == 'protection' %} aria-current="page"{% endif %}>{{ t("Application Firewall (WAF)") }}</a>
+    {#- Antivirus des sites (G-220), désactivé par défaut. -#}
+    <a class="tab" href="/admin/security/clamav"{% if active == 'clamav' %} aria-current="page"{% endif %}>ClamAV</a>
+  </nav>
+</div>
