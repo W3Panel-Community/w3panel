@@ -1,6 +1,6 @@
 # W3Panel
 
-W3Panel (paquet Debian, programmes, services, chemins et module Go `w3panel`, compte `wpanel` ; serveurs installés avant la 0.40.0 : `docs/installation/doc_installation.md`) est un panneau d'hébergement web écrit en Go : panneau web servi directement en HTTPS, CLI `wpanelctl`, gestionnaire de fichiers, gestion des bases par Adminer, servie par le panneau.
+W3Panel (paquet Debian, programmes, services, chemins et module Go `w3panel`, compte `wpanel` ; serveurs installés avant la 0.40.0 : `docs/fr/installation/doc_installation.md`) est un panneau d'hébergement web écrit en Go : panneau web servi directement en HTTPS, CLI `wpanelctl`, gestionnaire de fichiers, gestion des bases par Adminer, servie par le panneau.
 
 État (version 0.40.2, 8 déc. 2026) : panneau web (116 routes, dont : clés d'API avec la liste des points d'accès de chaque portée, thème par compte, versions et extensions de PHP (par version : installation, désinstallation, désactivation), Redis, alertes, PostgreSQL, restauration, DNS-01 manuel et automatique par ACME-DNS, mesures par site, sonde de disponibilité des sites, quotas de disque par site, pare-feu applicatif, antivirus ClamAV, Snapshots cloud, onglets Applications et SSH / FTP), CLI `wpanelctl` (120 commandes, dont 12 du module Git), plusieurs domaines par site et changement du domaine principal (G-343 à G-348, G-361), système de modules permis site par site (page Modules du menu principal, G-332, G-350, G-355 ; module Git : onglet Git d'un site, clés SSH, connexion d'un dépôt, mise à jour et retour arrière, API et `wpanelctl site:git:*`, G-333 à G-339 ; module Console : terminal du compte d'un site dans le navigateur, G-349 à G-354 ; module MCP : fichiers, bases, journaux, vhost, Node.js et Redis d'un site ouverts à un assistant IA par jeton, G-413 à G-426), outils de construction des sites (Composer sur le serveur, Node.js et npm sur un site PHP, G-386, G-387), API REST, interface Vite, Tailwind, Flowbite, Alpine avec CSP strict et affichage mobile, démon de métriques, Adminer, Redis propre à chaque site, un compte Linux par site (seul à se connecter en SSH et SFTP, lu par nginx au moyen d'ACL), comptes FTPS propres au site sans compte Linux, pare-feu applicatif ModSecurity et OWASP CRS par site (module et bibliothèque de la distribution, règles CRS 4.30.0 livrées par le paquet), domaine du panneau avec certificat Let's Encrypt, et installation sur machine neuve par `w3panel-install`. Les opérations root (comptes, services, nginx, pare-feu, fuseau, fichiers du système) passent par un programme root, `w3panel-root`, qui refait les contrôles : plus aucun programme générique en root (G-124, G-125, G-128). Essayé sur des VM Debian 13 et Ubuntu 26.04 en amd64 ; arm64 reste à essayer sur une vraie machine.
 
@@ -20,18 +20,18 @@ Version 0.30.1 (4 déc. 2026) : **reprise d'un serveur** : la sauvegarde systèm
 
 Version 0.30.0 (4 déc. 2026) : **fiabilité**, corrections de l'audit du 3 déc. 2026 au soir (P0, P1, P2-2, P2-5, P2-13 ; G-366 à G-384). **Reprise d'un serveur** reprenable site par site, repli sur les archives précédentes, PostgreSQL réinstallé, essayée pour de vrai d'une VM Debian 13 vers une VM Ubuntu 26.04 (G-372, G-384) ; **sauvegardes** qui ne passent plus pour bonnes après un échec, **restauration défaite** en cas d'échec (G-373, G-374) ; opérations annulées et défaites à l'arrêt du panneau (G-371) ; mise à jour en erreur si le panneau ne répond pas, panneau et API arrêtés pendant les migrations (G-379) ; tâches de nuit à priorité réduite (G-382) ; certificats renouvelés à 30 jours (G-381) ; métadonnées de l'hébergeur bloquées pour PHP et la console (G-375) ; sessions fermées par `user:reset:password` (G-380) ; publication seulement après une CI verte, essais en CI sur Debian 13 et Ubuntu 26.04, contre un vrai MariaDB et PostgreSQL, migrations depuis les bases des versions 0.5.0, 0.10.0 et 0.11.0 (G-378, G-383) ; traductions terminées dans les 33 langues (G-367).
 
-Documentation : `docs/` (sommaire dans `docs/README.md`) :
-- `docs/architecture/` : vue d'ensemble, composants, flux et cycle de vie ;
-- `docs/modules/` : noyau du panneau, front, système et opérations root, sites, certificats, bases SQL, sauvegardes, supervision, sécurité des sites, modules optionnels (Git, Console, MCP), utilitaires ;
-- `docs/installation/`, `docs/configuration/` : installer, mettre à jour, désinstaller ; paramètres ;
-- `docs/api/` : API REST et ligne de commande (`wpanelctl`) ;
-- `docs/donnees/`, `docs/securite/`, `docs/exploitation/`, `docs/developpement/` : modèle de données, sécurité, exploitation et dépannage, développement.
+Documentation : `docs/`, en français dans `docs/fr/` (sommaire `docs/fr/README.md`) et en anglais dans `docs/en/` (sommaire `docs/en/README.md`, même contenu) :
+- `docs/fr/architecture/` : vue d'ensemble, composants, flux et cycle de vie ;
+- `docs/fr/modules/` : noyau du panneau, front, système et opérations root, sites, certificats, bases SQL, sauvegardes, supervision, sécurité des sites, modules optionnels (Git, Console, MCP), utilitaires ;
+- `docs/fr/installation/`, `docs/fr/configuration/` : installer, mettre à jour, désinstaller ; paramètres ;
+- `docs/fr/api/` : API REST et ligne de commande (`wpanelctl`) ;
+- `docs/fr/donnees/`, `docs/fr/securite/`, `docs/fr/exploitation/`, `docs/fr/developpement/` : modèle de données, sécurité, exploitation et dépannage, développement.
 
-Seuls les fichiers `doc_*` du dossier `docs/` sont dans le dépôt : le reste à faire (`todo_*`), les lots de correction (`lot_*`), les audits et les comparaisons restent hors du dépôt.
+Seuls les fichiers `doc_*` de `docs/fr/` et leur traduction de `docs/en/` sont dans le dépôt : le reste à faire (`todo_*`), les lots de correction (`lot_*`), les audits et les comparaisons restent hors du dépôt.
 
 ## Compiler et tester
 
-Le front (gabarits, CSS, JS de `web/`) est compilé par Vite, **avant** Go, qui l'intègre au binaire (`docs/modules/doc_front.md`, G-038) :
+Le front (gabarits, CSS, JS de `web/`) est compilé par Vite, **avant** Go, qui l'intègre au binaire (`docs/fr/modules/doc_front.md`, G-038) :
 
 ```sh
 make front    # npm ci --ignore-scripts (si le verrou a changé) + vite build → internal/frontend/dist
@@ -67,7 +67,7 @@ w3panel db register-server [--engine mysql|postgresql] [--host H] [--port P] --u
 w3panel db purge-events [--keep-days N]   # événements de plus de N jours (cron : 365)
 w3panel metrics site-disk                 # place occupée par chaque site (du sous son identité ; cron)
 w3panel repos check [--all] [--with-postgresql] | setup [--dry-run] [--with-postgresql] | packages | platform   # dépôts APT signés (G-039), système pris en charge (G-133)
-w3panel-api serve | keys create|renew|list|set-ips|revoke | jobs active | openapi   # API REST (docs/api/doc_api-rest.md)
+w3panel-api serve | keys create|renew|list|set-ips|revoke | jobs active | openapi   # API REST (docs/fr/api/doc_api-rest.md)
 w3panel tls selfsigned --cert F --key F [--host H]... [--days N] [--force]
 w3panel version | w3panel-api version | w3paneld --version
 w3panel ctl <commande wpanelctl>     # ou : lien symbolique « wpanelctl » → w3panel
@@ -83,7 +83,7 @@ Sur un serveur installé avant la 0.40.0, l'ancien nom de `wpanelctl` reste un l
 packaging/build-deb.sh [--arch amd64|arm64]   # build/deb/w3panel_<version>_<arch>.deb et w3panel-install (compile aussi le front)
 ```
 
-Machine neuve : `curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash` (G-053 ; options `--php`, `--with-postgresql`, `--domain`, `--version`) ; mise à jour : la même commande avec `-s -- --update` (G-058) ; un serveur installé avant la 0.40.0 passe une fois sous les noms W3Panel par cette même commande (`docs/installation/doc_installation.md`) ; ou en root `./w3panel-install --package ./w3panel_<version>_<arch>.deb` installe dépôts signés, services des sites et paquet. Détails, mise à jour et désinstallation : `docs/installation/doc_installation.md`.
+Machine neuve : `curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash` (G-053 ; options `--php`, `--with-postgresql`, `--domain`, `--version`) ; mise à jour : la même commande avec `-s -- --update` (G-058) ; un serveur installé avant la 0.40.0 passe une fois sous les noms W3Panel par cette même commande (`docs/fr/installation/doc_installation.md`) ; ou en root `./w3panel-install --package ./w3panel_<version>_<arch>.deb` installe dépôts signés, services des sites et paquet. Détails, mise à jour et désinstallation : `docs/fr/installation/doc_installation.md`.
 
 ## Configuration
 
@@ -134,7 +134,7 @@ version_check_url = "https://w3panel.siladel.fr/release/LATEST"   # dernière ve
 sudo_path = "/usr/bin/sudo"
 dry_run = false    # true : aucune commande système exécutée
 
-[api]              # w3panel-api (docs/api/doc_api-rest.md)
+[api]              # w3panel-api (docs/fr/api/doc_api-rest.md)
 listen = ":8444"
 database_path = "/opt/w3panel/htdocs/app/data/w3panel-api.sq3"
 rate_limit_per_minute = 120
@@ -206,12 +206,12 @@ internal/webaccess/     accès de nginx aux sites par ACL, plafond des droits 64
 internal/cronjobs/      tâches cron des sites
 internal/siteshell/     commandes shell sous le compte d'un site, confinées par systemd-run (commandes Git après la mise à jour G-403, w3panel-root shell run)
 internal/siteaction/    actions personnalisées des sites : boutons de commandes shell du menu et des tuiles d'un site (G-404)
-internal/sitesqlite/    bases SQLite3 liées à un site : stockage, contrôle sous le compte du site, Adminer SQLite du site (G-407, G-408, docs/modules/doc_bases-sql.md)
+internal/sitesqlite/    bases SQLite3 liées à un site : stockage, contrôle sous le compte du site, Adminer SQLite du site (G-407, G-408, docs/fr/modules/doc_bases-sql.md)
 internal/pagecache/     cache de pages de nginx des sites (réglages, zones, contrôleurs, purges)
 internal/module/        système de modules : contrat, registre, activation, migrations des modules (G-332)
-internal/modules/git/   module Git : onglet Git des sites, tables, historique des opérations (docs/modules/doc_modules-optionnels.md)
+internal/modules/git/   module Git : onglet Git des sites, tables, historique des opérations (docs/fr/modules/doc_modules-optionnels.md)
 internal/modules/git/gitexec/  partie root du module Git : dossier vérifié sans lien, git durci sous le compte du site (systemd-run)
-internal/modules/console/   module Console : terminal Bash d'un site (onglet, WebSocket, sessions, terminal du panneau ; partie root : bash confiné par systemd-run --pty, sous le compte du site) (docs/modules/doc_modules-optionnels.md)
+internal/modules/console/   module Console : terminal Bash d'un site (onglet, WebSocket, sessions, terminal du panneau ; partie root : bash confiné par systemd-run --pty, sous le compte du site) (docs/fr/modules/doc_modules-optionnels.md)
 internal/siteredis/     Redis propre à chaque site (w3panel-redis@<compte>), limites mémoire
 internal/sitelogs/      journaux des sites
 internal/filemanager/   gestionnaire de fichiers (sous l'utilisateur du site), lecture des permissions
@@ -233,7 +233,7 @@ internal/sitemetrics/   mesures par site : graphiques, classement, disque (du), 
 internal/instance/      informations du serveur
 internal/phpversions/   versions de PHP-FPM (installation, retrait, versions proposées), extensions interdites
 internal/firewall/      pare-feu UFW de l'administration
-internal/loginprotection/ Sécurité > Login Protection : réglages du limiteur du panneau, de sshd et de ProFTPD, exceptions communes, adresses bloquées (G-397 à G-401, docs/modules/doc_securite-sites.md)
+internal/loginprotection/ Sécurité > Login Protection : réglages du limiteur du panneau, de sshd et de ProFTPD, exceptions communes, adresses bloquées (G-397 à G-401, docs/fr/modules/doc_securite-sites.md)
 internal/hostadmin/     services, journaux systemd, fuseau, ProFTPD, redémarrage, basic auth du panneau
 internal/notify/        notifications de l'administration
 internal/monitor/       seuils du serveur et état des services (monitor:check, G-267, G-318)

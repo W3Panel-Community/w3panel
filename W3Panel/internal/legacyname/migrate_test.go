@@ -316,6 +316,9 @@ func legacyServer(t *testing.T) (string, *fakeHost) {
 	w("/var/lib/clamav/main.cvd", "")
 	link(t, root, "/usr/lib/lightpanel/php-fpm", "/usr/sbin/php-fpm8.4")
 	w("/etc/lightpanel/redis/site.conf", "MAXMEMORY=64mb\n")
+	if err := os.MkdirAll(root+"/run/lightpanel-redis", 0o755); err != nil { // laissé par l'ancienne unité
+		t.Fatal(err)
+	}
 	w("/etc/apparmor.d/local/usr.sbin.clamd", "/run/lightpanel-clamav/** rw,\n")
 	w("/etc/apparmor.d/usr.sbin.clamd", "profil\n")
 	w("/etc/systemd/system/lightpanel-php-fpm@8.4-site.service", "[Service]\nExecStart=/usr/sbin/php-fpm8.4 --fpm-config /etc/lightpanel/php-fpm-main/8.4-site.conf\n")
@@ -439,6 +442,9 @@ func TestMigrateLegacyServer(t *testing.T) {
 	}
 	if c := read(t, root, "/etc/tmpfiles.d/w3panel-legacy-redis.conf"); !strings.Contains(c, "\nL /run/lightpanel-redis - - - - /run/w3panel-redis\n") {
 		t.Errorf("lien Redis : %q", c)
+	}
+	if _, err := os.Lstat(root + "/run/lightpanel-redis"); err == nil {
+		t.Error("ancien dossier vide des sockets Redis gardé : systemd-tmpfiles n'y pose pas le lien")
 	}
 	// Unités : renommées, réécrites, activation et limites suivent.
 	if u := read(t, root, "/etc/systemd/system/w3panel-php-fpm@8.4-site.service"); !strings.Contains(u, "/etc/w3panel/php-fpm-main/8.4-site.conf") {

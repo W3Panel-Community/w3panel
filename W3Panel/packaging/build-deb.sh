@@ -130,7 +130,7 @@ install -d -m 0755 "$STAGE/usr/share/w3panel/cron"
 install -m 0644 "$PKG/cron/w3panel" "$STAGE/usr/share/w3panel/cron/w3panel"
 install -d "$STAGE/etc/logrotate.d"
 install -m 0644 "$PKG/logrotate/w3panel" "$STAGE/etc/logrotate.d/w3panel"
-install -m 0644 "$ROOT/README.md" "$ROOT/docs/installation/doc_installation.md" "$ROOT/docs/api/doc_api-rest.md" "$STAGE/usr/share/doc/w3panel/"
+install -m 0644 "$ROOT/README.md" "$ROOT/docs/fr/installation/doc_installation.md" "$ROOT/docs/fr/api/doc_api-rest.md" "$STAGE/usr/share/doc/w3panel/"
 # Licence de W3Panel (GPL-3.0-only), au format de Debian ; texte complet dans
 # /usr/share/common-licenses/GPL-3 (paquet base-files).
 install -m 0644 "$PKG/debian/copyright" "$STAGE/usr/share/doc/w3panel/copyright"

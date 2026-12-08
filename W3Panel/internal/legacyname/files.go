@@ -546,6 +546,14 @@ func (m *Migrator) redisCompat(ctx context.Context) error {
 	if err := os.WriteFile(m.path(redisCompatFile), []byte(line), 0o644); err != nil {
 		return err
 	}
+	// Dossier vide laissé par l'ancienne unité (RuntimeDirectory) : systemd-tmpfiles ne
+	// remplace pas un dossier existant par le lien (relevé sur aubuntu, 8 déc. 2026). os.Remove
+	// ne retire qu'un dossier vide : un socket encore présent le garde.
+	if info, err := os.Lstat(m.path("/run/" + Product + "-redis")); err == nil && info.IsDir() {
+		if err := os.Remove(m.path("/run/" + Product + "-redis")); err != nil {
+			m.logf("ancien dossier des sockets Redis non retiré : %v", err)
+		}
+	}
 	if _, err := m.Run(ctx, "systemd-tmpfiles", "--create", redisCompatFile); err != nil {
 		m.logf("lien de l'ancien chemin Redis non créé (au prochain démarrage) : %v", err)
 	}

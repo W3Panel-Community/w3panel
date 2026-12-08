@@ -55,13 +55,13 @@ Mise à jour :
 curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update
 ```
 
-Options et détails : [`doc_installation.md`](W3Panel/docs/installation/doc_installation.md).
+Options et détails : [`doc_installation.md`](W3Panel/docs/fr/installation/doc_installation.md).
 
 ---
 
 ## Documentation
 
-Sommaire : [`W3Panel/docs/README.md`](W3Panel/docs/README.md).
+Sommaire : [`W3Panel/docs/fr/README.md`](W3Panel/docs/fr/README.md) · en anglais : [`W3Panel/docs/en/README.md`](W3Panel/docs/en/README.md).
 
 ---
 
