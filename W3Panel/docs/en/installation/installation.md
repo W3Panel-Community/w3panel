@@ -59,7 +59,7 @@ packaging/build-deb.sh --arch arm64  # cross-compilation
 ```
 
 Output: `build/deb/w3panel_<version>_<arch>.deb` and `build/deb/w3panel-install` (copied alongside, it runs
-before the package). The version comes from `packaging/VERSION` (0.40.2). The file carries the display name W3Panel; the
+before the package). The version comes from `packaging/VERSION` (0.40.3). The file carries the display name W3Panel; the
 Debian package is called `w3panel` (`Package: w3panel` in `packaging/debian/control`). `SHA256SUMS` is not produced
 by `build-deb.sh` but at publication time (`packaging/release-site/publish-release.sh`, described in
 [../development/development.md](../development/development.md#10-releasing-a-version)).
@@ -549,7 +549,7 @@ in [../modules/backups.md](../modules/backups.md) (limits L362, L380).
 
 | Check | Command |
 |---|---|
-| Package state | `dpkg-query -W -f='${Status} ${Version}\n' w3panel` (expected: `install ok installed 0.40.2`) |
+| Package state | `dpkg-query -W -f='${Status} ${Version}\n' w3panel` (expected: `install ok installed 0.40.3`) |
 | Services | `systemctl is-active w3panel w3paneld w3panel-adminer nginx` |
 | Panel | `curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8443/healthz` (expected: `200`; without session or HTTP authentication) |
 | Configuration | `sudo -u wpanel w3panel --config /etc/w3panel/config.toml config check` (reads the secret and the certificate) |
