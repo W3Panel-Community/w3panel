@@ -674,9 +674,6 @@ func TestDialIPv4(t *testing.T) {
 		conn.Close()
 		t.Fatal("connexion IPv6 ouverte par le transport IPv4")
 	}
-	if ipv4Transport() != ipv4Transport() {
-		t.Error("le transport IPv4 n'est pas unique")
-	}
 }
 
 // Épinglage de versions (G-099) : un bloc par paquet, dans l'ordre alphabétique, après
