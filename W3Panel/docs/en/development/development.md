@@ -352,7 +352,7 @@ official GitHub actions only.
 
 Technical process as the repository's scripts perform it:
 
-1. **Number**: `packaging/VERSION` (one line, `0.40.4` today); it is read by `build-deb.sh`,
+1. **Number**: `packaging/VERSION` (one line, `0.50.0` today); it is read by `build-deb.sh`,
    `deploy-ssh.sh` and `publish-release.sh`. The state of the version is also described in `README.md` (version
    history) and in the version badge of the root `README.md` and `README.fr.md`.
 2. **Packages**: `packaging/build-deb.sh --arch amd64` then `--arch arm64` (without root, `dpkg-deb

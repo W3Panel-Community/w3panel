@@ -352,7 +352,7 @@ actions officielles de GitHub seulement.
 
 Processus technique tel que les scripts du dépôt le font :
 
-1. **Numéro** : `packaging/VERSION` (une ligne, `0.40.4` aujourd'hui) ; il est lu par `build-deb.sh`,
+1. **Numéro** : `packaging/VERSION` (une ligne, `0.50.0` aujourd'hui) ; il est lu par `build-deb.sh`,
    `deploy-ssh.sh` et `publish-release.sh`. L'état de la version est aussi décrit dans `README.md` (historique des
    versions) et dans le badge de version de `README.md` et `README.fr.md` à la racine.
 2. **Paquets** : `packaging/build-deb.sh --arch amd64` puis `--arch arm64` (sans root, `dpkg-deb
