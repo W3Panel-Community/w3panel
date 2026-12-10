@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -14,11 +16,22 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
 // FilePrefix préfixe tous les fichiers écrits par W3Panel dans /etc/apt.
 const FilePrefix = "w3panel-"
+
+// IPv4ConfName nomme le réglage d'APT écrit quand un dépôt ne répond à ce serveur qu'en IPv4
+// (G-433). Sans extension et en fin d'ordre de lecture, comme le veut apt.conf.d.
+const IPv4ConfName = "99w3panel-ipv4"
+
+// IPv4Conf est le contenu de ce réglage : APT ne se connecte plus qu'en IPv4.
+const IPv4Conf = `// Écrit par « w3panel repos setup » : un dépôt refuse ce serveur en IPv6 et lui répond en IPv4.
+// La même commande retire ce fichier quand tous les dépôts répondent sans ce détour.
+Acquire::ForceIPv4 "true";
+`
 
 // Limites de taille des téléchargements : une clé publique fait quelques dizaines de Kio ;
 // l'en-tête d'un InRelease est lu jusqu'à la première liste de sommes de contrôle.
@@ -32,6 +45,10 @@ type Installer struct {
 	Catalog *Catalog
 	// Client sert aux téléchargements (défaut : délai de 60 s, redirections suivies).
 	Client *http.Client
+	// IPv4Client sert au second essai, quand le premier n'a pas reçu de réponse 200 (défaut :
+	// le client par défaut, connexions en IPv4 seulement ; aucun second essai si seul Client
+	// est fourni).
+	IPv4Client *http.Client
 	// Root préfixe tous les chemins lus et écrits (défaut « / ») ; les essais utilisent un
 	// dossier temporaire.
 	Root string
@@ -54,6 +71,9 @@ type Report struct {
 	// Conflicts liste les fichiers de sources hors W3Panel qui déclarent déjà ce dépôt (APT
 	// refuse deux Signed-By différents pour une même adresse).
 	Conflicts []string
+	// IPv4Only : le dépôt a refusé la première demande et répondu au second essai, en IPv4
+	// (G-433). Write règle alors APT sur IPv4.
+	IPv4Only bool
 }
 
 // DetectPlatform lit /etc/os-release et l'architecture, puis les confronte au catalogue.
@@ -75,7 +95,9 @@ func (in *Installer) Check(ctx context.Context, sources []Source) []Report {
 	reports := make([]Report, 0, len(sources))
 	for _, src := range sources {
 		r := Report{Source: src, Conflicts: in.conflicts(src)}
-		if err := in.checkInRelease(ctx, src); err != nil {
+		ipv4Only, err := in.checkInRelease(ctx, src)
+		r.IPv4Only = ipv4Only
+		if err != nil {
 			r.Err = err
 		} else if keyring, err := in.fetchKeyring(ctx, src); err != nil {
 			r.Err = err
@@ -90,6 +112,10 @@ func (in *Installer) Check(ctx context.Context, sources []Source) []Report {
 // Write écrit les clés, les sources deb822 et les préférences des dépôts vérifiés. Chaque
 // fichier est remplacé de façon atomique ; rien n'est écrit si un dépôt a échoué ou est
 // déjà déclaré hors W3Panel. Renvoie les chemins écrits (relatifs à Root).
+//
+// Réglage d'APT (G-433) : si un dépôt n'a répondu qu'en IPv4, IPv4ConfName est écrit, sinon
+// « apt-get update » referait la demande en IPv6 et serait refusé à son tour ; quand plus
+// aucun dépôt n'en a besoin, le fichier est retiré.
 func (in *Installer) Write(reports []Report) ([]string, error) {
 	for _, r := range reports {
 		if r.Err != nil || r.Prepared == nil {
@@ -117,6 +143,15 @@ func (in *Installer) Write(reports []Report) ([]string, error) {
 			}
 			written = append(written, f.path)
 		}
+	}
+	conf := filepath.Join(dirs.ConfDir, IPv4ConfName)
+	if slices.ContainsFunc(reports, func(r Report) bool { return r.IPv4Only }) {
+		if err := writeAtomic(in.path(conf), []byte(IPv4Conf)); err != nil {
+			return written, err
+		}
+		written = append(written, conf)
+	} else if err := os.Remove(in.path(conf)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return written, err
 	}
 	return written, nil
 }
@@ -163,30 +198,31 @@ Pin-Priority: %d
 
 // checkInRelease télécharge l'en-tête de dists/<suite>/InRelease et vérifie la suite,
 // l'architecture et les composants. La signature du fichier est vérifiée plus tard par APT.
-func (in *Installer) checkInRelease(ctx context.Context, src Source) error {
+// Le booléen dit que le dépôt n'a répondu qu'au second essai, en IPv4 (voir fetch).
+func (in *Installer) checkInRelease(ctx context.Context, src Source) (bool, error) {
 	url := strings.TrimSuffix(src.URI, "/") + "/dists/" + src.Suite + "/InRelease"
-	body, err := in.get(ctx, url)
+	body, ipv4Only, err := in.fetch(ctx, url)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer body.Close()
 	fields, err := ReadReleaseFields(io.LimitReader(body, maxInReleaseHeadBytes))
 	if err != nil {
-		return fmt.Errorf("%s : %w", url, err)
+		return ipv4Only, fmt.Errorf("%s : %w", url, err)
 	}
 	if fields["Suite"] != src.Suite && fields["Codename"] != src.Suite {
-		return fmt.Errorf("%s : suite %q absente (Suite %q, Codename %q)", url, src.Suite, fields["Suite"], fields["Codename"])
+		return ipv4Only, fmt.Errorf("%s : suite %q absente (Suite %q, Codename %q)", url, src.Suite, fields["Suite"], fields["Codename"])
 	}
 	if !slices.Contains(strings.Fields(fields["Architectures"]), src.Arch) {
-		return fmt.Errorf("%s : architecture %s non publiée (%s)", url, src.Arch, fields["Architectures"])
+		return ipv4Only, fmt.Errorf("%s : architecture %s non publiée (%s)", url, src.Arch, fields["Architectures"])
 	}
 	published := strings.Fields(fields["Components"])
 	for _, c := range src.Components {
 		if !slices.Contains(published, c) {
-			return fmt.Errorf("%s : composant %s non publié (%s)", url, c, fields["Components"])
+			return ipv4Only, fmt.Errorf("%s : composant %s non publié (%s)", url, c, fields["Components"])
 		}
 	}
-	return nil
+	return ipv4Only, nil
 }
 
 // ReadReleaseFields lit les champs simples d'un fichier Release ou InRelease, jusqu'à la
@@ -279,18 +315,50 @@ func httpsOnlyRedirect(req *http.Request, via []*http.Request) error {
 // get lance une requête GET et renvoie le corps si le serveur répond 200. L'adresse et
 // chaque redirection doivent être en HTTPS.
 func (in *Installer) get(ctx context.Context, url string) (io.ReadCloser, error) {
+	body, _, err := in.fetch(ctx, url)
+	return body, err
+}
+
+// fetch est get, et dit en plus si la réponse n'est venue qu'au second essai, en IPv4.
+//
+// Second essai (G-433) : le dépôt de MariaDB redirige vers un stockage qui refuse certaines
+// adresses IPv6 (« 403, not available in your location ») et répond à la même machine en
+// IPv4. Une connexion IPv6 aboutie n'étant pas un échec de connexion, rien ne ramène la
+// demande vers IPv4 : quand la réponse n'est pas 200, elle est donc refaite une fois en IPv4.
+func (in *Installer) fetch(ctx context.Context, url string) (io.ReadCloser, bool, error) {
 	if !strings.HasPrefix(url, "https://") {
-		return nil, fmt.Errorf("%s : seul HTTPS est accepté", url)
+		return nil, false, fmt.Errorf("%s : seul HTTPS est accepté", url)
 	}
+	client := http.Client{Timeout: 60 * time.Second}
+	retry := in.IPv4Client
+	if in.Client != nil {
+		client = *in.Client
+	} else if retry == nil {
+		retry = &http.Client{Timeout: 60 * time.Second, Transport: ipv4Transport()}
+	}
+	body, err := do(ctx, client, url)
+	var refused *statusError
+	if err == nil || retry == nil || !errors.As(err, &refused) {
+		return body, false, err
+	}
+	body, err4 := do(ctx, *retry, url)
+	if err4 != nil {
+		var refused4 *statusError
+		if errors.As(err4, &refused4) {
+			return nil, false, fmt.Errorf("%w ; en IPv4 : réponse HTTP %d", err, refused4.code)
+		}
+		return nil, false, fmt.Errorf("%w ; en IPv4 : %v", err, err4)
+	}
+	return body, true, nil
+}
+
+// do lance la requête avec une copie du client (celui de l'appelant n'est pas modifié).
+func do(ctx context.Context, client http.Client, url string) (io.ReadCloser, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "w3panel-repos")
-	client := http.Client{Timeout: 60 * time.Second}
-	if in.Client != nil {
-		client = *in.Client
-	}
 	client.CheckRedirect = httpsOnlyRedirect
 	resp, err := client.Do(req)
 	if err != nil {
@@ -298,9 +366,49 @@ func (in *Installer) get(ctx context.Context, url string) (io.ReadCloser, error)
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
-		return nil, fmt.Errorf("%s : réponse HTTP %d", url, resp.StatusCode)
+		refused := &statusError{url: url, code: resp.StatusCode}
+		// Après une redirection, c'est un autre serveur qui a refusé : il est nommé (sans son
+		// chemin ni ses paramètres, qui peuvent porter une signature).
+		if resp.Request != nil && resp.Request.URL != nil && resp.Request.URL.Host != req.URL.Host {
+			refused.host = resp.Request.URL.Host
+		}
+		return nil, refused
 	}
 	return resp.Body, nil
+}
+
+// statusError est une réponse autre que 200.
+type statusError struct {
+	url  string
+	host string // serveur qui a répondu, s'il diffère de celui de url
+	code int
+}
+
+func (e *statusError) Error() string {
+	if e.host != "" {
+		return fmt.Sprintf("%s : réponse HTTP %d de %s", e.url, e.code, e.host)
+	}
+	return fmt.Sprintf("%s : réponse HTTP %d", e.url, e.code)
+}
+
+// ipv4Transport est le transport du second essai : celui par défaut de net/http, avec des
+// connexions en IPv4 seulement. Un seul pour le processus (ses connexions sont réutilisées).
+var ipv4Transport = sync.OnceValue(func() *http.Transport {
+	return &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           dialIPv4,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          10,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: time.Second,
+	}
+})
+
+// dialIPv4 ouvre la connexion en IPv4, quel que soit le réseau demandé.
+func dialIPv4(ctx context.Context, _, addr string) (net.Conn, error) {
+	dialer := net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
+	return dialer.DialContext(ctx, "tcp4", addr)
 }
 
 // conflicts liste les fichiers de sources qui ne sont pas de W3Panel et citent déjà

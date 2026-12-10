@@ -1,6 +1,6 @@
 [Unit]
 Description=W3Panel : API REST (HTTPS natif sur :8444)
-Documentation=file:///usr/share/doc/w3panel/doc_api.md
+Documentation=file:///usr/share/doc/w3panel/doc_api-rest.md
 After=network-online.target
 Wants=network-online.target
 

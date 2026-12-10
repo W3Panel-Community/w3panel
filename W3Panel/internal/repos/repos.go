@@ -59,6 +59,8 @@ type APTSecurity struct {
 	KeyringsDir    string `yaml:"keyrings_dir"`
 	SourcesDir     string `yaml:"sources_dir"`
 	PreferencesDir string `yaml:"preferences_dir"`
+	// ConfDir reçoit le réglage IPv4ConfName (G-433).
+	ConfDir string `yaml:"conf_dir"`
 }
 
 // Package décrit un dépôt du catalogue (type « apt ») ou une source sans dépôt APT

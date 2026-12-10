@@ -576,6 +576,35 @@ func TestBuildDebShipsEveryFile(t *testing.T) {
 	}
 }
 
+// Chaque renvoi Documentation=file:///usr/share/doc/w3panel/… d'une unité désigne un fichier que
+// build-deb.sh copie dans ce dossier (0.40.3 : w3panel-api.service citait doc_api.md, absent).
+func TestUnitDocumentationShipped(t *testing.T) {
+	shipped := map[string]bool{}
+	for _, line := range strings.Split(read(t, "build-deb.sh"), "\n") {
+		if !strings.Contains(line, `"$STAGE/usr/share/doc/w3panel/"`) {
+			continue
+		}
+		for _, m := range regexp.MustCompile(`"\$ROOT/([^"]+)"`).FindAllStringSubmatch(line, -1) {
+			shipped[filepath.Base(m[1])] = true
+		}
+	}
+	if !shipped["doc_installation.md"] {
+		t.Fatalf("build-deb.sh : documentation livrée introuvable (%v)", shipped)
+	}
+	units, err := filepath.Glob("systemd/*.service")
+	if err != nil || len(units) == 0 {
+		t.Fatal("aucune unité", err)
+	}
+	ref := regexp.MustCompile(`file:///usr/share/doc/w3panel/(\S+)`)
+	for _, u := range units {
+		for _, m := range ref.FindAllStringSubmatch(read(t, u), -1) {
+			if !shipped[m[1]] {
+				t.Errorf("%s : Documentation cite %s, non livré dans /usr/share/doc/w3panel/", u, m[1])
+			}
+		}
+	}
+}
+
 // Licence du 6 déc. 2026 (choix de l'utilisateur) : GPL-3.0-only. LICENSE est le texte officiel,
 // sans retouche ; le paquet déclare la licence dans /usr/share/doc/w3panel/copyright, au format
 // de Debian, en renvoyant au texte de base-files.

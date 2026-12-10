@@ -59,7 +59,7 @@ packaging/build-deb.sh --arch arm64  # cross-compilation
 ```
 
 Output: `build/deb/w3panel_<version>_<arch>.deb` and `build/deb/w3panel-install` (copied alongside, it runs
-before the package). The version comes from `packaging/VERSION` (0.40.3). The file carries the display name W3Panel; the
+before the package). The version comes from `packaging/VERSION` (0.40.4). The file carries the display name W3Panel; the
 Debian package is called `w3panel` (`Package: w3panel` in `packaging/debian/control`). `SHA256SUMS` is not produced
 by `build-deb.sh` but at publication time (`packaging/release-site/publish-release.sh`, described in
 [../development/development.md](../development/development.md#10-releasing-a-version)).
@@ -113,7 +113,7 @@ Steps, in script order:
 | Step | What is done |
 |---|---|
 | Checks | root; package readable and matching the machine's architecture; ports; disk; host name; package extracted to a temporary folder (`dpkg-deb -x`); `w3panel repos platform`; marker `/var/lib/w3panel-install/started` created (folder 0700) |
-| APT repositories | `apt-get update`, `ca-certificates`, `w3panel repos setup` (PHP, MariaDB, Redis repositories checked and written in deb822 with `Signed-By`), `apt-get update` |
+| APT repositories | `apt-get update`, `ca-certificates`, `w3panel repos setup` (PHP, MariaDB, Redis repositories checked and written in deb822 with `Signed-By`; a repository that refuses the server over IPv6 is requested again over IPv4, and APT is then set to IPv4 by `/etc/apt/apt.conf.d/99w3panel-ipv4`), `apt-get update` |
 | Packages | `mariadb-server`, `mariadb-client`, `mariadb-client-compat`, `redis-server`, `python3`, `python3-venv`; for each PHP version: `php<v>-{fpm,cli,mysql,sqlite3,curl,gd,intl,mbstring,xml,zip,bcmath,soap,imagick,redis,readline}` and `php<v>-opcache` if it exists; the catalog groups (`w3panel repos packages`); `modsecurity-crs-` (explicit refusal) if it was not installed |
 | Locale, WP-CLI | `en_US.UTF-8` generated if missing; WP-CLI 2.12.0 in `/usr/bin/wp`, SHA-256 checksum verified |
 | nginx | folders `/etc/nginx/sites-enabled`, `/etc/nginx/cloudflare` (empty files `ips`, `realip.conf`, `geo-ranges`), `/etc/nginx/ssl-certificates` (0750), `/etc/nginx/basic-auth` (0750 `root:www-data`); link `sites-enabled/default` removed; `/etc/nginx/conf.d/w3panel.conf` installed; `nginx -t`, service enabled and restarted |
@@ -549,7 +549,7 @@ in [../modules/backups.md](../modules/backups.md) (limits L362, L380).
 
 | Check | Command |
 |---|---|
-| Package state | `dpkg-query -W -f='${Status} ${Version}\n' w3panel` (expected: `install ok installed 0.40.3`) |
+| Package state | `dpkg-query -W -f='${Status} ${Version}\n' w3panel` (expected: `install ok installed 0.40.4`) |
 | Services | `systemctl is-active w3panel w3paneld w3panel-adminer nginx` |
 | Panel | `curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8443/healthz` (expected: `200`; without session or HTTP authentication) |
 | Configuration | `sudo -u wpanel w3panel --config /etc/w3panel/config.toml config check` (reads the secret and the certificate) |

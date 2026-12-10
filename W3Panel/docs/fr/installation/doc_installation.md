@@ -59,7 +59,7 @@ packaging/build-deb.sh --arch arm64  # compilation croisée
 ```
 
 Résultat : `build/deb/w3panel_<version>_<arch>.deb` et `build/deb/w3panel-install` (copié à côté, il s'exécute
-avant le paquet). La version vient de `packaging/VERSION` (0.40.3). Le fichier porte le nom affiché W3Panel ; le paquet
+avant le paquet). La version vient de `packaging/VERSION` (0.40.4). Le fichier porte le nom affiché W3Panel ; le paquet
 Debian s'appelle `w3panel` (`Package: w3panel` dans `packaging/debian/control`). `SHA256SUMS` n'est pas produit
 par `build-deb.sh` mais à la publication (`packaging/release-site/publish-release.sh`, décrit dans
 [../developpement/doc_developpement.md](../developpement/doc_developpement.md#10-publier-une-version)).
@@ -113,7 +113,7 @@ option est transmise à `w3panel-install` ; avec `--update`, toute option autre 
 | Étape | Ce qui est fait |
 |---|---|
 | Contrôles | root ; paquet lisible et de l'architecture de la machine ; ports ; disque ; nom de machine ; extraction du paquet dans un dossier temporaire (`dpkg-deb -x`) ; `w3panel repos platform` ; pose du marqueur `/var/lib/w3panel-install/started` (dossier 0700) |
-| Dépôts APT | `apt-get update`, `ca-certificates`, `w3panel repos setup` (dépôts PHP, MariaDB, Redis vérifiés et écrits en deb822 avec `Signed-By`), `apt-get update` |
+| Dépôts APT | `apt-get update`, `ca-certificates`, `w3panel repos setup` (dépôts PHP, MariaDB, Redis vérifiés et écrits en deb822 avec `Signed-By` ; un dépôt qui refuse le serveur en IPv6 est redemandé en IPv4, et APT est alors réglé sur IPv4 par `/etc/apt/apt.conf.d/99w3panel-ipv4`), `apt-get update` |
 | Paquets | `mariadb-server`, `mariadb-client`, `mariadb-client-compat`, `redis-server`, `python3`, `python3-venv` ; pour chaque version de PHP : `php<v>-{fpm,cli,mysql,sqlite3,curl,gd,intl,mbstring,xml,zip,bcmath,soap,imagick,redis,readline}` et `php<v>-opcache` s'il existe ; les groupes du catalogue (`w3panel repos packages`) ; `modsecurity-crs-` (refus explicite) s'il n'était pas installé |
 | Locale, WP-CLI | `en_US.UTF-8` générée si absente ; WP-CLI 2.12.0 dans `/usr/bin/wp`, empreinte SHA-256 vérifiée |
 | nginx | dossiers `/etc/nginx/sites-enabled`, `/etc/nginx/cloudflare` (fichiers vides `ips`, `realip.conf`, `geo-ranges`), `/etc/nginx/ssl-certificates` (0750), `/etc/nginx/basic-auth` (0750 `root:www-data`) ; lien `sites-enabled/default` retiré ; `/etc/nginx/conf.d/w3panel.conf` posé ; `nginx -t`, service activé et redémarré |
@@ -549,7 +549,7 @@ restauration est dans [../modules/doc_sauvegardes.md](../modules/doc_sauvegardes
 
 | Contrôle | Commande |
 |---|---|
-| État du paquet | `dpkg-query -W -f='${Status} ${Version}\n' w3panel` (attendu : `install ok installed 0.40.3`) |
+| État du paquet | `dpkg-query -W -f='${Status} ${Version}\n' w3panel` (attendu : `install ok installed 0.40.4`) |
 | Services | `systemctl is-active w3panel w3paneld w3panel-adminer nginx` |
 | Panneau | `curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8443/healthz` (attendu : `200` ; sans session ni authentification HTTP) |
 | Configuration | `sudo -u wpanel w3panel --config /etc/w3panel/config.toml config check` (lit le secret et le certificat) |

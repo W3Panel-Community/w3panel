@@ -165,6 +165,7 @@ implementation:
     keyrings_dir: "/etc/apt/keyrings"
     sources_dir: "/etc/apt/sources.list.d"
     preferences_dir: "/etc/apt/preferences.d"
+    conf_dir: "/etc/apt/apt.conf.d"
   validation:
     - "Vérifier la présence de la suite dans les métadonnées InRelease du dépôt."
     - "Vérifier que l'architecture demandée est publiée."

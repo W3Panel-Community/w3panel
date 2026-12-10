@@ -22,7 +22,7 @@ Décrire et installer les dépôts APT tiers de W3Panel : PHP (Sury), MariaDB 11
 | `packages` | `php`, `mariadb`, `redis`, `postgresql` (type `apt`, avec `repository` ou `repositories` par système, `signing_key`, `key_fingerprints`, `suites`, `architectures`, `components`, `install_by_default`) ; `nodejs` (type `binary_archive` : installé par nvm, pas de dépôt APT) |
 | `distribution_packages` | paquets de la distribution par groupe : `web` (nginx), `waf` (`libnginx-mod-http-modsecurity`), `ftp` (`proftpd-core`, `proftpd-mod-crypto`), `cache` (`libnginx-mod-http-cache-purge`), `tools` (`rclone`, `age`, `ufw`, `curl`, `composer`…) |
 | `pins` | épinglages de base (nginx et `proftpd-core` par système, priorité 950). Lus et contrôlés par les tests ; **pas encore écrits** dans les préférences d'APT |
-| `implementation` | détection du système (`/etc/os-release`), de l'architecture (`dpkg --print-architecture`), dossiers d'APT (`/etc/apt/keyrings`, `/etc/apt/sources.list.d`, `/etc/apt/preferences.d`) |
+| `implementation` | détection du système (`/etc/os-release`), de l'architecture (`dpkg --print-architecture`), dossiers d'APT (`/etc/apt/keyrings`, `/etc/apt/sources.list.d`, `/etc/apt/preferences.d`, `/etc/apt/apt.conf.d`) |
 
 PostgreSQL a `install_by_default: false` : il n'est ajouté qu'avec `--with-postgresql`.
 
@@ -33,19 +33,20 @@ PostgreSQL a `install_by_default: false` : il n'est ajouté qu'avec `--with-post
 | `Catalog.Resolve(osRelease, arch)`, `ParseOSRelease`, `AllPlatforms`, `DistributionGroups` | `repos.go` | système et architecture confrontés au catalogue (`Platform`) |
 | `Catalog.Sources(platform, withPostgreSQL)` | `repos.go` | dépôts à installer (`Source`), triés par nom ; erreur si la suite ou l'architecture manque au catalogue |
 | `Package.RepositoryURI(osID)` | `repos.go` | adresse d'un dépôt ; sert aussi à `internal/appversions` pour retrouver le dépôt d'un paquet installé |
-| `Installer{Catalog, Client, Root, Arch}` | `setup.go` | vérification et écriture ; `Root` préfixe tous les chemins (essais) |
+| `Installer{Catalog, Client, IPv4Client, Root, Arch}` | `setup.go` | vérification et écriture ; `Root` préfixe tous les chemins (essais) ; `IPv4Client` sert au second essai en IPv4 |
 | `Installer.DetectPlatform` | `setup.go` | lit `/etc/os-release` et l'architecture |
-| `Installer.Check(ctx, sources)` | `setup.go` | pour chaque dépôt, rend un `Report` : en-tête `dists/<suite>/InRelease` lu (suite, architecture, composants), clé téléchargée, empreintes des clés principales contrôlées, conflits avec des sources hors W3Panel |
-| `Installer.Write(reports)` | `setup.go` | écrit clés, sources deb822 et préférences, chaque fichier de façon atomique ; **rien** si un dépôt a échoué ou est déjà déclaré ailleurs |
+| `Installer.Check(ctx, sources)` | `setup.go` | pour chaque dépôt, rend un `Report` : en-tête `dists/<suite>/InRelease` lu (suite, architecture, composants), clé téléchargée, empreintes des clés principales contrôlées, conflits avec des sources hors W3Panel ; `IPv4Only` quand le dépôt n'a répondu qu'au second essai, en IPv4 |
+| `Installer.Write(reports)` | `setup.go` | écrit clés, sources deb822 et préférences, chaque fichier de façon atomique ; **rien** si un dépôt a échoué ou est déjà déclaré ailleurs ; écrit le réglage d'APT `99w3panel-ipv4` si un dépôt n'a répondu qu'en IPv4, le retire sinon |
 | `RenderSources`, `RenderPreferences` | `setup.go` | contenu des fichiers |
 | `PrimaryFingerprints`, `Dearmor`, `IsArmored` | `openpgp.go`, `setup.go` | empreintes v4 des clés principales d'une clé OpenPGP, binaire ou en armure ASCII |
 
 ### Règles de sécurité
 
 - **HTTPS seulement** : `Installer.get` refuse une adresse en clair, ne suit que des redirections HTTPS (`httpsOnlyRedirect`, 10 au plus), exige une réponse 200. Délai de 60 s ; User-Agent `w3panel-repos`.
+- **Second essai en IPv4** (`Installer.fetch`) : quand la réponse n'est pas 200, la demande est refaite une fois, connexions en IPv4 seulement (`ipv4Transport`). Le dépôt de MariaDB redirige vers un stockage qui refuse certaines adresses IPv6 (« 403, not available in your location ») et répond à la même machine en IPv4 ; la connexion IPv6 ayant abouti, rien d'autre ne ramène la demande vers IPv4. Le dépôt est alors affiché « ok, en IPv4 seulement », et `Write` écrit `/etc/apt/apt.conf.d/99w3panel-ipv4` (`Acquire::ForceIPv4 "true";`), sans quoi `apt-get update` serait refusé à son tour. Refusé aux deux essais, le dépôt est en échec ; le message porte les deux réponses et nomme le serveur qui a refusé après une redirection, sans son chemin ni ses paramètres.
 - **Tailles bornées** : clé de 1 Mio au plus (`maxKeyBytes`), en-tête d'InRelease lu sur 1 Mio au plus.
 - **Clé contrôlée** : chaque clé principale de la clé téléchargée doit figurer dans `key_fingerprints`. Sinon l'opération s'arrête. La vérification des signatures reste le travail d'APT (`Signed-By`).
-- **Fichiers propres à W3Panel** : préfixe `FilePrefix = "w3panel-"`. Rien d'autre dans `/etc/apt` n'est modifié, et `apt-key` n'est jamais utilisé.
+- **Fichiers propres à W3Panel** : préfixe `FilePrefix = "w3panel-"`, et le réglage `99w3panel-ipv4` quand il est nécessaire. Rien d'autre dans `/etc/apt` n'est modifié, et `apt-key` n'est jamais utilisé.
 
 Exemple de fichier écrit (`/etc/apt/sources.list.d/w3panel-php.sources`) :
 

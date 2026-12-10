@@ -3,7 +3,9 @@ package repos
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -517,6 +519,163 @@ func TestRedirectsStayHTTPS(t *testing.T) {
 	}
 	if in.Client.CheckRedirect != nil {
 		t.Fatal("client de l'appelant modifié")
+	}
+}
+
+// refusingTransport répond 403 pour les adresses de refused, comme le stockage du dépôt de
+// MariaDB quand il refuse l'adresse IPv6 d'un serveur ; les autres passent par fakeTransport.
+type refusingTransport struct {
+	fakeTransport
+	refused map[string]bool
+	asked   *[]string
+}
+
+func (t refusingTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	*t.asked = append(*t.asked, req.URL.String())
+	if t.refused[req.URL.String()] {
+		return &http.Response{StatusCode: http.StatusForbidden, Body: io.NopCloser(strings.NewReader("")),
+			Header: http.Header{}, Request: req}, nil
+	}
+	return t.fakeTransport.RoundTrip(req)
+}
+
+// TestIPv4RetryAndAptSetting (G-433, constat L389) : un dépôt qui refuse la première demande
+// (403) et répond au second essai, en IPv4, est accepté et signalé ; l'écriture règle alors
+// APT sur IPv4, sans quoi « apt-get update » serait refusé à son tour ; le réglage est retiré
+// dès que plus aucun dépôt n'a besoin du second essai.
+func TestIPv4RetryAndAptSetting(t *testing.T) {
+	in, transport := fakeSystem(t)
+	ctx := context.Background()
+	p, err := in.DetectPlatform(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources, err := in.Catalog.Sources(p, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mariadb Source
+	for _, s := range sources {
+		if s.Name == "mariadb" {
+			mariadb = s
+		}
+	}
+	inReleaseURL := strings.TrimSuffix(mariadb.URI, "/") + "/dists/" + mariadb.Suite + "/InRelease"
+	var asked, asked4 []string
+	refusing := refusingTransport{fakeTransport: transport, refused: map[string]bool{inReleaseURL: true}, asked: &asked}
+	in.Client = &http.Client{Transport: refusing}
+	in.IPv4Client = &http.Client{Transport: refusingTransport{fakeTransport: transport, asked: &asked4}}
+
+	reports := in.Check(ctx, sources)
+	for _, r := range reports {
+		if r.Err != nil {
+			t.Fatalf("%s : %v", r.Source.Name, r.Err)
+		}
+		if r.IPv4Only != (r.Source.Name == "mariadb") {
+			t.Errorf("%s : IPv4Only = %v", r.Source.Name, r.IPv4Only)
+		}
+	}
+	if len(asked4) != 1 || asked4[0] != inReleaseURL {
+		t.Errorf("second essai : %v, attendu la seule adresse refusée", asked4)
+	}
+	if in.IPv4Client.CheckRedirect != nil {
+		t.Error("client IPv4 de l'appelant modifié")
+	}
+	written, err := in.Write(reports)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conf := filepath.Join(in.Catalog.Implementation.APTSecurity.ConfDir, IPv4ConfName)
+	if conf != "/etc/apt/apt.conf.d/99w3panel-ipv4" || !slices.Contains(written, conf) {
+		t.Fatalf("réglage %s absent des fichiers écrits : %v", conf, written)
+	}
+	content, err := os.ReadFile(filepath.Join(in.Root, conf))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(content), "\nAcquire::ForceIPv4 \"true\";\n") {
+		t.Errorf("réglage d'APT :\n%s", content)
+	}
+	// apt.conf : seuls « // » et « /* */ » commentent ; un « # » serait une directive.
+	for _, line := range strings.Split(strings.TrimSpace(string(content)), "\n") {
+		if !strings.HasPrefix(line, "//") && !strings.HasPrefix(line, "Acquire::") {
+			t.Errorf("ligne inattendue dans le réglage d'APT : %q", line)
+		}
+	}
+
+	// Le dépôt répond de nouveau à la première demande : plus de second essai, réglage retiré.
+	asked4 = nil
+	refusing.refused[inReleaseURL] = false
+	reports = in.Check(ctx, sources)
+	for _, r := range reports {
+		if r.Err != nil || r.IPv4Only {
+			t.Fatalf("%s : err=%v IPv4Only=%v", r.Source.Name, r.Err, r.IPv4Only)
+		}
+	}
+	if len(asked4) != 0 {
+		t.Errorf("second essai inutile : %v", asked4)
+	}
+	if written, err = in.Write(reports); err != nil || slices.Contains(written, conf) {
+		t.Fatalf("écriture : %v, %v", written, err)
+	}
+	if _, err := os.Stat(filepath.Join(in.Root, conf)); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("réglage d'APT encore présent : %v", err)
+	}
+}
+
+// TestIPv4RetryFailure (G-433) : refusé aux deux essais, le dépôt est en échec et le message
+// porte les deux réponses ; le serveur qui a refusé après une redirection est nommé, sans son
+// chemin ni ses paramètres ; sans client IPv4 fourni à côté d'un client fourni, pas de second
+// essai.
+func TestIPv4RetryFailure(t *testing.T) {
+	const url = "https://depot.invalid/dists/trixie/InRelease"
+	const signed = "https://stockage.invalid/objet/InRelease?Signature=secret"
+	var asked, asked4 []string
+	redirecting := redirectTransport{fakeTransport: fakeTransport{}, redirects: map[string]string{url: signed}, asked: &asked}
+	in := &Installer{
+		Client:     &http.Client{Transport: redirecting},
+		IPv4Client: &http.Client{Transport: redirectTransport{fakeTransport: fakeTransport{}, redirects: map[string]string{}, asked: &asked4}},
+	}
+	_, ipv4Only, err := in.fetch(context.Background(), url)
+	if err == nil || ipv4Only {
+		t.Fatalf("err=%v ipv4Only=%v", err, ipv4Only)
+	}
+	want := url + " : réponse HTTP 404 de stockage.invalid ; en IPv4 : réponse HTTP 404"
+	if err.Error() != want {
+		t.Errorf("message :\n%s\nattendu :\n%s", err, want)
+	}
+	if strings.Contains(err.Error(), "secret") {
+		t.Error("le message porte les paramètres de l'adresse de redirection")
+	}
+	if len(asked4) != 1 {
+		t.Errorf("second essai : %v", asked4)
+	}
+
+	// Une adresse refusée avant toute demande (HTTP en clair) n'est pas réessayée.
+	asked4 = nil
+	if _, _, err := in.fetch(context.Background(), "http://depot.invalid/x"); err == nil || len(asked4) != 0 {
+		t.Errorf("adresse en clair : err=%v, second essai %v", err, asked4)
+	}
+
+	// Client fourni seul (essais, appelants) : un seul essai, message d'origine.
+	asked = nil
+	alone := &Installer{Client: &http.Client{Transport: redirecting}}
+	if _, err := alone.get(context.Background(), url); err == nil || err.Error() != url+" : réponse HTTP 404 de stockage.invalid" {
+		t.Errorf("client seul : %v", err)
+	}
+	if len(asked) != 2 {
+		t.Errorf("client seul : demandes %v", asked)
+	}
+}
+
+// TestDialIPv4 (G-433) : le transport du second essai refuse une adresse IPv6, sans réseau.
+func TestDialIPv4(t *testing.T) {
+	if conn, err := dialIPv4(context.Background(), "tcp", "[::1]:443"); err == nil {
+		conn.Close()
+		t.Fatal("connexion IPv6 ouverte par le transport IPv4")
+	}
+	if ipv4Transport() != ipv4Transport() {
+		t.Error("le transport IPv4 n'est pas unique")
 	}
 }
 

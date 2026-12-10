@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"w3panel/internal/repos"
@@ -102,6 +103,9 @@ func reposCommand(args []string, stdout, stderr io.Writer) int {
 			status, failed = "ÉCHEC : "+r.Err.Error(), true
 		case len(r.Conflicts) > 0:
 			status, failed = "CONFLIT : déjà déclaré dans "+strings.Join(r.Conflicts, ", "), true
+		case r.IPv4Only:
+			// G-433 : « repos setup » règle alors APT sur IPv4.
+			status = "ok, en IPv4 seulement (demande refusée en IPv6)"
 		}
 		fmt.Fprintf(stdout, "  %-11s %s %s [%s] : %s\n", r.Source.Name, r.Source.URI, r.Source.Suite, strings.Join(r.Source.Components, " "), status)
 	}
@@ -120,6 +124,9 @@ func reposCommand(args []string, stdout, stderr io.Writer) int {
 			if r.Source.PinOrigin != "" {
 				fmt.Fprintf(stdout, "\n# %s/%s%s.pref\n%s", catalog.Implementation.APTSecurity.PreferencesDir, repos.FilePrefix, r.Source.Name, repos.RenderPreferences(r.Source))
 			}
+		}
+		if slices.ContainsFunc(reports, func(r repos.Report) bool { return r.IPv4Only }) {
+			fmt.Fprintf(stdout, "\n# %s/%s\n%s", catalog.Implementation.APTSecurity.ConfDir, repos.IPv4ConfName, repos.IPv4Conf)
 		}
 		return 0
 	}
@@ -151,6 +158,8 @@ func reposCheckAll(ctx context.Context, installer *repos.Installer, stdout, stde
 			if r.Err != nil {
 				status = "ÉCHEC : " + r.Err.Error()
 				failed++
+			} else if r.IPv4Only {
+				status = "ok, en IPv4 seulement (demande refusée en IPv6)"
 			}
 			fmt.Fprintf(stdout, "%-6s %-5s %-8s %-6s %-11s %s\n", platform.ID, platform.VersionID, platform.Codename, platform.Arch, r.Source.Name, status)
 		}
