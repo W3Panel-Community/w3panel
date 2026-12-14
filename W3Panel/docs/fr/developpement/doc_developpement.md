@@ -23,7 +23,7 @@ Sommaire :
 
 | Outil | Version | Source de vérité |
 |---|---|---|
-| Go | `go 1.26.0`, chaîne `go1.26.11` (téléchargée par Go lui-même si besoin, directive `toolchain`) | `go.mod` |
+| Go | `go 1.26.0`, chaîne `go1.26.12` (téléchargée par Go lui-même si besoin, directive `toolchain`) | `go.mod` |
 | Node.js et npm | `^20.19.0 \|\| >=22.12.0` ; seulement pour compiler le front, jamais sur le serveur | `web/package.json` (`engines`), `Makefile` |
 | GNU make | toute version récente | `Makefile` |
 | `dpkg-deb` | pour construire le paquet seulement | `packaging/build-deb.sh` |
@@ -352,7 +352,7 @@ actions officielles de GitHub seulement.
 
 Processus technique tel que les scripts du dépôt le font :
 
-1. **Numéro** : `packaging/VERSION` (une ligne, `0.50.0` aujourd'hui) ; il est lu par `build-deb.sh`,
+1. **Numéro** : `packaging/VERSION` (une ligne, `0.50.1` aujourd'hui) ; il est lu par `build-deb.sh`,
    `deploy-ssh.sh` et `publish-release.sh`. L'état de la version est aussi décrit dans `README.md` (historique des
    versions) et dans le badge de version de `README.md` et `README.fr.md` à la racine.
 2. **Paquets** : `packaging/build-deb.sh --arch amd64` puis `--arch arm64` (sans root, `dpkg-deb

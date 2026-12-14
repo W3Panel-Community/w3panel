@@ -400,7 +400,7 @@ Les limites réglées, les constats corrigés et les points « jamais essayés �
 | P4 | gonja | `FilterSet.Register` échoue si le nom existe ; copier l'environnement copie des verrous | `NewFilterSet(...).Update(...)`, `Replace` si existant |
 | P5 | gonja | un `set` hors bloc dans un gabarit enfant n'est pas visible du parent | sans effet : ces `set` ne sont que dans des partiels |
 | P6 | gonja | dépendances indirectes `logrus` et `golang.org/x/exp` (journal global) | journal de gonja non utilisé |
-| P7 | modernc.org/sqlite v1.61 | exige Go 1.26 | `toolchain go1.26.11` |
+| P7 | modernc.org/sqlite v1.61 | exige Go 1.26 | `toolchain go1.26.12` |
 | P11 | go-sql-driver/mysql | `RegisterTLSConfig` garde chaque configuration dans une table globale : un nom par connexion la fait grossir sans fin | `DeregisterTLSConfig` à la fermeture et en cas d'échec (`internal/mysqladmin`) |
 | P13 | Clé OpenPGP en armure | une clé publiée peut tenir en plusieurs blocs d'armure (celle de nginx.org en a trois) : ne décoder que le premier perdait deux clés | tous les blocs décodés, puis mis bout à bout (`TestDearmorSeveralBlocks`) |
 | P15 | MariaDB 11.x | `mysql` et `mysqldump` ne sont plus dans `mariadb-client` mais dans `mariadb-client-compat` (seulement recommandé) | `mariadb-client-compat` installé explicitement |

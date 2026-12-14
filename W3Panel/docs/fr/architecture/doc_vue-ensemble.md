@@ -121,7 +121,7 @@ Points clés (détail des flux dans [doc_flux.md](doc_flux.md)) :
 
 ### Go
 
-- Module `w3panel`, `go 1.26.0`, `toolchain go1.26.11` (`go.mod`).
+- Module `w3panel`, `go 1.26.0`, `toolchain go1.26.12` (`go.mod`).
 - Binaires statiques : `CGO_ENABLED=0 go build -trimpath` (`packaging/build-deb.sh`). SQLite est le portage Go pur
   `modernc.org/sqlite`, sans cgo.
 - Bibliothèque standard pour le serveur HTTP et TLS (`net/http`, routeur `http.ServeMux` avec motifs « méthode
@@ -139,8 +139,8 @@ Dépendances directes (`go.mod`) et paquets qui les importent :
 | `github.com/nikolalohinski/gonja/v2` | v2.9.1 | moteur de gabarits (syntaxe Jinja/Twig) | `internal/view` |
 | `github.com/go-sql-driver/mysql` | v1.10.1 | administration MariaDB | `internal/mysqladmin`, `internal/panel` |
 | `github.com/jackc/pgx/v5` | v5.12.0 | administration PostgreSQL | `internal/pgadmin`, `internal/panel` |
-| `golang.org/x/crypto` | v0.59.0 | `bcrypt`, `argon2` (mots de passe), `acme` (Let's Encrypt), `ssh` et `ssh/knownhosts` (clés des sites, clés d'hôte épinglées) | `auth`, `certs`, `siteusers`, `rootop`, `remotebackup`, `acmedns`, `hostadmin`, `api/routes`, `modules/git/*` |
-| `golang.org/x/net` | v0.62.0 | `dns/dnsmessage` (serveur ACME-DNS), `websocket` (terminal de la console) | `internal/acmedns`, `internal/modules/console` |
+| `golang.org/x/crypto` | v0.60.0 | `bcrypt`, `argon2` (mots de passe), `acme` (Let's Encrypt), `ssh` et `ssh/knownhosts` (clés des sites, clés d'hôte épinglées) | `auth`, `certs`, `siteusers`, `rootop`, `remotebackup`, `acmedns`, `hostadmin`, `api/routes`, `modules/git/*` |
+| `golang.org/x/net` | v0.64.0 | `dns/dnsmessage` (serveur ACME-DNS), `websocket` (terminal de la console) | `internal/acmedns`, `internal/modules/console` |
 | `golang.org/x/sys` | v0.50.0 | appels `unix` (`openat2`, descripteurs) | `chowntree`, `rootop`, `modules/console`, `modules/git`, `modules/git/gitexec` |
 | `go.yaml.in/yaml/v3` | v3.0.6 | catalogue des dépôts APT (`internal/repos/catalog.yaml`, intégré) | `internal/repos` |
 
@@ -222,7 +222,7 @@ openssh-client. Installation pas à pas : [doc_installation.md](../installation/
 
 ### Poste de développement
 
-Go 1.26 (la directive `toolchain` télécharge 1.26.11 si besoin), Node.js `^20.19` ou `>=22.12`, `make`. Aucun test
+Go 1.26 (la directive `toolchain` télécharge 1.26.12 si besoin), Node.js `^20.19` ou `>=22.12`, `make`. Aucun test
 n'exige root, nginx, PHP-FPM ni MariaDB. Voir [doc_developpement.md](../developpement/doc_developpement.md).
 
 ## Environnement d'exécution

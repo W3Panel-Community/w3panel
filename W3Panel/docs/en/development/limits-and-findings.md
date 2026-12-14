@@ -400,7 +400,7 @@ that explain choices.
 | P4 | gonja | `FilterSet.Register` fails if the name exists; copying the environment copies locks | `NewFilterSet(...).Update(...)`, `Replace` if existing |
 | P5 | gonja | a `set` outside a block in a child template is not visible to the parent | no effect: these `set` are only in partials |
 | P6 | gonja | indirect dependencies `logrus` and `golang.org/x/exp` (global logger) | gonja's logger not used |
-| P7 | modernc.org/sqlite v1.61 | requires Go 1.26 | `toolchain go1.26.11` |
+| P7 | modernc.org/sqlite v1.61 | requires Go 1.26 | `toolchain go1.26.12` |
 | P11 | go-sql-driver/mysql | `RegisterTLSConfig` keeps each configuration in a global table: one name per connection makes it grow endlessly | `DeregisterTLSConfig` on close and on failure (`internal/mysqladmin`) |
 | P13 | Armored OpenPGP key | a published key can span several armor blocks (nginx.org's has three): decoding only the first one lost two keys | all blocks decoded, then concatenated (`TestDearmorSeveralBlocks`) |
 | P15 | MariaDB 11.x | `mysql` and `mysqldump` are no longer in `mariadb-client` but in `mariadb-client-compat` (only recommended) | `mariadb-client-compat` installed explicitly |

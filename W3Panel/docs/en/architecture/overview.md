@@ -121,7 +121,7 @@ Key points (details of the flows in [flows.md](flows.md)):
 
 ### Go
 
-- Module `w3panel`, `go 1.26.0`, `toolchain go1.26.11` (`go.mod`).
+- Module `w3panel`, `go 1.26.0`, `toolchain go1.26.12` (`go.mod`).
 - Static binaries: `CGO_ENABLED=0 go build -trimpath` (`packaging/build-deb.sh`). SQLite is the pure Go port
   `modernc.org/sqlite`, without cgo.
 - Standard library for the HTTP and TLS server (`net/http`, `http.ServeMux` router with "method
@@ -139,8 +139,8 @@ Direct dependencies (`go.mod`) and the packages that import them:
 | `github.com/nikolalohinski/gonja/v2` | v2.9.1 | template engine (Jinja/Twig syntax) | `internal/view` |
 | `github.com/go-sql-driver/mysql` | v1.10.1 | MariaDB administration | `internal/mysqladmin`, `internal/panel` |
 | `github.com/jackc/pgx/v5` | v5.12.0 | PostgreSQL administration | `internal/pgadmin`, `internal/panel` |
-| `golang.org/x/crypto` | v0.59.0 | `bcrypt`, `argon2` (passwords), `acme` (Let's Encrypt), `ssh` and `ssh/knownhosts` (site keys, pinned host keys) | `auth`, `certs`, `siteusers`, `rootop`, `remotebackup`, `acmedns`, `hostadmin`, `api/routes`, `modules/git/*` |
-| `golang.org/x/net` | v0.62.0 | `dns/dnsmessage` (ACME-DNS server), `websocket` (console terminal) | `internal/acmedns`, `internal/modules/console` |
+| `golang.org/x/crypto` | v0.60.0 | `bcrypt`, `argon2` (passwords), `acme` (Let's Encrypt), `ssh` and `ssh/knownhosts` (site keys, pinned host keys) | `auth`, `certs`, `siteusers`, `rootop`, `remotebackup`, `acmedns`, `hostadmin`, `api/routes`, `modules/git/*` |
+| `golang.org/x/net` | v0.64.0 | `dns/dnsmessage` (ACME-DNS server), `websocket` (console terminal) | `internal/acmedns`, `internal/modules/console` |
 | `golang.org/x/sys` | v0.50.0 | `unix` calls (`openat2`, descriptors) | `chowntree`, `rootop`, `modules/console`, `modules/git`, `modules/git/gitexec` |
 | `go.yaml.in/yaml/v3` | v3.0.6 | catalog of APT repositories (`internal/repos/catalog.yaml`, embedded) | `internal/repos` |
 
@@ -222,7 +222,7 @@ openssh-client. Step-by-step installation: [installation.md](../installation/ins
 
 ### Development workstation
 
-Go 1.26 (the `toolchain` directive downloads 1.26.11 if needed), Node.js `^20.19` or `>=22.12`, `make`. No test
+Go 1.26 (the `toolchain` directive downloads 1.26.12 if needed), Node.js `^20.19` or `>=22.12`, `make`. No test
 requires root, nginx, PHP-FPM or MariaDB. See [development.md](../development/development.md).
 
 ## Runtime environment
