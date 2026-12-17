@@ -48,6 +48,18 @@ esac`,
   if [ "$n" -lt "$STUB_APT_LOCKED" ]; then echo $((n + 1)) > "$STUB_ROOT/apt-locked"; echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 4242 (apt-get)" >&2; exit 100; fi
 fi
 if [ "$1" = update ] && [ -n "$STUB_APT_UPDATE_FAIL" ]; then echo "E: Failed to fetch http://deb.example.test/dists/x/InRelease" >&2; exit 100; fi
+# Affichage animé (G-434) : simulation (liste prévue), état sur APT::Status-Fd, échec de
+# l'installation des paquets si $STUB_APT_INSTALL_FAIL est posé.
+if [ "$1" = -s ]; then
+  case " $* " in *" nginx "*) printf 'NOTE: This is only a simulation!\nInst nginx (1.28.3-1 Debian:13/stable [amd64])\nInst php8.4-fpm [8.4.1-1] (8.4.16-1+sury Sury:sury [amd64])\nConf nginx (1.28.3-1 Debian:13/stable [amd64])\n' ;; esac
+  exit 0
+fi
+case " $* " in *" APT::Status-Fd=3 "*" nginx "*)
+  printf 'dlstatus:1:50.0000:Retrieving file 1 of 2\npmstatus:nginx:10:Unpacking nginx (amd64)\npmstatus:nginx:40:Installed nginx\npmstatus:php8.4-fpm:amd64:60:Configuring php8.4-fpm (amd64)\npmstatus:dpkg-exec:80:Running dpkg\n' >&3
+  echo "Setting up nginx (1.28.3-1) ..."
+  if [ -n "$STUB_APT_INSTALL_FAIL" ]; then echo "E: Sub-process /usr/bin/dpkg returned an error code (1)" >&2; exit 100; fi
+  printf 'pmstatus:php8.4-fpm:amd64:95:Installed php8.4-fpm\n' >&3 ;;
+esac
 :`,
 	"sleep":      `:`,
 	"apt-cache":  `case "$2" in php8.5-*) exit 1 ;; esac`,
@@ -599,5 +611,67 @@ func TestInstallNoHidepid(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(e.root, marker)); err != nil {
 		t.Fatalf("marque absente : %v", err)
+	}
+}
+
+// G-434 : affichage animé (forcé par W3PANEL_INSTALL_FANCY, d'ordinaire réservé à un terminal
+// UTF-8). apt reçoit APT::Status-Fd ; chaque paquet installé est affiché avec sa version prévue
+// (simulation) ; la sortie d'apt va dans /var/log/w3panel-install.log (0600) et non à l'écran ;
+// le curseur est rendu à la fin. En cas d'échec, la fin du journal et son chemin sont affichés.
+// Hors terminal, rien de tout cela : sortie d'avant, sans séquence d'échappement ni journal.
+func TestInstallProgressDisplay(t *testing.T) {
+	e := newInstallEnv(t)
+	log, stdout, stderr, err := e.run(t, []string{"--package", e.deb, "--php", "8.4"}, "W3PANEL_INSTALL_FANCY=1")
+	if err != nil {
+		t.Fatalf("%v\n%s\n%s", err, stdout, stderr)
+	}
+	inOrder(t, log, "apt-get -s install -y ca-certificates",
+		"apt-get install -o DPkg::Lock::Timeout=1800 -o APT::Status-Fd=3 -y ca-certificates",
+		"apt-get -s install -y mariadb-server",
+		"apt-get install -o DPkg::Lock::Timeout=1800 -o APT::Status-Fd=3 -y mariadb-server",
+		// Paquet W3Panel : sortie gardée à l'écran, sans état d'apt.
+		"apt-get install -o DPkg::Lock::Timeout=1800 -y --no-install-recommends "+e.deb)
+	for _, want := range []string{"▸ Dépôts APT", "✓ Dépôts APT", "▸ Paquets", "✓ Paquets",
+		"listes des paquets à jour", "déjà installé",
+		"✓\x1b[0m nginx", "1.28.3-1", "✓\x1b[0m php8.4-fpm", "8.4.16-1+sury", "2/2 paquets",
+		"Installation terminée avec succès !", "journal : /var/log/w3panel-install.log", "\x1b[?25h"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("affichage : %q absent\n%s", want, stdout)
+		}
+	}
+	if strings.Contains(stdout, "Setting up nginx") {
+		t.Errorf("sortie d'apt à l'écran :\n%s", stdout)
+	}
+	journal := filepath.Join(e.root, "var/log/w3panel-install.log")
+	b, err := os.ReadFile(journal)
+	if err != nil || !strings.Contains(string(b), "Setting up nginx (1.28.3-1) ...") {
+		t.Errorf("journal : %v\n%s", err, b)
+	}
+	if fi, err := os.Stat(journal); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Errorf("droits du journal : %v %v", fi, err)
+	}
+
+	// Échec d'apt : code d'erreur, fin du journal et son chemin, curseur rendu.
+	e = newInstallEnv(t)
+	log, stdout, stderr, err = e.run(t, []string{"--package", e.deb, "--php", "8.4"}, "W3PANEL_INSTALL_FANCY=1", "STUB_APT_INSTALL_FAIL=1")
+	if err == nil || !strings.Contains(stderr, "échec (code 100), fin du journal /var/log/w3panel-install.log") ||
+		!strings.Contains(stderr, "E: Sub-process /usr/bin/dpkg returned an error code (1)") || !strings.Contains(stdout, "\x1b[?25h") {
+		t.Errorf("échec d'apt : err=%v\n%s\n%s", err, stdout, stderr)
+	}
+	if strings.Contains(log, "--no-install-recommends") {
+		t.Errorf("paquet W3Panel installé après l'échec :\n%s", log)
+	}
+
+	// Hors terminal : aucune séquence d'échappement, aucun journal, apt sans état.
+	e = newInstallEnv(t)
+	log, stdout, stderr, err = e.run(t, []string{"--package", e.deb, "--php", "8.4"})
+	if err != nil {
+		t.Fatalf("%v\n%s\n%s", err, stdout, stderr)
+	}
+	if strings.Contains(stdout, "\x1b") || strings.Contains(log, "Status-Fd") || strings.Contains(log, "apt-get -s") {
+		t.Errorf("affichage animé hors terminal :\n%s\n%s", stdout, log)
+	}
+	if _, err := os.Stat(filepath.Join(e.root, "var/log/w3panel-install.log")); !os.IsNotExist(err) {
+		t.Errorf("journal créé hors terminal : %v", err)
 	}
 }

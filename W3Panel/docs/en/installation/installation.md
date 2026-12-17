@@ -59,7 +59,7 @@ packaging/build-deb.sh --arch arm64  # cross-compilation
 ```
 
 Output: `build/deb/w3panel_<version>_<arch>.deb` and `build/deb/w3panel-install` (copied alongside, it runs
-before the package). The version comes from `packaging/VERSION` (0.50.1). The file carries the display name W3Panel; the
+before the package). The version comes from `packaging/VERSION` (0.50.2). The file carries the display name W3Panel; the
 Debian package is called `w3panel` (`Package: w3panel` in `packaging/debian/control`). `SHA256SUMS` is not produced
 by `build-deb.sh` but at publication time (`packaging/release-site/publish-release.sh`, described in
 [../development/development.md](../development/development.md#10-releasing-a-version)).
@@ -130,6 +130,14 @@ Every `apt-get` command waits up to 1800 s for another apt operation to finish (
 for `update` a new attempt every 10 s). The script can be re-run: each step checks the state before
 acting, and the marker allows an interrupted installation to resume even though its own services already hold the
 ports. No firewall is enabled (`ufw` installed, inactive).
+
+Display (G-434): in a UTF-8 terminal (no `NO_COLOR`, no `TERM=dumb`), each step has a coloured title and ends with a
+check mark and its duration; during `apt-get install`, installed packages scroll by with their version, above a line
+for the package in progress (unpacking, configuring) and a progress bar (percentage, packages done out of packages
+planned, elapsed time). The state comes from apt (`APT::Status-Fd`), the planned list from a simulation
+(`apt-get -s`). The output of apt, `locale-gen` and `nginx -t` goes to `/var/log/w3panel-install.log` (0600); on
+failure, its last 30 lines are shown. The messages of the W3Panel package (its postinst) stay on screen, dimmed.
+Outside a terminal (redirection, log), the former raw output is kept, without a log file.
 
 ### Package only
 
@@ -549,7 +557,7 @@ in [../modules/backups.md](../modules/backups.md) (limits L362, L380).
 
 | Check | Command |
 |---|---|
-| Package state | `dpkg-query -W -f='${Status} ${Version}\n' w3panel` (expected: `install ok installed 0.50.1`) |
+| Package state | `dpkg-query -W -f='${Status} ${Version}\n' w3panel` (expected: `install ok installed 0.50.2`) |
 | Services | `systemctl is-active w3panel w3paneld w3panel-adminer nginx` |
 | Panel | `curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8443/healthz` (expected: `200`; without session or HTTP authentication) |
 | Configuration | `sudo -u wpanel w3panel --config /etc/w3panel/config.toml config check` (reads the secret and the certificate) |

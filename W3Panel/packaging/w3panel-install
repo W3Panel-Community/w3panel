@@ -31,16 +31,61 @@
 #     d'administration de W3Panel, enregistré dans le panneau.
 # Relançable : chaque étape vérifie l'état avant d'agir ; ufw n'est jamais activé.
 #
+# Affichage (G-434) : dans un terminal UTF-8 (ni NO_COLOR ni TERM=dumb), étapes en couleur,
+# paquets installés qui défilent avec leur version et barre de progression sous la liste ; la
+# sortie d'apt et des commandes bavardes va dans /var/log/w3panel-install.log (0600), dont la
+# fin est affichée en cas d'échec. Hors terminal (journal, redirection), sortie brute d'avant.
+#
 # Essai sans root (tests) : W3PANEL_TEST_ROOT préfixe les chemins de fichiers,
-# W3PANEL_TEST_BIN est placé en tête du PATH (commandes simulées).
+# W3PANEL_TEST_BIN est placé en tête du PATH (commandes simulées), W3PANEL_INSTALL_FANCY=1
+# force l'affichage animé sans terminal.
 set -euo pipefail
 
 readonly R="${W3PANEL_TEST_ROOT:-}"
 export PATH="${W3PANEL_TEST_BIN:+$W3PANEL_TEST_BIN:}/usr/sbin:/usr/bin:/sbin:/bin"
 export DEBIAN_FRONTEND=noninteractive
-die() { echo "w3panel-install : $*" >&2; exit 1; }
-warn() { echo "w3panel-install : $*" >&2; }
-step() { echo; echo "== $*"; }
+
+fancy=""
+if [[ -n ${W3PANEL_INSTALL_FANCY:-} ]] ||
+  [[ -t 1 && -z ${NO_COLOR:-} && ${TERM:-dumb} != dumb && $(locale charmap 2>/dev/null) == UTF-8 ]]; then
+  fancy=1
+fi
+C_STEP="" C_OK="" C_DIM="" C_ERR="" C_WARN="" C_BOLD="" C_OFF=""
+if [[ -n $fancy ]]; then
+  C_STEP=$'\e[1;36m' C_OK=$'\e[32m' C_DIM=$'\e[2m' C_ERR=$'\e[1;31m' C_WARN=$'\e[33m' C_BOLD=$'\e[1;32m' C_OFF=$'\e[0m'
+fi
+readonly INSTALL_LOG="$R/var/log/w3panel-install.log"
+
+die() {
+  if [[ -n $fancy ]]; then printf '\r\e[K%s✗ w3panel-install : %s%s\n' "$C_ERR" "$*" "$C_OFF" >&2; else echo "w3panel-install : $*" >&2; fi
+  exit 1
+}
+warn() {
+  if [[ -n $fancy ]]; then printf '  %s⚠ w3panel-install : %s%s\n' "$C_WARN" "$*" "$C_OFF" >&2; else echo "w3panel-install : $*" >&2; fi
+}
+duration() { if (($1 < 60)); then echo "$1 s"; else printf '%d min %02d' $(($1 / 60)) $(($1 % 60)); fi; }
+# Étapes : titre ; en affichage animé, l'étape précédente est close par une coche et sa durée.
+step_name="" step_start=0
+step() {
+  if [[ -z $fancy ]]; then echo; echo "== $*"; return; fi
+  step_close
+  step_name=$* step_start=$SECONDS
+  printf '\n%s▸ %s%s\n' "$C_STEP" "$*" "$C_OFF"
+}
+step_close() {
+  [[ -n $fancy && -n $step_name ]] || return 0
+  printf '  %s✓ %s%s %s(%s)%s\n' "$C_OK" "$step_name" "$C_OFF" "$C_DIM" "$(duration $((SECONDS - step_start)))" "$C_OFF"
+  step_name=""
+}
+# quiet : commande bavarde ; en affichage animé, sortie dans le journal, sa fin montrée si elle
+# échoue.
+quiet() {
+  if [[ -z $fancy ]]; then "$@"; return; fi
+  local rc=0
+  "$@" >>"$INSTALL_LOG" 2>&1 || rc=$?
+  if ((rc)); then tail -n 20 "$INSTALL_LOG" >&2; fi
+  return "$rc"
+}
 
 # apt occupé : sur une machine neuve, les tâches automatiques d'apt (apt-daily,
 # unattended-upgrades) démarrent souvent pendant l'installation et prennent son verrou ; un
@@ -51,7 +96,15 @@ step() { echo; echo "== $*"; }
 readonly APT_LOCK_WAIT=1800
 apt_get() {
   if [[ $1 != update ]]; then
-    apt-get "$1" -o "DPkg::Lock::Timeout=$APT_LOCK_WAIT" "${@:2}"
+    if [[ -z $fancy ]]; then
+      apt-get "$1" -o "DPkg::Lock::Timeout=$APT_LOCK_WAIT" "${@:2}"
+    elif [[ -n ${APT_SHOW_OUTPUT:-} ]]; then
+      # Paquet W3Panel : messages de son postinst gardés à l'écran, en retrait et estompés.
+      apt-get "$1" -o "DPkg::Lock::Timeout=$APT_LOCK_WAIT" "${@:2}" 2>&1 </dev/null |
+        tee -a "$INSTALL_LOG" | sed -u "s/^/    $C_DIM/; s/\$/$C_OFF/"
+    else
+      apt_install_progress "$@"
+    fi
     return
   fi
   local waited=0 out
@@ -64,7 +117,96 @@ apt_get() {
     sleep 10
     waited=$((waited + 10))
   done
-  printf '%s\n' "$out"
+  if [[ -n $fancy ]]; then
+    printf '%s\n' "$out" >>"$INSTALL_LOG"
+    printf '  %s✓%s listes des paquets à jour\n' "$C_OK" "$C_OFF"
+  else
+    printf '%s\n' "$out"
+  fi
+}
+
+# apt_install_progress : apt-get en affichage animé. La liste prévue (simulation : nom et
+# version) et l'état envoyé par apt sur APT::Status-Fd (dlstatus, pmstatus) sont lus par
+# apt_progress au travers d'un tube nommé ; « end:<code> » écrit par ce script, et non la
+# fermeture du tube, met fin à la lecture (un démon lancé par un postinst pourrait garder le
+# descripteur ouvert). Messages d'apt en anglais (LANGUAGE=en) pour reconnaître ses états.
+apt_install_progress() {
+  local rc=0 reader fifo="$work/apt-status"
+  LC_ALL=C apt-get -s "$@" 2>>"$INSTALL_LOG" |
+    sed -n 's/^Inst \([^ ]*\) \(\[[^]]*\] \)\{0,1\}(\([^ ]*\) .*/\1 \3/p' >"$work/apt-plan" || true
+  printf '\n== %s : apt-get %s\n' "$(date -u '+%F %T UTC')" "$*" >>"$INSTALL_LOG"
+  rm -f "$fifo"
+  mkfifo -m 0600 "$fifo"
+  apt_progress "$work/apt-plan" <"$fifo" &
+  reader=$!
+  exec 4>"$fifo"
+  printf '\e[?25l'
+  LANGUAGE=en apt-get "$1" -o "DPkg::Lock::Timeout=$APT_LOCK_WAIT" -o APT::Status-Fd=3 "${@:2}" \
+    3>&4 4>&- </dev/null >>"$INSTALL_LOG" 2>&1 || rc=$?
+  echo "end:$rc" >&4
+  exec 4>&-
+  wait "$reader" || true
+  printf '\e[?25h'
+  rm -f "$fifo"
+  if ((rc)); then
+    printf '  %s✗ apt-get %s : échec (code %d), fin du journal %s :%s\n' "$C_ERR" "$1" "$rc" "${INSTALL_LOG#"$R"}" "$C_OFF" >&2
+    tail -n 30 "$INSTALL_LOG" >&2
+    return "$rc"
+  fi
+}
+
+# apt_progress <liste prévue> : lit l'état d'apt sur l'entrée standard ; écrit une ligne par
+# paquet installé, et sous elles deux lignes réécrites sur place (paquet en cours, barre).
+apt_progress() {
+  local line="" buf="" st pkg msg cur="" phase="préparation" pct=0 n=0 total cols w k fill text
+  local spin=0 t0=$SECONDS full="" empty="" v
+  local -A ver=() seen=()
+  local -a frames=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
+  local re='^pmstatus:([^:]+)(:[a-z0-9]+)?:([0-9.]+):(.*)$'
+  while read -r pkg v; do [[ -z $pkg ]] || ver[$pkg]=$v; done <"$1"
+  total=${#ver[@]}
+  cols=$(tput cols 2>/dev/null) || cols=80
+  [[ $cols =~ ^[0-9]+$ ]] && ((cols >= 40)) || cols=80
+  w=$((cols >= 72 ? 24 : 10))
+  for ((k = 0; k < w; k++)); do full+=█ empty+=░; done
+  while :; do
+    if IFS= read -r -t 0.2 line; then
+      line=$buf$line buf=""
+      [[ $line != end:* ]] || break
+      if [[ $line =~ ^dlstatus:[^:]*:([0-9]+) ]]; then
+        phase="téléchargement" cur="" pct=${BASH_REMATCH[1]}
+      elif [[ $line =~ $re ]]; then
+        pkg=${BASH_REMATCH[1]} pct=${BASH_REMATCH[3]%%.*} msg=${BASH_REMATCH[4]}
+        case $msg in
+          "Installed "*)
+            cur=""
+            if [[ -z ${seen[$pkg]:-} ]]; then
+              seen[$pkg]=1 n=$((n + 1))
+              v=${ver[$pkg]:-}
+              printf '\r\e[K  %s✓%s %-34s %s%s%s\n' "$C_OK" "$C_OFF" "${pkg:0:34}" "$C_DIM" "${v:0:$((cols - 41))}" "$C_OFF"
+            fi ;;
+          "Preparing to configure "* | "Configuring "*) cur=$pkg phase="paramétrage" ;;
+          "Preparing "* | "Unpacking "*) cur=$pkg phase="dépaquetage" ;;
+          "Removing "* | "Removed "*) cur=$pkg phase="retrait" ;;
+          "Running "*) cur="" phase="déclencheurs" ;;
+        esac
+      fi
+    else
+      st=$?
+      ((st > 128)) || break # fin du flux sans « end: »
+      buf+=$line
+    fi
+    ((pct <= 100)) || pct=100
+    ((total >= n)) || total=$n
+    fill=$((pct * w / 100))
+    text="${cur:+$cur }($phase)"
+    spin=$(((spin + 1) % ${#frames[@]}))
+    printf '\r\e[K  %s%s%s %s\n\e[K  %s%s%s%s%s %3d %%  %d/%d paquets  %s\e[1A\r' \
+      "$C_STEP" "${frames[$spin]}" "$C_OFF" "${text:0:$((cols - 6))}" \
+      "$C_OK" "${full:0:$fill}" "$C_DIM" "${empty:0:$((w - fill))}" "$C_OFF" "$pct" "$n" "$total" "$(duration $((SECONDS - t0)))"
+  done
+  printf '\r\e[K\n\e[K\e[1A\r'
+  if ((n == 0)) && [[ $line == end:0 ]]; then printf '  %sdéjà installé%s\n' "$C_DIM" "$C_OFF"; fi
 }
 
 # WP-CLI (sites WordPress) : version figée, empreinte publiée par le projet et vérifiée ici.
@@ -92,6 +234,10 @@ done
 if [[ -z $R ]]; then [[ $EUID -eq 0 ]] || die "à lancer en root"; fi
 [[ -f $deb ]] || die "paquet introuvable : $deb"
 deb=$(realpath "$deb")
+if [[ -n $fancy ]]; then
+  install -d -m 0755 "$R/var/log"
+  (umask 077 && : >>"$INSTALL_LOG") && chmod 0600 "$INSTALL_LOG"
+fi
 for v in $php_versions; do
   [[ $v =~ ^[5-9]\.[0-9]$ ]] || die "version de PHP invalide : $v"
 done
@@ -124,7 +270,7 @@ getent hosts "$(hostname)" >/dev/null || warn "le nom de la machine ($(hostname)
 
 # Binaire et fichiers de configuration pris dans le paquet, sans l'installer.
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf "$work"; [[ -z $fancy ]] || printf "\e[?25h"' EXIT
 dpkg-deb -x "$deb" "$work/deb"
 readonly W3PANEL="$work/deb/usr/bin/w3panel"
 readonly SYSTEM="$work/deb/usr/share/w3panel/system"
@@ -178,7 +324,7 @@ apt_get install -y "${packages[@]}"
 locales=$(locale -a 2>/dev/null || true)
 if ! grep -qi '^en_US\.utf-\?8$' <<<"$locales"; then
   sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' "$R/etc/locale.gen"
-  locale-gen
+  quiet locale-gen
 fi
 
 if [[ ! -x "$R/usr/bin/wp" ]] || ! echo "$WP_CLI_SHA256  $R/usr/bin/wp" | sha256sum -c --status; then
@@ -205,7 +351,7 @@ for f in ips realip.conf geo-ranges; do
   [[ -e "$R/etc/nginx/cloudflare/$f" ]] || install -m 0644 /dev/null "$R/etc/nginx/cloudflare/$f"
 done
 install -m 0644 "$SYSTEM/nginx-w3panel.conf" "$R/etc/nginx/conf.d/w3panel.conf"
-nginx -t
+quiet nginx -t
 systemctl enable nginx >/dev/null
 systemctl restart nginx
 
@@ -238,7 +384,7 @@ if [[ -n $no_hidepid ]]; then
   install -d -m 0751 "$R/etc/w3panel"
   : >"$R/etc/w3panel/hidepid.disabled"
 fi
-apt_get install -y --no-install-recommends "$deb"
+APT_SHOW_OUTPUT=1 apt_get install -y --no-install-recommends "$deb"
 
 step "Compte MariaDB de W3Panel"
 w3panel_as_wpanel() { runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml "$@"; }
@@ -295,7 +441,11 @@ fi
 
 step "W3Panel installé"
 rm -rf "$R/var/lib/w3panel-install"
-echo "Installation terminée avec succès !"
+if [[ -n $fancy ]]; then
+  printf '%s✓ Installation terminée avec succès !%s %s(%s, journal : %s)%s\n' "$C_BOLD" "$C_OFF" "$C_DIM" "$(duration "$SECONDS")" "${INSTALL_LOG#"$R"}" "$C_OFF"
+else
+  echo "Installation terminée avec succès !"
+fi
 if [[ -n $domain_ok ]]; then
   printf '\nURL du panel :\nhttps://%s:8443\n\n' "$domain"
 elif [[ -n $domain ]]; then
