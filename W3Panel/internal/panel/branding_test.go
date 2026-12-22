@@ -36,7 +36,7 @@ func TestW3PanelBranding(t *testing.T) {
 
 	e.addUser(t, "admin", "admin123!", account.RoleAdmin, false, "ABCDEFGHIJKLMNOP")
 	_, body = e.get(t, "/login")
-	check("connexion", body, `alt="W3Panel"`, "w3panel-logo.png", "w3panel-logo-dark.png", "/assets/images/favicon.svg", "/assets/images/favicon.ico", "/assets/images/apple-touch-icon.png")
+	check("connexion", body, `alt="W3Panel"`, "w3panel-logo.png", "w3panel-logo-dark.png", "/assets/images/favicon.ico", "/assets/images/apple-touch-icon.png")
 
 	e.login(t, "admin", "admin123!")
 	// Nouvelle interface : logo de la barre latérale (clair et sombre).

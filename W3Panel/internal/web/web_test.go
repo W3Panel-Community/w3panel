@@ -135,8 +135,8 @@ func TestAccessLogOmitsQueryString(t *testing.T) {
 func TestAssets(t *testing.T) {
 	h := New(Options{Log: quiet()})
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("GET", "/assets/images/favicon.svg?v=2.5.5", nil))
-	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/svg+xml" ||
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/assets/images/apple-touch-icon.png?v=2.5.5", nil))
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/png" ||
 		rec.Header().Get("Access-Control-Allow-Origin") != "*" || rec.Header().Get("Cache-Control") != "max-age=2592000" {
 		t.Fatalf("asset : %d %v", rec.Code, rec.Header())
 	}
