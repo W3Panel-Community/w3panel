@@ -619,6 +619,24 @@ if ! wpanelctl vhost-templates:import >/dev/null; then
   warn "modèles de vhost non importés : lancer « wpanelctl vhost-templates:import » en root"
 fi
 
+# Clé du dépôt Redis changée par Redis le 16 déc. 2026 : l'ancienne (5F4349D6BF53AA0C) est
+# compromise et révoquée, le dépôt est signé par la nouvelle (1DAFBC586C45B649, G-435). Un
+# serveur installé avant la 0.50.3 garde l'ancienne et « apt-get update » échoue pour ce dépôt :
+# « repos setup » (root) réécrit clés et sources des dépôts de W3Panel d'après le catalogue du
+# paquet, seulement quand la clé enregistrée n'est pas la nouvelle (identifiant cherché dans le
+# trousseau binaire). Il lui faut le réseau : un échec n'arrête pas la mise à jour.
+redis_keyring=$R/etc/apt/keyrings/w3panel-redis.gpg
+if [[ -f $R/etc/apt/sources.list.d/w3panel-redis.sources && -f $redis_keyring ]] &&
+  redis_hex=$(od -An -v -tx1 "$redis_keyring" | tr -d ' \n') && [[ $redis_hex != *1dafbc586c45b649* ]]; then
+  echo "W3Panel : nouvelle clé du dépôt Redis"
+  repos_args=(repos setup)
+  [[ -f $R/etc/apt/sources.list.d/w3panel-postgresql.sources ]] && repos_args+=(--with-postgresql)
+  [[ -n $R ]] && repos_args+=(--root "$R")
+  if ! command w3panel "${repos_args[@]}" >/dev/null; then
+    warn "clé du dépôt Redis non remplacée : lancer « w3panel repos setup$([[ -f $R/etc/apt/sources.list.d/w3panel-postgresql.sources ]] && echo ' --with-postgresql') » en root"
+  fi
+fi
+
 # Zones du cache de pages par nginx (todo_cache-nginx.md, lot C5) : conf.d/w3panel-cache.conf
 # réécrit depuis la base à chaque passage (une zone et un jeton de purge par site dont le cache
 # est activé), avant tout « nginx -t » de la suite : un vhost qui cite la zone de son site serait

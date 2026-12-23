@@ -89,9 +89,11 @@ packages:
     type: apt
     install_by_default: true
     repository: "https://packages.redis.io/deb/"
-    signing_key: "https://packages.redis.io/gpg"
+    # Clé changée par Redis le 16 déc. 2026 : l'ancienne (54318FA4…AA0C, à /gpg) est compromise et
+    # révoquée, le dépôt et tous ses paquets sont signés par la nouvelle (G-435).
+    signing_key: "https://packages.redis.io/keys/deb"
     key_fingerprints:
-      - 54318FA4052D1E61A6B6F7BB5F4349D6BF53AA0C
+      - 7D18B3118601AE8E7164060C1DAFBC586C45B649
     documentation: "https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/"
     suites: [trixie, resolute]
     architectures: [amd64, arm64]

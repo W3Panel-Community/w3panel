@@ -96,8 +96,9 @@ case "$c" in *"$STUB_VHOST_REFUSED"*) echo "w3panel-root : $(basename "$3") : re
 	"sleep":     `if [ -f "$STUB_ROOT/proc/4242/status.final" ]; then ln -sfn /usr/bin/w3panel "$STUB_ROOT/proc/4242/exe"; cp "$STUB_ROOT/proc/4242/status.final" "$STUB_ROOT/proc/4242/status"; fi`,
 	"curl":      `[ -z "$STUB_CURL_FAIL" ]`,
 	"wpanelctl": `[ -z "$STUB_IMPORT_FAIL" ]`,
-	// Passage aux noms W3Panel (w3panel migrate-name) : échec simulé si $STUB_MIGRATE_FAIL.
-	"w3panel": `[ -z "$STUB_MIGRATE_FAIL" ]`,
+	// Passage aux noms W3Panel (w3panel migrate-name) : échec simulé si $STUB_MIGRATE_FAIL ;
+	// « w3panel repos setup » (G-435) : échec simulé si $STUB_REPOS_FAIL.
+	"w3panel": `case "$1" in repos) [ -z "$STUB_REPOS_FAIL" ] ;; *) [ -z "$STUB_MIGRATE_FAIL" ] ;; esac`,
 	// apparmor_parser refuse le profil tant que le bloc W3Panel est dans local/proftpd si
 	// $STUB_AAPARSER_FAIL est posé (le profil d'origine, lui, se recharge).
 	"apparmor_parser": `[ -z "$STUB_AAPARSER_FAIL" ] || ! grep -qs "bloc W3Panel" "$STUB_ROOT/etc/apparmor.d/local/proftpd"`,
@@ -288,6 +289,58 @@ func TestSetupFreshVM(t *testing.T) {
 }
 
 // Deuxième passe (mise à jour du paquet) : rien d'existant n'est recréé ni écrasé.
+// G-435 : clé du dépôt Redis changée par Redis le 16 déc. 2026 (l'ancienne est révoquée). Un
+// serveur qui a encore l'ancienne dans son trousseau relance « w3panel repos setup » (avec
+// PostgreSQL si son dépôt est déclaré) ; rien avec la nouvelle ni sans dépôt Redis de W3Panel ;
+// un échec (réseau) n'est qu'un avertissement.
+func TestSetupReplacesRevokedRedisKey(t *testing.T) {
+	oldKey := []byte{0x99, 0x01, 0x0d, 0x04, 0x5f, 0x43, 0x49, 0xd6, 0xbf, 0x53, 0xaa, 0x0c}
+	newKey := []byte{0x99, 0x02, 0x0d, 0x04, 0x1d, 0xaf, 0xbc, 0x58, 0x6c, 0x45, 0xb6, 0x49}
+	prepare := func(t *testing.T, key []byte, sources ...string) *env {
+		e := newEnv(t)
+		for _, d := range []string{"etc/apt/keyrings", "etc/apt/sources.list.d"} {
+			os.MkdirAll(filepath.Join(e.root, d), 0o755)
+		}
+		if key != nil {
+			os.WriteFile(filepath.Join(e.root, "etc/apt/keyrings/w3panel-redis.gpg"), key, 0o644)
+		}
+		for _, name := range sources {
+			os.WriteFile(filepath.Join(e.root, "etc/apt/sources.list.d/w3panel-"+name+".sources"), []byte("Types: deb\n"), 0o644)
+		}
+		return e
+	}
+	t.Run("ancienne clé", func(t *testing.T) {
+		e := prepare(t, oldKey, "redis", "postgresql")
+		log, _ := e.run(t)
+		if !strings.Contains(log, "w3panel repos setup --with-postgresql --root "+e.root+"\n") {
+			t.Errorf("repos setup absent :\n%s", log)
+		}
+	})
+	t.Run("ancienne clé sans PostgreSQL", func(t *testing.T) {
+		e := prepare(t, oldKey, "redis")
+		if log, _ := e.run(t); !strings.Contains(log, "w3panel repos setup --root "+e.root+"\n") {
+			t.Errorf("repos setup absent :\n%s", log)
+		}
+	})
+	for name, e := range map[string]func(t *testing.T) *env{
+		"nouvelle clé":     func(t *testing.T) *env { return prepare(t, newKey, "redis") },
+		"sans dépôt Redis": func(t *testing.T) *env { return prepare(t, oldKey) },
+		"sans trousseau":   func(t *testing.T) *env { return prepare(t, nil, "redis") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			if log, _ := e(t).run(t); strings.Contains(log, "w3panel repos") {
+				t.Errorf("repos setup lancé :\n%s", log)
+			}
+		})
+	}
+	t.Run("échec", func(t *testing.T) {
+		e := prepare(t, oldKey, "redis")
+		if _, stderr := e.run(t, "STUB_REPOS_FAIL=1"); !strings.Contains(stderr, "clé du dépôt Redis non remplacée : lancer « w3panel repos setup » en root") {
+			t.Errorf("avertissement absent :\n%s", stderr)
+		}
+	})
+}
+
 func TestSetupIsIdempotent(t *testing.T) {
 	e := newEnv(t)
 	e.run(t)

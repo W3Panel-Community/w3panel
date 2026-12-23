@@ -199,7 +199,7 @@ Order of the steps (steps marked "non-blocking" only produce a warning on failur
 | 9 | sudoers | `visudo -cf /etc/sudoers.d/w3panel`; refused or missing: reference copy `/usr/share/w3panel/sudoers/w3panel` put back (old file kept in `/var/lib/w3panel/sudoers-w3panel.refuse`); if the reference is refused too, the script stops |
 | 10 | cron | `/etc/cron.d/w3panel` replaced by `/usr/share/w3panel/cron/w3panel` (modified version copied to `/var/lib/w3panel/cron.d-w3panel.old`); old line of `/etc/cron.d/wpanel-rclone` rewritten |
 | 11 | Checks | old sudoers (without `w3panel-root`, or still allowing a generic program) reported; sites' vhosts submitted to `w3panel-root file check`, refusals reported |
-| 12 | Synchronizations (non-blocking) | `wpanelctl vhost-templates:import`, `cache:zones:sync`, `site:names:migrate` |
+| 12 | Synchronizations (non-blocking) | `wpanelctl vhost-templates:import`; if W3Panel's Redis repository is declared and its keyring lacks the key of 16 Dec. 2026 (the old one is revoked): `w3panel repos setup` (`--with-postgresql` if the PostgreSQL repository is declared), network required (G-435); `cache:zones:sync`, `site:names:migrate` |
 | 13 | ProFTPD AppArmor | W3Panel block in `/etc/apparmor.d/local/proftpd` if the profile exists; refused by `apparmor_parser`: block removed |
 | 14 | nginx, ProFTPD | conversion of the vhosts for the visitor address behind Cloudflare; nginx and ProFTPD `conf.d/w3panel.conf` replaced if they differ from the package (`refresh_conf`, `-t` check, old one put back if refused); nginx connections set only once (`w3panel-root nginx limits`, if `conf.d/w3panel-limits.conf` is missing) |
 | 15 | Varnish | systemd drop-in and VCL from versions before 0.10 removed, service disabled |

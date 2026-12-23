@@ -56,7 +56,7 @@ func readKey(t *testing.T, name string) []byte {
 }
 
 // fixtureKeys associe chaque dépôt APT du catalogue à sa vraie clé publique (téléchargée
-// le 14 nov. 2026).
+// le 14 nov. 2026 ; celle de Redis le 23 déc. 2026, après son changement de clé, G-435).
 var fixtureKeys = map[string]string{
 	"php": "php.gpg", "mariadb": "mariadb.gpg", "redis": "redis.asc", "postgresql": "postgresql.asc",
 }
@@ -402,7 +402,7 @@ func TestCheckRefusesUnknownKey(t *testing.T) {
 	in, transport := fakeSystem(t)
 	transport["https://packages.sury.org/php/apt.gpg"] = readKey(t, "redis.asc")
 	r := checkOne(t, in, "php")
-	if r.Err == nil || !strings.Contains(r.Err.Error(), "clé principale inattendue 54318FA4052D1E61A6B6F7BB5F4349D6BF53AA0C") {
+	if r.Err == nil || !strings.Contains(r.Err.Error(), "clé principale inattendue 7D18B3118601AE8E7164060C1DAFBC586C45B649") {
 		t.Fatalf("erreur : %v", r.Err)
 	}
 	if _, err := in.Write([]Report{r}); err == nil {
