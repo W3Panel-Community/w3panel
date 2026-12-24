@@ -11,6 +11,7 @@
   <div class="flex flex-wrap items-center justify-between gap-4">
     {% with title=t("Modules") %}{% include "UI/page-header.html.twig" %}{% endwith %}
   </div>
+  {% if external %}{% with active='builtin' %}{% include "Admin/Modules/Partial/tab-container.html.twig" %}{% endwith %}{% endif %}
   {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
 
   <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Modules add optional features to W3Panel. A disabled module keeps its data: enabling it again finds everything back.") }}</p>

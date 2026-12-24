@@ -8486,6 +8486,226 @@
                 <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
                 <target>Le jeton peut lire les fichiers, les bases de données, les journaux et les réglages du site, sans rien modifier. Décochez pour lui permettre de les modifier ; l'accès d'un jeton ne peut plus être changé ensuite.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g440-001">
+                <source>Built-in modules</source>
+                <target>Modules intégrés</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-002">
+                <source>External modules</source>
+                <target>Modules externes</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-003">
+                <source>No permission requested.</source>
+                <target>Aucune permission demandée.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>Hôtes que le panneau contacte pour le module :</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>Hôtes d'où viennent les archives :</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>Modules officiels, signés par l'éditeur de W3Panel et téléchargés à la demande. Chacun tourne à part du panneau, sous son propre compte, avec les seules permissions que vous approuvez.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-007">
+                <source>Catalog read on %date%.</source>
+                <target>Catalogue lu le %date%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>Ce serveur lit le catalogue d'essai à la place de l'officiel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>Le catalogue des modules n'a pas pu être lu, ou sa signature n'a pas pu être vérifiée. Les modules installés continuent de fonctionner.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-010">
+                <source>No external module is available yet.</source>
+                <target>Aucun module externe n'est disponible pour l'instant.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>Le module ne répond pas. Consultez ses journaux.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-012">
+                <source>The module reports a problem:</source>
+                <target>Le module signale un problème :</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-013">
+                <source>Available version</source>
+                <target>Version disponible</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>Aucune version de ce module ne fonctionne avec cette version de W3Panel ou cette architecture de processeur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-015">
+                <source>Approved permissions</source>
+                <target>Permissions approuvées</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-016">
+                <source>Requested permissions</source>
+                <target>Permissions demandées</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>Revenir à la version %version% ? Les données du module reviennent à leur état d'avant la mise à jour.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>Désactiver ce module ? Il est arrêté ; ses données et les sites qu'il a créés sont conservés.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>Mettre à jour ce module vers la version %version% ? Ses données sont d'abord sauvegardées.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>Cette version demande plus que ce que vous avez approuvé :</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>Ce module demande les permissions suivantes. Il ne peut rien faire d'autre sur le serveur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-022">
+                <source>Approve and update</source>
+                <target>Approuver et mettre à jour</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-023">
+                <source>Approve and install</source>
+                <target>Approuver et installer</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-024">
+                <source>Uninstall %name%</source>
+                <target>Désinstaller %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>Les sites créés par le module ne sont jamais touchés. Ses données sont conservées, et retrouvées si vous le réinstallez, sauf si vous cochez la case.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-026">
+                <source>Delete the data of the module</source>
+                <target>Supprimer les données du module</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>Lire le nom, le système et la version de W3Panel du serveur</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>Lire les versions de PHP installées et leurs extensions</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>Lire les moteurs de bases de données disponibles, sans leurs mots de passe</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>Lire le nom et l'adresse e-mail des clients, à la demande d'un administrateur</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>Faire lire au panneau des pages publiques sur les hôtes indiqués ci-dessous</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>Créer des sites, avec les limites d'une création ordinaire</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-033">
+                <source>Create databases on the sites it created</source>
+                <target>Créer des bases de données sur les sites qu'il a créés</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>Modifier les données des bases des sites qu'il a créés</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>Déposer sur les sites qu'il a créés des archives téléchargées depuis les hôtes indiqués ci-dessous</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-036">
+                <source>Read the files of the sites it created</source>
+                <target>Lire les fichiers des sites qu'il a créés</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-037">
+                <source>Change the files of the sites it created</source>
+                <target>Modifier les fichiers des sites qu'il a créés</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>Lancer des scripts PHP sur les sites qu'il a créés, sous leur compte</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>Attribuer un site qu'il a créé à un client, à la demande d'un administrateur</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>Envoyer un e-mail au client d'un site qu'il a créé</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-041">
+                <source>Write in the audit log</source>
+                <target>Écrire dans le journal d'audit</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-042">
+                <source>The module catalog has been read again.</source>
+                <target>Le catalogue des modules a été relu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-043">
+                <source>The module has been installed.</source>
+                <target>Le module a été installé.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-044">
+                <source>The module has been updated.</source>
+                <target>Le module a été mis à jour.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-045">
+                <source>The previous version of the module is back.</source>
+                <target>La version précédente du module est rétablie.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>Le module a été désinstallé. Ses données sont conservées.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>Le module a été désinstallé et ses données supprimées.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>Une autre opération sur un module est en cours. Réessayez dans un instant.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-049">
+                <source>This module is already installed.</source>
+                <target>Ce module est déjà installé.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-050">
+                <source>This module is not installed.</source>
+                <target>Ce module n'est pas installé.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-051">
+                <source>Enable the module first.</source>
+                <target>Activez d'abord le module.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>Le catalogue ne propose plus cette version. Vérifiez de nouveau la page.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>Les permissions du module doivent être approuvées. Vérifiez-les de nouveau.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-054">
+                <source>There is no previous version to go back to.</source>
+                <target>Il n'y a pas de version précédente à rétablir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g440-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>Le module n'a pas démarré correctement : l'opération a été annulée. Le détail est dans le journal du panneau.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -198,7 +198,7 @@ cd ~/w3panel-dev
 mkdir -p data
 head -c 48 /dev/urandom | base64 -w0 > app_secret && chmod 600 app_secret   # refused if world-readable
 ./w3panel --config config.toml config check                  # "configuration valide"
-./w3panel --config config.toml db migrate --create           # creates the database, applies the 44 migrations
+./w3panel --config config.toml db migrate --create           # creates the database, applies the 45 migrations
 ./w3panel --config config.toml serve                         # http://127.0.0.1:8080
 ```
 

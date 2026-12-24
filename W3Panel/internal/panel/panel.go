@@ -26,6 +26,7 @@ import (
 	"w3panel/internal/cloud"
 	"w3panel/internal/customdomain"
 	"w3panel/internal/databases"
+	"w3panel/internal/extmanage"
 	"w3panel/internal/filemanager"
 	"w3panel/internal/firewall"
 	"w3panel/internal/form"
@@ -175,6 +176,8 @@ type Panel struct {
 	// lot M0, G-332). ModuleExecutable : programme requis présent (nil : os.Stat) ; essais.
 	Modules          *module.Registry
 	ModuleExecutable func(path string) bool
+	// ExtModules : modules externes officiels (lot O3) ; nil : onglet absent.
+	ExtModules *extmanage.Manager
 	// ModuleHomeRoot : dossier des comptes des sites pour les fichiers prêtés aux modules
 	// (EndpointHost.Files, G-416) ; vide : /home. Remplacé dans les essais.
 	ModuleHomeRoot string

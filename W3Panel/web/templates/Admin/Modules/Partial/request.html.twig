@@ -1,0 +1,14 @@
+{#- Ce qu'un module demande (request : permissions, fetchHosts, archiveHosts). -#}
+{% if request.empty %}
+<p class="text-sm text-gray-500 dark:text-gray-400" data-ext-no-permission>{{ t("No permission requested.") }}</p>
+{% else %}
+{% if request.permissions %}
+<ul class="space-y-1 text-sm" data-ext-permissions>
+  {% for q in request.permissions %}
+  <li><span class="text-gray-900 dark:text-gray-100">{{ q.label }}</span> <span class="font-mono text-xs text-gray-500 dark:text-gray-400">{{ q.name }}</span></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if request.fetchHosts %}<p class="text-sm"><span class="text-gray-500 dark:text-gray-400">{{ t("Hosts the panel contacts for the module:") }}</span> <span class="font-mono text-xs" data-ext-fetch-hosts>{{ request.fetchHosts }}</span></p>{% endif %}
+{% if request.archiveHosts %}<p class="text-sm"><span class="text-gray-500 dark:text-gray-400">{{ t("Hosts archives are downloaded from:") }}</span> <span class="font-mono text-xs" data-ext-archive-hosts>{{ request.archiveHosts }}</span></p>{% endif %}
+{% endif %}

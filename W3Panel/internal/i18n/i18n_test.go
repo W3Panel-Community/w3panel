@@ -682,3 +682,16 @@ func TestLabelsSinceG367Translated(t *testing.T) {
 		}
 	}
 }
+
+// G-440 (lot O3) : onglet « Modules externes », en anglais et en français ; les autres langues
+// viendront sur demande de l'utilisateur.
+func TestFrenchLabelsExternalModulesG440(t *testing.T) {
+	c := cat(t)
+	for _, s := range []string{"Built-in modules", "External modules", "Approve and install", "Requested permissions",
+		"Run PHP scripts on the sites it created, under their account", "Delete the data of the module",
+		"The module has been uninstalled. Its data is kept.", "This server reads the test catalog instead of the official one."} {
+		if got := c.Trans(s, "messages", "fr", nil); got == s {
+			t.Errorf("%q non traduit", s)
+		}
+	}
+}

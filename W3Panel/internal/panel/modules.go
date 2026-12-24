@@ -54,6 +54,7 @@ func (p *Panel) moduleManager() *module.Manager {
 func (p *Panel) registerModulePages(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+modulesPage, p.adminModules)
 	mux.HandleFunc("POST "+modulesPage, p.adminModulesAction)
+	p.registerExtModulePages(mux)
 	// Anciennes adresses (favoris) : page et réglages des modules, redirigés (G-355).
 	mux.HandleFunc("GET "+legacyModulesPage, func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, modulesPage, http.StatusMovedPermanently)
@@ -358,7 +359,7 @@ func (p *Panel) adminModules(w http.ResponseWriter, r *http.Request) {
 		m["access"] = access[m["name"].(string)]
 	}
 	// open : accordéon rouvert après un enregistrement (G-418).
-	p.render(w, r, "Admin/Modules/index.html.twig", map[string]any{"modules": rows, "csrfId": modulesCSRF, "open": r.URL.Query().Get("open")})
+	p.render(w, r, "Admin/Modules/index.html.twig", map[string]any{"modules": rows, "csrfId": modulesCSRF, "external": p.ExtModules != nil, "open": r.URL.Query().Get("open")})
 }
 
 // siteTabModules : modules activés qui ont un onglet de site (colonnes de la carte « Accès par

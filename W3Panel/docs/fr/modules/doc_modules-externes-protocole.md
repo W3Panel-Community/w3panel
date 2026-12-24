@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules-protocol.md) · **Français**
 
-> **Spécification, pas encore livrée.** Ce document décrit le protocole qui sera construit. Rien de ce qu'il décrit n'existe encore dans le code de W3Panel.
+> **Spécification en cours de réalisation.** Les trois requêtes `/w3p/v1/*` du §3 sont dans le code (`internal/extmanage`). Les pages, les actions, le socket des capacités, les tâches et les routes d'API restent à faire.
 
 Le fonctionnement d'ensemble, le manifeste, les permissions et le cycle de vie sont décrits dans [docs/fr/modules/doc_modules-externes.md](doc_modules-externes.md).
 

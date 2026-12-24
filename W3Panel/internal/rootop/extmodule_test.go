@@ -565,17 +565,48 @@ func TestExtModuleRemove(t *testing.T) {
 	}
 }
 
+// Lot O3 (décision D) : la date du dernier catalogue accepté est gardée à part pour le catalogue
+// d'essai, que seul un fichier de root fait lire : un essai récent ne fait pas refuser l'officiel.
+func TestExtModuleIndexDatePerCatalog(t *testing.T) {
+	e := newExtEnv(t)
+	p1, p2 := extPackage(t, extManifest("1.0.0", nil)), extPackage(t, extManifest("1.1.0", nil))
+	marker := e.x.fs(extmodule.TestCatalogFile)
+	if err := os.WriteFile(marker, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ix, sig := extIndex(t, "2026-12-24T11:00:00Z", map[string][]byte{"1.0.0": p1})
+	if code, err := e.run(frame(ix, sig, p1), "install", "demo", "1.0.0"); code != 0 || err != nil {
+		t.Fatalf("essai : %d %v", code, err)
+	}
+	if e.exists(extIndexDateFile) || readFS(t, e.x.Host, extTestIndexDateFile) != "2026-12-24T11:00:00Z\n" {
+		t.Fatal("date du catalogue d'essai mal rangée")
+	}
+	// Fichier modifiable par d'autres : pas pris en compte.
+	os.Chmod(marker, 0o666)
+	if got := e.x.indexDateFile(); got != extIndexDateFile {
+		t.Errorf("fichier modifiable par tous : %s", got)
+	}
+	os.Remove(marker)
+	ix, sig = extIndex(t, "2026-12-24T09:00:00Z", map[string][]byte{"1.1.0": p2})
+	if code, err := e.run(frame(ix, sig, p2), "update", "demo", "1.1.0"); code != 0 || err != nil {
+		t.Fatalf("catalogue officiel plus ancien que l'essai : %d %v", code, err)
+	}
+	if got := readFS(t, e.x.Host, extIndexDateFile); got != "2026-12-24T09:00:00Z\n" {
+		t.Errorf("date de l'officiel : %q", got)
+	}
+}
+
 // Démarrage par le socket, arrêt des deux unités, journal limité à l'unité du module.
 func TestExtModuleStartStopLogs(t *testing.T) {
 	e := newExtEnv(t)
 	e.allowUnsigned(t)
 	e.install(t, "1.0.0")
 	e.run(nil, "start", "demo")
-	if got := e.lines(); len(got) != 1 || got[0] != "systemctl start -- w3panel-mod-demo.socket" {
+	if got := e.lines(); len(got) != 1 || got[0] != "systemctl enable --now -- w3panel-mod-demo.socket" {
 		t.Errorf("start : %v", got)
 	}
 	e.run(nil, "stop", "demo")
-	if got := e.lines(); len(got) != 1 || got[0] != "systemctl stop -- w3panel-mod-demo.socket w3panel-mod-demo.service" {
+	if got := e.lines(); len(got) != 1 || got[0] != "systemctl disable --now -- w3panel-mod-demo.socket w3panel-mod-demo.service" {
 		t.Errorf("stop : %v", got)
 	}
 	var captured []string

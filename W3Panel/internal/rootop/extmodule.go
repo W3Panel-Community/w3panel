@@ -52,7 +52,10 @@ const (
 	// extIndexDateFile : date du dernier catalogue accepté (RFC 3339), contre le rejeu d'un
 	// catalogue plus ancien, encore signé.
 	extIndexDateFile = ExtModulesStateDir + "/index-date"
-	extLockFile      = ExtModulesStateDir + "/lock"
+	// extTestIndexDateFile : la même, pour le catalogue d'essai (extmodule.TestCatalogFile) ;
+	// gardée à part, sinon un essai récent ferait refuser le catalogue officiel (lot O3).
+	extTestIndexDateFile = ExtModulesStateDir + "/index-date-test"
+	extLockFile          = ExtModulesStateDir + "/lock"
 	// extMaxSignature : taille maximale de la signature (base64 d'une signature ed25519).
 	extMaxSignature = 4096
 	// Journal : lignes rendues par défaut et au plus.
@@ -260,15 +263,29 @@ func (x *ExtModules) verify(id, version string, fr *extFrame) (*extmodule.Packag
 // allowUnsigned : ExtAllowUnsignedFile est un fichier ordinaire de root, que ni le groupe ni
 // les autres ne peuvent modifier.
 func (x *ExtModules) allowUnsigned() error {
-	path := ExtAllowUnsignedFile
-	st, err := os.Lstat(x.fs(path))
-	if err != nil || !st.Mode().IsRegular() || st.Mode().Perm()&0o022 != 0 {
-		return refuse("paquet sans catalogue signé : refusé (développement seulement, %s absent)", path)
-	}
-	if uid, err := x.owner(path); err != nil || uid != 0 {
-		return refuse("paquet sans catalogue signé : %s n'appartient pas à root", path)
+	if !x.rootMarker(ExtAllowUnsignedFile) {
+		return refuse("paquet sans catalogue signé : refusé (développement seulement, %s absent, ou pas un fichier de root)", ExtAllowUnsignedFile)
 	}
 	return nil
+}
+
+// rootMarker : path est un fichier ordinaire de root, que ni le groupe ni les autres ne peuvent
+// modifier.
+func (x *ExtModules) rootMarker(path string) bool {
+	st, err := os.Lstat(x.fs(path))
+	if err != nil || !st.Mode().IsRegular() || st.Mode().Perm()&0o022 != 0 {
+		return false
+	}
+	uid, err := x.owner(path)
+	return err == nil && uid == 0
+}
+
+// indexDateFile : date à comparer et à retenir, selon le catalogue que ce serveur lit.
+func (x *ExtModules) indexDateFile() string {
+	if x.rootMarker(extmodule.TestCatalogFile) {
+		return extTestIndexDateFile
+	}
+	return extIndexDateFile
 }
 
 // owner : propriétaire d'un chemin, sans suivre de lien.
@@ -292,7 +309,8 @@ func (x *ExtModules) now() time.Time {
 
 // lastIndexDate : date du dernier catalogue accepté (zéro s'il n'y en a jamais eu).
 func (x *ExtModules) lastIndexDate() (time.Time, error) {
-	b, err := os.ReadFile(x.fs(extIndexDateFile))
+	path := x.indexDateFile()
+	b, err := os.ReadFile(x.fs(path))
 	if errors.Is(err, fs.ErrNotExist) {
 		return time.Time{}, nil
 	}
@@ -301,7 +319,7 @@ func (x *ExtModules) lastIndexDate() (time.Time, error) {
 	}
 	t, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(string(b)))
 	if err != nil {
-		return time.Time{}, fmt.Errorf("%s illisible : %v", extIndexDateFile, err)
+		return time.Time{}, fmt.Errorf("%s illisible : %v", path, err)
 	}
 	return t, nil
 }
@@ -315,7 +333,7 @@ func (x *ExtModules) keepIndexDate(t time.Time) error {
 	if err != nil || !t.After(last) {
 		return err
 	}
-	return x.writeFile(&accounts{}, &target{path: extIndexDateFile, mode: 0o600}, []byte(t.UTC().Format(time.RFC3339Nano)+"\n"))
+	return x.writeFile(&accounts{}, &target{path: x.indexDateFile(), mode: 0o600}, []byte(t.UTC().Format(time.RFC3339Nano)+"\n"))
 }
 
 // moduleDir : dossier du code d'un module.
@@ -895,7 +913,8 @@ func (x *ExtModules) remove(id string, purge bool) (int, error) {
 	return 0, nil
 }
 
-// startStop démarre le socket (le service suit à la première requête) ou arrête les deux.
+// startStop active et démarre le socket (le service suit à la première requête), ou désactive et
+// arrête les deux : un module désactivé le reste après un redémarrage du serveur.
 func (x *ExtModules) startStop(op, id string) (int, error) {
 	if v, err := x.linkVersion(extmodule.CurrentLink(id)); err != nil {
 		return 1, err
@@ -903,9 +922,9 @@ func (x *ExtModules) startStop(op, id string) (int, error) {
 		return CodeRefused, refuse("module %q non installé", id)
 	}
 	if op == "start" {
-		return x.Host.Run(progSystemctl, []string{"start", "--", extmodule.UnitName(id, "socket")}, nil)
+		return x.Host.Run(progSystemctl, []string{"enable", "--now", "--", extmodule.UnitName(id, "socket")}, nil)
 	}
-	return x.Host.Run(progSystemctl, []string{"stop", "--", extmodule.UnitName(id, "socket"), extmodule.UnitName(id, "service")}, nil)
+	return x.Host.Run(progSystemctl, []string{"disable", "--now", "--", extmodule.UnitName(id, "socket"), extmodule.UnitName(id, "service")}, nil)
 }
 
 // logs rend les dernières lignes du journal du service du module.

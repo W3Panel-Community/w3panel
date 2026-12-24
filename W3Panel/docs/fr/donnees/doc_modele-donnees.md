@@ -69,7 +69,7 @@ Exception aux dates : `w3panel_session.created_at` et `last_seen_at` sont des en
    - aucune table de base : schéma et données créés (« créée ») ;
    - toutes les tables de base présentes : version enregistrée sans rien modifier (« reconnue ») ;
    - une partie seulement : `store.ErrPartialSchema`, rien n'est modifié, code de sortie 2.
-2. **Versions 2 à 44** : chaque fichier de `store.Migrations` qui n'est pas encore enregistré, chacun dans sa propre transaction (`DB.InTx`). Une erreur arrête la suite ; les migrations déjà passées restent appliquées.
+2. **Versions 2 à 45** : chaque fichier de `store.Migrations` qui n'est pas encore enregistré, chacun dans sa propre transaction (`DB.InTx`). Une erreur arrête la suite ; les migrations déjà passées restent appliquées.
 
 La table de suivi est créée au besoin dans la transaction de la première migration (`store.record`) :
 
@@ -96,7 +96,7 @@ Exemple de sortie (`app.DBMigrate`) :
 
 ```sh
 $ runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db migrate
-migration 44 (site_suspended) : appliquée
+migration 45 (extmodule) : appliquée
 module git, migration 4 (publication) : appliquée
 ```
 
@@ -145,6 +145,7 @@ Base déjà à jour : `base à jour`.
 | 42 | `site_sqlite` | bases SQLite3 liées à un site |
 | 43 | `alert_delivery` | file d'envoi des alertes, problèmes en cours, colonnes `notification.local_only` et `resolves` |
 | 44 | `site_suspended` | colonnes `site.suspended_at` et `suspended_by` |
+| 45 | `extmodule` | table `w3panel_extmodule` |
 
 Le commentaire en tête de chaque fichier `internal/store/sql/00NN_*.sql` décrit ses colonnes ; c'est la référence pour le sens exact d'une valeur.
 
@@ -169,7 +170,7 @@ Sévérités (`store.Drift`) :
 | index non unique absent | `info` |
 | table ou colonne supplémentaire (migrations, modules) | `info` |
 
-Codes de sortie : 0 (« schéma conforme »), 1 (erreur d'ouverture ou de lecture), 2 (écart bloquant ou migration en attente). Sur une base à jour, les tables des migrations 2 à 44 et des modules ressortent en `[info] table supplémentaire : …`, et les colonnes ajoutées aux tables de base (par exemple `site.suspended_at`) en `[info] … colonne supplémentaire`. Le panneau refuse de démarrer sur tout écart de sévérité `erreur`.
+Codes de sortie : 0 (« schéma conforme »), 1 (erreur d'ouverture ou de lecture), 2 (écart bloquant ou migration en attente). Sur une base à jour, les tables des migrations 2 à 45 et des modules ressortent en `[info] table supplémentaire : …`, et les colonnes ajoutées aux tables de base (par exemple `site.suspended_at`) en `[info] … colonne supplémentaire`. Le panneau refuse de démarrer sur tout écart de sévérité `erreur`.
 
 ## 5. Migrations des modules
 
@@ -354,6 +355,7 @@ Détail : [../modules/doc_supervision.md](../modules/doc_supervision.md).
 | `config` | réglages clé-valeur du panneau | `"key"` VARCHAR(128) NN ; `value` CLOB NN | UNIQUE `"key"` ; écrit par `INSERT … ON CONFLICT("key") DO UPDATE` |
 | `w3panel_module_migration` | migrations des modules | voir §5 | PK (`module`, `version`) |
 | `w3panel_module_site` | modules permis par site | `module` VARCHAR(32) ; `site_id` → site (cascade) ; `created_at` DATETIME NN | PK (`module`, `site_id`) ; index `site_id`. Sans ligne : module non permis sur le site |
+| `w3panel_extmodule` | modules externes installés | `id` VARCHAR(20) ; `name`, `version` NN ; `previous_version` (vide : aucune) ; `permissions`, `fetch_hosts`, `archive_hosts` TEXT (tableaux JSON approuvés) ; `enabled` INTEGER ; `installed_at`, `updated_at` DATETIME NN | PK `id` |
 
 Familles de clés de `config` relevées dans le code (liste non exhaustive ; référence : [../configuration/doc_configuration.md](../configuration/doc_configuration.md)) : `remote_backup_*` (sauvegarde distante), `w3panel_alerts_settings` (JSON des alertes) et `w3panel_alerts_cursor`, `w3panel_alerts_repeat_hours`, `w3panel_task_last_<tâche>` / `w3panel_task_watch_<tâche>` (fraîcheur des tâches, `internal/taskstate`), `module.<nom>.enabled` et `module.console.*`, `loginprotection.*`, `waf_*`, `site_access_default_*`, `acmedns_enabled`, `custom_domain*`, `le_private_key`, clés des fournisseurs cloud (`hetzner_api_token`, `aws_*`…), `host_rebuild_journal` (reprise de `w3panel-rebuild`), `monitor_oom_kill_last`, `instance_uid`, `release_channel`.
 

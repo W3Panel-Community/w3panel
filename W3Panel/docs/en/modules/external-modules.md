@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes.md)
 
-> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), and the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`). The Modules page, the module pages, the capabilities socket and the module API are still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
+> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), and the "External modules" tab of the Modules page (`internal/extmanage`, `internal/panel/extmodules.go`). The module pages, the capabilities socket and the module API are still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
 
 The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
 
@@ -80,6 +80,7 @@ Planned code in W3Panel:
 | Location | Role |
 |---|---|
 | `internal/extmodule` | manifest, package, signed catalog, versions (pure functions) |
+| `internal/extmanage` | catalog download and verification, operations on modules, state in the database, handshake and events; shared by the panel and `wpanelctl` |
 | `internal/extmodule/host` | capabilities socket, permissions, jobs, secrets |
 | `internal/panel` (external module pages) | "External modules" tab, cards, rendering of JSON pages, actions |
 | `internal/api` | API routes declared by modules, forwarding to the module |
@@ -169,6 +170,8 @@ Rules:
 - The public key is **compiled into W3Panel**, as a list, so the key can be changed. The private key stays on the publisher's workstation, never on a server.
 - The panel refuses an index with a wrong signature, and an index older than the last one it accepted.
 - Root checks the index signature and the package checksum again before any installation. It keeps the date of the last accepted index itself (`/var/lib/w3panel-extmodules/index-date`, root, 0700): the panel cannot make it accept an older index.
+- The panel reads the catalog when the "External modules" tab is opened and keeps a copy for one hour; the "Refresh" button reads it again. It contacts nothing in the background and never installs an update by itself.
+- **Test catalog**: a server reads it instead of the official one only if root created `/etc/w3panel/extmodule-test-catalog` (`touch` as root; a file neither the group nor others can change). The date of the last accepted index is kept separately for each of the two (`index-date-test`), otherwise a recent test would make the official one refused. The tab says so.
 
 ### Building and publishing
 
@@ -195,7 +198,7 @@ The private key is in `~/.config/w3panel-modules/signing.key` (0600, directory 0
 
 Old versions stay online: rollback and panels running behind need them.
 
-The distribution site serves two catalogs signed with the same key: `/modules/`, the **official catalog**, and `/modules-test/`, the **test catalog**, which contains only the `demo` module. The panel reads only `/modules/`.
+The distribution site serves two catalogs signed with the same key: `/modules/`, the **official catalog**, and `/modules-test/`, the **test catalog**, which contains only the `demo` module. The panel reads `/modules/`, except on a server where root asked for the test catalog.
 
 ## 7. Process confinement
 
@@ -219,7 +222,7 @@ The templates are `packaging/systemd/w3panel-mod.socket.in` and `w3panel-mod.ser
 The panel checks on each call of the capabilities socket:
 
 1. that the module is installed and enabled;
-2. that the permission is in its manifest **and** was approved by the administrator (key `module.<id>.grants`);
+2. that the permission is in its manifest **and** was approved by the administrator (table `w3panel_extmodule`);
 3. for a permission on a site: that the site is **one of the module's sites** (table `w3panel_extmodule_site`, filled by `sites.create`);
 4. for a permission marked "job": that a job opened by a user is running (§9), and that this user's rights still hold.
 
@@ -320,12 +323,20 @@ An API client does not know, and does not need to know, whether a module is buil
 | `update <id> <version>` | `module:external:update` (same options) | newer version only; data backup, switch, restart |
 | `rollback <id>` | `module:external:rollback --name=<id>` | back to the previous version and its data |
 | `remove <id> [--purge]` | `module:external:remove --name=<id> [--purge]` | units, code and account removed; data kept without `--purge` |
-| `start <id>`, `stop <id>` | `module:external:start`, `module:external:stop` | socket started (the service follows on the first request), or both stopped |
+| `start <id>`, `stop <id>` | `module:external:start`, `module:external:stop` | socket enabled and started (the service follows on the first request), or both disabled and stopped, also after a server reboot |
 | `logs <id> [lines]` | `module:external:logs --name=<id> [--lines=200]` | last lines of the service log |
 
 The input of `install` and `update` is a `W3PMOD1 <index size> <signature size>` header, a newline, the index, its signature, then the package (`extmodule.EncodeFrame`); without an index, both sizes are zero. Exit code 2: refused, nothing was kept. Only one module operation at a time (lock in `/var/lib/w3panel-extmodules`).
 
-Until lot O3, the panel records nothing in its database: these commands are for development and troubleshooting.
+These commands are for development and troubleshooting. They use the same code as the Modules page (`internal/extmanage`): handshake, events and state in the database are the same.
+
+### Modules page, "External modules" tab
+
+- **Install** shows the requested permissions and hosts. The form carries the fingerprint of what is shown: if the catalog changed in the meantime, approval is asked again.
+- **Update** asks for a new approval only if the new version requests one more permission or host. A disabled module must be enabled first.
+- **Failure**: if the module does not answer the handshake or refuses the event, the installation is removed, or the previous version and its data are put back. Data kept from an earlier installation is never erased by a failure. After an undone update, there is no previous version left to go back to.
+- **Uninstall** keeps the data, unless the "Delete the data of the module" box is checked.
+- **Audit**: `EXTMODULE_INSTALL`, `EXTMODULE_UPDATE`, `EXTMODULE_ROLLBACK`, `EXTMODULE_ENABLE`, `EXTMODULE_DISABLE`, `EXTMODULE_REMOVE`.
 
 ## 13. First module: Dolibarr
 

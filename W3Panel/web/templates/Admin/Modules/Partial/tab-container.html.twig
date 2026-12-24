@@ -1,0 +1,8 @@
+{#- Onglets de la page Modules (todo_modules-officiels.md, lot O3) : modules compilés dans
+    W3Panel, et modules externes officiels du catalogue signé. -#}
+<div class="border-b border-gray-200 dark:border-gray-800">
+  <nav class="flex gap-6 overflow-x-auto whitespace-nowrap" aria-label="Tabs">
+    <a class="tab" href="/admin/modules"{% if active == 'builtin' %} aria-current="page"{% endif %}>{{ t("Built-in modules") }}</a>
+    <a class="tab" href="/admin/modules/external"{% if active == 'external' %} aria-current="page"{% endif %}>{{ t("External modules") }}</a>
+  </nav>
+</div>

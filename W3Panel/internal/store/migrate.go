@@ -178,6 +178,11 @@ var migration0043 string
 //go:embed sql/0044_site_suspended.sql
 var migration0044 string
 
+// Migration 45 : modules externes installés (todo_modules-officiels.md, lot O3).
+//
+//go:embed sql/0045_extmodule.sql
+var migration0045 string
+
 // Migrations propres au Go. Règle gardée (G-005) : uniquement des ajouts (tables, index),
 // jamais de suppression ni de renommage de colonne.
 var Migrations = []Migration{
@@ -223,6 +228,7 @@ var Migrations = []Migration{
 	{Version: 42, Name: "site_sqlite", SQL: migration0042},
 	{Version: 43, Name: "alert_delivery", SQL: migration0043},
 	{Version: 44, Name: "site_suspended", SQL: migration0044},
+	{Version: 45, Name: "extmodule", SQL: migration0045},
 }
 
 // Outcome décrit ce qui a été fait pour une migration.

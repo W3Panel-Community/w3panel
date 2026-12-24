@@ -16,7 +16,7 @@ Ce document décrit l'organisation du code de `W3Panel/` (module Go `w3panel` de
 |---|---|---|
 | `cmd/` | un dossier par binaire (`main.go`) et, pour les binaires à modules, `modules.go` et `modules_<nom>.go` | binaires dans `/usr/bin` et `/usr/lib/w3panel/libexec` |
 | `internal/` | 99 paquets Go : tout le code métier, le serveur HTTP, la CLI, l'API, les modules | dans les binaires |
-| `internal/store/sql/` | migrations SQLite du panneau (`0001_base_schema.sql` à `0044_site_suspended.sql`) | intégrées au binaire (`go:embed`) |
+| `internal/store/sql/` | migrations SQLite du panneau (`0001_base_schema.sql` à `0045_extmodule.sql`) | intégrées au binaire (`go:embed`) |
 | `internal/i18n/translations/` | XLIFF : `messages` et `validators` en 33 langues, `security` | intégrées au binaire |
 | `internal/frontend/dist/` | front compilé par Vite (non versionné, sauf les `.keep`) | intégré au binaire |
 | `web/` | sources du front : `templates/` (gabarits gonja : `Admin/`, `Frontend/`, `Layout/`, `Module/`, `UI/`), `src/` (JS, CSS), `plugins/` (plugin Vite `w3panel-templates.js`), `public/` (images), `package.json` | non (compilé dans le binaire) |

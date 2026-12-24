@@ -3,24 +3,21 @@ package cli
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
-	"time"
 
+	"w3panel/internal/extmanage"
 	"w3panel/internal/extmodule"
-	"w3panel/internal/system"
 )
 
 // Modules externes officiels, côté wpanelctl (todo_modules-officiels.md, lot O2) : commandes de
-// développement et de dépannage, avant la page Modules (lot O3). Tous les contrôles qui
+// développement et de dépannage, à côté de la page Modules (lot O3) ; même code qu'elle
+// (internal/extmanage). Tous les contrôles qui
 // comptent sont refaits par « w3panel-root extmodule » ; un paquet sans catalogue signé n'y
 // est accepté que si /etc/w3panel/extmodule-allow-unsigned existe (fichier de root).
-
-// extModuleTimeout : délai d'une opération root sur un module (paquet de 64 Mio au plus).
-const extModuleTimeout = 5 * time.Minute
 
 func extModuleCommands() []*Command {
 	name := Option{Name: "name", Required: true}
@@ -43,14 +40,16 @@ func extModuleCommands() []*Command {
 	}
 }
 
-// extModuleRoot : « w3panel-root extmodule <args> ».
-func (e *Env) extModuleRoot(ctx context.Context, args []string, stdin []byte) ([]byte, error) {
-	if e.Ops == nil || e.Ops.Run == nil {
-		return nil, errors.New("root operations are not available")
+// extModules : gestionnaire commun avec le panneau (la base note ce qui est installé).
+func (e *Env) extModules() *extmanage.Manager {
+	if e.ExtModules != nil {
+		return e.ExtModules
 	}
-	res, err := e.Ops.Run.Run(ctx, system.Cmd{Name: "extmodule " + args[0], Program: system.ProgRoot,
-		Args: append([]string{"extmodule"}, args...), As: system.AsRoot, Stdin: stdin, Timeout: extModuleTimeout})
-	return res.Stdout, err
+	m := &extmanage.Manager{DB: e.DB, Now: e.Now, Builtin: e.builtinModuleNames()}
+	if e.Ops != nil {
+		m.Run = e.Ops.Run
+	}
+	return m
 }
 
 // builtinModuleNames : modules compilés, refusés comme identifiants de modules externes.
@@ -110,7 +109,7 @@ func extModuleInstall(ctx context.Context, e *Env, in *Input) int {
 		return e.Error("No signed index given: --index and --signature, or --allow-unsigned (development only).")
 	}
 	m := p.Manifest
-	if _, err := e.extModuleRoot(ctx, []string{op, m.ID, m.Version}, extmodule.EncodeFrame(index, sig, pkg)); err != nil {
+	if err := e.extModules().InstallFile(ctx, op == "update", m, index, sig, pkg); err != nil {
 		return e.Error(fmt.Sprintf("An error has occurred: \"%s\"", err))
 	}
 	if op == "update" {
@@ -128,14 +127,23 @@ func extModuleSimple(op string) func(context.Context, *Env, *Input) int {
 		if err := extmodule.ValidID(id, e.builtinModuleNames()...); err != nil {
 			return e.Error(fmt.Sprintf("Invalid module name: %s", err))
 		}
-		args := []string{op, id}
-		switch {
-		case op == "remove" && in.Has("purge"):
-			args = append(args, "--purge")
-		case op == "logs":
-			args = append(args, strings.TrimSpace(in.Opt("lines")))
+		mgr := e.extModules()
+		var out []byte
+		var err error
+		switch op {
+		case "logs":
+			lines, convErr := strconv.Atoi(strings.TrimSpace(in.Opt("lines")))
+			if convErr != nil {
+				return e.Error("--lines must be a number.")
+			}
+			out, err = mgr.Logs(ctx, id, lines)
+		case "rollback":
+			_, err = mgr.Rollback(ctx, id)
+		case "remove":
+			err = mgr.Remove(ctx, id, in.Has("purge"))
+		default:
+			err = mgr.SetEnabled(ctx, id, op == "start")
 		}
-		out, err := e.extModuleRoot(ctx, args, nil)
 		if err != nil {
 			return e.Error(fmt.Sprintf("An error has occurred: \"%s\"", err))
 		}

@@ -249,7 +249,7 @@ comptes et groupes : sections 1 et 2 de [docs/fr/architecture/doc_vue-ensemble.m
 |---|---|
 | `/etc/w3panel/config.toml` | configuration ([doc_configuration.md](../configuration/doc_configuration.md)) |
 | `/etc/w3panel/app_secret` | secret applicatif (0640, root:wpanel) |
-| `/opt/w3panel/htdocs/app/data/db.sq3` | base du panneau (44 migrations dans `internal/store/sql/`) |
+| `/opt/w3panel/htdocs/app/data/db.sq3` | base du panneau (45 migrations dans `internal/store/sql/`) |
 | `/opt/w3panel/htdocs/app/data/w3panel-api.sq3` | base de l'API |
 | `/opt/w3panel/services/nginx/ssl-certificates/` | certificat du panneau et du domaine du panneau |
 | `/usr/lib/w3panel/libexec/` | programmes root permis par le sudoers |

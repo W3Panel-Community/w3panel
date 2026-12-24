@@ -25,6 +25,7 @@ import (
 
 	"w3panel/internal/alerts"
 	"w3panel/internal/databases"
+	"w3panel/internal/extmanage"
 	"w3panel/internal/module"
 	"w3panel/internal/monitor"
 	"w3panel/internal/sitecreate"
@@ -178,6 +179,8 @@ type Env struct {
 	// programme requis présent (nil : os.Stat) ; essais.
 	Modules          *module.Registry
 	ModuleExecutable func(path string) bool
+	// ExtModules : modules externes (nil : construit sur DB et Ops ; lot O3) ; essais.
+	ExtModules *extmanage.Manager
 }
 
 // Println écrit une ligne sur la sortie standard (les balises de mise en forme sont

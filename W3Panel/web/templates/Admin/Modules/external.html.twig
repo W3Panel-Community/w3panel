@@ -1,0 +1,156 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}modules{% endblock %}
+{% block pageTitle %}{{ t("External modules") }}{% endblock %}
+{% block body %}
+{#- Modules > Modules externes (todo_modules-officiels.md, lot O3) : catalogue signé du site de
+    distribution, lu à l'ouverture de l'onglet (copie d'une heure). Installer demande d'approuver
+    les permissions montrées ; mettre à jour ne le redemande que si elles augmentent. Désinstaller
+    garde les données du module, sauf case cochée, et ne touche jamais aux sites. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Modules") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <form method="post" action="/admin/modules/external">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+      <input type="hidden" name="action" value="refresh">
+      <button type="submit" class="btn btn-secondary" data-ext-refresh>{{ t("Refresh") }}</button>
+    </form>
+  </div>
+  {% with active='external' %}{% include "Admin/Modules/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+
+  <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.") }}{% if fetched %} {{ t("Catalog read on %date%.", {'%date%': fetchedAt|date('M j, Y H:i', user.timezone)}) }}{% endif %}</p>
+
+  {% if testCatalog %}
+  <div class="alert alert-warning" role="status" data-ext-test-catalog>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("This server reads the test catalog instead of the official one.") }}</div></div>
+  {% endif %}
+  {% if catalogError %}
+  <div class="alert alert-warning" role="status" data-ext-catalog-error>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The module catalog could not be read or its signature could not be verified. Installed modules keep working.") }}</div></div>
+  {% endif %}
+
+  {% if not modules %}
+  <section class="card" data-ext-empty>
+    <div class="card-body">
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No external module is available yet.") }}</p>
+    </div>
+  </section>
+  {% endif %}
+
+  {% for m in modules %}
+  <section class="card" id="module-{{ m.id }}" data-ext-module="{{ m.id }}" data-ext-state="{{ m.state }}">
+    <div class="card-header">
+      <h2 class="card-title">{{ m.name }}</h2>
+      <div class="flex flex-wrap items-center gap-2">
+        {% if m.update %}<span class="badge badge-amber" data-ext-update-available>{{ t("Update available") }}</span>{% endif %}
+        {% if m.state == 'enabled' %}<span class="badge badge-green">{{ t("Enabled") }}</span>
+        {% elif m.state == 'disabled' %}<span class="badge badge-gray">{{ t("Disabled") }}</span>
+        {% elif m.state == 'incompatible' %}<span class="badge badge-amber">{{ t("Unavailable") }}</span>
+        {% else %}<span class="badge badge-gray">{{ t("Not installed") }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="card-body space-y-4">
+      {% if m.description %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ m.description }}</p>{% endif %}
+      {% if m.health == 'unavailable' %}
+      <div class="alert alert-danger" role="status" data-ext-health="unavailable">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The module does not answer. See its logs.") }}</div></div>
+      {% elif m.health == 'degraded' %}
+      <div class="alert alert-warning" role="status" data-ext-health="degraded">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The module reports a problem:") }} {{ m.healthText }}</div></div>
+      {% endif %}
+      <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        {% if m.installed %}<div><dt class="text-gray-500 dark:text-gray-400">{{ t("Installed version") }}</dt><dd class="font-mono" data-ext-installed>{{ m.installed }}</dd></div>{% endif %}
+        {% if m.available %}<div><dt class="text-gray-500 dark:text-gray-400">{{ t("Available version") }}</dt><dd class="font-mono" data-ext-available>{{ m.available }} <span class="text-gray-500 dark:text-gray-400">({{ m.date }})</span></dd></div>{% endif %}
+      </dl>
+      {% if m.state == 'incompatible' %}<p class="text-sm text-gray-500 dark:text-gray-400" data-ext-incompatible>{{ t("No version of this module works with this version of W3Panel or this processor architecture.") }}</p>{% endif %}
+      {% if m.notes %}<div class="text-sm"><p class="text-gray-500 dark:text-gray-400">{{ t("Release notes") }}</p><p class="whitespace-pre-line" data-ext-notes>{{ m.notes }}</p></div>{% endif %}
+      <div class="space-y-2">
+        <h3 class="text-sm font-medium text-gray-900 dark:text-gray-100">{% if m.installed %}{{ t("Approved permissions") }}{% else %}{{ t("Requested permissions") }}{% endif %}</h3>
+        {% with request=m.request %}{% include "Admin/Modules/Partial/request.html.twig" %}{% endwith %}
+      </div>
+    </div>
+    {% if m.state != 'incompatible' %}
+    <div class="flex flex-wrap justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      {% if m.installed %}
+      <a class="btn btn-secondary" href="/admin/modules/external/{{ m.id }}/logs" target="_blank" rel="noopener" data-ext-logs>{{ t("Logs") }}</a>
+      <button type="button" class="btn btn-secondary" data-dialog-open="ext-remove-{{ m.id }}">{{ t("Uninstall") }}</button>
+      {% if m.previous and m.state == 'enabled' %}
+      <form method="post" action="/admin/modules/external" class="inline-flex">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+        <input type="hidden" name="id" value="{{ m.id }}">
+        <input type="hidden" name="action" value="rollback">
+        <button type="submit" class="btn btn-secondary" data-ext-rollback data-confirm="{{ t("Go back to version %version%? The data of the module goes back to its state before the update.", {'%version%': m.previous}) }}" data-confirm-label="{{ t("Roll back") }}">{{ t("Roll back") }}</button>
+      </form>
+      {% endif %}
+      <form method="post" action="/admin/modules/external" class="inline-flex">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+        <input type="hidden" name="id" value="{{ m.id }}">
+        {% if m.state == 'enabled' %}
+        <input type="hidden" name="action" value="disable">
+        <button type="submit" class="btn btn-secondary" data-ext-disable data-confirm="{{ t("Disable this module? It is stopped; its data and the sites it created are kept.") }}" data-confirm-label="{{ t("Disable") }}">{{ t("Disable") }}</button>
+        {% else %}
+        <input type="hidden" name="action" value="enable">
+        <button type="submit" class="btn btn-primary" data-ext-enable>{{ t("Enable") }}</button>
+        {% endif %}
+      </form>
+      {% if m.update and m.state == 'enabled' %}
+      {% if m.needsApproval %}
+      <button type="button" class="btn btn-primary" data-dialog-open="ext-approve-{{ m.id }}">{{ t("Update") }}</button>
+      {% else %}
+      <form method="post" action="/admin/modules/external" class="inline-flex">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+        <input type="hidden" name="id" value="{{ m.id }}">
+        <input type="hidden" name="version" value="{{ m.available }}">
+        <input type="hidden" name="action" value="update">
+        <button type="submit" class="btn btn-primary" data-ext-update data-confirm="{{ t("Update this module to version %version%? Its data is saved first.", {'%version%': m.available}) }}" data-confirm-tone="neutral" data-confirm-label="{{ t("Update") }}">{{ t("Update") }}</button>
+      </form>
+      {% endif %}
+      {% endif %}
+      {% else %}
+      <button type="button" class="btn btn-primary" data-dialog-open="ext-approve-{{ m.id }}">{{ t("Install") }}</button>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  {% if m.needsApproval %}
+  <dialog id="ext-approve-{{ m.id }}" class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="ext-approve-title-{{ m.id }}">
+    <form method="post" action="/admin/modules/external" class="form-modern">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+      <input type="hidden" name="id" value="{{ m.id }}">
+      <input type="hidden" name="version" value="{{ m.available }}">
+      <input type="hidden" name="approval" value="{{ m.approval }}">
+      <input type="hidden" name="action" value="{% if m.installed %}update{% else %}install{% endif %}">
+      <div class="max-h-[70vh] space-y-4 overflow-y-auto p-6 outline-none">
+        <div class="flex items-start justify-between gap-4">
+          <h2 id="ext-approve-title-{{ m.id }}" class="text-base font-semibold">{{ m.name }} {{ m.available }}</h2>
+          <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+        </div>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{% if m.installed %}{{ t("This version asks for more than what you approved:") }}{% else %}{{ t("This module asks for the following permissions. It can do nothing else on the server.") }}{% endif %}</p>
+        {% with request=m.toApprove %}{% include "Admin/Modules/Partial/request.html.twig" %}{% endwith %}
+      </div>
+      <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+        <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+        <button type="submit" class="btn btn-primary" data-ext-approve>{% if m.installed %}{{ t("Approve and update") }}{% else %}{{ t("Approve and install") }}{% endif %}</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+  {% if m.installed %}
+  <dialog id="ext-remove-{{ m.id }}" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="ext-remove-title-{{ m.id }}">
+    <form method="post" action="/admin/modules/external" class="form-modern">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+      <input type="hidden" name="id" value="{{ m.id }}">
+      <input type="hidden" name="action" value="uninstall">
+      <div class="space-y-4 p-6">
+        <h2 id="ext-remove-title-{{ m.id }}" class="text-base font-semibold">{{ t("Uninstall %name%", {'%name%': m.name}) }}</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.") }}</p>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="purge" value="1" data-ext-purge> {{ t("Delete the data of the module") }}</label>
+      </div>
+      <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+        <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+        <button type="submit" class="btn btn-danger" data-ext-uninstall>{{ t("Uninstall") }}</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

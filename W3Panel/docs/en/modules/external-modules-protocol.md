@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes-protocole.md)
 
-> **Specification, not delivered yet.** This document describes the protocol that will be built. Nothing it describes exists in the W3Panel code yet.
+> **Specification being implemented.** The three `/w3p/v1/*` requests of §3 are in the code (`internal/extmanage`). Pages, actions, the capabilities socket, jobs and API routes are still to do.
 
 The overall design, the manifest, the permissions and the life cycle are described in [docs/en/modules/external-modules.md](external-modules.md).
 

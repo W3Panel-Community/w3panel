@@ -32,7 +32,7 @@ var idRe = regexp.MustCompile(`^[a-z][a-z0-9]{1,19}$`)
 // adresses /api/v1/modules/<id>, /admin/modules/<id>), et les pages de création du cœur
 // (/site/new/<id>). La liste des modules intégrés enregistrés est ajoutée par l'appelant
 // (ValidID).
-var ReservedIDs = []string{"git", "console", "mcp", "wordpress", "php", "static", "nodejs", "python", "new", "installed", "modules"}
+var ReservedIDs = []string{"git", "console", "mcp", "wordpress", "php", "static", "nodejs", "python", "new", "installed", "modules", "external"}
 
 // ValidID : identifiant bien formé, ni réservé, ni pris par un module intégré (builtin).
 func ValidID(id string, builtin ...string) error {
@@ -76,6 +76,14 @@ func PackageFileName(id, version, arch string) string {
 
 // CapabilitiesSocket : socket des capacités du panneau.
 const CapabilitiesSocket = "/run/w3panel/modcore.sock"
+
+// Catalogues du site de distribution : l'officiel, et celui d'essai, signé par la même clé, que
+// ce serveur lit à la place si TestCatalogFile existe (fichier de root posé à la main).
+const (
+	CatalogURL      = "https://w3panel.siladel.fr/modules"
+	TestCatalogURL  = "https://w3panel.siladel.fr/modules-test"
+	TestCatalogFile = "/etc/w3panel/extmodule-test-catalog"
+)
 
 // FrameMagic : premier mot de l'entrée de « w3panel-root extmodule install|update ».
 const FrameMagic = "W3PMOD1"

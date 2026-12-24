@@ -261,6 +261,7 @@ internal/appupgrade/    règles communes au panneau et à w3panel-root pour la m
 internal/uiskin/        thème de l'interface choisi par chaque compte (8 thèmes)
 internal/repos/         dépôts APT tiers : catalogue, vérification des signatures, sources deb822
 internal/extmodule/     modules externes officiels : manifeste, paquet, catalogue signé ed25519, versions (docs/fr/modules/doc_modules-externes.md)
+internal/extmanage/     modules externes côté panneau et wpanelctl : catalogue, installation, mise à jour, retrait, état en base
 internal/modtool/       outils de w3panel-modtool : clé chiffrée par phrase secrète, empaquetage reproductible, publication et vérification du catalogue
 internal/phpjson/       json_encode de PHP (ordre des clés, échappements)
 internal/doccheck/      cohérence documentation ↔ tests, absence de noms de produits tiers (tests)

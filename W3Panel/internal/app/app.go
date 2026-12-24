@@ -12,6 +12,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 	"w3panel/internal/api/apikey"
 
@@ -22,6 +23,8 @@ import (
 	"w3panel/internal/auth"
 	"w3panel/internal/cloud"
 	"w3panel/internal/config"
+	"w3panel/internal/extmanage"
+	"w3panel/internal/extmodule"
 	"w3panel/internal/fastcgi"
 	"w3panel/internal/httpserver"
 	"w3panel/internal/instance"
@@ -203,6 +206,7 @@ func serve(ctx context.Context, cfg *config.Config, version string, logw io.Writ
 		Now: time.Now,
 	}
 	useServices(pnl, svc)
+	pnl.ExtModules = extModules(db, runner, version)
 	if svc.RemoteBackup != nil {
 		svc.RemoteBackup.Spawn = settings.Tasks.Go // sauvegarde du bouton, restauration
 	}
@@ -453,4 +457,14 @@ func relayPeerKey(m *tlsconf.Manager) func(bool) []byte {
 		return nil
 	}
 	return m.PublicKey
+}
+
+// extModules : modules externes officiels (todo_modules-officiels.md, lot O3).
+func extModules(db *store.DB, run system.Runner, version string) *extmanage.Manager {
+	var builtin []string
+	for _, m := range module.Default.All() {
+		builtin = append(builtin, m.Name())
+	}
+	return &extmanage.Manager{DB: db, Run: run, Now: time.Now, Version: version, Arch: runtime.GOARCH, Builtin: builtin,
+		Catalog: &extmanage.Catalog{DB: db, Keys: extmodule.TrustedKeys, Now: time.Now, Builtin: builtin}}
 }
