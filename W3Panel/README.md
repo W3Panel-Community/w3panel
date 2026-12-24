@@ -259,6 +259,7 @@ internal/appversions/   onglet Paramètres > Applications : applications install
 internal/appupgrade/    règles communes au panneau et à w3panel-root pour la mise à jour d'une application
 internal/uiskin/        thème de l'interface choisi par chaque compte (8 thèmes)
 internal/repos/         dépôts APT tiers : catalogue, vérification des signatures, sources deb822
+internal/extmodule/     modules externes officiels : manifeste, paquet, catalogue signé ed25519, versions (docs/fr/modules/doc_modules-externes.md)
 internal/phpjson/       json_encode de PHP (ordre des clés, échappements)
 internal/doccheck/      cohérence documentation ↔ tests, absence de noms de produits tiers (tests)
 

@@ -159,7 +159,7 @@ Everything the module can do is declared in the manifest, shown to the administr
 
 On the distribution site, next to `/release/`:
 
-- `/modules/index.json`: for each module, its name, its description, and the history of its versions. For each version: date, notes, minimum W3Panel version, permissions, hosts, and per architecture the address, the SHA-256 checksum and the size of the package. The index carries its own date.
+- `/modules/index.json`: for each module, its name, its description, and the history of its versions. For each version: date, notes, minimum W3Panel version, permissions, hosts, and per architecture the SHA-256 checksum and the size of the package. The package address is not in it: it is derived from the identifier, the version and the architecture, under `/modules/`, which prevents a catalog from sending the panel elsewhere. The index carries its own date.
 - `/modules/index.json.sig`: the ed25519 signature of the index.
 - `/modules/<id>/w3panel-mod-<id>_<version>_<arch>.tar.gz` and `icon.png`.
 
