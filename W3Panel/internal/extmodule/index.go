@@ -24,9 +24,19 @@ const IndexFutureSlack = 24 * time.Hour
 
 // TrustedKeys : clés publiques ed25519 du dépôt des modules officiels, compilées dans W3Panel.
 // Une liste, pour pouvoir changer de clé : l'ancienne reste le temps que les serveurs se mettent
-// à jour. Vide tant que la clé de publication n'est pas créée (lot O7) : aucun catalogue n'est
-// alors accepté.
-var TrustedKeys []ed25519.PublicKey
+// à jour. Leur clé privée est chiffrée sur le poste de l'éditeur (w3panel-modtool keygen).
+var TrustedKeys = []ed25519.PublicKey{
+	mustKey("wg+sWN4lpmu6sq7niyj+YFORSSMeFreZUt4GORfFlNA="), // 24 déc. 2026
+}
+
+// mustKey décode une clé publique compilée ; une clé illisible arrête le programme (et les essais).
+func mustKey(s string) ed25519.PublicKey {
+	b, err := base64.StdEncoding.DecodeString(s)
+	if err != nil || len(b) != ed25519.PublicKeySize {
+		panic("extmodule : clé publique compilée illisible : " + s)
+	}
+	return b
+}
 
 // Index : contenu de /modules/index.json.
 type Index struct {

@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules.md) · **Français**
 
-> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), et l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`). La page Modules, les pages des modules, le socket des capacités et l'API des modules restent à faire ; aucun module n'est encore publié dans le catalogue officiel et aucune clé de signature n'est compilée. Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
+> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), et l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`). La page Modules, les pages des modules, le socket des capacités et l'API des modules restent à faire ; aucun module n'est encore publié dans le catalogue officiel. La clé publique de signature est compilée (`extmodule.TrustedKeys`). Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
 
 Le protocole entre le panneau et un module est décrit dans [docs/fr/modules/doc_modules-externes-protocole.md](doc_modules-externes-protocole.md). Les modules compilés dans W3Panel (Git, Console, MCP) sont décrits dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
 

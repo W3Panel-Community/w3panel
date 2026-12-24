@@ -191,13 +191,20 @@ func TestCheckPackage(t *testing.T) {
 	}
 }
 
-// O1 : aucune clé de dépôt compilée tant que le lot O7 ne l'a pas créée.
-func TestTrustedKeysEmptyUntilPublished(t *testing.T) {
-	if len(TrustedKeys) != 0 {
-		t.Skip("clé du dépôt compilée")
+// O7 : la clé du dépôt est compilée, et elle seule ; un catalogue signé par une autre est refusé.
+func TestTrustedKeys(t *testing.T) {
+	if len(TrustedKeys) != 1 {
+		t.Fatalf("%d clés compilées, 1 attendue", len(TrustedKeys))
+	}
+	const want = "wg+sWN4lpmu6sq7niyj+YFORSSMeFreZUt4GORfFlNA="
+	if got := base64.StdEncoding.EncodeToString(TrustedKeys[0]); got != want {
+		t.Errorf("clé compilée %s, %s attendue", got, want)
 	}
 	data := encode(t, indexMap())
 	if _, err := ParseIndex(data, sign(testKey, data), TrustedKeys, time.Time{}, testNow); !errors.Is(err, ErrInvalid) {
-		t.Errorf("catalogue accepté sans clé compilée : %v", err)
+		t.Errorf("catalogue signé par une autre clé accepté : %v", err)
+	}
+	if _, err := ParseIndex(data, sign(testKey, data), nil, time.Time{}, testNow); !errors.Is(err, ErrInvalid) {
+		t.Errorf("catalogue accepté sans clé : %v", err)
 	}
 }
