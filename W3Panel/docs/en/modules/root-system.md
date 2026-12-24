@@ -259,8 +259,9 @@ The principle of the rules is described in § 5.2.
 | `proc status\|hidepid\|nohidepid` | `/proc` mounted with `hidepid=invisible,gid=w3proc` (option in `/etc/fstab`, copy `/etc/fstab.w3panel-proc`) | refused if `SUDO_USER` is `wpanel`: reserved to `w3panel-setup` (`TestRunProcRootOnly`); nothing in a container |
 | `shell run` | custom actions of a site, JSON request on the input (§ 6) | account and directory read again by root |
 | `module <name> <op> [args…]` | root operation of a compiled module (`module.RootDispatch`) | module present in the binary and operation declared by `RootOps()`, otherwise code 2 |
+| `extmodule install\|update <id> <version>`, `rollback\|start\|stop <id>`, `remove <id> [--purge]`, `logs <id> [lines]` | official external modules (`rootop/extmodule.go`): `w3panel-mod-<id>` account, code in `/usr/lib/w3panel/modules/<id>/<version>`, units taken from the fixed templates `packaging/systemd/w3panel-mod.*.in`; index, signature and package on the input | valid, non-reserved identifier; index signature checked with the compiled keys, index not older than the last accepted one (date kept by root), package checksum and size, package content (`internal/extmodule`); package without an index only if `/etc/w3panel/extmodule-allow-unsigned` is a root file; an account with the same name is refused unless it has the shape of a module account; any failed installation or update is undone ([external-modules.md](external-modules.md)) |
 
-The panel runs `shell run` from `internal/panel/siteactions.go`, and `module …` from `internal/cli/modules.go` and `internal/api/routes/modules.go`.
+The panel runs `shell run` from `internal/panel/siteactions.go`, `module …` from `internal/cli/modules.go` and `internal/api/routes/modules.go`, and `extmodule …` from `internal/cli/extmodules.go`.
 
 ## 5. internal/rootop: root-side checks
 

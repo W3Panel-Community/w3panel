@@ -47,7 +47,8 @@ GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" \
 chmod 0755 "$STAGE/usr/lib/w3panel/libexec/w3panel-chown-tree"
 # Opérations root validées du côté root (comptes des sites ; audit AE-7) : remplace useradd,
 # usermod, userdel, groupdel, chpasswd, pkill et crontab dans le sudoers.
-GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" \
+# Version de W3Panel posée aussi ici : min_w3panel_version des modules externes (lot O2).
+GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$version" \
   -o "$STAGE/usr/lib/w3panel/libexec/w3panel-root" ./cmd/w3panel-root
 chmod 0755 "$STAGE/usr/lib/w3panel/libexec/w3panel-root"
 # Extraction et mise en place des fichiers restaurés, sous l'identité du site seulement (G-067).

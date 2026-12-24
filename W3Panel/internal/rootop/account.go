@@ -146,7 +146,9 @@ var privilegedNames = map[string]bool{
 }
 
 // privilegedPrefixes : préfixes des comptes de service (paquets Debian et systemd).
-var privilegedPrefixes = []string{"debian-", "systemd-", "_"}
+//
+// « w3panel-mod- » : comptes des modules externes (lot O2), jamais pris par un site.
+var privilegedPrefixes = []string{"debian-", "systemd-", "_", "w3panel-mod-"}
 
 // rootGroups : groupes qui donnent les droits de root à leurs membres (sudoers de Debian et
 // d'Ubuntu, services docker, lxd, incus, libvirt, fichiers des disques et des mots de passe).

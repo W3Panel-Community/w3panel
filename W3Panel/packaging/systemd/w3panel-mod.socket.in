@@ -1,0 +1,19 @@
+# Modèle figé du socket d'un module externe officiel (todo_modules-officiels.md, lot O2).
+# w3panel-root en tire /etc/systemd/system/w3panel-mod-<id>.socket : seul l'identifiant du
+# module, déjà contrôlé, y est mis ; rien ne vient du manifeste. Ce modèle n'est pas livré tel
+# quel dans /lib/systemd/system.
+[Unit]
+Description=W3Panel external module @ID@ (socket)
+
+[Socket]
+# Seul le panneau (wpanel) parle au module. Le module reçoit le socket déjà ouvert
+# (descripteur 3) et démarre à la première requête (décision C du lot O2).
+ListenStream=/run/w3panel-mod-@ID@/api.sock
+SocketUser=wpanel
+SocketGroup=wpanel
+SocketMode=0600
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

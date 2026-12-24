@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes.md)
 
-> **Specification, not delivered yet.** This document describes what will be built. Nothing it describes exists in the W3Panel code yet. File, type and command names are the planned ones; they may change during the work, and this document will be updated at the same time.
+> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), and the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`). The Modules page, the module pages, the capabilities socket and the module API are still to do; no module is published yet and no signing key is compiled in. The planned names for these parts may change, and this document will be updated at the same time.
 
 The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
 
@@ -95,9 +95,9 @@ One single name per module, `w3panel-mod-<id>`, after `w3panel-acmedns` (account
 | System account | `w3panel-mod-dolibarr`: no group, no sudoers entry. It cannot overlap a site account, limited to 12 characters |
 | systemd units | `w3panel-mod-dolibarr.socket`, `w3panel-mod-dolibarr.service` |
 | Module socket | `/run/w3panel-mod-dolibarr/api.sock` (owned by `wpanel`, 0600) |
-| Code | `/usr/lib/w3panel/modules/dolibarr/<version>/` (root, read-only), `current` link to the active version; the previous one is kept |
+| Code | `/usr/lib/w3panel/modules/dolibarr/<version>/` (root, read-only), `current` link to the active version, `previous` link to the previous one (only one is kept) |
 | Module data | `/var/lib/w3panel-mod-dolibarr/` (`StateDirectory`, module account, 0700) |
-| Pre-update backups | `/var/backups/w3panel-mod-dolibarr/` (root, 0700), the last 2 |
+| Backup before an update | `/var/backups/w3panel-mod-dolibarr/data-<version>.tar.gz` (root, 0700): only one, that of the previous version |
 | Package | `w3panel-mod-dolibarr_1.0.0_amd64.tar.gz` |
 | Capabilities socket | `/run/w3panel/modcore.sock`, mounted in the module's namespace by `BindPaths=` |
 
@@ -167,14 +167,14 @@ Rules:
 
 - The public key is **compiled into W3Panel**, as a list, so the key can be changed. The private key stays on the publisher's workstation, never on a server.
 - The panel refuses an index with a wrong signature, and an index older than the last one it accepted.
-- Root checks the index signature and the package checksum again before any installation.
+- Root checks the index signature and the package checksum again before any installation. It keeps the date of the last accepted index itself (`/var/lib/w3panel-extmodules/index-date`, root, 0700): the panel cannot make it accept an older index.
 
 ## 7. Process confinement
 
 The module's unit is written by root from a **fixed template**. The manifest only provides bounded values (resources), never a directive.
 
 - `User=w3panel-mod-<id>`, `NoNewPrivileges=yes`, `CapabilityBoundingSet=`;
-- `ProtectSystem=strict`, `ProtectHome=yes`, `InaccessiblePaths=/opt/w3panel /etc/w3panel /var/lib/w3panel`;
+- `ProtectSystem=strict`, `ProtectHome=yes`, `InaccessiblePaths=/opt/w3panel /etc/w3panel /var/lib/w3panel /var/backups /etc/ssl/private`;
 - `PrivateTmp`, `PrivateDevices`, `ProtectProc=invisible`, `ProtectKernelTunables`, `ProtectKernelModules`, `ProtectKernelLogs`, `ProtectControlGroups`, `RestrictNamespaces`, `RestrictSUIDSGID`, `LockPersonality`, `SystemCallFilter=@system-service`, `SystemCallArchitectures=native`, `UMask=0077`;
 - **network cut off**: `PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`, `IPAddressDeny=any`. The module reaches the Internet only through the core (`net.fetch`, `site.archive.deploy`), towards the hosts in its manifest;
 - a single place it can write: `StateDirectory=w3panel-mod-<id>` (0700);
@@ -183,6 +183,8 @@ The module's unit is written by root from a **fixed template**. The manifest onl
 - socket activation: systemd creates `api.sock` and starts the module on the first request.
 
 The code is installed by root, read-only: the module cannot modify itself.
+
+The templates are `packaging/systemd/w3panel-mod.socket.in` and `w3panel-mod.service.in`, built into `w3panel-root` at compile time and never shipped as they are. The service has no `[Install]` section: it only starts through its socket.
 
 ## 8. Permissions
 
@@ -277,10 +279,25 @@ An API client does not know, and does not need to know, whether a module is buil
 | Startup | on the first request (socket activation); a failed module restarts by itself, at most 5 times |
 | Disable, enable | stop, card and routes removed; **data kept** |
 | Update | signature and checksum; **backup of the data folder**; new approval if permissions grow; new version placed alongside; `current` switched; `upgraded` event; handshake within 10 s. On failure: back to the old code and the backed-up data |
-| Rollback | previous version and its backup (Modules page or `wpanelctl module:rollback`) |
-| Uninstall | `uninstalling` event; stop; units, code, permissions, `module.<id>.*` settings and account removed; data kept unless "Delete data" is checked. **Sites created by the module are never touched**: they are ordinary sites |
-| Logs | `journalctl -u w3panel-mod-<id>`, read by root, 200 lines (Modules page or `wpanelctl module:logs`) |
-| Development | `wpanelctl module:install --file=… --allow-unsigned`, by root only: unsigned local package, marked "development" |
+| Rollback | one version back only: previous version and the data saved before the update (Modules page or `wpanelctl module:external:rollback`) |
+| Uninstall | `uninstalling` event; stop; units, code, permissions, `module.<id>.*` settings and account removed; data kept unless "Delete data" is checked (`--purge`); kept data is given to root, so that a future account reusing the UID cannot reach it, and systemd gives it back to the module account if the module is reinstalled. **Sites created by the module are never touched**: they are ordinary sites |
+| Logs | `journalctl -u w3panel-mod-<id>.service`, read by root, 200 lines by default, 5,000 at most (Modules page or `wpanelctl module:external:logs`) |
+| Development | `wpanelctl module:external:install --file=… --allow-unsigned`, by root only: unsigned local package. Root only accepts it if `/etc/w3panel/extmodule-allow-unsigned` exists, a root file created by hand (`touch` as root): a compromised panel cannot grant itself this right |
+
+### Root operations and wpanelctl commands
+
+| `w3panel-root extmodule …` | `wpanelctl …` | Effect |
+|---|---|---|
+| `install <id> <version>` | `module:external:install --file=<package> [--index=<index.json> --signature=<index.json.sig>] [--allow-unsigned]` | checks, account, code, units, socket enabled |
+| `update <id> <version>` | `module:external:update` (same options) | newer version only; data backup, switch, restart |
+| `rollback <id>` | `module:external:rollback --name=<id>` | back to the previous version and its data |
+| `remove <id> [--purge]` | `module:external:remove --name=<id> [--purge]` | units, code and account removed; data kept without `--purge` |
+| `start <id>`, `stop <id>` | `module:external:start`, `module:external:stop` | socket started (the service follows on the first request), or both stopped |
+| `logs <id> [lines]` | `module:external:logs --name=<id> [--lines=200]` | last lines of the service log |
+
+The input of `install` and `update` is a `W3PMOD1 <index size> <signature size>` header, a newline, the index, its signature, then the package (`extmodule.EncodeFrame`); without an index, both sizes are zero. Exit code 2: refused, nothing was kept. Only one module operation at a time (lock in `/var/lib/w3panel-extmodules`).
+
+Until lot O3, the panel records nothing in its database: these commands are for development and troubleshooting.
 
 ## 13. First module: Dolibarr
 

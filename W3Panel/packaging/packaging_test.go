@@ -604,8 +604,9 @@ func TestBuildDebShipsEveryFile(t *testing.T) {
 		// build-deb.sh, deploy-ssh.sh, release-site/ (site de distribution, G-053) et waf/
 		// (compilation du module ModSecurity, G-099) tournent sur le poste de développement, la
 		// CI ou la machine de publication, hors du paquet. systemd/units.go intègre les modèles
-		// d'unités des sites à w3panel-root à la compilation (todo_sites-autonomes.md).
-		if strings.HasSuffix(p, "_test.go") || p == "systemd/units.go" || p == "build-deb.sh" || p == "deploy-ssh.sh" || strings.HasPrefix(p, "release-site/") || strings.HasPrefix(p, "waf/") || p == "VERSION" || p == "debian/control" && strings.Contains(build, "/debian/control") {
+		// d'unités des sites à w3panel-root à la compilation (todo_sites-autonomes.md), et les
+		// modèles figés des modules externes (systemd/*.in, lot O2), jamais livrés tels quels.
+		if strings.HasSuffix(p, "_test.go") || p == "systemd/units.go" || strings.HasPrefix(p, "systemd/") && strings.HasSuffix(p, ".in") || p == "build-deb.sh" || p == "deploy-ssh.sh" || strings.HasPrefix(p, "release-site/") || strings.HasPrefix(p, "waf/") || p == "VERSION" || p == "debian/control" && strings.Contains(build, "/debian/control") {
 			return nil
 		}
 		if !strings.Contains(build, `$PKG/`+p) {

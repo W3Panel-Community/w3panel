@@ -39,6 +39,10 @@
 //	w3panel-root quota status|enable|disable
 //	w3panel-root proc status|hidepid|nohidepid     (root seul : w3panel-setup)
 //	w3panel-root shell run                         (demande JSON sur l'entrée : actions d'un site, G-404)
+//	w3panel-root extmodule install|update <id> <version> (catalogue, signature, paquet sur l'entrée)
+//	w3panel-root extmodule rollback|start|stop <id>
+//	w3panel-root extmodule remove <id> [--purge]
+//	w3panel-root extmodule logs <id> [lignes]
 //
 // Tous les contrôles sont dans internal/rootop : le panneau n'est pas cru sur parole. Code 2 :
 // opération refusée, rien n'a été lancé ; sinon le code du programme lancé.
@@ -52,9 +56,11 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"syscall"
 
+	"w3panel/internal/extmodule"
 	"w3panel/internal/module"
 	"w3panel/internal/rootop"
 	"w3panel/internal/siteshell"
@@ -69,6 +75,9 @@ var (
 	capture  = output
 	combined = outputAll
 )
+
+// version : version de W3Panel, posée à la compilation (min_w3panel_version des modules externes).
+var version = "dev"
 
 // Fichiers des comptes (remplaçables dans les tests).
 var passwdFile, groupFile = "/etc/passwd", "/etc/group"
@@ -88,12 +97,21 @@ func main() {
 }
 
 // usage : domaines connus.
-const usage = "usage : w3panel-root account|service|unit|nginx|cache|sshd|proftpd|firewall|timezone|file|apps|antivirus|quota|proc|shell|module <opération> [arguments]"
+const usage = "usage : w3panel-root account|service|unit|nginx|cache|sshd|proftpd|firewall|timezone|file|apps|antivirus|quota|proc|shell|module|extmodule <opération> [arguments]"
 
 // sudoUser : compte qui a lancé sudo (posé par sudo lui-même, que l'appelant ne peut pas
 // choisir ; vide hors de sudo, et laissé tel quel par apt jusqu'au postinst). Remplaçable dans
 // les tests.
 var sudoUser = func() string { return os.Getenv("SUDO_USER") }
+
+// builtinModules : noms des modules compilés, refusés comme identifiants de modules externes.
+func builtinModules() []string {
+	var names []string
+	for _, m := range module.Default.All() {
+		names = append(names, m.Name())
+	}
+	return names
+}
 
 // run vérifie l'identité, choisit le domaine et rend le code de sortie.
 func run(args []string, stdin io.Reader, stderr io.Writer, euid int) int {
@@ -169,6 +187,13 @@ func run(args []string, stdin io.Reader, stderr io.Writer, euid int) int {
 		// Actions personnalisées d'un site (G-404) : commandes sous le compte du site, confinées
 		// (internal/siteshell) ; compte et dossier relus par root.
 		code, err = siteshell.Main(context.Background(), h, rest, stdin, stdout, shellExec)
+	case "extmodule":
+		// Modules externes officiels (todo_modules-officiels.md, lot O2) : paquet signé revérifié
+		// ici, unités tirées des modèles figés.
+		h.Run = fork
+		x := &rootop.ExtModules{Host: h, Version: version, Arch: runtime.GOARCH, Keys: extmodule.TrustedKeys,
+			Builtin: builtinModules(), Out: stdout}
+		code, err = x.Dispatch(rest, stdin)
 	case "module":
 		// Opérations root des modules compilés (lot M0, G-332) : « module <nom> <op> … ». Module
 		// absent du binaire ou opération inconnue : refus.

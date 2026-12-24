@@ -259,8 +259,9 @@ Le principe des règles est décrit au § 5.2.
 | `proc status\|hidepid\|nohidepid` | `/proc` monté avec `hidepid=invisible,gid=w3proc` (option dans `/etc/fstab`, copie `/etc/fstab.w3panel-proc`) | refusé si `SUDO_USER` vaut `wpanel` : réservé à `w3panel-setup` (`TestRunProcRootOnly`) ; rien dans un conteneur |
 | `shell run` | actions personnalisées d'un site, demande JSON sur l'entrée (§ 6) | compte et dossier relus par root |
 | `module <nom> <op> [args…]` | opération root d'un module compilé (`module.RootDispatch`) | module présent dans le binaire et opération déclarée par `RootOps()`, sinon code 2 |
+| `extmodule install\|update <id> <version>`, `rollback\|start\|stop <id>`, `remove <id> [--purge]`, `logs <id> [lignes]` | modules externes officiels (`rootop/extmodule.go`) : compte `w3panel-mod-<id>`, code dans `/usr/lib/w3panel/modules/<id>/<version>`, unités tirées des modèles figés `packaging/systemd/w3panel-mod.*.in` ; index, signature et paquet sur l'entrée | identifiant valide et non réservé ; signature de l'index par les clés compilées, index pas plus ancien que le dernier accepté (date gardée par root), empreinte et taille du paquet, contenu du paquet (`internal/extmodule`) ; paquet sans index seulement si `/etc/w3panel/extmodule-allow-unsigned` est un fichier de root ; compte du même nom refusé s'il n'a pas la forme d'un compte de module ; retour arrière de toute installation ou mise à jour ratée ([doc_modules-externes.md](doc_modules-externes.md)) |
 
-Le panneau lance `shell run` depuis `internal/panel/siteactions.go`, et `module …` depuis `internal/cli/modules.go` et `internal/api/routes/modules.go`.
+Le panneau lance `shell run` depuis `internal/panel/siteactions.go`, `module …` depuis `internal/cli/modules.go` et `internal/api/routes/modules.go`, et `extmodule …` depuis `internal/cli/extmodules.go`.
 
 ## 5. internal/rootop : les contrôles du côté root
 

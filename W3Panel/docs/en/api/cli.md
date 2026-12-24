@@ -219,6 +219,10 @@ cd /home/exshop && wpanelctl db:export --databaseName=exshopdb --file=backups/ex
 | `module:enable`, `module:disable` | root | `--name` (req.) | enables or disables a module (data kept) |
 | `module:site:list` | root | `--name` (req.) | sites allowed for the module |
 | `module:site:enable`, `module:site:disable` | root | `--name`, `--domainName` (req.) | allows or removes the module for a site |
+| `module:external:install`, `module:external:update` | root | `--file` (req.), `--index`, `--signature`, `--allow-unsigned` | installs or updates an external module from a local package; without a signed index, `--allow-unsigned` and the root file `/etc/w3panel/extmodule-allow-unsigned` are required (development) |
+| `module:external:rollback`, `module:external:start`, `module:external:stop` | root | `--name` (req.) | back to the previous version, start, stop of an external module |
+| `module:external:remove` | root | `--name` (req.), `--purge` | removes an external module; data kept without `--purge`, sites never touched |
+| `module:external:logs` | root | `--name` (req.), `--lines` (200) | log of the external module |
 | `site:git:status` | root | `--domainName` (req.) | state of the linked repository |
 | `site:git:key:create` | root | `--domainName`, `--name` (req.), `--passphrase` | Ed25519 SSH key (passphrase read from standard input) |
 | `site:git:key:show` | root | `--domainName` (req.), `--name` | public key |

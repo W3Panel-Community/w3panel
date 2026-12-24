@@ -29,3 +29,13 @@ var AppSocket string
 
 //go:embed w3panel-app@.service
 var AppService string
+
+// ExtModuleSocket, ExtModuleService : modèles figés du socket et du service d'un module externe
+// officiel (todo_modules-officiels.md, lot O2), d'où w3panel-root tire
+// w3panel-mod-<id>.socket et .service. Non livrés dans /lib/systemd/system.
+//
+//go:embed w3panel-mod.socket.in
+var ExtModuleSocket string
+
+//go:embed w3panel-mod.service.in
+var ExtModuleService string

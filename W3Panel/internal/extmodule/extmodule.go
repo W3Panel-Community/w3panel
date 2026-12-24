@@ -76,3 +76,18 @@ func PackageFileName(id, version, arch string) string {
 
 // CapabilitiesSocket : socket des capacités du panneau.
 const CapabilitiesSocket = "/run/w3panel/modcore.sock"
+
+// FrameMagic : premier mot de l'entrée de « w3panel-root extmodule install|update ».
+const FrameMagic = "W3PMOD1"
+
+// EncodeFrame : entrée de « w3panel-root extmodule install|update » : « W3PMOD1 <taille du
+// catalogue> <taille de la signature> », fin de ligne, le catalogue, sa signature, puis le
+// paquet. Sans catalogue (développement), les deux tailles sont nulles.
+func EncodeFrame(index, signature, pkg []byte) []byte {
+	head := fmt.Sprintf("%s %d %d\n", FrameMagic, len(index), len(signature))
+	out := make([]byte, 0, len(head)+len(index)+len(signature)+len(pkg))
+	out = append(out, head...)
+	out = append(out, index...)
+	out = append(out, signature...)
+	return append(out, pkg...)
+}

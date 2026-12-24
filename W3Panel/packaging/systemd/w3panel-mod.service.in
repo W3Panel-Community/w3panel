@@ -1,0 +1,67 @@
+# Modèle figé du service d'un module externe officiel (todo_modules-officiels.md, lot O2).
+# w3panel-root en tire /etc/systemd/system/w3panel-mod-<id>.service. Seuls l'identifiant du
+# module et trois nombres déjà bornés par internal/extmodule (MemoryMax, CPUQuota, TasksMax)
+# viennent du paquet : aucune autre ligne, ni directive, ni texte. Ce modèle n'est pas livré
+# tel quel dans /lib/systemd/system.
+[Unit]
+Description=W3Panel external module @ID@
+Requires=w3panel-mod-@ID@.socket
+After=w3panel-mod-@ID@.socket
+# Module en panne : 5 redémarrages au plus en 5 minutes, puis il reste arrêté.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=w3panel-mod-@ID@
+Group=w3panel-mod-@ID@
+# Code de root, en lecture seule (/usr/lib/w3panel/modules/<id>/<version>, lien current).
+ExecStart=/usr/lib/w3panel/modules/@ID@/current/bin/@ID@
+WorkingDirectory=/var/lib/w3panel-mod-@ID@
+Environment=W3P_MODULE_ID=@ID@ W3P_STATE_DIR=/var/lib/w3panel-mod-@ID@ W3P_SHARE_DIR=/usr/lib/w3panel/modules/@ID@/current/share
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+# Journaux : un module bavard ne noie pas le journal du serveur.
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=1000
+# Données du module : à son compte, en 0700. systemd en remet le propriétaire si le compte a
+# été recréé (réinstallation après un retrait qui a gardé les données).
+StateDirectory=w3panel-mod-@ID@
+StateDirectoryMode=0700
+UMask=0077
+MemoryMax=@MEMORY_MB@M
+CPUQuota=@CPU_PERCENT@%
+TasksMax=@TASKS@
+# Réseau coupé : seuls les sockets Unix restent (le cœur télécharge pour le module).
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=-/opt/w3panel -/etc/w3panel -/var/lib/w3panel -/var/backups -/etc/ssl/private
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+KeyringMode=private
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
