@@ -34,6 +34,7 @@ type world struct {
 	date    time.Time
 	hits    int
 	down    bool // site de distribution injoignable
+	empty   bool // rien de publié
 	entries []any
 	answers string // version annoncée par le module
 	refuse  bool   // le module refuse les événements
@@ -67,6 +68,10 @@ func newWorld(t *testing.T) *world {
 		w.hits++
 		if w.down {
 			http.Error(rw, "panne", http.StatusBadGateway)
+			return
+		}
+		if w.empty {
+			http.NotFound(rw, r)
 			return
 		}
 		switch filepath.Base(r.URL.Path) {
@@ -166,6 +171,27 @@ func TestCatalogCache(t *testing.T) {
 	w.down = false
 	if _, err := get(true); err != nil || w.hits != 5 {
 		t.Fatalf("Actualiser : %v %d", err, w.hits)
+	}
+}
+
+// Vus sur la VM : rien de publié n'est pas une panne, sauf après un premier catalogue ; le
+// passage au catalogue d'essai n'attend pas la fin du délai qui suit un échec.
+func TestCatalogEmptyAndSwitch(t *testing.T) {
+	w := newWorld(t)
+	c := w.m.Catalog
+	test := false
+	c.TestMode = func() bool { return test }
+	w.empty = true
+	if _, err := c.Get(t.Context(), false); !errors.Is(err, ErrNoCatalog) {
+		t.Fatalf("rien de publié : %v", err)
+	}
+	w.empty, test = false, true
+	if s, err := c.Get(t.Context(), false); err != nil || !s.Test {
+		t.Fatalf("catalogue d'essai après un échec : %v", err)
+	}
+	w.empty = true
+	if _, err := c.Get(t.Context(), true); err == nil || errors.Is(err, ErrNoCatalog) {
+		t.Fatalf("catalogue disparu : %v", err)
 	}
 }
 

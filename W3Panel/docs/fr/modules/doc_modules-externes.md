@@ -170,7 +170,7 @@ Règles :
 - La clé publique est **compilée dans W3Panel**, sous forme de liste, pour pouvoir changer de clé. La clé privée reste sur le poste de l'éditeur, jamais sur un serveur.
 - Le panneau refuse un index dont la signature est fausse, et un index plus ancien que le dernier qu'il a accepté.
 - Root revérifie la signature de l'index et l'empreinte du paquet avant toute installation. Il garde lui-même la date du dernier index accepté (`/var/lib/w3panel-extmodules/index-date`, root, 0700) : le panneau ne peut pas lui faire accepter un index plus ancien.
-- Le panneau lit le catalogue à l'ouverture de l'onglet « Modules externes » et en garde une copie une heure ; le bouton « Actualiser » le relit. Il ne contacte rien en arrière-plan et n'installe aucune mise à jour de lui-même.
+- Le panneau lit le catalogue à l'ouverture de l'onglet « Modules externes » et en garde une copie une heure ; le bouton « Actualiser » le relit. Il ne contacte rien en arrière-plan et n'installe aucune mise à jour de lui-même. Tant que rien n'a été publié (404), l'onglet dit qu'aucun module n'est disponible ; un catalogue qui disparaît ensuite est signalé comme une erreur.
 - **Catalogue d'essai** : un serveur le lit à la place de l'officiel seulement si root a créé `/etc/w3panel/extmodule-test-catalog` (`touch` en root ; fichier que ni le groupe ni les autres ne peuvent modifier). La date du dernier index accepté est gardée à part pour chacun des deux (`index-date-test`), sinon un essai récent ferait refuser l'officiel. L'onglet le signale.
 
 ### Fabrication et publication

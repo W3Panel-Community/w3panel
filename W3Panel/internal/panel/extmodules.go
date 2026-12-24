@@ -96,6 +96,9 @@ func (p *Panel) adminExtModules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	snap, catErr := p.ExtModules.Catalog.Get(ctx, false)
+	if errors.Is(catErr, extmanage.ErrNoCatalog) {
+		catErr = nil // rien de publié : la page dit qu'aucun module n'est disponible
+	}
 	if catErr != nil {
 		web.LoggerFrom(ctx).Warn("catalogue des modules externes", "erreur", catErr)
 	}
@@ -186,7 +189,7 @@ func (p *Panel) adminExtModulesAction(w http.ResponseWriter, r *http.Request) {
 	mgr := p.ExtModules
 	action, id := r.PostFormValue("action"), r.PostFormValue("id")
 	if action == "refresh" {
-		if _, err := mgr.Catalog.Get(ctx, true); err == nil {
+		if _, err := mgr.Catalog.Get(ctx, true); err == nil || errors.Is(err, extmanage.ErrNoCatalog) {
 			s.AddFlash("success", tr("The module catalog has been read again."))
 		}
 		http.Redirect(w, r, extModulesPage, http.StatusFound)

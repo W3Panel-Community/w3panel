@@ -37,6 +37,13 @@ const (
 // ErrCatalog : catalogue injoignable ou refusé.
 var ErrCatalog = errors.New("catalogue des modules indisponible")
 
+// ErrNoCatalog : rien n'a encore été publié (404, et aucun catalogue jamais accepté) ; ce n'est
+// pas une panne. Un 404 après un premier catalogue en est une.
+var ErrNoCatalog = errors.New("aucun catalogue publié")
+
+// errNotFound : réponse 404 du site de distribution.
+var errNotFound = errors.New("HTTP 404")
+
 // Snapshot : catalogue vérifié, avec ses octets signés (transmis tels quels à root).
 type Snapshot struct {
 	Index          *extmodule.Index
@@ -61,6 +68,7 @@ type Catalog struct {
 	last     *Snapshot
 	failedAt time.Time
 	failure  error
+	test     bool // catalogue visé par last et failure
 }
 
 // testMode : extmodule.TestCatalogFile est un fichier de root que lui seul peut modifier.
@@ -84,8 +92,8 @@ func (c *Catalog) Get(ctx context.Context, refresh bool) (*Snapshot, error) {
 		mode = testMode
 	}
 	test, now := mode(), c.Now()
-	if c.last != nil && c.last.Test != test {
-		c.last, c.failure = nil, nil
+	if c.test != test {
+		c.last, c.failure, c.test = nil, nil, test
 	}
 	if !refresh {
 		if c.last != nil && now.Sub(c.last.FetchedAt) < CatalogTTL {
@@ -125,14 +133,6 @@ func (c *Catalog) fetch(ctx context.Context, test bool, now time.Time) (*Snapsho
 	base = strings.TrimSuffix(base, "/")
 	ctx, cancel := context.WithTimeout(ctx, catalogTimeout)
 	defer cancel()
-	raw, err := c.download(ctx, base+"/index.json", extmodule.MaxIndexSize)
-	if err != nil {
-		return nil, err
-	}
-	sig, err := c.download(ctx, base+"/index.json.sig", maxSignature)
-	if err != nil {
-		return nil, err
-	}
 	var notBefore time.Time
 	if v, err := store.ConfigValue(ctx, c.DB, dateKey(test)); err != nil {
 		return nil, err
@@ -140,6 +140,17 @@ func (c *Catalog) fetch(ctx context.Context, test bool, now time.Time) (*Snapsho
 		if notBefore, err = time.Parse(time.RFC3339Nano, v); err != nil {
 			return nil, fmt.Errorf("%s illisible : %w", dateKey(test), err)
 		}
+	}
+	raw, err := c.download(ctx, base+"/index.json", extmodule.MaxIndexSize)
+	if errors.Is(err, errNotFound) && notBefore.IsZero() {
+		return nil, ErrNoCatalog
+	}
+	if err != nil {
+		return nil, err
+	}
+	sig, err := c.download(ctx, base+"/index.json.sig", maxSignature)
+	if err != nil {
+		return nil, err
 	}
 	ix, err := extmodule.ParseIndex(raw, sig, c.Keys, notBefore, now, c.Builtin...)
 	if err != nil {
@@ -182,6 +193,9 @@ func (c *Catalog) download(ctx context.Context, url string, max int64) ([]byte, 
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("%s : %w", url, errNotFound)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s : HTTP %d", url, resp.StatusCode)
 	}

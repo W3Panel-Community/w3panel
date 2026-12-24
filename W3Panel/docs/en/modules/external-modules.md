@@ -170,7 +170,7 @@ Rules:
 - The public key is **compiled into W3Panel**, as a list, so the key can be changed. The private key stays on the publisher's workstation, never on a server.
 - The panel refuses an index with a wrong signature, and an index older than the last one it accepted.
 - Root checks the index signature and the package checksum again before any installation. It keeps the date of the last accepted index itself (`/var/lib/w3panel-extmodules/index-date`, root, 0700): the panel cannot make it accept an older index.
-- The panel reads the catalog when the "External modules" tab is opened and keeps a copy for one hour; the "Refresh" button reads it again. It contacts nothing in the background and never installs an update by itself.
+- The panel reads the catalog when the "External modules" tab is opened and keeps a copy for one hour; the "Refresh" button reads it again. It contacts nothing in the background and never installs an update by itself. As long as nothing has been published (404), the tab says that no module is available; a catalog that disappears later is reported as an error.
 - **Test catalog**: a server reads it instead of the official one only if root created `/etc/w3panel/extmodule-test-catalog` (`touch` as root; a file neither the group nor others can change). The date of the last accepted index is kept separately for each of the two (`index-date-test`), otherwise a recent test would make the official one refused. The tab says so.
 
 ### Building and publishing
