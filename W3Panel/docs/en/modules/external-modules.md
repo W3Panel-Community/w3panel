@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes.md)
 
-> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), and the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`). The Modules page, the module pages, the capabilities socket and the module API are still to do; no module is published yet and no signing key is compiled in. The planned names for these parts may change, and this document will be updated at the same time.
+> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), and the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`). The Modules page, the module pages, the capabilities socket and the module API are still to do; no module is published in the official catalog yet and no signing key is compiled in. The planned names for these parts may change, and this document will be updated at the same time.
 
 The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
 
@@ -84,6 +84,7 @@ Planned code in W3Panel:
 | `internal/panel` (external module pages) | "External modules" tab, cards, rendering of JSON pages, actions |
 | `internal/api` | API routes declared by modules, forwarding to the module |
 | `w3panel-root extmodule` | install, update, rollback, removal, start, stop, logs |
+| `cmd/w3panel-modtool`, `internal/modtool` | publisher's tool: key, package, publication (§6), not in the package |
 
 ## 4. Names and locations
 
@@ -168,6 +169,33 @@ Rules:
 - The public key is **compiled into W3Panel**, as a list, so the key can be changed. The private key stays on the publisher's workstation, never on a server.
 - The panel refuses an index with a wrong signature, and an index older than the last one it accepted.
 - Root checks the index signature and the package checksum again before any installation. It keeps the date of the last accepted index itself (`/var/lib/w3panel-extmodules/index-date`, root, 0700): the panel cannot make it accept an older index.
+
+### Building and publishing
+
+The sources of the official modules and their Go SDK (`w3pmod`: socket received from systemd, `/w3p/v1/*` endpoints, `W3P-*` headers, errors, translations) live in a separate private repository, `w3panel-modules`. The publisher's tool is `w3panel-modtool`, in the W3Panel repository; it is **never shipped in the package**. It reuses the checks of `internal/extmodule`, the same ones root applies at installation.
+
+| Command | Effect |
+|---|---|
+| `keygen [--out]` | creates the signing key and prints the public key to compile in; refuses to overwrite a key |
+| `pubkey [--key]` | prints the public key again |
+| `check <package>` | installation checks, plus: static program, declared architecture, labels missing compared with `en` |
+| `pack --arch <arch> [--bin <program>] [--out <dir>] <dir>` | **reproducible** package (fixed dates, owners and order) |
+| `publish --dir <catalog> --notes-en <text> [--notes-fr] [--key] [--dry-run] <packages…>` | adds the versions to the catalog and signs it |
+| `verify [--key \| --public-key] <dir or https://…>` | checks an online catalog again: signature, then each package |
+
+The private key is in `~/.config/w3panel-modules/signing.key` (0600, directory 0700), encrypted with a passphrase of at least 12 characters: argon2id (3 passes, 256 MiB, 4 threads) then AES-256-GCM, with the public key as associated data. The publisher keeps a copy off their workstation. The passphrase is never passed as an argument: it is read from the terminal, without echo.
+
+`publish`:
+
+- checks the signature of the online catalog before touching it;
+- refuses to change a version already published (checksum, minimum version, permissions, hosts); publishing it again unchanged does nothing;
+- requires English notes for a new version;
+- reads the catalog it produced back with `extmodule.ParseIndex`, then writes the packages, the icon, the index and its signature, each through a temporary file that is renamed;
+- gives the index a date strictly later than the previous one.
+
+Old versions stay online: rollback and panels running behind need them.
+
+The distribution site serves two catalogs signed with the same key: `/modules/`, the **official catalog**, and `/modules-test/`, the **test catalog**, which contains only the `demo` module. The panel reads only `/modules/`.
 
 ## 7. Process confinement
 

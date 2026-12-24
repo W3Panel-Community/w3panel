@@ -311,6 +311,9 @@ func TestReleaseVhost(t *testing.T) {
 		"location ~ ^/release/(install|LATEST)$",
 		"application/vnd.debian.binary-package deb;",
 		"location ~ /\\. { return 404; }",
+		// Catalogues des modules externes (lot O7) : index et signature jamais en cache.
+		"location ~ ^/modules(-test)?/index\\.json$", "location ~ ^/modules(-test)?/index\\.json\\.sig$",
+		"location ~ ^/modules(-test)?/ {", `add_header Cache-Control "no-cache" always;`,
 	} {
 		if !strings.Contains(conf, want) {
 			t.Errorf("vhost : %q absent", want)
@@ -321,7 +324,8 @@ func TestReleaseVhost(t *testing.T) {
 	}
 	setup := read(t, "release-site/setup-vhost.sh")
 	for _, want := range []string{"nginx -t", "certbot certonly --webroot", "--deploy-hook",
-		"readonly DOMAIN=w3panel.siladel.fr", `install_conf "$here/lightpanel.siladel.fr.nginx" "$OLD_DOMAIN"`} {
+		"readonly DOMAIN=w3panel.siladel.fr", `install_conf "$here/lightpanel.siladel.fr.nginx" "$OLD_DOMAIN"`,
+		`install -d -m 0755 -o "$owner" -g "$owner" "$WEB/htdocs/modules" "$WEB/htdocs/modules-test"`} {
 		if !strings.Contains(setup, want) {
 			t.Errorf("setup-vhost.sh : %q absent", want)
 		}

@@ -164,6 +164,7 @@ cmd/w3panel-chown-tree/ changement de propriétaire sans suivre les liens (lanc�
 cmd/w3panel-root/       opérations root contrôlées du côté root : comptes, services, nginx -t, pare-feu, fuseau, fichiers du système (par sudo)
 cmd/w3panel-restore-files/ extraction et mise en place des fichiers restaurés (sous le compte du site)
 cmd/w3panel-acmedns/    serveur ACME-DNS : DNS de la zone déléguée, API sur socket Unix (G-191)
+cmd/w3panel-modtool/    publication des modules externes officiels (clé, contrôle, paquet, catalogue signé) : poste de l'éditeur, jamais dans le paquet
 
 internal/app/           assemblage des composants pour chaque commande
 internal/services/      cas d'usage assemblés pour le panneau, la CLI et l'API (G-211)
@@ -260,6 +261,7 @@ internal/appupgrade/    règles communes au panneau et à w3panel-root pour la m
 internal/uiskin/        thème de l'interface choisi par chaque compte (8 thèmes)
 internal/repos/         dépôts APT tiers : catalogue, vérification des signatures, sources deb822
 internal/extmodule/     modules externes officiels : manifeste, paquet, catalogue signé ed25519, versions (docs/fr/modules/doc_modules-externes.md)
+internal/modtool/       outils de w3panel-modtool : clé chiffrée par phrase secrète, empaquetage reproductible, publication et vérification du catalogue
 internal/phpjson/       json_encode de PHP (ordre des clés, échappements)
 internal/doccheck/      cohérence documentation ↔ tests, absence de noms de produits tiers (tests)
 

@@ -45,6 +45,8 @@ install_conf() {
 echo "== Dossiers"
 install -d -m 0755 "$WEB" "$WEB/htdocs"
 install -d -m 0755 -o "$owner" -g "$owner" "$WEB/htdocs/release"
+# Catalogues des modules externes officiels (lot O7) : remplis par w3panel-modtool publish, sans root.
+install -d -m 0755 -o "$owner" -g "$owner" "$WEB/htdocs/modules" "$WEB/htdocs/modules-test"
 install -d -m 0750 -o root -g adm "$WEB/logs"
 # Versions déjà publiées sous l'ancienne adresse : recopiées une fois, si le dossier neuf est vide
 # (--version X et les anciens numéros de LATEST restent servis).

@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules.md) · **Français**
 
-> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`) et les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`). La page Modules, les pages des modules, le socket des capacités et l'API des modules restent à faire ; aucun module n'est encore publié et aucune clé de signature n'est compilée. Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
+> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), et l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`). La page Modules, les pages des modules, le socket des capacités et l'API des modules restent à faire ; aucun module n'est encore publié dans le catalogue officiel et aucune clé de signature n'est compilée. Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
 
 Le protocole entre le panneau et un module est décrit dans [docs/fr/modules/doc_modules-externes-protocole.md](doc_modules-externes-protocole.md). Les modules compilés dans W3Panel (Git, Console, MCP) sont décrits dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
 
@@ -84,6 +84,7 @@ Code prévu dans W3Panel :
 | `internal/panel` (pages des modules externes) | onglet « Modules externes », cartes, rendu des pages JSON, actions |
 | `internal/api` | routes d'API déclarées par les modules, transmission au module |
 | `w3panel-root extmodule` | installation, mise à jour, retour arrière, retrait, démarrage, arrêt, journaux |
+| `cmd/w3panel-modtool`, `internal/modtool` | outil de l'éditeur : clé, paquet, publication (§6), hors du paquet |
 
 ## 4. Noms et emplacements
 
@@ -168,6 +169,33 @@ Règles :
 - La clé publique est **compilée dans W3Panel**, sous forme de liste, pour pouvoir changer de clé. La clé privée reste sur le poste de l'éditeur, jamais sur un serveur.
 - Le panneau refuse un index dont la signature est fausse, et un index plus ancien que le dernier qu'il a accepté.
 - Root revérifie la signature de l'index et l'empreinte du paquet avant toute installation. Il garde lui-même la date du dernier index accepté (`/var/lib/w3panel-extmodules/index-date`, root, 0700) : le panneau ne peut pas lui faire accepter un index plus ancien.
+
+### Fabrication et publication
+
+Les sources des modules officiels et leur SDK Go (`w3pmod` : socket reçu de systemd, adresses `/w3p/v1/*`, en-têtes `W3P-*`, erreurs, traductions) sont dans un dépôt privé à part, `w3panel-modules`. L'outil de l'éditeur est `w3panel-modtool`, dans le dépôt W3Panel ; il n'est **jamais livré dans le paquet**. Il réutilise les contrôles de `internal/extmodule`, ceux-là mêmes que root applique à l'installation.
+
+| Commande | Effet |
+|---|---|
+| `keygen [--out]` | crée la clé de signature et affiche la clé publique à compiler ; refuse d'écraser une clé |
+| `pubkey [--key]` | réaffiche la clé publique |
+| `check <paquet>` | contrôles de l'installation, plus : programme statique, architecture déclarée, libellés manquants par rapport à `en` |
+| `pack --arch <arch> [--bin <programme>] [--out <dossier>] <dossier>` | paquet **reproductible** (dates, propriétaires et ordre fixes) |
+| `publish --dir <catalogue> --notes-en <texte> [--notes-fr] [--key] [--dry-run] <paquets…>` | ajoute les versions au catalogue et le signe |
+| `verify [--key \| --public-key] <dossier ou https://…>` | revérifie un catalogue en ligne : signature puis chaque paquet |
+
+La clé privée est dans `~/.config/w3panel-modules/signing.key` (0600, dossier 0700), chiffrée par une phrase secrète d'au moins 12 caractères : argon2id (3 passes, 256 Mio, 4 fils) puis AES-256-GCM, la clé publique servant de données associées. L'éditeur en garde une copie hors de son poste. La phrase secrète n'est jamais passée en argument : elle est lue sur le terminal, sans écho.
+
+`publish` :
+
+- vérifie la signature du catalogue en ligne avant d'y toucher ;
+- refuse de changer une version déjà publiée (empreinte, version minimale, permissions, hôtes) ; la republier à l'identique ne fait rien ;
+- exige des notes en anglais pour une nouvelle version ;
+- relit le catalogue produit avec `extmodule.ParseIndex`, puis écrit les paquets, l'icône, l'index et sa signature, chacun par un fichier temporaire renommé ;
+- donne à l'index une date strictement plus récente que la précédente.
+
+Les anciennes versions restent en ligne : le retour arrière et les panneaux en retard en ont besoin.
+
+Le site de distribution sert deux catalogues signés par la même clé : `/modules/`, le **catalogue officiel**, et `/modules-test/`, le **catalogue d'essai**, qui ne contient que le module `demo`. Le panneau ne lit que `/modules/`.
 
 ## 7. Confinement du processus
 

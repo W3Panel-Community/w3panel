@@ -61,6 +61,31 @@ server {
 		location ~ /\. { return 404; }
 	}
 
+	# Catalogues des modules externes officiels (todo_modules-officiels.md, lot O7) : /modules/
+	# (officiel) et /modules-test/ (essais, module demo seulement), tous deux signés par la même
+	# clé. Index et signature jamais mis en cache ; paquets jamais modifiés une fois publiés.
+	location ~ ^/modules(-test)?/index\.json$ {
+		types { }
+		default_type application/json;
+		add_header Cache-Control "no-cache" always;
+		add_header X-Content-Type-Options nosniff always;
+	}
+	location ~ ^/modules(-test)?/index\.json\.sig$ {
+		types { }
+		default_type text/plain;
+		add_header Cache-Control "no-cache" always;
+		add_header X-Content-Type-Options nosniff always;
+	}
+	location ~ ^/modules(-test)?/ {
+		types {
+			application/gzip gz;
+			image/png png;
+		}
+		default_type application/octet-stream;
+		add_header X-Content-Type-Options nosniff always;
+		location ~ /\. { return 404; }
+	}
+
 	location / {
 		return 404;
 	}
