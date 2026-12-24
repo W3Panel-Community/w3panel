@@ -40,6 +40,7 @@ type Databases interface {
 
 // Credentials : identifiants affichés une fois après la création (page wpanel_site_wordpress_installed).
 type Credentials struct {
+	Application                                    string // WordPress, Dolibarr
 	IP, DomainName, SiteUser                       string
 	DBHost                                         string
 	DBPort                                         int
@@ -138,13 +139,29 @@ func (c *Creator) CreateWordPress(ctx context.Context, r *WordPressRequest, dbs 
 	if err != nil {
 		return nil, err
 	}
-	id, err := c.Create(ctx, &r.Request)
+	var cred *Credentials
+	err = c.createWithApplication(ctx, &r.Request, "WordPress", dbs.DeleteSiteDatabases, func(ctx context.Context, id int64) error {
+		var err error
+		cred, err = c.installWordPress(ctx, id, r, dbs, sv)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	// Verrou du site pendant toute l'installation, suppression de rattrapage comprise (OPS-08,
-	// G-376) : rien d'autre ne s'applique au site pendant ces minutes, puis n'est défait par la
-	// suppression. La base et la suppression, appelées avec ce contexte, ne le reprennent pas.
+	cred.IP = ip
+	return cred, nil
+}
+
+// createWithApplication crée le site de r puis y installe une application (install), sous le
+// verrou du site pendant toute l'installation, suppression de rattrapage comprise (OPS-08,
+// G-376) : rien d'autre ne s'applique au site pendant ces minutes, puis n'est défait par la
+// suppression. La base et la suppression, appelées avec ce contexte, ne le reprennent pas. Si
+// install échoue, le site est entièrement supprimé, bases comprises (deleteDBs).
+func (c *Creator) createWithApplication(ctx context.Context, r *Request, app string, deleteDBs func(context.Context, int64) error, install func(context.Context, int64) error) error {
+	id, err := c.Create(ctx, r)
+	if err != nil {
+		return err
+	}
 	repo := site.Repo{DB: c.Ops.DB}
 	created, err := repo.ByID(ctx, id)
 	if err == nil && created == nil {
@@ -155,24 +172,40 @@ func (c *Creator) CreateWordPress(ctx context.Context, r *WordPressRequest, dbs 
 		ctx, unlock, err = repo.Lock(ctx, created)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("site created, WordPress not installed: %w", err)
+		return fmt.Errorf("site created, %s not installed: %w", app, err)
 	}
 	defer unlock()
-	cred, err := c.installWordPress(ctx, id, r, dbs, sv)
+	err = install(ctx, id)
 	if err == nil {
-		cred.IP = ip
-		return cred, nil
+		return nil
 	}
 	undoCtx, cancel := system.UndoContext(ctx) // annulation même si la requête l'est (AE-5)
 	defer cancel()
 	s, lerr := site.Repo{DB: c.Ops.DB}.ByDomain(undoCtx, r.DomainName)
 	if lerr != nil || s == nil {
-		return nil, errors.Join(err, fmt.Errorf("annulation : site introuvable : %v", lerr))
+		return errors.Join(err, fmt.Errorf("annulation : site introuvable : %v", lerr))
 	}
-	if derr := c.Ops.DeleteSite(undoCtx, s, func(ctx context.Context) error { return dbs.DeleteSiteDatabases(ctx, id) }); derr != nil {
-		return nil, errors.Join(err, fmt.Errorf("annulation incomplète : %w", derr))
+	if derr := c.Ops.DeleteSite(undoCtx, s, func(ctx context.Context) error { return deleteDBs(ctx, id) }); derr != nil {
+		return errors.Join(err, fmt.Errorf("annulation incomplète : %w", derr))
 	}
-	return nil, err
+	return err
+}
+
+// applyWebAccess repose l'accès de nginx au site après l'arrivée des fichiers d'une application
+// (extraction ou déplacement, sans l'entrée de nginx). Un échec n'est toléré que sur un site que
+// nginx lit par son groupe (système de fichiers sans ACL, repli de la création).
+func (c *Creator) applyWebAccess(ctx context.Context, siteID int64) error {
+	st, err := site.Repo{DB: c.Ops.DB}.ByID(ctx, siteID)
+	if err != nil || st == nil {
+		return err
+	}
+	svc := &webaccess.Service{DB: c.Ops.DB, Run: c.Ops.Run}
+	if err := svc.Apply(ctx, st); err != nil {
+		if byACL, gerr := svc.ByACL(st); gerr != nil || byACL {
+			return fmt.Errorf("accès de nginx : %w", err)
+		}
+	}
+	return nil
 }
 
 // installWordPress télécharge, configure et installe WordPress (wp-cli) dans le site.
@@ -268,20 +301,10 @@ func (c *Creator) installWordPress(ctx context.Context, siteID int64, r *WordPre
 		return nil, err
 	}
 	// 4. Accès de nginx : WordPress a été extrait dans htdocs puis déplacé à la racine web ; il y
-	// est arrivé avec l'ACL de htdocs, sans entrée pour nginx. Un échec n'est toléré que sur un
-	// site que nginx lit par son groupe (système de fichiers sans ACL, repli de la création).
-	st, err := site.Repo{DB: c.Ops.DB}.ByID(ctx, siteID)
-	if err != nil {
+	// est arrivé avec l'ACL de htdocs, sans entrée pour nginx.
+	if err := c.applyWebAccess(ctx, siteID); err != nil {
 		return nil, err
 	}
-	if st != nil {
-		svc := &webaccess.Service{DB: c.Ops.DB, Run: c.Ops.Run}
-		if err := svc.Apply(ctx, st); err != nil {
-			if byACL, gerr := svc.ByACL(st); gerr != nil || byACL {
-				return nil, fmt.Errorf("accès de nginx : %w", err)
-			}
-		}
-	}
-	return &Credentials{DomainName: url, SiteUser: u, DBHost: sv.Host, DBPort: sv.Port, DBName: dbName, DBUser: dbUser, DBPassword: dbPass,
+	return &Credentials{Application: "WordPress", DomainName: url, SiteUser: u, DBHost: sv.Host, DBPort: sv.Port, DBName: dbName, DBUser: dbUser, DBPassword: dbPass,
 		AdminEmail: r.AdminEmail, AdminUser: r.AdminUser, AdminPassword: r.AdminPassword, AdminURL: url + "/wp-admin/"}, nil
 }

@@ -330,6 +330,30 @@ func TestWriteFileAsSiteUserAvoidsDevStdin(t *testing.T) {
 	}
 }
 
+// Mode sans écriture pour le propriétaire (conf.php de Dolibarr en 400) sous un compte de site :
+// fichier temporaire créé en u+w (600) pour que dd puisse l'ouvrir, mis en 400, puis renommé
+// (« dd: failed to open … Permission denied », vu sur la VM de test le 24 déc. 2026).
+func TestWriteFileReadOnlyModeAsSiteUser(t *testing.T) {
+	f := &Fake{}
+	if err := WriteFile(ctx, f, File{Path: "/home/erp/htdocs/erp.test/htdocs/conf/conf.php", Content: []byte("<?php"), Mode: "400", As: "erp"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Calls) != 4 || f.Calls[0].Program != ProgInstall || f.Calls[1].Program != ProgDd || f.Calls[2].Program != ProgChmod || f.Calls[3].Program != ProgMv {
+		t.Fatalf("appels : %v", f.Names())
+	}
+	tmp := f.Calls[0].Args[len(f.Calls[0].Args)-1]
+	if strings.Join(f.Calls[0].Args, " ") != "-T -m 600 /dev/null "+tmp || strings.Join(f.Calls[2].Args, " ") != "400 -- "+tmp || f.Calls[2].As != "erp" {
+		t.Fatalf("install %v, chmod %v", f.Calls[0].Args, f.Calls[2].Args)
+	}
+	f = &Fake{}
+	if err := WriteFile(ctx, f, File{Path: "/home/erp/htdocs/erp.test/x", Content: []byte("x"), Mode: "0440", As: "erp"}); err != nil {
+		t.Fatal(err)
+	}
+	if f.Calls[0].Args[2] != "640" || strings.Join(f.Calls[2].Args, " ") != "0440 -- "+f.Calls[0].Args[len(f.Calls[0].Args)-1] {
+		t.Fatalf("0440 : %v", f.Calls)
+	}
+}
+
 var aliasRe = regexp.MustCompile(`(?m)^Cmnd_Alias (\w+) = (.+)$`)
 
 // Le fichier sudoers du paquet correspond exactement aux listes du code, et visudo l'accepte.
@@ -670,4 +694,46 @@ func TestCommandPreparesWithoutRunning(t *testing.T) {
 		t.Fatalf("simulation : %v", err)
 	}
 	var _ Commander = e
+}
+
+// Archive d'application (G-436) : extraction sans le dossier de tête et empreinte, sous
+// l'identité d'un site seulement.
+func TestExtractTarGzStripAndSHA256File(t *testing.T) {
+	c, err := ExtractTarGzStrip("/home/s/tmp/a.tar.gz", "/home/s/htdocs/s.test", "s", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Program != ProgTar || c.As != "s" || strings.Join(c.Args, " ") != "-xzf /home/s/tmp/a.tar.gz -C /home/s/htdocs/s.test --no-same-owner --no-same-permissions --strip-components=1" {
+		t.Errorf("extraction : %+v", c)
+	}
+	for _, as := range []string{AsRoot, AsPanel} {
+		if _, err := ExtractTarGzStrip("/home/s/a.tar.gz", "/home/s/x", as, 1); !errors.Is(err, ErrNotAllowed) {
+			t.Errorf("extraction en %s : %v", as, err)
+		}
+		if _, err := SHA256File(context.Background(), &Fake{}, "/home/s/a.tar.gz", as); !errors.Is(err, ErrNotAllowed) {
+			t.Errorf("empreinte en %s : %v", as, err)
+		}
+	}
+	for _, strip := range []int{0, 4} {
+		if _, err := ExtractTarGzStrip("/home/s/a.tar.gz", "/home/s/x", "s", strip); !errors.Is(err, ErrNotAllowed) {
+			t.Errorf("strip %d accepté", strip)
+		}
+	}
+	if _, err := ExtractTarGzStrip("/home/s/../a.tar.gz", "/home/s/x", "s", 1); err == nil {
+		t.Error("chemin avec .. accepté")
+	}
+
+	sum := strings.Repeat("ab", 32)
+	fake := &Fake{Responses: map[string]FakeResponse{"empreinte de a.tar.gz": {Result: Result{Stdout: []byte(sum + "  /home/s/a.tar.gz\n")}}}}
+	got, err := SHA256File(context.Background(), fake, "/home/s/a.tar.gz", "s")
+	if err != nil || got != sum {
+		t.Fatalf("empreinte : %q %v", got, err)
+	}
+	if c := fake.Snapshot()[0]; c.Program != ProgSha256sum || c.As != "s" || strings.Join(c.Args, " ") != "-- /home/s/a.tar.gz" {
+		t.Errorf("commande : %+v", c)
+	}
+	fake.Responses["empreinte de a.tar.gz"] = FakeResponse{Result: Result{Stdout: []byte("illisible\n")}}
+	if _, err := SHA256File(context.Background(), fake, "/home/s/a.tar.gz", "s"); err == nil {
+		t.Error("sortie illisible acceptée")
+	}
 }

@@ -31,7 +31,7 @@ func TestPackagedTemplates(t *testing.T) {
 	for _, tp := range tpls {
 		byName[tp.Name] = tp
 	}
-	for _, n := range []string{"Generic", "WordPress", "Laravel", "Symfony", "Drupal", "Joomla", "Static", "Nodejs", "Python", "ReverseProxy", "Codeigniter4", "Jelix"} {
+	for _, n := range []string{"Generic", "WordPress", "Laravel", "Symfony", "Drupal", "Joomla", "Static", "Nodejs", "Python", "ReverseProxy", "Codeigniter4", "Jelix", "Dolibarr"} {
 		tp, ok := byName[n]
 		if !ok {
 			t.Fatalf("modèle %s absent", n)
@@ -55,6 +55,17 @@ func TestPackagedTemplates(t *testing.T) {
 	}
 	if !strings.Contains(byName["Jelix"].Template, "fastcgi_param PATH_INFO $path_info;") {
 		t.Error("Jelix : PATH_INFO absent (adresses /index.php/module/action)")
+	}
+	// Dolibarr : racine web htdocs/ de l'archive (documents/ hors de la racine), PATH_INFO de
+	// l'API REST, assistant d'installation et conf/ refusés.
+	doli := byName["Dolibarr"]
+	if doli.RootDirectory != "htdocs" || doli.PHPVersion == "" || doli.VarnishSettings != "" {
+		t.Errorf("métadonnées Dolibarr : %+v", doli)
+	}
+	for _, want := range []string{"fastcgi_param PATH_INFO $path_info;", "location ^~ /install/ {\n    deny all;", "location ^~ /conf/ {\n    deny all;"} {
+		if !strings.Contains(doli.Template, want) {
+			t.Errorf("Dolibarr : %q absent", want)
+		}
 	}
 	// Cache de pages (todo_cache-nginx.md) : seuls les modèles avec réglages de cache (méta
 	// varnishCacheSettings, nom gardé) ont {{page_cache}} ; plus aucun modèle livré n'a le bloc

@@ -556,3 +556,37 @@ func TestSendSMTPTest(t *testing.T) {
 		t.Fatalf("destinataire %q, message %q", rcpt, data)
 	}
 }
+
+// D3 (todo_dolibarr.md) : e-mail simple au client d'un site, sujet et texte tels quels, sans
+// gravité ni destinataires des alertes ; refus sans serveur ou sans adresse valable.
+func TestSendNotice(t *testing.T) {
+	s := newService(t, time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC))
+	if ok, err := s.SMTPReady(ctx); err != nil || ok {
+		t.Fatal("serveur SMTP réglé sans réglage", err)
+	}
+	if err := s.SendNotice(ctx, "client@example.test", "Sujet", "Texte"); err == nil || !strings.Contains(err.Error(), "not configured") {
+		t.Fatal(err)
+	}
+	f := newFakeSMTP(t, false, true)
+	s.Mailer = &Mailer{TLSConfig: &tls.Config{RootCAs: f.pool}, Timeout: 3 * time.Second}
+	in := Input{MinSeverity: 2, SMTPHost: "127.0.0.1", SMTPPort: f.port(), SMTPSecurity: SecurityStartTLS, SMTPFrom: "panel@example.test", Recipients: "ops@example.test"}
+	if msgs, err := s.Save(ctx, in, false); err != nil || len(msgs) != 0 {
+		t.Fatal(msgs, err)
+	}
+	if ok, _ := s.SMTPReady(ctx); !ok {
+		t.Fatal("serveur SMTP réglé non vu")
+	}
+	if err := s.SendNotice(ctx, "Client <client@example.test>", "Sujet", "Texte"); err == nil {
+		t.Fatal("adresse avec nom acceptée")
+	}
+	if err := s.SendNotice(ctx, "client@example.test", "Votre site Dolibarr erp.test est prêt", "Bonjour,\n\nIdentifiant : admin\n"); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	rcpt, data := strings.Join(f.rcpt, "|"), f.data
+	f.mu.Unlock()
+	if !strings.Contains(rcpt, "client@example.test") || strings.Contains(rcpt, "ops@example.test") || strings.Contains(data, "Severity") ||
+		!strings.Contains(data, "Subject: =?utf-8?q?Votre_site_Dolibarr_erp.test_est_pr=C3=AAt?=") || !strings.Contains(data, "Bonjour,\r\n\r\nIdentifiant : admin\r\n") {
+		t.Fatalf("destinataire %q, message %q", rcpt, data)
+	}
+}

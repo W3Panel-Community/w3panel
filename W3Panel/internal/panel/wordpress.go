@@ -128,13 +128,17 @@ func (p *Panel) createWordPress(w http.ResponseWriter, r *http.Request, f *form.
 
 // renderCredentials : NewSiteController::renderSiteCredentials.
 func renderCredentials(translate form.Translator, c *sitecreate.Credentials) string {
+	app := c.Application // WordPress, Dolibarr
+	if app == "" {
+		app = "WordPress"
+	}
 	sections := []struct {
 		title string
 		rows  [][2]string
 	}{
 		{translate("Site"), [][2]string{{translate("IP Address"), c.IP}, {translate("Domain Name"), c.DomainName}, {translate("Site User"), c.SiteUser}}},
 		{translate("Database"), [][2]string{{translate("Host"), c.DBHost}, {translate("Port"), strconv.Itoa(c.DBPort)}, {translate("Database Name"), c.DBName}, {translate("Database User Name"), c.DBUser}, {translate("Database User Password"), c.DBPassword}}},
-		{"WordPress", [][2]string{{translate("Admin E-Mail"), c.AdminEmail}, {translate("Admin User Name"), c.AdminUser}, {translate("Admin Password"), c.AdminPassword}, {translate("Admin Url"), c.AdminURL}}},
+		{app, [][2]string{{translate("Admin E-Mail"), c.AdminEmail}, {translate("Admin User Name"), c.AdminUser}, {translate("Admin Password"), c.AdminPassword}, {translate("Admin Url"), c.AdminURL}}},
 	}
 	var b strings.Builder
 	for _, s := range sections {

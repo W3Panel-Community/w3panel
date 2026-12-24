@@ -610,3 +610,41 @@ func TestOneClientPerSite(t *testing.T) {
 		t.Fatalf("clients hors eve : %v", clients)
 	}
 }
+
+// Création d'un site Dolibarr (todo_dolibarr.md, D3) : comptes Client actifs proposés, site
+// neuf rattaché à l'un d'eux ; un site qui a déjà un autre client, un compte qui n'est pas un
+// client ou un site inconnu sont refusés ; rattacher deux fois ne double rien.
+func TestClientsAndAssignSite(t *testing.T) {
+	s, now := setup(t)
+	tz := timezoneID(t, s, "Europe/Paris")
+	addSite(t, s, "erp.test", "syserp")
+	ada := addUser(t, s, "ada", "x", RoleAdmin, false, true, "SECRETADA")
+	client := func(name string) NewUser {
+		return NewUser{UserName: name, Email: name + "@example.test", FirstName: "F", LastName: "L", Password: "motdepasse1", TimezoneID: tz, Role: RoleUser}
+	}
+	bob, _ := CreateUser(ctx, s.DB, client("bob"), true, nil, *now)
+	eve, _ := CreateUser(ctx, s.DB, client("eve"), true, nil, *now)
+	CreateUser(ctx, s.DB, client("zed"), false, nil, *now) // inactif : non proposé
+	list, err := Clients(ctx, s.DB)
+	if err != nil || len(list) != 2 || list[0].UserName != "bob" || list[0].Email != "bob@example.test" || list[1].ID != eve {
+		t.Fatalf("clients : %+v %v", list, err)
+	}
+	if err := AssignSite(ctx, s.DB, ada, "erp.test"); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("administrateur : %v", err)
+	}
+	if err := AssignSite(ctx, s.DB, bob, "ghost.test"); !errors.As(err, new(ErrUnknownSite)) {
+		t.Fatalf("site inconnu : %v", err)
+	}
+	for range 2 {
+		if err := AssignSite(ctx, s.DB, bob, "erp.test"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, _ := (Repo{s.DB}).SitesOf(ctx, bob); strings.Join(got, ",") != "erp.test" {
+		t.Fatalf("sites de bob : %v", got)
+	}
+	var taken ErrSiteTaken
+	if err := AssignSite(ctx, s.DB, eve, "erp.test"); !errors.As(err, &taken) || taken.Client != "bob" {
+		t.Fatalf("second client : %v", err)
+	}
+}

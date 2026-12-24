@@ -65,6 +65,9 @@ const (
 	// ProgDu : place occupée par le dossier d'un site (mesure quotidienne, G-068), sous
 	// l'identité du site seulement.
 	ProgDu = "/usr/bin/du"
+	// ProgSha256sum : empreinte d'une archive téléchargée (Dolibarr), sous l'identité du site
+	// seulement ; ne fait que lire.
+	ProgSha256sum = "/usr/bin/sha256sum"
 	// ProgRestoreFiles : extraction et mise en place des fichiers restaurés (G-067), sous
 	// l'identité du site seulement ; refuse de tourner en root.
 	ProgRestoreFiles = "/usr/lib/w3panel/libexec/w3panel-restore-files"
@@ -114,7 +117,7 @@ func RootPrograms() map[string]bool {
 // UserPrograms : programmes lancés sous l'identité d'un utilisateur de site.
 func UserPrograms() map[string]bool {
 	return stringSet(ProgInstall, ProgMv, ProgRm, ProgChmod, ProgLn, ProgCat, ProgBash, ProgCp, ProgCurl, ProgTar, ProgWp, ProgRealpath, ProgLs, ProgTail,
-		ProgFind, ProgBase64, ProgDd, ProgMkdir, ProgTouch, ProgTest, ProgBsdtar, ProgGunzip, ProgDu, ProgRestoreFiles, ProgClamdScan)
+		ProgFind, ProgBase64, ProgDd, ProgMkdir, ProgTouch, ProgTest, ProgBsdtar, ProgGunzip, ProgDu, ProgRestoreFiles, ProgClamdScan, ProgSha256sum)
 }
 
 // PanelPrograms : programmes que le panneau lance sous sa propre identité, sans sudo, en plus
@@ -783,13 +786,27 @@ func WriteFile(ctx context.Context, r Runner, f File) error {
 		// Compte de site : rouvrir /dev/stdin, tube de wpanel en 0600, est refusé (« install:
 		// cannot open '/dev/stdin' for reading: Permission denied », vu sur la VM de test à la
 		// création d'un site). Le fichier temporaire est créé vide (mode posé), puis rempli par
-		// dd, qui lit le descripteur 0 sans le rouvrir.
+		// dd, qui lit le descripteur 0 sans le rouvrir. Mode sans écriture pour le propriétaire
+		// (conf.php de Dolibarr en 400) : dd ne pourrait pas ouvrir le fichier (« Permission
+		// denied », vu sur la VM de test) ; il est créé avec u+w, rempli, puis mis au mode demandé
+		// avant d'être renommé.
+		m, _ := strconv.ParseUint(f.Mode, 8, 32)
+		readOnly := m&0o200 == 0
+		if readOnly {
+			args[2] = fmt.Sprintf("%o", m|0o200)
+		}
 		if _, err := r.Run(ctx, Cmd{Name: name, Program: ProgInstall, Args: append(args, "/dev/null", tmp), As: f.As, Timeout: DefaultTimeout}); err != nil {
 			return err
 		}
 		if _, err := r.Run(ctx, Cmd{Name: name, Program: ProgDd, Args: []string{"of=" + tmp, "status=none"}, As: f.As, Stdin: content, Timeout: DefaultTimeout}); err != nil {
 			_, _ = r.Run(ctx, Cmd{Name: "nettoyage", Program: ProgRm, Args: []string{"-f", "--", tmp}, As: f.As, Timeout: DefaultTimeout})
 			return err
+		}
+		if readOnly {
+			if _, err := r.Run(ctx, Cmd{Name: name, Program: ProgChmod, Args: []string{f.Mode, "--", tmp}, As: f.As, Timeout: DefaultTimeout}); err != nil {
+				_, _ = r.Run(ctx, Cmd{Name: "nettoyage", Program: ProgRm, Args: []string{"-f", "--", tmp}, As: f.As, Timeout: DefaultTimeout})
+				return err
+			}
 		}
 	}
 	if _, err := r.Run(ctx, Cmd{Name: "remplacement de " + filepath.Base(f.Path), Program: ProgMv, Args: []string{"-f", "-T", "--", tmp, f.Path}, As: f.As, Timeout: DefaultTimeout}); err != nil {
@@ -1044,6 +1061,51 @@ func ExtractTarGz(archive, dir, as string) (Cmd, error) {
 		return Cmd{}, err
 	}
 	return Cmd{Name: "extraction de " + filepath.Base(archive), Program: ProgTar, Args: []string{"-xzf", archive, "-C", dir, "--no-same-owner"}, As: as, Timeout: 60 * time.Second}, nil
+}
+
+// ExtractTarGzStrip extrait une archive .tar.gz dans dir sans ses strip premiers niveaux de
+// dossiers (dossier de tête d'une archive de tag GitHub), sous l'identité d'un site seulement.
+// Les modes de l'archive ne sont pas repris (umask de la commande) : l'appelant les ramène
+// ensuite à 640/750.
+func ExtractTarGzStrip(archive, dir, as string, strip int) (Cmd, error) {
+	if as == AsRoot || as == AsPanel {
+		return Cmd{}, fmt.Errorf("%w : extraction hors de l'identité d'un site", ErrNotAllowed)
+	}
+	if err := CheckPath(archive); err != nil {
+		return Cmd{}, err
+	}
+	if err := CheckPath(dir); err != nil {
+		return Cmd{}, err
+	}
+	if strip < 1 || strip > 3 {
+		return Cmd{}, fmt.Errorf("%w : strip-components %d", ErrNotAllowed, strip)
+	}
+	return Cmd{Name: "extraction de " + filepath.Base(archive), Program: ProgTar,
+		Args: []string{"-xzf", archive, "-C", dir, "--no-same-owner", "--no-same-permissions", "--strip-components=" + strconv.Itoa(strip)},
+		As:   as, Timeout: 300 * time.Second}, nil
+}
+
+// sha256Re : ligne de sha256sum (« <64 hexadécimaux>  <fichier> »).
+var sha256Re = regexp.MustCompile(`^([0-9a-f]{64}) `)
+
+// SHA256File renvoie l'empreinte SHA-256 (hexadécimal minuscule) d'un fichier, lue par
+// sha256sum sous l'identité d'un site.
+func SHA256File(ctx context.Context, r Runner, path, as string) (string, error) {
+	if as == AsRoot || as == AsPanel {
+		return "", fmt.Errorf("%w : empreinte hors de l'identité d'un site", ErrNotAllowed)
+	}
+	if err := CheckPath(path); err != nil {
+		return "", err
+	}
+	res, err := r.Run(ctx, Cmd{Name: "empreinte de " + filepath.Base(path), Program: ProgSha256sum, Args: []string{"--", path}, As: as, Timeout: 120 * time.Second})
+	if err != nil {
+		return "", err
+	}
+	m := sha256Re.FindSubmatch(res.Stdout)
+	if m == nil {
+		return "", fmt.Errorf("empreinte de %s illisible", filepath.Base(path))
+	}
+	return string(m[1]), nil
 }
 
 // Types de compte secondaire d'un site (Account.Kind).

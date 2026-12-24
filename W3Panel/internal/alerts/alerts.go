@@ -538,6 +538,41 @@ func (s *Service) SendSMTPTest(ctx context.Context, to string) error {
 		Message: "This is a test e-mail sent from the SMTP settings of W3Panel.", Time: s.now(), Host: s.Host})
 }
 
+// SMTPReady indique si le serveur d'envoi du panneau est réglé (onglet SMTP).
+func (s *Service) SMTPReady(ctx context.Context) (bool, error) {
+	st, err := s.Load(ctx)
+	if err != nil {
+		return false, err
+	}
+	return st.SMTPConfigured(), nil
+}
+
+// SendNotice envoie un e-mail simple (sujet et texte tels quels) à l'adresse to, avec le
+// serveur SMTP du panneau, sans les destinataires des alertes : identifiants d'une application
+// installée, envoyés au client du site (todo_dolibarr.md, D3).
+func (s *Service) SendNotice(ctx context.Context, to, subject, text string) error {
+	st, err := s.Load(ctx)
+	if err != nil {
+		return err
+	}
+	if !st.SMTPConfigured() {
+		return errors.New("The SMTP server is not configured.")
+	}
+	if !validAddress(to) {
+		return errors.New("The recipient has no valid e-mail address.")
+	}
+	c, err := s.smtpConfig(ctx, st)
+	if err != nil {
+		return err
+	}
+	c.Recipients = []string{to}
+	msg, err := BuildNotice(c.From, c.Recipients, subject, text, s.now())
+	if err != nil {
+		return err
+	}
+	return s.mailer().SendRaw(ctx, c, msg)
+}
+
 // SendTest envoie l'alerte d'essai sur un canal (« email » ou « webhook »), de façon
 // synchrone mais bornée par les délais de chaque envoi.
 func (s *Service) SendTest(ctx context.Context, channel string) error {

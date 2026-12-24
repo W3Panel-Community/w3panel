@@ -11,6 +11,7 @@ import (
 	"w3panel/internal/databases"
 	"w3panel/internal/mysqladmin"
 	"w3panel/internal/secret"
+	"w3panel/internal/sitecreate"
 )
 
 func TestWordPressFlow(t *testing.T) {
@@ -110,5 +111,17 @@ func TestWordPressTemplateVersionNotOffered(t *testing.T) {
 	e.p.DB.QueryRow(`SELECT php_version FROM php_settings JOIN site ON site.php_settings_id = php_settings.id WHERE site.domain_name = 'blog.test'`).Scan(&php)
 	if php != "8.3" {
 		t.Fatalf("version PHP du site : %q", php)
+	}
+}
+
+// Identifiants : la section porte le nom de l'application installée (G-436).
+func TestRenderCredentialsApplication(t *testing.T) {
+	tr := func(s string) string { return s }
+	got := renderCredentials(tr, &sitecreate.Credentials{Application: "Dolibarr", AdminUser: "admin", AdminURL: "https://erp.test/"})
+	if !strings.Contains(got, "\nDolibarr\n---") || strings.Contains(got, "WordPress") || !strings.Contains(got, "Admin Url: https://erp.test/\n") {
+		t.Fatalf("identifiants : %s", got)
+	}
+	if got := renderCredentials(tr, &sitecreate.Credentials{}); !strings.Contains(got, "\nWordPress\n---") {
+		t.Fatalf("sans application : %s", got)
 	}
 }

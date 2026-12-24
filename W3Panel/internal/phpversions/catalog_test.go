@@ -296,3 +296,22 @@ func TestExtensionListsMatchScript(t *testing.T) {
 		t.Errorf("contrôle du nom différent de system.PHPExtensionNameRe")
 	}
 }
+
+// G-436 : extensions chargées par PHP-FPM (actives, ni désactivées ni interdites) et
+// extensions intégrées, en minuscules.
+func TestEnabledModules(t *testing.T) {
+	s, _, _ := catEnv(t)
+	os.WriteFile(s.ForbiddenFile, []byte("ftp\n"), 0o644)
+	got, err := s.EnabledModules(context.Background(), "8.4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for n := range got {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	if j := strings.Join(names, ","); j != "core,date,dom,mysqli,pcre,redis,spl,xml,zlib" {
+		t.Errorf("extensions : %s", j)
+	}
+}

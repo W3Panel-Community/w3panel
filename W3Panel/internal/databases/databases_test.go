@@ -11,6 +11,7 @@ import (
 	"w3panel/internal/mysqladmin"
 	"w3panel/internal/secret"
 	"w3panel/internal/sitelock"
+	"w3panel/internal/sqlserver"
 	"w3panel/internal/store"
 	"w3panel/internal/validate"
 )
@@ -195,6 +196,24 @@ func TestUniqueNames(t *testing.T) {
 		VALUES ('2024-01-01 00:00:00','2024-01-01 00:00:00','php','www.siladel.fr','','wpus02',0,'',0,0)`)
 	if d, u, _ = s.UniqueNames(ctx); d != "wpdb03" || u != "wpus03" {
 		t.Fatalf("suivants : %s %s", d, u)
+	}
+}
+
+// UniqueNamesFor (Dolibarr) : préfixes donnés, serveur actif de la famille demandée ;
+// préfixe hors de 4 à 8 lettres refusé (noms de 6 à 12 caractères, G-357).
+func TestUniqueNamesFor(t *testing.T) {
+	s, fa, _ := setup(t)
+	fa.existing["dolidb01"] = true
+	if d, u, err := s.UniqueNamesFor(ctx, sqlserver.FamilyMySQL, "dolidb", "dolius"); err != nil || d != "dolidb02" || u != "dolius01" {
+		t.Fatalf("%s %s %v", d, u, err)
+	}
+	if _, _, err := s.UniqueNamesFor(ctx, sqlserver.FamilyPostgreSQL, "dolidb", "dolius"); !errors.Is(err, ErrNoServer) {
+		t.Fatalf("PostgreSQL absent : %v", err)
+	}
+	for _, p := range []string{"abc", "abcdefghi", "Doli", "dol1"} {
+		if _, _, err := s.UniqueNamesFor(ctx, sqlserver.FamilyMySQL, p, "dolius"); err == nil {
+			t.Errorf("préfixe %q accepté", p)
+		}
 	}
 }
 

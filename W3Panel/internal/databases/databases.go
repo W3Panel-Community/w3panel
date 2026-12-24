@@ -129,6 +129,10 @@ func (s *Service) admin(ctx context.Context, sv *Server) (Admin, error) {
 
 var nameRe = regexp.MustCompile(`(?i)^[a-z][-a-z0-9]+$`)
 
+// prefixRe : préfixe des noms générés par UniqueNamesFor (avec deux chiffres, 6 à 12
+// caractères, G-357).
+var prefixRe = regexp.MustCompile(`^[a-z]{4,8}$`)
+
 // MinNameLength, MaxNameLength : longueurs d'un nom de base et d'un nom d'utilisateur SQL,
 // choisis librement (G-341, demande de l'utilisateur du 2 déc. 2026 ; plus de préfixe imposé,
 // G-310) : 6 à 12 caractères depuis G-357, comme le compte du site. Les bases et utilisateurs
@@ -595,7 +599,18 @@ func (s *Service) DeleteSiteDatabases(ctx context.Context, siteID int64) error {
 // pour l'utilisateur, les premiers libres (base libre sur le serveur actif et dans le panneau ;
 // utilisateur libre dans le panneau, non réservé, distinct d'un compte de site).
 func (s *Service) UniqueNames(ctx context.Context) (dbName, userName string, err error) {
-	sv, err := s.ActiveServer(ctx)
+	return s.UniqueNamesFor(ctx, sqlserver.FamilyMySQL, "wpdb", "wpus")
+}
+
+// UniqueNamesFor : UniqueNames sur le serveur actif d'une famille, avec les préfixes donnés
+// (« dolidb01 » et « dolius01 » pour Dolibarr) ; préfixe de 4 à 8 lettres minuscules.
+func (s *Service) UniqueNamesFor(ctx context.Context, family, dbPrefix, userPrefix string) (dbName, userName string, err error) {
+	for _, p := range []string{dbPrefix, userPrefix} {
+		if !prefixRe.MatchString(p) {
+			return "", "", fmt.Errorf("préfixe de nom %q invalide", p)
+		}
+	}
+	sv, err := s.ActiveServerFor(ctx, family)
 	if err != nil {
 		return "", "", err
 	}
@@ -605,7 +620,7 @@ func (s *Service) UniqueNames(ctx context.Context) (dbName, userName string, err
 	}
 	defer admin.Close()
 	for i := 1; i <= 9999 && dbName == ""; i++ {
-		n := fmt.Sprintf("wpdb%02d", i)
+		n := fmt.Sprintf("%s%02d", dbPrefix, i)
 		used, err := s.exists(ctx, `SELECT 1 FROM "database" WHERE name = ?`, n)
 		if err == nil && !used {
 			used, err = admin.HasDatabase(ctx, n)
@@ -618,7 +633,7 @@ func (s *Service) UniqueNames(ctx context.Context) (dbName, userName string, err
 		}
 	}
 	for i := 1; i <= 9999 && userName == ""; i++ {
-		n := fmt.Sprintf("wpus%02d", i)
+		n := fmt.Sprintf("%s%02d", userPrefix, i)
 		used, err := s.exists(ctx, `SELECT 1 FROM database_user WHERE user_name = ?`, n)
 		if err == nil && !used {
 			used, err = s.exists(ctx, `SELECT 1 FROM site WHERE user = ? COLLATE NOCASE`, n)
@@ -634,7 +649,7 @@ func (s *Service) UniqueNames(ctx context.Context) (dbName, userName string, err
 		}
 	}
 	if dbName == "" || userName == "" {
-		return "", "", errors.New("plus de nom libre pour la base WordPress")
+		return "", "", fmt.Errorf("plus de nom libre pour une base %s", dbPrefix)
 	}
 	return dbName, userName, nil
 }

@@ -103,6 +103,63 @@ func SiteClients(ctx context.Context, db *store.DB, exclude int64) (map[string]s
 	return out, rows.Err()
 }
 
+// ClientAccount : compte de rôle Client proposé au rattachement d'un site neuf.
+type ClientAccount struct {
+	ID              int64
+	UserName, Email string
+}
+
+// Clients : comptes de rôle Client, actifs, triés par nom (formulaire de création d'un site
+// Dolibarr, todo_dolibarr.md D3).
+func Clients(ctx context.Context, db *store.DB) ([]ClientAccount, error) {
+	rows, err := db.QueryContext(ctx, `SELECT id, user_name, email FROM user WHERE role = ? AND status = 1 ORDER BY user_name ASC`, RoleUser)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ClientAccount
+	for rows.Next() {
+		var c ClientAccount
+		if err := rows.Scan(&c.ID, &c.UserName, &c.Email); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// AssignSite rattache le site domain au client clientID (compte de rôle Client), dans une
+// transaction : ErrSiteTaken si le site a déjà un autre client (un seul client par site),
+// ErrUnknownSite s'il n'existe pas, sql.ErrNoRows si le compte n'est pas un client.
+func AssignSite(ctx context.Context, db *store.DB, clientID int64, domain string) error {
+	return db.InTx(ctx, func(tx *sql.Tx) error {
+		var role string
+		if err := tx.QueryRowContext(ctx, `SELECT role FROM user WHERE id = ?`, clientID).Scan(&role); err != nil {
+			return err
+		}
+		if role != RoleUser {
+			return sql.ErrNoRows
+		}
+		if err := sitesFree(ctx, tx, []string{domain}, clientID); err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO user_sites (user_id, site_id) SELECT ?, id FROM site WHERE domain_name = ?`, clientID, domain)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			var exists int
+			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM site WHERE domain_name = ?`, domain).Scan(&exists); err != nil {
+				return err
+			}
+			if exists == 0 {
+				return ErrUnknownSite{Domain: domain}
+			}
+		}
+		return nil
+	})
+}
+
 // CreateUser crée un utilisateur (déjà normalisé et validé) et le rattache aux sites
 // donnés, dans une transaction. Renvoie ErrUnknownSite si un domaine n'existe pas,
 // ErrSiteTaken si un site a déjà un client (compte de rôle Client).

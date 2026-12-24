@@ -357,3 +357,23 @@ func (s *Service) StartExtension(ctx context.Context, action, version, name stri
 	}
 	return nil
 }
+
+// EnabledModules : extensions chargées par PHP-FPM pour une version (modules de mods-available
+// actifs dans fpm/conf.d, ni désactivés ni interdits par W3Panel) et extensions compilées dans
+// PHP, noms en minuscules. Sert aux contrôles d'avant création (Dolibarr, todo_dolibarr.md D4).
+func (s *Service) EnabledModules(ctx context.Context, version string) (map[string]bool, error) {
+	entries, err := s.ListEntries()
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, m := range s.modules(version) {
+		if moduleState(s.PHPDir, version, m, entries) == ModuleEnabled {
+			out[strings.ToLower(m)] = true
+		}
+	}
+	for _, m := range s.builtinModules(ctx, version) {
+		out[strings.ToLower(m)] = true
+	}
+	return out, nil
+}

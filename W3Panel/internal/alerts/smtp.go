@@ -88,7 +88,17 @@ func (m *Mailer) tlsConfig(host string) *tls.Config {
 }
 
 // Send envoie une alerte aux destinataires. Le mot de passe n'apparaît dans aucune erreur.
-func (m *Mailer) Send(ctx context.Context, cfg SMTPConfig, a Alert) (err error) {
+func (m *Mailer) Send(ctx context.Context, cfg SMTPConfig, a Alert) error {
+	msg, err := BuildMessage(cfg.From, cfg.Recipients, a)
+	if err != nil {
+		return err
+	}
+	return m.SendRaw(ctx, cfg, msg)
+}
+
+// SendRaw envoie un message déjà construit (BuildMessage, BuildNotice) aux destinataires de
+// cfg. Le mot de passe n'apparaît dans aucune erreur.
+func (m *Mailer) SendRaw(ctx context.Context, cfg SMTPConfig, msg []byte) (err error) {
 	timeout := m.Timeout
 	if timeout <= 0 {
 		timeout = SMTPTimeout
@@ -106,10 +116,6 @@ func (m *Mailer) Send(ctx context.Context, cfg SMTPConfig, a Alert) (err error) 
 			err = fmt.Errorf("smtp: no answer from the server within %s: %w", timeout, context.DeadlineExceeded)
 		}
 	}()
-	msg, err := BuildMessage(cfg.From, cfg.Recipients, a)
-	if err != nil {
-		return err
-	}
 	addr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
 	conn, err := (&net.Dialer{Timeout: timeout}).DialContext(ctx, "tcp", addr)
 	if err != nil {
@@ -325,10 +331,24 @@ func cleanHeader(s string, max int) string {
 	return s
 }
 
-// BuildMessage construit le message (sujet encodé selon la RFC 2047, corps en
+// BuildMessage construit le message d'une alerte (sujet encodé selon la RFC 2047, corps en
 // quoted-printable, fins de ligne CRLF). Les adresses sont relues par net/mail : aucune
 // ne peut injecter d'en-tête.
 func BuildMessage(from string, to []string, a Alert) ([]byte, error) {
+	subject := fmt.Sprintf("[%s] %s", SeverityLabel(a.Severity), a.Subject)
+	text := fmt.Sprintf("%s\n\nSeverity: %s\nHost: %s\nTime: %s\n\n%s\n", cleanHeader(a.Subject, 1000), SeverityLabel(a.Severity), a.Host,
+		a.Time.UTC().Format(time.RFC3339), a.Message)
+	return buildMail(from, to, subject, text, a.Time)
+}
+
+// BuildNotice construit un message simple (sujet et texte tels quels), envoyé à un client et
+// non à l'administrateur : identifiants d'une application installée (todo_dolibarr.md, D3).
+func BuildNotice(from string, to []string, subject, text string, at time.Time) ([]byte, error) {
+	return buildMail(from, to, subject, text, at)
+}
+
+// buildMail : en-têtes, puis le texte en quoted-printable.
+func buildMail(from string, to []string, subject, text string, at time.Time) ([]byte, error) {
 	fromAddr, err := mail.ParseAddress(from)
 	if err != nil {
 		return nil, fmt.Errorf("smtp: sender address: %w", err)
@@ -350,21 +370,18 @@ func BuildMessage(from string, to []string, a Alert) ([]byte, error) {
 	if _, d, ok := strings.Cut(fromAddr.Address, "@"); ok && d != "" {
 		domain = d
 	}
-	subject := cleanHeader(fmt.Sprintf("[%s] %s", SeverityLabel(a.Severity), a.Subject), 200)
 	var b bytes.Buffer
 	header := func(k, v string) { b.WriteString(k + ": " + v + "\r\n") }
 	header("From", fromAddr.String())
 	header("To", strings.Join(rcpt, ", "))
-	header("Subject", mime.QEncoding.Encode("utf-8", subject))
-	header("Date", a.Time.UTC().Format(time.RFC1123Z))
+	header("Subject", mime.QEncoding.Encode("utf-8", cleanHeader(subject, 200)))
+	header("Date", at.UTC().Format(time.RFC1123Z))
 	header("Message-ID", "<"+hex.EncodeToString(id)+"@"+cleanHeader(domain, 200)+">")
 	header("MIME-Version", "1.0")
 	header("Content-Type", "text/plain; charset=utf-8")
 	header("Content-Transfer-Encoding", "quoted-printable")
 	header("Auto-Submitted", "auto-generated")
 	b.WriteString("\r\n")
-	text := fmt.Sprintf("%s\n\nSeverity: %s\nHost: %s\nTime: %s\n\n%s\n", cleanHeader(a.Subject, 1000), SeverityLabel(a.Severity), a.Host,
-		a.Time.UTC().Format(time.RFC3339), a.Message)
 	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\n", "\r\n")
 	qp := quotedprintable.NewWriter(&b)
 	if _, err := qp.Write([]byte(text)); err != nil {

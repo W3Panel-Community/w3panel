@@ -19,7 +19,7 @@ wpanel ALL=(root) NOPASSWD: W3PANEL_ROOT_COMMANDS
 # (à la mise à jour) remplissent. Les comptes des personnes et des services n'y sont pas ;
 # root et wpanel restent exclus quoi qu'il arrive. bash y figure pour nvm : wpanel peut donc
 # exécuter n'importe quoi sous l'identité d'un compte géré (pas au-delà).
-Cmnd_Alias W3PANEL_USER_COMMANDS = /usr/bin/install, /usr/bin/mv, /usr/bin/rm, /usr/bin/chmod, /usr/bin/ln, /usr/bin/cat, /usr/bin/bash, /usr/bin/cp, /usr/bin/curl, /usr/bin/tar, /usr/bin/wp, /usr/bin/realpath, /usr/bin/ls, /usr/bin/tail, /usr/bin/find, /usr/bin/base64, /usr/bin/dd, /usr/bin/mkdir, /usr/bin/touch, /usr/bin/test, /usr/bin/bsdtar, /usr/bin/gunzip, /usr/bin/du, /usr/lib/w3panel/libexec/w3panel-restore-files, /usr/bin/clamdscan
+Cmnd_Alias W3PANEL_USER_COMMANDS = /usr/bin/install, /usr/bin/mv, /usr/bin/rm, /usr/bin/chmod, /usr/bin/ln, /usr/bin/cat, /usr/bin/bash, /usr/bin/cp, /usr/bin/curl, /usr/bin/tar, /usr/bin/wp, /usr/bin/realpath, /usr/bin/ls, /usr/bin/tail, /usr/bin/find, /usr/bin/base64, /usr/bin/dd, /usr/bin/mkdir, /usr/bin/touch, /usr/bin/test, /usr/bin/bsdtar, /usr/bin/gunzip, /usr/bin/du, /usr/lib/w3panel/libexec/w3panel-restore-files, /usr/bin/clamdscan, /usr/bin/sha256sum
 wpanel ALL=(%w3panel-sites, !root, !wpanel) NOPASSWD: W3PANEL_USER_COMMANDS
 
 # Point d'entrée de la CLI pour tout compte local (cron, utilisateurs de site, root) :
