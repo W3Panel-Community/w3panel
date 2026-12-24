@@ -1,0 +1,329 @@
+# Official external modules
+
+**English** · [Français](../../fr/modules/doc_modules-externes.md)
+
+> **Specification, not delivered yet.** This document describes what will be built. Nothing it describes exists in the W3Panel code yet. File, type and command names are the planned ones; they may change during the work, and this document will be updated at the same time.
+
+The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
+
+## Contents
+
+1. [Two families of modules](#1-two-families-of-modules)
+2. [Security principles](#2-security-principles)
+3. [Architecture](#3-architecture)
+4. [Names and locations](#4-names-and-locations)
+5. [The package and the manifest](#5-the-package-and-the-manifest)
+6. [The signed catalog](#6-the-signed-catalog)
+7. [Process confinement](#7-process-confinement)
+8. [Permissions](#8-permissions)
+9. [Jobs and secrets](#9-jobs-and-secrets)
+10. [Interface: Modules page, cards, pages described in JSON](#10-interface-modules-page-cards-pages-described-in-json)
+11. [Module API](#11-module-api)
+12. [Life cycle](#12-life-cycle)
+13. [First module: Dolibarr](#13-first-module-dolibarr)
+14. [Outside the first version](#14-outside-the-first-version)
+
+## 1. Two families of modules
+
+| | Built-in modules | Official external modules |
+|---|---|---|
+| Examples | Git, Console, MCP | Dolibarr |
+| Form | Go packages compiled into the W3Panel binaries | Go programs compiled separately, one process per module |
+| Delivery | in the W3Panel `.deb` package | downloaded from the W3Panel distribution site |
+| Signature | that of the W3Panel package | ed25519-signed catalog, public key compiled into W3Panel |
+| Rights | those of the panel, plus their own root operations | no rights of their own: everything goes through the panel, permission by permission |
+| Modules page | "Built-in modules" tab | "External modules" tab |
+
+Only **official** modules are accepted: those of the W3Panel repository, signed with its key. There is no third-party repository, and no way to add one. An unsigned package can only be installed from the command line, by root, for development (§12).
+
+An external module cannot use the name of a built-in module (`git`, `console`, `mcp`). Both families therefore share the same addresses (§11).
+
+## 2. Security principles
+
+The signature rules out a malicious author. Two risks remain: **a flaw in the module**, and **theft of the signing key**, which would make a trapped package look official. An external module is therefore treated as a program that is not allowed to do everything:
+
+- it runs under its own system account, without root rights, without `sudo`, with the network cut off (§7);
+- it reads neither the panel database, nor its settings, nor its secrets;
+- it acts on the server only through the panel's **capabilities socket**, and only through the permissions the administrator approved at installation (§8);
+- permissions that touch sites only apply to **the sites the module created**, and only **during a job opened by a user** (§9);
+- **no module code reaches the browser**: the module describes its pages in JSON and the panel draws them with its own templates (§10);
+- root checks the signature and the checksum of each package again before installing it; a compromised panel therefore cannot install an unsigned package.
+
+A confined official module is less exposed than a built-in module, which runs inside the panel with all its powers.
+
+## 3. Architecture
+
+```
+private repository "w3panel-modules" (one folder per module, Go SDK, validator, packager)
+        │ publication: packages + signed catalog (private key on the publisher's workstation)
+        ▼
+distribution site: /modules/index.json, /modules/index.json.sig,
+                   /modules/<id>/w3panel-mod-<id>_<version>_<arch>.tar.gz
+        │ download by the panel
+        ▼
+w3panel (wpanel) ── Modules > "External modules" ──> sudo w3panel-root extmodule …
+        │                                              (signature, checksum, account, units)
+        │ pages, actions, life cycle: HTTP + JSON
+        ▼
+/run/w3panel-mod-<id>/api.sock ──> w3panel-mod-<id>.service (account w3panel-mod-<id>, confined)
+                                         │ capability calls, according to its permissions
+                                         ▼
+w3panel-api ── /api/v1/modules/<id>/… ──>   /run/w3panel/modcore.sock (panel; identity by SO_PEERCRED)
+```
+
+- The **module decides**: form, validation of the values, order of the steps, result.
+- The **core acts**: it creates the site and the database, downloads, writes the files, runs PHP. It checks each call, records it in the audit log and keeps the rollback.
+- The **panel never contacts a module at startup**. A stopped, failed or silent module prevents no panel page from showing: its area shows "Module unavailable".
+
+Planned code in W3Panel:
+
+| Location | Role |
+|---|---|
+| `internal/extmodule` | manifest, package, signed catalog, versions (pure functions) |
+| `internal/extmodule/host` | capabilities socket, permissions, jobs, secrets |
+| `internal/panel` (external module pages) | "External modules" tab, cards, rendering of JSON pages, actions |
+| `internal/api` | API routes declared by modules, forwarding to the module |
+| `w3panel-root extmodule` | install, update, rollback, removal, start, stop, logs |
+
+## 4. Names and locations
+
+One single name per module, `w3panel-mod-<id>`, after `w3panel-acmedns` (account, unit and folders with the same name).
+
+| Item | Example for Dolibarr |
+|---|---|
+| Identifier | `dolibarr`: `^[a-z][a-z0-9]{1,19}$`, at most 20 characters (a Linux account name has at most 32) |
+| System account | `w3panel-mod-dolibarr`: no group, no sudoers entry. It cannot overlap a site account, limited to 12 characters |
+| systemd units | `w3panel-mod-dolibarr.socket`, `w3panel-mod-dolibarr.service` |
+| Module socket | `/run/w3panel-mod-dolibarr/api.sock` (owned by `wpanel`, 0600) |
+| Code | `/usr/lib/w3panel/modules/dolibarr/<version>/` (root, read-only), `current` link to the active version; the previous one is kept |
+| Module data | `/var/lib/w3panel-mod-dolibarr/` (`StateDirectory`, module account, 0700) |
+| Pre-update backups | `/var/backups/w3panel-mod-dolibarr/` (root, 0700), the last 2 |
+| Package | `w3panel-mod-dolibarr_1.0.0_amd64.tar.gz` |
+| Capabilities socket | `/run/w3panel/modcore.sock`, mounted in the module's namespace by `BindPaths=` |
+
+## 5. The package and the manifest
+
+The package is an ordinary tar.gz archive. It contains:
+
+- `module.json`: the manifest;
+- the entry program (`bin/<id>`), statically compiled;
+- `lang/<language>.json`: the module's labels, English required;
+- `icon.png` (optional): at most 64 KiB and 256 × 256, decoded and checked by the panel, served by it. SVG is not allowed, because it can contain script.
+
+Root refuses an archive that contains a link, an absolute path, a `..`, a special file or a file larger than the limit.
+
+The manifest is read strictly: **an unknown field makes the package refused**. Any new field makes `manifest_version` move to 2.
+
+```json
+{
+  "manifest_version": 1,
+  "id": "dolibarr",
+  "name": "Dolibarr",
+  "description": {"en": "Dolibarr ERP/CRM sites, installed in one click.", "fr": "Sites Dolibarr ERP/CRM, installés en un clic."},
+  "version": "1.0.0",
+  "min_w3panel_version": "0.60.0",
+  "architecture": ["amd64", "arm64"],
+  "protocol": {"min": 1, "max": 1},
+  "ui": {"min": 1, "max": 1},
+  "entrypoint": "bin/dolibarr",
+  "permissions": ["server.php.read", "databases.servers.read", "clients.read", "net.fetch", "sites.create",
+                  "site.databases.create", "site.databases.execute", "site.archive.deploy", "site.files.read",
+                  "site.files.write", "site.php.run", "sites.assign", "mail.send", "audit.write"],
+  "hosts": {"fetch": ["api.github.com"], "archives": ["github.com", "codeload.github.com"]},
+  "vhost_templates": ["Dolibarr"],
+  "resources": {"memory_mb": 128, "cpu_percent": 50, "tasks": 64},
+  "hooks": [{"type": "new_site_card", "label": {"en": "Create a Dolibarr Site"}, "badge": "ERP", "route": "new",
+             "roles": ["admin", "site_manager"]}],
+  "api": [{"method": "GET", "path": "options", "scope": "read", "min_role": "site_manager"},
+          {"method": "POST", "path": "sites", "scope": "write", "min_role": "site_manager"}]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `id` | §4; neither `git`, nor `console`, nor `mcp`, nor another reserved name |
+| `version` | `MAJOR.MINOR.PATCH` |
+| `min_w3panel_version` | oldest accepted W3Panel version |
+| `architecture` | `amd64`, `arm64` |
+| `protocol`, `ui` | protocol and page versions the module understands |
+| `permissions` | names from §8; an unknown name makes the package refused |
+| `hosts.fetch`, `hosts.archives` | exact host names, HTTPS only; required by `net.fetch` and `site.archive.deploy` |
+| `vhost_templates` | vhost templates `sites.create` may use; they must exist in the panel |
+| `resources` | bounded by the panel (by default 128 MB, 50 % of a processor, 64 tasks) |
+| `hooks` | only `new_site_card` in the first version |
+| `api` | API routes (§11) |
+
+Everything the module can do is declared in the manifest, shown to the administrator before installation, and does not change while the module runs. The module cannot widen its surface along the way.
+
+## 6. The signed catalog
+
+On the distribution site, next to `/release/`:
+
+- `/modules/index.json`: for each module, its name, its description, and the history of its versions. For each version: date, notes, minimum W3Panel version, permissions, hosts, and per architecture the address, the SHA-256 checksum and the size of the package. The index carries its own date.
+- `/modules/index.json.sig`: the ed25519 signature of the index.
+- `/modules/<id>/w3panel-mod-<id>_<version>_<arch>.tar.gz` and `icon.png`.
+
+Rules:
+
+- The public key is **compiled into W3Panel**, as a list, so the key can be changed. The private key stays on the publisher's workstation, never on a server.
+- The panel refuses an index with a wrong signature, and an index older than the last one it accepted.
+- Root checks the index signature and the package checksum again before any installation.
+
+## 7. Process confinement
+
+The module's unit is written by root from a **fixed template**. The manifest only provides bounded values (resources), never a directive.
+
+- `User=w3panel-mod-<id>`, `NoNewPrivileges=yes`, `CapabilityBoundingSet=`;
+- `ProtectSystem=strict`, `ProtectHome=yes`, `InaccessiblePaths=/opt/w3panel /etc/w3panel /var/lib/w3panel`;
+- `PrivateTmp`, `PrivateDevices`, `ProtectProc=invisible`, `ProtectKernelTunables`, `ProtectKernelModules`, `ProtectKernelLogs`, `ProtectControlGroups`, `RestrictNamespaces`, `RestrictSUIDSGID`, `LockPersonality`, `SystemCallFilter=@system-service`, `SystemCallArchitectures=native`, `UMask=0077`;
+- **network cut off**: `PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`, `IPAddressDeny=any`. The module reaches the Internet only through the core (`net.fetch`, `site.archive.deploy`), towards the hosts in its manifest;
+- a single place it can write: `StateDirectory=w3panel-mod-<id>` (0700);
+- `MemoryMax`, `CPUQuota`, `TasksMax` taken from the manifest and bounded;
+- `Restart=on-failure`, `StartLimitBurst=5`, `TimeoutStopSec=10`, capped log rate;
+- socket activation: systemd creates `api.sock` and starts the module on the first request.
+
+The code is installed by root, read-only: the module cannot modify itself.
+
+## 8. Permissions
+
+The panel checks on each call of the capabilities socket:
+
+1. that the module is installed and enabled;
+2. that the permission is in its manifest **and** was approved by the administrator (key `module.<id>.grants`);
+3. for a permission on a site: that the site is **one of the module's sites** (table `w3panel_extmodule_site`, filled by `sites.create`);
+4. for a permission marked "job": that a job opened by a user is running (§9), and that this user's rights still hold.
+
+An update that asks for one more permission waits for a new approval.
+
+| Permission | What the core does | Bounds |
+|---|---|---|
+| `server.read` | host name, system, W3Panel version | read |
+| `server.php.read` | installed PHP versions, extensions loaded per version | read |
+| `databases.servers.read` | available SQL engines (family, version) | no admin host, no password |
+| `clients.read` | clients: identifier, name, e-mail address | request from an administrator only |
+| `net.fetch` | HTTPS GET made by the core towards a host in `hosts.fetch` | 1 MiB, 10 s, no header supplied by the module |
+| `sites.create` | creates a site from a template in `vhost_templates`: domain, account, PHP version, account login | job; checks of the ordinary creation (quotas, a single client); site removed by the core if the job fails |
+| `site.databases.create` | database and SQL user on one of the module's sites; returns the name, host, port, user and password | job; names of 6 to 12 characters |
+| `site.databases.execute` | data SQL through a temporary account limited to data | job; databases of the module's sites; 1 MiB |
+| `site.archive.deploy` | downloads an archive from a host in `hosts.archives`, compares its SHA-256 with the one the module gives, extracts it under the site account | job; 200 MiB; archive paths checked |
+| `site.files.read`, `site.files.write` | read, write, delete, permissions, under the site account | site folder; modes from 400 to 750, never rights for others; 8 MiB; writing in a job only |
+| `site.php.run` | runs `php<version>` under the site account, on a script of the site folder, with arguments | job; 10 min; empty environment; no shell |
+| `sites.assign` | attaches one of the module's sites to a client | job of an administrator; a single client per site |
+| `mail.send` | plain-text e-mail through the panel's SMTP | job; only to the client attached to the job's site; 3 per job |
+| `audit.write` | event `EXT_<ID>_<NAME>` in the name of the request's user | 4 KiB |
+
+**Never**, even for an official module: root, the panel database, its settings, its secrets, sites the module did not create, direct network access.
+
+**Accepted risk**: with `site.php.run`, a module runs PHP of its choice on its own sites. That is what the site owner can do themselves; never on another site, never as root.
+
+## 9. Jobs and secrets
+
+A long operation (creating a Dolibarr site takes about 35 s) runs in a **job**:
+
+1. During a user's request (panel page or API call), the module opens a job on the capabilities socket. The core records it in the name of the user or of the API key.
+2. The module works in the background, calling its permissions with the job identifier.
+3. It reports progress (a step and a text), then the end (result and secrets).
+4. **Rollback by the core**: if the job fails, exceeds 1 h, or if the module stops, the core deletes the sites created during the job, with their databases and their account, through the ordinary deletion.
+5. **Secrets shown once**: passwords in the result are kept encrypted, shown only once to the browser or API key that started the job, then erased. If they are never read, they are erased after 24 h. They appear neither in the job list nor in the log.
+
+## 10. Interface: Modules page, cards, pages described in JSON
+
+**Modules page** (administrators):
+
+- **"Built-in modules"** tab: the current page (Git, Console, MCP, per-site access);
+- **"External modules"** tab: the signed catalog. For each module: description, available version, installed version, permissions and hosts. Actions: Install (permission approval window), Update, Disable, Enable, Uninstall, Logs.
+
+**Creation card** (`new_site_card`): a card in `/site/new`, for administrators and site managers, that opens `/site/new/<id>`. The Client role is refused, as for the core's creation pages.
+
+**Pages described in JSON**: the module answers with a list of blocks, which the panel draws with its templates. All text is escaped; links only lead to pages of the same module; the panel's CSP does not change.
+
+| Block | Use |
+|---|---|
+| `heading`, `text`, `alert`, `badge`, `code` | plain text |
+| `keyvalue` | list of labels and values |
+| `table` | table, with buttons per row |
+| `form` | fields `text`, `email`, `password`, `number`, `textarea`, `select`, `checkbox`, `toggle` (a checkbox that shows or hides other fields), with help (`help`) per field |
+| `button`, `link` | action or link to a page of the module |
+| `progress` | follows a job, then shows its result |
+| `secret` | a credential shown once, with a copy button |
+
+**Actions**: a form or a button sends its request to the panel, with the CSRF token. The form definition (page, names, types, lengths) is signed by the panel in a hidden field. On submission, the panel checks this definition, checks the rights again, converts the values according to their type and only forwards the declared fields to the module.
+
+**Languages**: the module supplies its labels (`lang/<language>.json`); the panel passes the user's language to it.
+
+## 11. Module API
+
+The addresses are the same as for built-in modules:
+
+| Use | Address |
+|---|---|
+| API routes | `/api/v1/modules/<id>/…` and `/api/v1/sites/{site}/<id>/…`, scopes `<id>:read` and `<id>:write` |
+| Settings page | `/admin/modules/<id>` |
+| Site creation | `/site/new/<id>`, then `/site/installed/<id>` |
+
+An API client does not know, and does not need to know, whether a module is built-in or external.
+
+- `w3panel-api` checks the key, the scope and the route's minimum role, then forwards the body (at most 1 MiB) and the context to the module: key identifier, role, user identifier, language. The module never sees the key.
+- 200, 202 and 422 responses are returned with the API's error format.
+- A job returns 202 and its identifier; `GET /api/v1/jobs/{id}` gives its state, then its result, secrets shown once (§9).
+- The Swagger fragment is derived from the manifest. A disabled or absent module answers 404 `MODULE_DISABLED`, and its routes disappear from Swagger.
+
+## 12. Life cycle
+
+| Step | Effect |
+|---|---|
+| Catalog | index downloaded, signature checked, compatible versions shown |
+| Installation | compatibility; download; signature and checksum checked again by root; account `w3panel-mod-<id>`; read-only code; units; `installed` event (the module prepares its data under its account); approved permissions recorded; activation. **Any error triggers a rollback**: units, code and account removed |
+| Startup | on the first request (socket activation); a failed module restarts by itself, at most 5 times |
+| Disable, enable | stop, card and routes removed; **data kept** |
+| Update | signature and checksum; **backup of the data folder**; new approval if permissions grow; new version placed alongside; `current` switched; `upgraded` event; handshake within 10 s. On failure: back to the old code and the backed-up data |
+| Rollback | previous version and its backup (Modules page or `wpanelctl module:rollback`) |
+| Uninstall | `uninstalling` event; stop; units, code, permissions, `module.<id>.*` settings and account removed; data kept unless "Delete data" is checked. **Sites created by the module are never touched**: they are ordinary sites |
+| Logs | `journalctl -u w3panel-mod-<id>`, read by root, 200 lines (Modules page or `wpanelctl module:logs`) |
+| Development | `wpanelctl module:install --file=… --allow-unsigned`, by root only: unsigned local package, marked "development" |
+
+## 13. First module: Dolibarr
+
+The `dolibarr` module creates Dolibarr ERP/CRM sites through the panel and through the API. Dolibarr is never in the package: the archive of the chosen version is downloaded from GitHub when the site is created.
+
+Steps of a creation:
+
+1. Form: versions published on GitHub (from 22.0.0, list kept 1 h, through `net.fetch`), engine (MariaDB or PostgreSQL, if available), language, administrator, company, client and sending of the credentials (administrators only, if the panel's SMTP is set up).
+2. Validation by the module, then check of the required PHP extensions (`server.php.read`).
+3. Job opened.
+4. Site created with the panel's "Dolibarr" vhost template (root `htdocs/`, `/install/` and `/conf/` refused).
+5. Database and SQL user.
+6. Archive downloaded, checksum compared with the one the module recorded on the first download of this version, extraction.
+7. Non-interactive Dolibarr installation (steps `step1`, `step2`, `step5` through `site.php.run`), with an answers file removed whatever happens.
+8. Permissions: folders 750, files 640, `conf.php` 400 and in production mode, `install.lock` 440.
+9. Settings in the database (company, language, sender address).
+10. Attachment to the client and sending of the credentials, if requested.
+11. End of the job: address, login and password of the administrator.
+
+Result of a job started through the API (`POST /api/v1/modules/dolibarr/sites`):
+
+```json
+{
+  "url": "https://erp.example.com/",
+  "login": "admin",
+  "password": "…",
+  "version": "24.0.4",
+  "siteUser": "erpexample",
+  "database": {"engine": "mysql", "name": "dolidb01"},
+  "client": "dupont",
+  "credentialsSent": true
+}
+```
+
+`password` is `null` after the first read. The SQL password is never returned: it is in `conf.php`.
+
+Dolibarr sites keep working if the module is disabled or uninstalled.
+
+## 14. Outside the first version
+
+- third-party modules, repositories added by the administrator;
+- editions and licensing;
+- site life-cycle events, scheduled tasks, dependencies between modules;
+- `main_menu` and `site_tab` hooks;
+- `wpanelctl` commands specific to a module;
+- SDKs in languages other than Go.

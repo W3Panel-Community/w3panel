@@ -1,0 +1,203 @@
+# Modules externes : protocole
+
+[English](../../en/modules/external-modules-protocol.md) · **Français**
+
+> **Spécification, pas encore livrée.** Ce document décrit le protocole qui sera construit. Rien de ce qu'il décrit n'existe encore dans le code de W3Panel.
+
+Le fonctionnement d'ensemble, le manifeste, les permissions et le cycle de vie sont décrits dans [docs/fr/modules/doc_modules-externes.md](doc_modules-externes.md).
+
+## Sommaire
+
+1. [Transport](#1-transport)
+2. [Règles communes](#2-règles-communes)
+3. [Du panneau vers le module](#3-du-panneau-vers-le-module)
+4. [Pages décrites en JSON](#4-pages-décrites-en-json)
+5. [Du module vers le panneau : le socket des capacités](#5-du-module-vers-le-panneau--le-socket-des-capacités)
+6. [Tâches](#6-tâches)
+7. [Routes d'API](#7-routes-dapi)
+8. [Erreurs et bornes](#8-erreurs-et-bornes)
+
+## 1. Transport
+
+HTTP/1.1 sur socket Unix, corps JSON dans les deux sens.
+
+| Sens | Socket | Qui écoute | Qui peut s'y connecter |
+|---|---|---|---|
+| panneau → module | `/run/w3panel-mod-<id>/api.sock` | le module (descripteur 3, ouvert par systemd) | `wpanel` seul (0600) : le panneau et `w3panel-api` |
+| module → panneau | `/run/w3panel/modcore.sock` | le panneau | les comptes `w3panel-mod-*`, reconnus par `SO_PEERCRED` |
+
+Le module reçoit son socket déjà ouvert (activation par socket) : en Go, `net.FileListener(os.NewFile(3, "api.sock"))`. Le SDK du dépôt des modules le fait pour lui.
+
+Le panneau déduit le module de l'UID du pair de `modcore.sock`. Il n'y a ni jeton ni secret à distribuer.
+
+## 2. Règles communes
+
+- Chaque requête porte `W3P-Protocol: 1`. Une version que l'autre côté ne comprend pas reçoit `PROTOCOL_UNSUPPORTED`.
+- Les deux côtés **ignorent les champs JSON et les en-têtes inconnus**, ce qui permet d'ajouter sans rompre. Une rupture fait passer le protocole à la version 2 ; le panneau garde la version 1 pendant une période annoncée.
+- Corps en `application/json; charset=utf-8`, UTF-8 valide, sans caractère de contrôle hors `\n` et `\t` dans les textes.
+- Le panneau ne transmet jamais au module : un cookie, une clé d'API, le nom ou l'adresse e-mail du compte (sauf par `clients.read`), un secret du panneau.
+
+**Contexte** transmis par le panneau sur chaque requête liée à un utilisateur :
+
+| En-tête | Contenu |
+|---|---|
+| `W3P-Request-Id` | identifiant de la requête, à rendre au socket des capacités pour agir en son nom |
+| `W3P-User-Id` | identifiant numérique du compte |
+| `W3P-User-Role` | `admin`, `site_manager` ou `client` |
+| `W3P-Locale` | langue de l'utilisateur (`fr`, `en`, `pt_BR`…) |
+| `W3P-Source` | `panel` ou `api` |
+| `W3P-Api-Key-Id` | identifiant de la clé d'API (source `api` seulement) |
+
+## 3. Du panneau vers le module
+
+| Requête | Rôle |
+|---|---|
+| `GET /w3p/v1/hello` | poignée de main. Réponse : `{"protocol":1,"id":"dolibarr","version":"1.0.0"}`, qui doit correspondre au manifeste |
+| `GET /w3p/v1/health` | état, demandé à l'affichage de la page Modules. Réponse : `{"status":"ok"}` ou `{"status":"degraded","text":"…"}` |
+| `POST /w3p/v1/lifecycle` | `{"event":"installed"}`, `{"event":"upgraded","from":"1.0.0"}`, `{"event":"uninstalling","purge":false}` : le module prépare ou migre ses propres données dans son dossier, sous son compte |
+| `GET /ui/<page>` | page décrite en JSON (§4) |
+| `POST /ui/<page>` | action d'un formulaire ou d'un bouton (§4.3) |
+| `<MÉTHODE> /api/<chemin>` | route d'API déclarée dans le manifeste (§7) |
+
+Délais : connexion en 2 s, réponse en 30 s. Au-delà, le panneau affiche « Module unavailable » et inscrit l'échec dans le journal.
+
+## 4. Pages décrites en JSON
+
+### 4.1 Réponse
+
+```json
+{
+  "ui": 1,
+  "title": "Create a Dolibarr Site",
+  "blocks": [
+    {"type": "alert", "level": "warning", "text": "No PostgreSQL server: MariaDB only."},
+    {"type": "form", "id": "create", "submit": "Create", "fields": [
+      {"type": "text", "name": "domainName", "label": "Domain Name", "required": true, "max": 253},
+      {"type": "select", "name": "version", "label": "Version", "options": [{"value": "24.0.4", "label": "24.0.4"}], "value": "24.0.4"},
+      {"type": "password", "name": "adminPassword", "label": "Admin Password", "help": "Leave empty to generate one."},
+      {"type": "toggle", "name": "sendCredentials", "label": "Send the credentials to the client", "shows": ["client"]},
+      {"type": "select", "name": "client", "label": "Client", "options": []}
+    ]}
+  ]
+}
+```
+
+- Les textes sont du texte brut. Le panneau les échappe ; il n'y a pas de HTML.
+- Les libellés sont déjà dans la langue de `W3P-Locale` : le module traduit lui-même, avec ses fichiers `lang/`.
+- Un bloc ou un champ inconnu est ignoré et signalé dans le journal du module.
+
+### 4.2 Blocs
+
+| Bloc | Champs |
+|---|---|
+| `heading` | `text`, `level` (2 ou 3) |
+| `text` | `text` |
+| `alert` | `level` (`info`, `success`, `warning`, `danger`), `text` |
+| `badge` | `text`, `level` |
+| `code` | `text` |
+| `keyvalue` | `items` : `[{"label":…, "value":…}]` |
+| `table` | `columns`, `rows`, et pour chaque ligne des `actions` (bouton) facultatives |
+| `form` | `id`, `fields`, `submit` |
+| `button` | `action`, `label`, `confirm` (facultatif) |
+| `link` | `page`, `label` : une page du même module seulement |
+| `progress` | `job` : identifiant d'une tâche (§6) ; le panneau la suit et montre son résultat |
+| `secret` | `job`, `name` : un secret du résultat de la tâche, montré une fois |
+
+Champs de formulaire : `text`, `email`, `password`, `number`, `textarea`, `select`, `checkbox`, `toggle`. Chacun a `name`, `label`, et selon le type `value`, `required`, `max`, `min`, `options`, `help`, `shows` (pour `toggle` : noms des champs montrés quand la case est cochée).
+
+### 4.3 Actions
+
+1. Le panneau dessine le formulaire avec son jeton CSRF et un champ caché qui contient la **définition signée** du formulaire : page, identifiant, noms, types et longueurs des champs, utilisateur, durée. La signature est un HMAC tiré du secret de l'application.
+2. À l'envoi, le panneau vérifie le jeton, la signature, les droits de l'utilisateur, puis convertit chaque valeur selon son type. Un champ non déclaré est refusé.
+3. Il transmet au module `POST /ui/<page>` :
+
+   ```json
+   {"action": "create", "values": {"domainName": "erp.exemple.fr", "version": "24.0.4", "sendCredentials": true}}
+   ```
+
+4. Le module répond par une page (par exemple le formulaire avec ses erreurs) ou par une redirection :
+
+   ```json
+   {"redirect": "installed", "flash": {"level": "success", "text": "The site is being created."}}
+   ```
+
+   Erreurs par champ : `{"ui":1, …, "errors": {"domainName": ["This domain is already used."]}}`.
+
+## 5. Du module vers le panneau : le socket des capacités
+
+Chaque appel est vérifié (module activé, permission approuvée, site du module, tâche en cours) et inscrit au journal d'audit.
+
+| Requête | Permission |
+|---|---|
+| `GET /v1/server` | `server.read` |
+| `GET /v1/php` | `server.php.read` : `[{"version":"8.4","extensions":["curl","gd",…]}]` |
+| `GET /v1/databases/servers` | `databases.servers.read` : `[{"engine":"mysql","version":"11.8"}]` |
+| `GET /v1/clients` | `clients.read` (requête d'un administrateur, avec `W3P-Request-Id`) |
+| `POST /v1/fetch` | `net.fetch` : `{"url":"https://api.github.com/repos/Dolibarr/dolibarr/releases"}` |
+| `POST /v1/jobs` | ouvre une tâche (§6), avec `W3P-Request-Id` |
+| `POST /v1/sites` | `sites.create` : `{"domainName":…, "siteUser":…, "phpVersion":…, "vhostTemplate":"Dolibarr", "login":{…}}` |
+| `POST /v1/sites/{id}/databases` | `site.databases.create` : `{"engine":"mysql","dbPrefix":"dolidb","userPrefix":"dolius"}` |
+| `POST /v1/sites/{id}/databases/{name}/execute` | `site.databases.execute` : `{"sql":"…"}` |
+| `POST /v1/sites/{id}/archive` | `site.archive.deploy` : `{"url":…, "sha256":…, "dir":"", "strip":1}` ; sans `sha256`, rend l'empreinte calculée pour que le module la mémorise |
+| `GET`, `PUT`, `DELETE /v1/sites/{id}/files/{chemin}` | `site.files.read`, `site.files.write` ; `PUT` avec `{"content":"<base64>","mode":"640"}` |
+| `POST /v1/sites/{id}/chmod` | `site.files.write` : `{"path":…, "recursive":true, "dirs":"750", "files":"640"}` |
+| `POST /v1/sites/{id}/php` | `site.php.run` : `{"phpVersion":"8.4", "dir":"htdocs/install", "script":"step1.php", "args":[…], "timeout":120}` |
+| `POST /v1/sites/{id}/client` | `sites.assign` : `{"clientId":12}` |
+| `POST /v1/sites/{id}/mail` | `mail.send` : `{"subject":…, "text":…}`, au client rattaché |
+| `POST /v1/audit` | `audit.write` : `{"name":"SITE_CREATE","data":{…}}` |
+
+Les chemins `{chemin}` et `dir` sont relatifs au dossier du site ; le cœur refuse `..`, les chemins absolus et les liens qui sortent du dossier.
+
+Tout appel marqué « tâche » au §8 de [doc_modules-externes.md](doc_modules-externes.md#8-permissions) porte `W3P-Job-Id`.
+
+## 6. Tâches
+
+| Requête | Rôle |
+|---|---|
+| `POST /v1/jobs` (avec `W3P-Request-Id`) | ouvre une tâche : `{"name":"site.create","label":"erp.exemple.fr"}` → `{"id":"j_…"}` |
+| `POST /v1/jobs/{id}/progress` | `{"step":3,"steps":11,"text":"Downloading Dolibarr 24.0.4"}` |
+| `POST /v1/jobs/{id}/finish` | `{"result":{…},"secrets":{"password":"…"}}` ou `{"error":{"code":"…","text":"…"}}` |
+
+- Une tâche dure 1 h au plus. Passé ce délai, ou si le module s'arrête, le cœur la marque en échec.
+- **Une tâche en échec voit ses sites retirés par le cœur** (sites créés par `POST /v1/sites` pendant cette tâche, avec leurs bases et leur compte).
+- Les `secrets` sont chiffrés dès leur réception. Ils sont rendus une fois, puis effacés : au bloc `secret` de la page qui suit la tâche, ou à `GET /api/v1/jobs/{id}` pour la clé d'API qui l'a lancée. Ils sont effacés au bout de 24 h s'ils ne sont jamais lus.
+- Le résultat sans les secrets est gardé comme les autres tâches de l'API.
+
+## 7. Routes d'API
+
+Une route déclarée dans le manifeste :
+
+```json
+{"method": "POST", "path": "sites", "scope": "write", "min_role": "site_manager", "schema": {"type": "object", "…": "…"}}
+```
+
+devient `POST /api/v1/modules/<id>/sites`. `w3panel-api` :
+
+1. vérifie la clé, la portée `<id>:write`, le rôle minimal et l'état du module ;
+2. vérifie le corps contre `schema` (JSON Schema réduit : `type`, `properties`, `required`, `enum`, `maxLength`, `minLength`) ;
+3. transmet `POST /api/sites` au module, avec le contexte du §2 ;
+4. rend la réponse du module : `200` (`{"data":…}`), `202` (`{"job":"j_…"}`), `422` (`{"errors":{"champ":["…"]}}`), avec la forme d'erreur de l'API.
+
+## 8. Erreurs et bornes
+
+Forme des erreurs dans les deux sens : `{"error":{"code":"PERMISSION_DENIED","message":"…"}}`, avec le statut HTTP.
+
+| Code | Sens |
+|---|---|
+| `PROTOCOL_UNSUPPORTED` | version de protocole non comprise |
+| `PERMISSION_DENIED` | permission absente, non approuvée, ou rôle insuffisant |
+| `NOT_MODULE_SITE` | le site n'a pas été créé par ce module |
+| `JOB_REQUIRED` | appel marqué « tâche » sans tâche en cours |
+| `HOST_NOT_ALLOWED` | hôte absent du manifeste |
+| `NOT_FOUND`, `INVALID`, `TOO_LARGE`, `RATE_LIMITED`, `UNAVAILABLE`, `INTERNAL` | sens habituel |
+
+| Borne | Valeur |
+|---|---|
+| page JSON | 1 Mio, 1 000 lignes de tableau |
+| corps d'une requête | 1 Mio (8 Mio pour un fichier) |
+| connexion, réponse | 2 s, 30 s |
+| tâche | 1 h |
+| appels au socket des capacités | 60 par seconde et par module |
+| `net.fetch` | 1 Mio, 10 s |
+| archive | 200 Mio |
+| `site.php.run` | 10 min |

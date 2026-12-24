@@ -39,6 +39,7 @@ The product has been called W3Panel everywhere since 0.40.0 (G-430): Go module, 
 - [Monitoring](modules/monitoring.md) — metrics, dashboard, thresholds, notifications, external alerts, uptime probe, quotas.
 - [Site and server security](modules/site-security.md) — web application firewall, firewall, Login Protection, antivirus, per-site protections, host administration.
 - [Optional modules](modules/optional-modules.md) — module system, Git, Console, MCP; writing a new module.
+- [Official external modules](modules/external-modules.md) and their [protocol](modules/external-modules-protocol.md) — **specification, not delivered yet**: signed, confined modules installed from the Modules page; Dolibarr first.
 - [Utilities](modules/utilities.md) — APT repositories, cross-cutting packages, documentation checks.
 
 ### Implementation
