@@ -196,7 +196,7 @@ func TestTrustedKeys(t *testing.T) {
 	if len(TrustedKeys) != 1 {
 		t.Fatalf("%d clés compilées, 1 attendue", len(TrustedKeys))
 	}
-	const want = "wg+sWN4lpmu6sq7niyj+YFORSSMeFreZUt4GORfFlNA="
+	const want = "DtQteMDNjQT2+Gz2BZpRO1CrNvpeK3rJn7Ww8Sx/Q6M="
 	if got := base64.StdEncoding.EncodeToString(TrustedKeys[0]); got != want {
 		t.Errorf("clé compilée %s, %s attendue", got, want)
 	}

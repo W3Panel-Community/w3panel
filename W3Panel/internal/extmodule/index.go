@@ -26,7 +26,7 @@ const IndexFutureSlack = 24 * time.Hour
 // Une liste, pour pouvoir changer de clé : l'ancienne reste le temps que les serveurs se mettent
 // à jour. Leur clé privée est chiffrée sur le poste de l'éditeur (w3panel-modtool keygen).
 var TrustedKeys = []ed25519.PublicKey{
-	mustKey("wg+sWN4lpmu6sq7niyj+YFORSSMeFreZUt4GORfFlNA="), // 24 déc. 2026
+	mustKey("DtQteMDNjQT2+Gz2BZpRO1CrNvpeK3rJn7Ww8Sx/Q6M="), // 25 déc. 2026
 }
 
 // mustKey décode une clé publique compilée ; une clé illisible arrête le programme (et les essais).
