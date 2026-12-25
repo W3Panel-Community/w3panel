@@ -14,6 +14,7 @@ import (
 	"w3panel/internal/account"
 	"w3panel/internal/extmanage"
 	"w3panel/internal/extmodule"
+	"w3panel/internal/extmodule/host"
 	"w3panel/internal/extpage"
 	"w3panel/internal/session"
 	"w3panel/internal/web"
@@ -52,6 +53,8 @@ type ExtJob struct {
 	State       string
 	Step, Steps int
 	Text        string
+	// Notes : messages du panneau, à traduire (échec sans texte du module, retrait des sites).
+	Notes []string
 }
 
 // extRole : rôle du compte, tel que le protocole le nomme.
@@ -141,6 +144,11 @@ func (p *Panel) extModulePages(next http.Handler) http.Handler {
 			return
 		}
 		x.caller = extmanage.Caller{RequestID: hex.EncodeToString(reqID), UserID: u.ID, Role: extRole(u), Locale: Locale(r.Context())}
+		if p.ExtHost != nil {
+			c := requestClient(r)
+			defer p.ExtHost.Begin(x.caller.RequestID, host.Request{Module: id, User: u, Locale: x.caller.Locale, IP: c.IP, UserAgent: c.UserAgent,
+				Action: r.Method == http.MethodPost})()
+		}
 		extendForLongOperation(w) // réponse du module : 30 s, plus que le délai ordinaire
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
@@ -361,7 +369,7 @@ func (x *extPageRequest) block(r *http.Request, b *extpage.Block) (map[string]an
 		if err != nil {
 			return nil, err
 		}
-		v["job"], v["pageUrl"] = extJobView(job), x.self()
+		v["job"], v["pageUrl"] = extJobView(x.p.translator(r), job), x.self()
 		v["statusUrl"] = "/module-jobs/" + x.card.ID + "/" + b.Job
 	case "secret":
 		v["label"], v["secret"], v["state"] = b.Label, "", "gone"
@@ -427,11 +435,18 @@ func extFieldViews(tr func(string) string, b *extpage.Block) []any {
 	return out
 }
 
-func extJobView(j *ExtJob) map[string]any {
+func extJobView(tr func(string) string, j *ExtJob) map[string]any {
 	if j == nil {
 		return map[string]any{"state": "unknown", "step": 0, "steps": 0, "text": ""}
 	}
-	return map[string]any{"state": j.State, "step": j.Step, "steps": j.Steps, "text": j.Text}
+	texts := []string{}
+	if j.Text != "" {
+		texts = append(texts, j.Text)
+	}
+	for _, n := range j.Notes {
+		texts = append(texts, tr(n))
+	}
+	return map[string]any{"state": j.State, "step": j.Step, "steps": j.Steps, "text": strings.Join(texts, " ")}
 }
 
 // extJobStatus : avancement d'une tâche pour le bloc « progress » (JSON) ; au compte qui l'a
@@ -457,5 +472,5 @@ func (p *Panel) extJobStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(extJobView(job))
+	_ = json.NewEncoder(w).Encode(extJobView(p.translator(r), job))
 }

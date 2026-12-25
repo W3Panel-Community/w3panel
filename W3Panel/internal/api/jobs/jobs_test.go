@@ -466,8 +466,9 @@ func TestShutdownGrace(t *testing.T) {
 	quick := make(chan struct{})
 	never := make(chan struct{})
 	j1, _ := m.Submit("a", "1", "k1", "k1", blocker(quick))
-	j2, _ := m.Submit("a", "2", "k2", "k2", blocker(never))
+	// j2 après le démarrage de j1 : soumises ensemble, j2 pouvait prendre la seule place.
 	waitStatus(t, m, j1.ID, Running)
+	j2, _ := m.Submit("a", "2", "k2", "k2", blocker(never))
 	go func() { time.Sleep(50 * time.Millisecond); close(quick) }()
 	start := time.Now()
 	m.Shutdown(300 * time.Millisecond)

@@ -8738,6 +8738,30 @@
                 <source>This page has changed or is too old. Check it and try again.</source>
                 <target>Cette page a changé ou est trop ancienne. Vérifiez-la et réessayez.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g442-001">
+                <source>The task took more than one hour.</source>
+                <target>La tâche a duré plus d'une heure.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g442-002">
+                <source>The module stopped during the task.</source>
+                <target>Le module s'est arrêté pendant la tâche.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g442-003">
+                <source>The panel was restarted during the task.</source>
+                <target>Le panneau a redémarré pendant la tâche.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g442-004">
+                <source>The task failed: what it created is being removed.</source>
+                <target>La tâche a échoué : ce qu'elle a créé est en cours de retrait.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g442-005">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>Un site qu'elle a créé n'a pas pu être retiré : un administrateur doit le supprimer.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g442-006">
+                <source>External module: a site could not be removed</source>
+                <target>Module externe : un site n'a pas pu être retiré</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

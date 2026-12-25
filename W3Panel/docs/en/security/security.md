@@ -428,6 +428,7 @@ a hint of them.
 | Panel → `w3panel-api` (`/api/v1/` relay) | HTTPS on loopback | the panel only accepts the peer that presents the public key of the panel certificate (`relayPeerKey`), strips cookies and client address headers, sets `X-Forwarded-For` and the token `api.RelayToken`; no relay over plain HTTP (`internal/panel/apirelay.go`) |
 | Panel → Adminer | FastCGI over Unix socket `/run/w3panel-adminer/php-fpm.sock` | group `w3panel-adminer`; automatic login prepared by the panel (`internal/adminer`, `internal/fastcgi`) |
 | Panel → ACME-DNS | API over Unix socket `/run/w3panel-acmedns/api.sock` (0660) | group `w3panel-acmedns` |
+| External modules → panel | HTTP over Unix socket `/run/w3panel/modcore.sock` (0666) | account of the process (`SO_PEERCRED`): only `w3panel-mod-*` accounts pass, before anything is read; approved permissions reread on each call (`internal/extmodule/host`) |
 | Sites → ClamAV relay | socket `/run/w3panel-clamav/clamd.sock` (group `w3panel-sites`) | only scan commands are passed on (`internal/clamrelay`) |
 | nginx → PHP-FPM, Redis, applications | per-site Unix sockets | socket permissions and group; application gateway held by root (`w3panel-app@.socket`) |
 | Panel → SQL servers | TCP or socket; certificate authority checked for a remote server | panel account (MariaDB) or role `w3panel` (PostgreSQL, `scram-sha-256`) |

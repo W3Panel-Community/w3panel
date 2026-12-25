@@ -24,6 +24,10 @@ UMask=0027
 # /etc/sudoers.d/w3panel) : NoNewPrivileges, ProtectSystem ou ProtectHome casseraient sudo
 # et ses écritures (/etc/nginx, /home/<site>).
 PrivateTmp=yes
+# /run/w3panel : socket des capacités des modules externes (modcore.sock). Le dossier est
+# traversable par tous ; le panneau n'accepte que les comptes w3panel-mod-* (SO_PEERCRED).
+RuntimeDirectory=w3panel
+RuntimeDirectoryMode=0755
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes

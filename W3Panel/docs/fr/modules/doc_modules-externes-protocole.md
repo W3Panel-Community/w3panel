@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules-protocol.md) · **Français**
 
-> **Spécification en cours de réalisation.** Sont dans le code : les trois requêtes `/w3p/v1/*` du §3 (`internal/extmanage`), les pages et les actions du §4 (`internal/extpage`, `internal/panel/extpages.go`). Le socket des capacités, les tâches et les routes d'API restent à faire ; en attendant, les blocs `progress` et `secret` disent que la tâche n'est plus disponible.
+> **Spécification en cours de réalisation.** Sont dans le code : les trois requêtes `/w3p/v1/*` du §3 (`internal/extmanage`), les pages et les actions du §4 (`internal/extpage`, `internal/panel/extpages.go`), et du §5 et du §6 (`internal/extmodule/host`) : `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites` (création) et les tâches. Les autres requêtes sur les sites (`/v1/sites/{id}/…`) et les routes d'API restent à faire.
 
 Le fonctionnement d'ensemble, le manifeste, les permissions et le cycle de vie sont décrits dans [docs/fr/modules/doc_modules-externes.md](doc_modules-externes.md).
 
@@ -133,7 +133,7 @@ Champs de formulaire : `text`, `email`, `password`, `number`, `textarea`, `selec
 
 ## 5. Du module vers le panneau : le socket des capacités
 
-Chaque appel est vérifié (module activé, permission approuvée, site du module, tâche en cours) et inscrit au journal d'audit.
+HTTP sur `/run/w3panel/modcore.sock`, en JSON, avec l'en-tête `W3P-Protocol: 1`. Le module est reconnu par le compte de son processus (`SO_PEERCRED`) ; tout autre compte est coupé avant la lecture. Chaque appel est vérifié (module activé, permission approuvée, site du module, tâche en cours). Une tâche ouverte ou finie, un site créé ou retiré et `audit.write` vont au journal d'audit ; les lectures n'y vont pas.
 
 | Requête | Permission |
 |---|---|
@@ -141,9 +141,9 @@ Chaque appel est vérifié (module activé, permission approuvée, site du modul
 | `GET /v1/php` | `server.php.read` : `[{"version":"8.4","extensions":["curl","gd",…]}]` |
 | `GET /v1/databases/servers` | `databases.servers.read` : `[{"engine":"mysql","version":"11.8"}]` |
 | `GET /v1/clients` | `clients.read` (requête d'un administrateur, avec `W3P-Request-Id`) |
-| `POST /v1/fetch` | `net.fetch` : `{"url":"https://api.github.com/repos/Dolibarr/dolibarr/releases"}` |
+| `POST /v1/fetch` | `net.fetch` : `{"url":"https://api.github.com/repos/Dolibarr/dolibarr/releases"}` → `{"status":200,"contentType":"application/json","body":"…"}` ; port 443, texte ou JSON, 1 Mio et 10 s au plus, redirections non suivies, adresses privées refusées |
 | `POST /v1/jobs` | ouvre une tâche (§6), avec `W3P-Request-Id` |
-| `POST /v1/sites` | `sites.create` : `{"domainName":…, "siteUser":…, "phpVersion":…, "vhostTemplate":"Dolibarr", "login":{…}}` |
+| `POST /v1/sites` | `sites.create` : `{"domainName":…, "siteUser":…, "phpVersion":…, "vhostTemplate":"Dolibarr", "login":{"sshKeys":…, "password":…, "ftpPassword":…}}` → `{"id":12, "domainName":…, "siteUser":…, "phpVersion":…, "home":…, "rootDirectory":…}` ; le modèle doit être dans `vhost_templates` |
 | `POST /v1/sites/{id}/databases` | `site.databases.create` : `{"engine":"mysql","dbPrefix":"dolidb","userPrefix":"dolius"}` |
 | `POST /v1/sites/{id}/databases/{name}/execute` | `site.databases.execute` : `{"sql":"…"}` |
 | `POST /v1/sites/{id}/archive` | `site.archive.deploy` : `{"url":…, "sha256":…, "dir":"", "strip":1}` ; sans `sha256`, rend l'empreinte calculée pour que le module la mémorise |
@@ -152,11 +152,13 @@ Chaque appel est vérifié (module activé, permission approuvée, site du modul
 | `POST /v1/sites/{id}/php` | `site.php.run` : `{"phpVersion":"8.4", "dir":"htdocs/install", "script":"step1.php", "args":[…], "timeout":120}` |
 | `POST /v1/sites/{id}/client` | `sites.assign` : `{"clientId":12}` |
 | `POST /v1/sites/{id}/mail` | `mail.send` : `{"subject":…, "text":…}`, au client rattaché |
-| `POST /v1/audit` | `audit.write` : `{"name":"SITE_CREATE","data":{…}}` |
+| `POST /v1/audit` | `audit.write` : `{"name":"SITE_CREATE","data":{…}}`, inscrit sous le nom `EXT_<ID>_SITE_CREATE` (4 Kio au plus) |
 
 Les chemins `{chemin}` et `dir` sont relatifs au dossier du site ; le cœur refuse `..`, les chemins absolus et les liens qui sortent du dossier.
 
 Tout appel marqué « tâche » au §8 de [doc_modules-externes.md](doc_modules-externes.md#8-permissions) porte `W3P-Job-Id`.
+
+Erreurs : `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["…"]}}}`. `fields` n'est donné que pour un site refusé (422) : messages traduits dans la langue de l'utilisateur, à remettre tels quels dans `errors`. Au-delà de 60 appels par seconde, le module reçoit 429.
 
 ## 6. Tâches
 
@@ -166,10 +168,12 @@ Tout appel marqué « tâche » au §8 de [doc_modules-externes.md](doc_modules-
 | `POST /v1/jobs/{id}/progress` | `{"step":3,"steps":11,"text":"Downloading Dolibarr 24.0.4"}` |
 | `POST /v1/jobs/{id}/finish` | `{"result":{…},"secrets":{"password":"…"}}` ou `{"error":{"code":"…","text":"…"}}` |
 
-- Une tâche dure 1 h au plus. Passé ce délai, ou si le module s'arrête, le cœur la marque en échec.
+- Une tâche ne s'ouvre que pendant une **action** (formulaire ou bouton) d'un administrateur ou d'un gestionnaire, jamais à l'affichage d'une page. Un module en a 4 en cours au plus.
+- Elle dure 1 h au plus. Passé ce délai, si le processus qui l'a ouverte s'arrête ou si le panneau redémarre, le cœur la marque en échec.
+- Les droits de l'utilisateur sont relus à chaque appel : un compte désactivé ou rétrogradé ne peut plus rien faire par une tâche déjà ouverte.
 - **Une tâche en échec voit ses sites retirés par le cœur** (sites créés par `POST /v1/sites` pendant cette tâche, avec leurs bases et leur compte).
-- Les `secrets` sont chiffrés dès leur réception. Ils sont rendus une fois, puis effacés : au bloc `secret` de la page qui suit la tâche, ou à `GET /api/v1/jobs/{id}` pour la clé d'API qui l'a lancée. Ils sont effacés au bout de 24 h s'ils ne sont jamais lus.
-- Le résultat sans les secrets est gardé comme les autres tâches de l'API.
+- Les `secrets` sont chiffrés dès leur réception. Ils sont rendus une fois, puis effacés : au bloc `secret` de la page qui suit la tâche, ou à `GET /api/v1/jobs/{id}` pour la clé d'API qui l'a lancée. Ils sont effacés au bout de 24 h s'ils ne sont jamais lus. 10 au plus, de 1024 caractères.
+- La tâche, sans les secrets, est gardée 30 jours après sa fin.
 
 ## 7. Routes d'API
 

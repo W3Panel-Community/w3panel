@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules.md) · **Français**
 
-> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), et l'onglet « Modules externes » de la page Modules (`internal/extmanage`, `internal/panel/extmodules.go`), la carte et les pages des modules (`internal/extpage`, `internal/panel/extpages.go`). Le socket des capacités, les tâches, l'API et la page de réglages des modules restent à faire ; aucun module n'est encore publié dans le catalogue officiel. La clé publique de signature est compilée (`extmodule.TrustedKeys`). Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
+> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), et l'onglet « Modules externes » de la page Modules (`internal/extmanage`, `internal/panel/extmodules.go`), la carte et les pages des modules (`internal/extpage`, `internal/panel/extpages.go`). Le socket des capacités (`internal/extmodule/host`) a les tâches, les secrets, le retour arrière, les lectures, `net.fetch`, `sites.create` et `audit.write`. Les autres permissions sur les sites, `mail.send`, l'API et la page de réglages des modules restent à faire ; aucun module n'est encore publié dans le catalogue officiel. La clé publique de signature est compilée (`extmodule.TrustedKeys`). Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
 
 Le protocole entre le panneau et un module est décrit dans [docs/fr/modules/doc_modules-externes-protocole.md](doc_modules-externes-protocole.md). Les modules compilés dans W3Panel (Git, Console, MCP) sont décrits dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
 
@@ -72,7 +72,7 @@ w3panel-api ── /api/v1/modules/<id>/… ──>   /run/w3panel/modcore.sock 
 ```
 
 - Le **module décide** : formulaire, validation des valeurs, ordre des étapes, résultat.
-- Le **cœur agit** : il crée le site et la base, télécharge, écrit les fichiers, lance PHP. Il vérifie chaque appel, l'inscrit au journal d'audit et garde le retour arrière.
+- Le **cœur agit** : il crée le site et la base, télécharge, écrit les fichiers, lance PHP. Il vérifie chaque appel, inscrit au journal d'audit ceux qui changent quelque chose et garde le retour arrière.
 - Le **panneau ne contacte jamais un module au démarrage**. Un module arrêté, en panne ou muet n'empêche aucune page du panneau de s'afficher : sa zone montre « Module unavailable ».
 
 Code prévu dans W3Panel :
@@ -102,7 +102,7 @@ Un seul nom par module, `w3panel-mod-<id>`, sur le modèle de `w3panel-acmedns` 
 | Données du module | `/var/lib/w3panel-mod-dolibarr/` (`StateDirectory`, compte du module, 0700) |
 | Sauvegarde d'avant mise à jour | `/var/backups/w3panel-mod-dolibarr/data-<version>.tar.gz` (root, 0700) : une seule, celle de la version précédente |
 | Paquet | `w3panel-mod-dolibarr_1.0.0_amd64.tar.gz` |
-| Socket des capacités | `/run/w3panel/modcore.sock`, monté dans l'espace du module par `BindPaths=` |
+| Socket des capacités | `/run/w3panel/modcore.sock` ; `/run/w3panel` est créé par `w3panel.service` (`RuntimeDirectory=`) et visible des modules sans réglage de leur unité, même après un redémarrage du panneau |
 
 ## 5. Le paquet et le manifeste
 
@@ -257,7 +257,7 @@ Une longue opération (la création d'un site Dolibarr prend environ 35 s) se fa
 1. Pendant une requête d'un utilisateur (page du panneau ou appel d'API), le module ouvre une tâche sur le socket des capacités. Le cœur l'enregistre au nom de l'utilisateur ou de la clé d'API.
 2. Le module travaille en arrière-plan, en appelant ses permissions avec l'identifiant de la tâche.
 3. Il signale l'avancement (une étape et un texte), puis la fin (résultat et secrets).
-4. **Retour arrière par le cœur** : si la tâche échoue, dépasse 1 h, ou si le module s'arrête, le cœur supprime les sites créés pendant la tâche, avec leurs bases et leur compte, par la suppression ordinaire.
+4. **Retour arrière par le cœur** : si la tâche échoue, dépasse 1 h, ou si le module s'arrête (mise à jour ou désactivation comprises), le cœur supprime les sites créés pendant la tâche, avec leurs bases et leur compte, par la suppression ordinaire. Un redémarrage du panneau met aussi la tâche en échec ; ses sites sont retirés au démarrage. Un site qui ne peut pas être retiré est gardé et signalé par une notification ; le panneau réessaie une fois, à son démarrage suivant.
 5. **Secrets montrés une fois** : les mots de passe du résultat sont gardés chiffrés, montrés une seule fois au navigateur ou à la clé d'API qui a lancé la tâche, puis effacés. S'ils ne sont jamais lus, ils sont effacés au bout de 24 h. Ils ne figurent ni dans la liste des tâches, ni dans le journal.
 
 ## 10. Interface : page Modules, cartes, pages décrites en JSON

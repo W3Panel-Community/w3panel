@@ -69,7 +69,7 @@ Exception to the dates: `w3panel_session.created_at` and `last_seen_at` are inte
    - no base table: schema and data created ("créée");
    - all base tables present: version recorded without changing anything ("reconnue");
    - only some of them: `store.ErrPartialSchema`, nothing is changed, exit code 2.
-2. **Versions 2 to 45**: each file of `store.Migrations` that is not yet recorded, each in its own transaction (`DB.InTx`). An error stops the sequence; migrations already run stay applied.
+2. **Versions 2 to 46**: each file of `store.Migrations` that is not yet recorded, each in its own transaction (`DB.InTx`). An error stops the sequence; migrations already run stay applied.
 
 The tracking table is created if needed in the transaction of the first migration (`store.record`):
 
@@ -97,6 +97,7 @@ Sample output (`app.DBMigrate`):
 ```sh
 $ runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db migrate
 migration 45 (extmodule) : appliquée
+migration 46 (extmodule_job) : appliquée
 module git, migration 4 (publication) : appliquée
 ```
 
@@ -146,6 +147,7 @@ Database already up to date: `base à jour`.
 | 43 | `alert_delivery` | alert delivery queue, ongoing problems, `notification.local_only` and `resolves` columns |
 | 44 | `site_suspended` | `site.suspended_at` and `suspended_by` columns |
 | 45 | `extmodule` | `w3panel_extmodule` table |
+| 46 | `extmodule_job` | `w3panel_extmodule_job` and `w3panel_extmodule_site` tables |
 
 The comment at the top of each `internal/store/sql/00NN_*.sql` file describes its columns; it is the reference for the exact meaning of a value.
 
@@ -170,7 +172,7 @@ Severities (`store.Drift`):
 | missing non-unique index | `info` |
 | extra table or column (migrations, modules) | `info` |
 
-Exit codes: 0 ("schéma conforme"), 1 (opening or read error), 2 (blocking drift or pending migration). On an up-to-date database, the tables of migrations 2 to 45 and of the modules show up as `[info] table supplémentaire : …`, and the columns added to base tables (for example `site.suspended_at`) as `[info] … colonne supplémentaire`. The panel refuses to start on any drift of severity `erreur`.
+Exit codes: 0 ("schéma conforme"), 1 (opening or read error), 2 (blocking drift or pending migration). On an up-to-date database, the tables of migrations 2 to 46 and of the modules show up as `[info] table supplémentaire : …`, and the columns added to base tables (for example `site.suspended_at`) as `[info] … colonne supplémentaire`. The panel refuses to start on any drift of severity `erreur`.
 
 ## 5. Module migrations
 
@@ -356,6 +358,8 @@ Details: [../modules/monitoring.md](../modules/monitoring.md).
 | `w3panel_module_migration` | module migrations | see §5 | PK (`module`, `version`) |
 | `w3panel_module_site` | modules allowed per site | `module` VARCHAR(32); `site_id` → site (cascade); `created_at` DATETIME NN | PK (`module`, `site_id`); index `site_id`. No row: module not allowed on the site |
 | `w3panel_extmodule` | installed external modules | `id` VARCHAR(20); `name`, `version` NN; `previous_version` (empty: none); `permissions`, `fetch_hosts`, `archive_hosts` TEXT (approved JSON arrays); `enabled` INTEGER; `installed_at`, `updated_at` DATETIME NN | PK `id` |
+| `w3panel_extmodule_job` | jobs of external modules (30 days after they end) | `id` VARCHAR(64); `module`, `name`, `user_id`, `user_name`, `user_role` NN; `label`, `text`, `error_code`, `error_text`; `state` (`running`, `undoing`, `done`, `failed`); `step`, `steps`; `result` TEXT (JSON); `secrets` TEXT (encrypted, erased once read or after 24 h); `undo` (empty, `failed`, `abandoned`); `created_at`, `finished_at` | PK `id`; index (`state`) |
+| `w3panel_extmodule_site` | sites created by external modules | `module`, `job_id`, `domain_name`, `site_user`, `created_at` NN; `site_id` → site (cascade; empty during the creation) | UNIQUE (`site_id`); index (`job_id`) |
 
 Families of `config` keys found in the code (non-exhaustive list; reference: [../configuration/configuration.md](../configuration/configuration.md)): `remote_backup_*` (remote backup), `w3panel_alerts_settings` (JSON of the alerts) and `w3panel_alerts_cursor`, `w3panel_alerts_repeat_hours`, `w3panel_task_last_<task>` / `w3panel_task_watch_<task>` (task freshness, `internal/taskstate`), `module.<name>.enabled` and `module.console.*`, `loginprotection.*`, `waf_*`, `site_access_default_*`, `acmedns_enabled`, `custom_domain*`, `le_private_key`, cloud provider keys (`hetzner_api_token`, `aws_*`…), `host_rebuild_journal` (resumption of `w3panel-rebuild`), `monitor_oom_kill_last`, `instance_uid`, `release_channel`.
 

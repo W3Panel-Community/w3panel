@@ -715,3 +715,20 @@ func TestFrenchLabelsModulePagesG441(t *testing.T) {
 		}
 	}
 }
+
+// Lot O5a (G-442) : causes d'échec d'une tâche d'un module externe, données par le panneau.
+func TestFrenchLabelsModuleJobsG442(t *testing.T) {
+	c := cat(t)
+	for _, s := range []string{
+		"The task took more than one hour.",
+		"The module stopped during the task.",
+		"The panel was restarted during the task.",
+		"The task failed: what it created is being removed.",
+		"A site it created could not be removed: an administrator must delete it.",
+		"External module: a site could not be removed",
+	} {
+		if got := c.Trans(s, "messages", "fr", nil); got == s {
+			t.Errorf("%q non traduit", s)
+		}
+	}
+}

@@ -27,6 +27,7 @@ import (
 	"w3panel/internal/customdomain"
 	"w3panel/internal/databases"
 	"w3panel/internal/extmanage"
+	"w3panel/internal/extmodule/host"
 	"w3panel/internal/filemanager"
 	"w3panel/internal/firewall"
 	"w3panel/internal/form"
@@ -183,6 +184,8 @@ type Panel struct {
 	ExtFormKey []byte
 	// ExtJobs : tâches des modules externes (lot O5) ; nil : aucune.
 	ExtJobs ExtJobs
+	// ExtHost : socket des capacités des modules externes (lot O5 ; NewExtHost) ; nil : aucun.
+	ExtHost *host.Host
 	// ModuleHomeRoot : dossier des comptes des sites pour les fichiers prêtés aux modules
 	// (EndpointHost.Files, G-416) ; vide : /home. Remplacé dans les essais.
 	ModuleHomeRoot string

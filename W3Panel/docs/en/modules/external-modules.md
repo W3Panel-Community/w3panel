@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes.md)
 
-> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), and the "External modules" tab of the Modules page (`internal/extmanage`, `internal/panel/extmodules.go`), the card and pages of modules (`internal/extpage`, `internal/panel/extpages.go`). The capabilities socket, jobs, the API and the settings page of modules are still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
+> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), and the "External modules" tab of the Modules page (`internal/extmanage`, `internal/panel/extmodules.go`), the card and pages of modules (`internal/extpage`, `internal/panel/extpages.go`). The capabilities socket (`internal/extmodule/host`) has jobs, secrets, the rollback, the read calls, `net.fetch`, `sites.create` and `audit.write`. The other permissions on sites, `mail.send`, the API and the settings page of modules are still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
 
 The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
 
@@ -72,7 +72,7 @@ w3panel-api ── /api/v1/modules/<id>/… ──>   /run/w3panel/modcore.sock 
 ```
 
 - The **module decides**: form, validation of the values, order of the steps, result.
-- The **core acts**: it creates the site and the database, downloads, writes the files, runs PHP. It checks each call, records it in the audit log and keeps the rollback.
+- The **core acts**: it creates the site and the database, downloads, writes the files, runs PHP. It checks each call, records in the audit log those that change something and keeps the rollback.
 - The **panel never contacts a module at startup**. A stopped, failed or silent module prevents no panel page from showing: its area shows "Module unavailable".
 
 Planned code in W3Panel:
@@ -102,7 +102,7 @@ One single name per module, `w3panel-mod-<id>`, after `w3panel-acmedns` (account
 | Module data | `/var/lib/w3panel-mod-dolibarr/` (`StateDirectory`, module account, 0700) |
 | Backup before an update | `/var/backups/w3panel-mod-dolibarr/data-<version>.tar.gz` (root, 0700): only one, that of the previous version |
 | Package | `w3panel-mod-dolibarr_1.0.0_amd64.tar.gz` |
-| Capabilities socket | `/run/w3panel/modcore.sock`, mounted in the module's namespace by `BindPaths=` |
+| Capabilities socket | `/run/w3panel/modcore.sock`; `/run/w3panel` is created by `w3panel.service` (`RuntimeDirectory=`) and visible to modules without any setting in their unit, even after a restart of the panel |
 
 ## 5. The package and the manifest
 
@@ -257,7 +257,7 @@ A long operation (creating a Dolibarr site takes about 35 s) runs in a **job**:
 1. During a user's request (panel page or API call), the module opens a job on the capabilities socket. The core records it in the name of the user or of the API key.
 2. The module works in the background, calling its permissions with the job identifier.
 3. It reports progress (a step and a text), then the end (result and secrets).
-4. **Rollback by the core**: if the job fails, exceeds 1 h, or if the module stops, the core deletes the sites created during the job, with their databases and their account, through the ordinary deletion.
+4. **Rollback by the core**: if the job fails, exceeds 1 h, or if the module stops (update or disabling included), the core deletes the sites created during the job, with their databases and their account, through the ordinary deletion. A restart of the panel also fails the job; its sites are removed at startup. A site that cannot be removed is kept and reported by a notification; the panel tries once more, at its next startup.
 5. **Secrets shown once**: passwords in the result are kept encrypted, shown only once to the browser or API key that started the job, then erased. If they are never read, they are erased after 24 h. They appear neither in the job list nor in the log.
 
 ## 10. Interface: Modules page, cards, pages described in JSON

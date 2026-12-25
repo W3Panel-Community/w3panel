@@ -40,6 +40,7 @@ type extPagesWorld struct {
 	srv      *http.Server
 	page     string // réponse aux GET
 	reply    string // réponse aux POST
+	onPost   func(r *http.Request) string
 	posts    []string
 	requests []*http.Request
 }
@@ -80,6 +81,9 @@ func extPagesSetup(t *testing.T) *extPagesWorld {
 		if r.Method == http.MethodPost {
 			b, _ := io.ReadAll(r.Body)
 			w.posts = append(w.posts, string(b))
+			if w.onPost != nil {
+				w.reply = w.onPost(r)
+			}
 			io.WriteString(rw, w.reply)
 			return
 		}

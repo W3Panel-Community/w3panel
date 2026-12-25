@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes-protocole.md)
 
-> **Specification being implemented.** Already in the code: the three `/w3p/v1/*` requests of §3 (`internal/extmanage`), the pages and actions of §4 (`internal/extpage`, `internal/panel/extpages.go`). The capabilities socket, jobs and API routes are still to do; until then, the `progress` and `secret` blocks say that the job is no longer available.
+> **Specification being implemented.** Already in the code: the three `/w3p/v1/*` requests of §3 (`internal/extmanage`), the pages and actions of §4 (`internal/extpage`, `internal/panel/extpages.go`), and from §5 and §6 (`internal/extmodule/host`): `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites` (creation) and jobs. The other requests on sites (`/v1/sites/{id}/…`) and the API routes are still to do.
 
 The overall design, the manifest, the permissions and the life cycle are described in [docs/en/modules/external-modules.md](external-modules.md).
 
@@ -133,7 +133,7 @@ Form fields: `text`, `email`, `password`, `number`, `textarea`, `select`, `check
 
 ## 5. From the module to the panel: the capabilities socket
 
-Each call is checked (module enabled, permission approved, module's site, running job) and recorded in the audit log.
+HTTP over `/run/w3panel/modcore.sock`, in JSON, with the `W3P-Protocol: 1` header. The module is recognized by the account of its process (`SO_PEERCRED`); any other account is cut off before anything is read. Each call is checked (module enabled, permission approved, module's site, running job). A job opened or finished, a site created or removed and `audit.write` go to the audit log; reads do not.
 
 | Request | Permission |
 |---|---|
@@ -141,9 +141,9 @@ Each call is checked (module enabled, permission approved, module's site, runnin
 | `GET /v1/php` | `server.php.read`: `[{"version":"8.4","extensions":["curl","gd",…]}]` |
 | `GET /v1/databases/servers` | `databases.servers.read`: `[{"engine":"mysql","version":"11.8"}]` |
 | `GET /v1/clients` | `clients.read` (request from an administrator, with `W3P-Request-Id`) |
-| `POST /v1/fetch` | `net.fetch`: `{"url":"https://api.github.com/repos/Dolibarr/dolibarr/releases"}` |
+| `POST /v1/fetch` | `net.fetch`: `{"url":"https://api.github.com/repos/Dolibarr/dolibarr/releases"}` → `{"status":200,"contentType":"application/json","body":"…"}`; port 443, text or JSON, 1 MiB and 10 s at most, redirects not followed, private addresses refused |
 | `POST /v1/jobs` | opens a job (§6), with `W3P-Request-Id` |
-| `POST /v1/sites` | `sites.create`: `{"domainName":…, "siteUser":…, "phpVersion":…, "vhostTemplate":"Dolibarr", "login":{…}}` |
+| `POST /v1/sites` | `sites.create`: `{"domainName":…, "siteUser":…, "phpVersion":…, "vhostTemplate":"Dolibarr", "login":{"sshKeys":…, "password":…, "ftpPassword":…}}` → `{"id":12, "domainName":…, "siteUser":…, "phpVersion":…, "home":…, "rootDirectory":…}`; the template must be in `vhost_templates` |
 | `POST /v1/sites/{id}/databases` | `site.databases.create`: `{"engine":"mysql","dbPrefix":"dolidb","userPrefix":"dolius"}` |
 | `POST /v1/sites/{id}/databases/{name}/execute` | `site.databases.execute`: `{"sql":"…"}` |
 | `POST /v1/sites/{id}/archive` | `site.archive.deploy`: `{"url":…, "sha256":…, "dir":"", "strip":1}`; without `sha256`, returns the computed checksum so the module can record it |
@@ -152,11 +152,13 @@ Each call is checked (module enabled, permission approved, module's site, runnin
 | `POST /v1/sites/{id}/php` | `site.php.run`: `{"phpVersion":"8.4", "dir":"htdocs/install", "script":"step1.php", "args":[…], "timeout":120}` |
 | `POST /v1/sites/{id}/client` | `sites.assign`: `{"clientId":12}` |
 | `POST /v1/sites/{id}/mail` | `mail.send`: `{"subject":…, "text":…}`, to the attached client |
-| `POST /v1/audit` | `audit.write`: `{"name":"SITE_CREATE","data":{…}}` |
+| `POST /v1/audit` | `audit.write`: `{"name":"SITE_CREATE","data":{…}}`, recorded as `EXT_<ID>_SITE_CREATE` (4 KiB at most) |
 
 `{path}` and `dir` are relative to the site folder; the core refuses `..`, absolute paths and links that leave the folder.
 
 Every call marked "job" in §8 of [external-modules.md](external-modules.md#8-permissions) carries `W3P-Job-Id`.
+
+Errors: `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["…"]}}}`. `fields` is only given for a refused site (422): messages translated into the user's language, to put back as they are in `errors`. Beyond 60 calls per second, the module gets 429.
 
 ## 6. Jobs
 
@@ -166,10 +168,12 @@ Every call marked "job" in §8 of [external-modules.md](external-modules.md#8-pe
 | `POST /v1/jobs/{id}/progress` | `{"step":3,"steps":11,"text":"Downloading Dolibarr 24.0.4"}` |
 | `POST /v1/jobs/{id}/finish` | `{"result":{…},"secrets":{"password":"…"}}` or `{"error":{"code":"…","text":"…"}}` |
 
-- A job lasts at most 1 h. Past that delay, or if the module stops, the core marks it as failed.
+- A job is only opened during an **action** (form or button) of an administrator or a site manager, never while a page is displayed. A module has at most 4 running.
+- It lasts at most 1 h. Past that delay, if the process that opened it stops, or if the panel restarts, the core marks it as failed.
+- The user's rights are reread on each call: a disabled or demoted account can no longer do anything through a job already open.
 - **A failed job has its sites removed by the core** (sites created through `POST /v1/sites` during this job, with their databases and their account).
-- `secrets` are encrypted as soon as they are received. They are returned once, then erased: to the `secret` block of the page that follows the job, or to `GET /api/v1/jobs/{id}` for the API key that started it. They are erased after 24 h if they are never read.
-- The result without the secrets is kept like the other API jobs.
+- `secrets` are encrypted as soon as they are received. They are returned once, then erased: to the `secret` block of the page that follows the job, or to `GET /api/v1/jobs/{id}` for the API key that started it. They are erased after 24 h if they are never read. At most 10, of 1024 characters.
+- The job, without the secrets, is kept for 30 days after it ends.
 
 ## 7. API routes
 

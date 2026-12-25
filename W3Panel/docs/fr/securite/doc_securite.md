@@ -428,6 +428,7 @@ qu'un indice.
 | Panneau → `w3panel-api` (relais `/api/v1/`) | HTTPS sur la boucle locale | le panneau n'accepte que le pair qui présente la clé publique du certificat du panneau (`relayPeerKey`), retire cookies et en-têtes d'adresse du client, pose `X-Forwarded-For` et le jeton `api.RelayToken` ; pas de relais en HTTP clair (`internal/panel/apirelay.go`) |
 | Panneau → Adminer | FastCGI sur socket Unix `/run/w3panel-adminer/php-fpm.sock` | groupe `w3panel-adminer` ; connexion automatique préparée par le panneau (`internal/adminer`, `internal/fastcgi`) |
 | Panneau → ACME-DNS | API sur socket Unix `/run/w3panel-acmedns/api.sock` (0660) | groupe `w3panel-acmedns` |
+| Modules externes → panneau | HTTP sur socket Unix `/run/w3panel/modcore.sock` (0666) | compte du processus (`SO_PEERCRED`) : seuls les comptes `w3panel-mod-*` passent, avant toute lecture ; permissions approuvées relues à chaque appel (`internal/extmodule/host`) |
 | Sites → relais ClamAV | socket `/run/w3panel-clamav/clamd.sock` (groupe `w3panel-sites`) | seules les commandes d'analyse sont transmises (`internal/clamrelay`) |
 | nginx → PHP-FPM, Redis, applications | sockets Unix par site | droits et groupe des sockets ; porte des applications tenue par root (`w3panel-app@.socket`) |
 | Panneau → serveurs SQL | TCP ou socket ; certificat d'autorité suivi pour un serveur distant | compte du panneau (MariaDB) ou rôle `w3panel` (PostgreSQL, `scram-sha-256`) |

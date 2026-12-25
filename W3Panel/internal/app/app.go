@@ -25,6 +25,7 @@ import (
 	"w3panel/internal/config"
 	"w3panel/internal/extmanage"
 	"w3panel/internal/extmodule"
+	"w3panel/internal/extmodule/host"
 	"w3panel/internal/extpage"
 	"w3panel/internal/fastcgi"
 	"w3panel/internal/httpserver"
@@ -209,6 +210,7 @@ func serve(ctx context.Context, cfg *config.Config, version string, logw io.Writ
 	useServices(pnl, svc)
 	pnl.ExtModules = extModules(db, runner, version)
 	pnl.ExtFormKey = extpage.Key(appSecret)
+	pnl.NewExtHost(cipher)
 	if svc.RemoteBackup != nil {
 		svc.RemoteBackup.Spawn = settings.Tasks.Go // sauvegarde du bouton, restauration
 	}
@@ -249,6 +251,7 @@ func serve(ctx context.Context, cfg *config.Config, version string, logw io.Writ
 	if onListen != nil {
 		onListen(ln.Addr())
 	}
+	serveExtHost(ctx, pnl.ExtHost, log)
 	return httpserver.Serve(ctx, ln, handler, settings, log)
 }
 
@@ -459,6 +462,21 @@ func relayPeerKey(m *tlsconf.Manager) func(bool) []byte {
 		return nil
 	}
 	return m.PublicKey
+}
+
+// serveExtHost ouvre le socket des capacités des modules externes (lot O5a). Un échec n'arrête
+// pas le panneau : les modules ne peuvent alors rien créer, leurs pages restent servies.
+func serveExtHost(ctx context.Context, h *host.Host, log *slog.Logger) {
+	ln, err := host.Listen(extmodule.CapabilitiesSocket)
+	if err != nil {
+		log.Warn("socket des capacités des modules externes indisponible", "erreur", err)
+		return
+	}
+	go func() {
+		if err := h.Run(ctx, ln); err != nil {
+			log.Error("socket des capacités des modules externes", "erreur", err)
+		}
+	}()
 }
 
 // extModules : modules externes officiels (todo_modules-officiels.md, lot O3).
