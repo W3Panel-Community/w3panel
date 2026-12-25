@@ -1052,6 +1052,17 @@ func Download(url, out, as string, timeout time.Duration) (Cmd, error) {
 		As:   as, Timeout: timeout + 10*time.Second}, nil
 }
 
+// DownloadLimited télécharge comme Download, sans suivre de redirection (l'appelant les a suivies
+// et contrôlées) et en s'arrêtant à max octets (curl sort alors avec le code 63).
+func DownloadLimited(url, out, as string, timeout time.Duration, max int64) (Cmd, error) {
+	c, err := Download(url, out, as, timeout)
+	if err != nil {
+		return Cmd{}, err
+	}
+	c.Args = append([]string{"-fsS", "--globoff", "--max-filesize", strconv.FormatInt(max, 10)}, c.Args[1:]...)
+	return c, nil
+}
+
 // ExtractTarGz extrait une archive .tar.gz dans dir sous l'identité as (le PHP : bsdtar en root).
 func ExtractTarGz(archive, dir, as string) (Cmd, error) {
 	if err := CheckPath(archive); err != nil {
@@ -1077,7 +1088,7 @@ func ExtractTarGzStrip(archive, dir, as string, strip int) (Cmd, error) {
 	if err := CheckPath(dir); err != nil {
 		return Cmd{}, err
 	}
-	if strip < 1 || strip > 3 {
+	if strip < 0 || strip > 3 {
 		return Cmd{}, fmt.Errorf("%w : strip-components %d", ErrNotAllowed, strip)
 	}
 	return Cmd{Name: "extraction de " + filepath.Base(archive), Program: ProgTar,

@@ -34,6 +34,7 @@ import (
 	"w3panel/internal/site"
 	"w3panel/internal/sitecreate"
 	"w3panel/internal/store"
+	"w3panel/internal/system"
 )
 
 // Bornes (protocole, §8).
@@ -93,6 +94,8 @@ type ServerInfo struct {
 	OS        string `json:"os"`
 	OSVersion string `json:"osVersion"`
 	Version   string `json:"w3panelVersion"`
+	// MailReady : le serveur d'envoi du panneau est réglé (mail.send peut aboutir).
+	MailReady bool `json:"mailReady"`
 }
 
 // Host : socket des capacités et tâches des modules externes. Les fonctions sont celles du
@@ -106,11 +109,16 @@ type Host struct {
 	Server     func(ctx context.Context) ServerInfo
 	PHP        func(ctx context.Context) ([]PHPVersion, error)
 	SQLServers func(ctx context.Context) ([]databases.ServerRow, error)
-	Translate  func(locale, message string) string
-	Tasks      *lifecycle.Tasks
-	HTTP       *http.Client // net.fetch
-	Now        func() time.Time
-	Log        *slog.Logger
+	// Sur les sites d'une tâche (sitecalls.go) : bases, commandes, accès de nginx, e-mail.
+	Databases func() (Databases, error)
+	Runner    system.Runner
+	WebAccess func(ctx context.Context, s *site.Site) error
+	SendMail  func(ctx context.Context, to, subject, text string) error
+	Translate func(locale, message string) string
+	Tasks     *lifecycle.Tasks
+	HTTP      *http.Client // net.fetch
+	Now       func() time.Time
+	Log       *slog.Logger
 	// PeerOf et Alive : identité et présence du processus d'un module (nil : SO_PEERCRED et
 	// kill 0) ; remplacées par les essais.
 	PeerOf func(c net.Conn) (Peer, error)
@@ -297,12 +305,16 @@ type call struct {
 type need struct {
 	permission string // "" : aucune (tâches)
 	job        bool
+	body       int64 // taille du corps (0 : maxBody)
 }
 
 func (h *Host) routes() http.Handler {
 	mux := http.NewServeMux()
-	add := func(pattern string, permission string, f func(*call) (any, error)) {
-		n := need{permission: permission}
+	add := func(pattern string, permission string, f func(*call) (any, error), body ...int64) {
+		n := need{permission: permission, body: maxBody}
+		if len(body) > 0 {
+			n.body = body[0]
+		}
 		if permission != "" {
 			p, ok := extmodule.LookupPermission(permission)
 			if !ok {
@@ -319,6 +331,16 @@ func (h *Host) routes() http.Handler {
 	add("POST /v1/fetch", "net.fetch", (*call).fetch)
 	add("POST /v1/audit", "audit.write", (*call).audit)
 	add("POST /v1/sites", "sites.create", (*call).createSite)
+	add("POST /v1/sites/{id}/databases", "site.databases.create", onSite((*call).createDatabase))
+	add("POST /v1/sites/{id}/databases/{name}/execute", "site.databases.execute", onSite((*call).executeSQL), maxSQLBody)
+	add("POST /v1/sites/{id}/archive", "site.archive.deploy", onSite((*call).deployArchive))
+	add("GET /v1/sites/{id}/files/{path...}", "site.files.read", onSite((*call).readFile))
+	add("PUT /v1/sites/{id}/files/{path...}", "site.files.write", onSite((*call).writeFile), maxFileBody)
+	add("DELETE /v1/sites/{id}/files/{path...}", "site.files.write", onSite((*call).deleteFile))
+	add("POST /v1/sites/{id}/chmod", "site.files.write", onSite((*call).chmod))
+	add("POST /v1/sites/{id}/php", "site.php.run", onSite((*call).runPHP))
+	add("POST /v1/sites/{id}/client", "sites.assign", onSite((*call).assignClient))
+	add("POST /v1/sites/{id}/mail", "mail.send", onSite((*call).sendMail))
 	add("POST /v1/jobs", "", (*call).openJob)
 	add("POST /v1/jobs/{id}/progress", "", (*call).progress)
 	add("POST /v1/jobs/{id}/finish", "", (*call).finish)
@@ -333,7 +355,7 @@ func (h *Host) route(n need, f func(*call) (any, error)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Opération comptée : à l'arrêt du panneau, elle finit ou se défait avant sa sortie.
 		defer h.Tasks.Track()()
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		r.Body = http.MaxBytesReader(w, r.Body, n.body)
 		peer, _ := r.Context().Value(peerKey{}).(Peer)
 		out, err := h.serve(n, f, peer, r)
 		var refused *callError

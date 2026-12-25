@@ -34,6 +34,20 @@ func (p *Panel) NewExtHost(cipher *secret.Cipher) {
 			}
 			return p.Databases.ListServers(ctx)
 		},
+		Databases: func() (host.Databases, error) {
+			if p.Databases == nil {
+				return nil, errNoSecret
+			}
+			return p.Databases, nil
+		},
+		Runner:    p.System,
+		WebAccess: func(ctx context.Context, s *site.Site) error { return p.webAccessService().Reapply(ctx, s) },
+		SendMail: func(ctx context.Context, to, subject, text string) error {
+			if p.Alerts == nil {
+				return errNoSecret
+			}
+			return p.Alerts.SendNotice(ctx, to, subject, text)
+		},
 		Translate: func(locale, message string) string {
 			cat, _ := i18n.Default()
 			return cat.TransValidation(message, locale)
@@ -56,6 +70,9 @@ func (p *Panel) extServerInfo(ctx context.Context) host.ServerInfo {
 		if i, err := p.Instance(ctx); err == nil {
 			out.Hostname, out.OS, out.OSVersion = i.Hostname, i.OSName, i.OSVersion
 		}
+	}
+	if p.Alerts != nil {
+		out.MailReady, _ = p.Alerts.SMTPReady(ctx)
 	}
 	return out
 }

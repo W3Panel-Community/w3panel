@@ -714,7 +714,7 @@ func TestExtractTarGzStripAndSHA256File(t *testing.T) {
 			t.Errorf("empreinte en %s : %v", as, err)
 		}
 	}
-	for _, strip := range []int{0, 4} {
+	for _, strip := range []int{-1, 4} {
 		if _, err := ExtractTarGzStrip("/home/s/a.tar.gz", "/home/s/x", "s", strip); !errors.Is(err, ErrNotAllowed) {
 			t.Errorf("strip %d accepté", strip)
 		}

@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes-protocole.md)
 
-> **Specification being implemented.** Already in the code: the three `/w3p/v1/*` requests of §3 (`internal/extmanage`), the pages and actions of §4 (`internal/extpage`, `internal/panel/extpages.go`), and from §5 and §6 (`internal/extmodule/host`): `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites` (creation) and jobs. The other requests on sites (`/v1/sites/{id}/…`) and the API routes are still to do.
+> **Specification being implemented.** Already in the code: the three `/w3p/v1/*` requests of §3 (`internal/extmanage`), the pages and actions of §4 (`internal/extpage`, `internal/panel/extpages.go`), and from §5 and §6 (`internal/extmodule/host`): `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites`, all the requests on a site and jobs. The API routes are still to do.
 
 The overall design, the manifest, the permissions and the life cycle are described in [docs/en/modules/external-modules.md](external-modules.md).
 
@@ -133,7 +133,7 @@ Form fields: `text`, `email`, `password`, `number`, `textarea`, `select`, `check
 
 ## 5. From the module to the panel: the capabilities socket
 
-HTTP over `/run/w3panel/modcore.sock`, in JSON, with the `W3P-Protocol: 1` header. The module is recognized by the account of its process (`SO_PEERCRED`); any other account is cut off before anything is read. Each call is checked (module enabled, permission approved, module's site, running job). A job opened or finished, a site created or removed and `audit.write` go to the audit log; reads do not.
+HTTP over `/run/w3panel/modcore.sock`, in JSON, with the `W3P-Protocol: 1` header. The module is recognized by the account of its process (`SO_PEERCRED`); any other account is cut off before anything is read. Each call is checked (module enabled, permission approved, module's site, running job). The audit log records: a job opened or finished, a site created or removed, a database created, SQL run (without its text), an archive deployed, a PHP script run (its name, without its arguments), a client attached, an e-mail sent (its subject) and `audit.write`. Reads and file writes are not recorded.
 
 | Request | Permission |
 |---|---|
@@ -143,18 +143,20 @@ HTTP over `/run/w3panel/modcore.sock`, in JSON, with the `W3P-Protocol: 1` heade
 | `GET /v1/clients` | `clients.read` (request from an administrator, with `W3P-Request-Id`) |
 | `POST /v1/fetch` | `net.fetch`: `{"url":"https://api.github.com/repos/Dolibarr/dolibarr/releases"}` → `{"status":200,"contentType":"application/json","body":"…"}`; port 443, text or JSON, 1 MiB and 10 s at most, redirects not followed, private addresses refused |
 | `POST /v1/jobs` | opens a job (§6), with `W3P-Request-Id` |
-| `POST /v1/sites` | `sites.create`: `{"domainName":…, "siteUser":…, "phpVersion":…, "vhostTemplate":"Dolibarr", "login":{"sshKeys":…, "password":…, "ftpPassword":…}}` → `{"id":12, "domainName":…, "siteUser":…, "phpVersion":…, "home":…, "rootDirectory":…}`; the template must be in `vhost_templates` |
-| `POST /v1/sites/{id}/databases` | `site.databases.create`: `{"engine":"mysql","dbPrefix":"dolidb","userPrefix":"dolius"}` |
-| `POST /v1/sites/{id}/databases/{name}/execute` | `site.databases.execute`: `{"sql":"…"}` |
-| `POST /v1/sites/{id}/archive` | `site.archive.deploy`: `{"url":…, "sha256":…, "dir":"", "strip":1}`; without `sha256`, returns the computed checksum so the module can record it |
-| `GET`, `PUT`, `DELETE /v1/sites/{id}/files/{path}` | `site.files.read`, `site.files.write`; `PUT` with `{"content":"<base64>","mode":"640"}` |
-| `POST /v1/sites/{id}/chmod` | `site.files.write`: `{"path":…, "recursive":true, "dirs":"750", "files":"640"}` |
-| `POST /v1/sites/{id}/php` | `site.php.run`: `{"phpVersion":"8.4", "dir":"htdocs/install", "script":"step1.php", "args":[…], "timeout":120}` |
+| `POST /v1/sites` | `sites.create`: `{"domainName":…, "siteUser":…, "phpVersion":…, "vhostTemplate":"Dolibarr", "login":{"sshKeys":…, "password":…, "ftpPassword":…}}` → `{"id":12, "domainName":…, "siteUser":…, "phpVersion":…, "home":…, "directory":…, "rootDirectory":…}`; the template must be in `vhost_templates` |
+| `POST /v1/sites/{id}/databases` | `site.databases.create`: `{"engine":"mysql","dbPrefix":"dolidb","userPrefix":"dolius"}` (prefixes of 4 to 8 letters) → `{"engine":…, "name":"dolidb01", "host":…, "port":3306, "user":"dolius01", "password":…}` |
+| `POST /v1/sites/{id}/databases/{name}/execute` | `site.databases.execute`: `{"sql":"…"}` → `{"rows":3}` |
+| `POST /v1/sites/{id}/archive` | `site.archive.deploy`: `{"url":…, "sha256":…, "dir":"", "strip":1}` → `{"sha256":…}`, the computed checksum; without `sha256`, the module must record it; if different: 422 `CHECKSUM_MISMATCH`, nothing is extracted |
+| `GET`, `PUT`, `DELETE /v1/sites/{id}/files/{path}` | `site.files.read`, `site.files.write`; `GET` returns `{"content":"<base64>"}`; `PUT` with `{"content":"<base64>","mode":"640"}` creates the missing folders; `DELETE …?recursive=true` for a folder |
+| `POST /v1/sites/{id}/chmod` | `site.files.write`: `{"path":…, "mode":"400"}`, or `{"path":…, "recursive":true, "dirs":"750", "files":"640"}` |
+| `POST /v1/sites/{id}/php` | `site.php.run`: `{"dir":"htdocs/install", "script":"step1.php", "args":[…], "timeout":120}`, with the PHP of the site → `{"exitCode":0, "output":"…"}` (the last 64 KiB); a code other than 0 is not an error of the call |
 | `POST /v1/sites/{id}/client` | `sites.assign`: `{"clientId":12}` |
-| `POST /v1/sites/{id}/mail` | `mail.send`: `{"subject":…, "text":…}`, to the attached client |
+| `POST /v1/sites/{id}/mail` | `mail.send`: `{"subject":…, "text":…}`, to the attached client; `mailReady` of `GET /v1/server` tells whether the panel can send |
 | `POST /v1/audit` | `audit.write`: `{"name":"SITE_CREATE","data":{…}}`, recorded as `EXT_<ID>_SITE_CREATE` (4 KiB at most) |
 
-`{path}` and `dir` are relative to the site folder; the core refuses `..`, absolute paths and links that leave the folder.
+`{id}` is a site created by the running job; any other gives 404 `NOT_MODULE_SITE`. One request at a time per job (409 otherwise). `{path}`, `path` and `dir` are relative to `directory`, the site folder; the core refuses `..`, absolute paths and links that leave the folder.
+
+The arguments of a PHP script can be read in the process list and in the `sudo` log: a password goes through a file in `600`, removed afterwards.
 
 Every call marked "job" in §8 of [external-modules.md](external-modules.md#8-permissions) carries `W3P-Job-Id`.
 
@@ -198,7 +200,8 @@ Error format in both directions: `{"error":{"code":"PERMISSION_DENIED","message"
 |---|---|
 | `PROTOCOL_UNSUPPORTED` | protocol version not understood |
 | `PERMISSION_DENIED` | permission missing, not approved, or insufficient role |
-| `NOT_MODULE_SITE` | the site was not created by this module |
+| `NOT_MODULE_SITE` | the site was not created by the running job |
+| `CHECKSUM_MISMATCH` | the archive does not have the expected checksum |
 | `JOB_REQUIRED` | call marked "job" without a running job |
 | `HOST_NOT_ALLOWED` | host missing from the manifest |
 | `NOT_FOUND`, `INVALID`, `TOO_LARGE`, `RATE_LIMITED`, `UNAVAILABLE`, `INTERNAL` | usual meaning |

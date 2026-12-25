@@ -43,7 +43,7 @@ var Permissions = []Permission{
 	{Name: "site.databases.create", Job: true, ModuleSites: true},
 	{Name: "site.databases.execute", Job: true, ModuleSites: true},
 	{Name: "site.archive.deploy", Job: true, ModuleSites: true},
-	{Name: "site.files.read", ModuleSites: true},
+	{Name: "site.files.read", Job: true, ModuleSites: true},
 	{Name: "site.files.write", Job: true, ModuleSites: true},
 	{Name: "site.php.run", Job: true, ModuleSites: true},
 	{Name: "sites.assign", Job: true, ModuleSites: true},

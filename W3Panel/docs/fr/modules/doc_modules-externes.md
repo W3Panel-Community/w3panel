@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules.md) · **Français**
 
-> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), et l'onglet « Modules externes » de la page Modules (`internal/extmanage`, `internal/panel/extmodules.go`), la carte et les pages des modules (`internal/extpage`, `internal/panel/extpages.go`). Le socket des capacités (`internal/extmodule/host`) a les tâches, les secrets, le retour arrière, les lectures, `net.fetch`, `sites.create` et `audit.write`. Les autres permissions sur les sites, `mail.send`, l'API et la page de réglages des modules restent à faire ; aucun module n'est encore publié dans le catalogue officiel. La clé publique de signature est compilée (`extmodule.TrustedKeys`). Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
+> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), et l'onglet « Modules externes » de la page Modules (`internal/extmanage`, `internal/panel/extmodules.go`), la carte et les pages des modules (`internal/extpage`, `internal/panel/extpages.go`). Le socket des capacités (`internal/extmodule/host`) a les tâches, les secrets, le retour arrière, et toutes les permissions du §8. L'API et la page de réglages des modules restent à faire ; aucun module n'est encore publié dans le catalogue officiel. La clé publique de signature est compilée (`extmodule.TrustedKeys`). Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
 
 Le protocole entre le panneau et un module est décrit dans [docs/fr/modules/doc_modules-externes-protocole.md](doc_modules-externes-protocole.md). Les modules compilés dans W3Panel (Git, Console, MCP) sont décrits dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
 
@@ -224,7 +224,7 @@ Le panneau vérifie à chaque appel du socket des capacités :
 
 1. que le module est installé et activé ;
 2. que la permission est dans son manifeste **et** a été approuvée par l'administrateur (table `w3panel_extmodule`) ;
-3. pour une permission sur un site : que le site est **un site du module** (table `w3panel_extmodule_site`, remplie par `sites.create`) ;
+3. pour une permission sur un site : que le site a été **créé par la tâche en cours**. Le retour arrière ne répare pas un site déjà en service : un module n'y touche plus une fois la tâche finie, même s'il l'a créé ;
 4. pour une permission marquée « tâche » : qu'une tâche ouverte par un utilisateur est en cours (§9), et que les droits de cet utilisateur valent toujours.
 
 Une mise à jour qui demande une permission de plus attend une nouvelle approbation.
@@ -237,18 +237,18 @@ Une mise à jour qui demande une permission de plus attend une nouvelle approbat
 | `clients.read` | clients : identifiant, nom, adresse e-mail | requête d'un administrateur seulement |
 | `net.fetch` | GET HTTPS fait par le cœur vers un hôte de `hosts.fetch` | 1 Mio, 10 s, aucun en-tête fourni par le module |
 | `sites.create` | crée un site depuis un modèle de `vhost_templates` : domaine, compte, version de PHP, connexion du compte | tâche ; contrôles de la création ordinaire (quotas, un seul client) ; site retiré par le cœur si la tâche échoue |
-| `site.databases.create` | base et utilisateur SQL sur un site du module ; rend le nom, l'hôte, le port, l'utilisateur et le mot de passe | tâche ; noms de 6 à 12 caractères |
-| `site.databases.execute` | SQL de données par un compte temporaire limité aux données | tâche ; bases des sites du module ; 1 Mio |
-| `site.archive.deploy` | télécharge une archive depuis un hôte de `hosts.archives`, compare son SHA-256 à celui que donne le module, l'extrait sous le compte du site | tâche ; 200 Mio ; chemins de l'archive vérifiés |
-| `site.files.read`, `site.files.write` | lecture, écriture, suppression, droits, sous le compte du site | dossier du site ; modes de 400 à 750, jamais de droits pour les autres ; 8 Mio ; écriture en tâche seulement |
-| `site.php.run` | lance `php<version>` sous le compte du site, sur un script du dossier du site, avec des arguments | tâche ; 10 min ; environnement vide ; aucun shell |
-| `sites.assign` | rattache un site du module à un client | tâche d'un administrateur ; un seul client par site |
+| `site.databases.create` | base et utilisateur SQL sur le site de la tâche ; rend le nom, l'hôte, le port, l'utilisateur et le mot de passe | tâche ; noms de 6 à 12 caractères |
+| `site.databases.execute` | SQL de données par un compte temporaire limité aux données | tâche ; bases du site de la tâche ; 1 Mio |
+| `site.archive.deploy` | télécharge une archive .tar.gz depuis un hôte de `hosts.archives`, compare son SHA-256 à celui que donne le module, l'extrait sous le compte du site | tâche ; 200 Mio ; redirections vers les seuls hôtes approuvés ; adresses privées refusées |
+| `site.files.read`, `site.files.write` | lecture, écriture, suppression, droits, sous le compte du site | tâche ; dossier du site, liens sortants refusés ; modes de 400 à 750, jamais de droits pour les autres ; 8 Mio |
+| `site.php.run` | lance le PHP du site sous son compte, sur un script de son dossier, avec des arguments | tâche ; 10 min ; environnement minimal ; aucune commande choisie par le module |
+| `sites.assign` | rattache le site de la tâche à un client | tâche d'un administrateur ; un seul client par site |
 | `mail.send` | e-mail en texte brut par le SMTP du panneau | tâche ; seulement au client rattaché au site de la tâche ; 3 par tâche |
 | `audit.write` | événement `EXT_<ID>_<NOM>` au nom de l'utilisateur de la requête | 4 Kio |
 
 **Jamais**, même pour un module officiel : root, la base du panneau, ses réglages, ses secrets, les sites que le module n'a pas créés, le réseau en direct.
 
-**Risque accepté** : avec `site.php.run`, un module exécute du PHP de son choix sur ses propres sites. C'est ce que le propriétaire du site peut faire lui-même ; jamais sur un autre site, jamais en root.
+**Risque accepté** : avec `site.php.run`, un module exécute du PHP de son choix sur ses propres sites. C'est ce que le propriétaire du site peut faire lui-même ; jamais sur un autre site, jamais en root. Ce PHP a le réseau d'un site ordinaire, alors que le module n'en a pas : un module officiel ne doit pas s'en servir pour contourner `net.fetch`.
 
 ## 9. Tâches et secrets
 
@@ -258,6 +258,7 @@ Une longue opération (la création d'un site Dolibarr prend environ 35 s) se fa
 2. Le module travaille en arrière-plan, en appelant ses permissions avec l'identifiant de la tâche.
 3. Il signale l'avancement (une étape et un texte), puis la fin (résultat et secrets).
 4. **Retour arrière par le cœur** : si la tâche échoue, dépasse 1 h, ou si le module s'arrête (mise à jour ou désactivation comprises), le cœur supprime les sites créés pendant la tâche, avec leurs bases et leur compte, par la suppression ordinaire. Un redémarrage du panneau met aussi la tâche en échec ; ses sites sont retirés au démarrage. Un site qui ne peut pas être retiré est gardé et signalé par une notification ; le panneau réessaie une fois, à son démarrage suivant.
+   Le site est **verrouillé** de sa création à la fin de la tâche (retrait compris) : aucune autre opération longue ou de réglage ne s'y applique au milieu d'une installation.
 5. **Secrets montrés une fois** : les mots de passe du résultat sont gardés chiffrés, montrés une seule fois au navigateur ou à la clé d'API qui a lancé la tâche, puis effacés. S'ils ne sont jamais lus, ils sont effacés au bout de 24 h. Ils ne figurent ni dans la liste des tâches, ni dans le journal.
 
 ## 10. Interface : page Modules, cartes, pages décrites en JSON

@@ -66,6 +66,8 @@ type liveJob struct {
 	op         sync.Mutex // une opération à la fois ; le retrait l'attend
 	userName   string     // au journal d'audit
 	userRole   string
+	sites      map[int64]*jobSite // sites créés, verrouillés jusqu'à la fin (op)
+	mails      int                // e-mails envoyés (op)
 }
 
 // running : tâche en cours id de ce module, ouverte par ce même processus, dont l'utilisateur a
@@ -232,6 +234,9 @@ func (c *call) finish() (any, error) {
 		return nil, refuse(http.StatusConflict, codeInvalid, "another call of this job is in progress")
 	}
 	defer j.op.Unlock()
+	if err := h.webAccess(j); err != nil {
+		return nil, err
+	}
 	res, err := h.DB.ExecContext(context.WithoutCancel(c.r.Context()), `UPDATE w3panel_extmodule_job SET state = ?, step = steps, text = '', result = ?, secrets = ?, finished_at = ? WHERE id = ? AND state = ?`,
 		StateDone, result, secrets, store.FormatTime(h.Now()), j.id, StateRunning)
 	if err != nil {
@@ -241,6 +246,7 @@ func (c *call) finish() (any, error) {
 		return nil, refuse(http.StatusConflict, codeJobRequired, "the job is no longer running")
 	}
 	h.forget(j)
+	j.release()
 	h.record(j, "EXTMODULE_JOB_DONE", map[string]any{"module": j.module, "job": j.id})
 	return struct{}{}, nil
 }
@@ -261,7 +267,8 @@ func (h *Host) fail(j *liveJob, code, text string) error {
 	h.Tasks.Go(func(ctx context.Context) {
 		j.op.Lock()
 		defer j.op.Unlock()
-		h.undo(ctx, j, undoFailed)
+		defer j.release()
+		h.undo(j.held(ctx), j, undoFailed)
 	})
 	return nil
 }

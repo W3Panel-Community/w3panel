@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes.md)
 
-> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), and the "External modules" tab of the Modules page (`internal/extmanage`, `internal/panel/extmodules.go`), the card and pages of modules (`internal/extpage`, `internal/panel/extpages.go`). The capabilities socket (`internal/extmodule/host`) has jobs, secrets, the rollback, the read calls, `net.fetch`, `sites.create` and `audit.write`. The other permissions on sites, `mail.send`, the API and the settings page of modules are still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
+> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), and the "External modules" tab of the Modules page (`internal/extmanage`, `internal/panel/extmodules.go`), the card and pages of modules (`internal/extpage`, `internal/panel/extpages.go`). The capabilities socket (`internal/extmodule/host`) has jobs, secrets, the rollback, and all the permissions of §8. The API and the settings page of modules are still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
 
 The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
 
@@ -224,7 +224,7 @@ The panel checks on each call of the capabilities socket:
 
 1. that the module is installed and enabled;
 2. that the permission is in its manifest **and** was approved by the administrator (table `w3panel_extmodule`);
-3. for a permission on a site: that the site is **one of the module's sites** (table `w3panel_extmodule_site`, filled by `sites.create`);
+3. for a permission on a site: that the site was **created by the running job**. The rollback does not repair a site already in service: a module no longer touches it once the job is over, even if it created it;
 4. for a permission marked "job": that a job opened by a user is running (§9), and that this user's rights still hold.
 
 An update that asks for one more permission waits for a new approval.
@@ -237,18 +237,18 @@ An update that asks for one more permission waits for a new approval.
 | `clients.read` | clients: identifier, name, e-mail address | request from an administrator only |
 | `net.fetch` | HTTPS GET made by the core towards a host in `hosts.fetch` | 1 MiB, 10 s, no header supplied by the module |
 | `sites.create` | creates a site from a template in `vhost_templates`: domain, account, PHP version, account login | job; checks of the ordinary creation (quotas, a single client); site removed by the core if the job fails |
-| `site.databases.create` | database and SQL user on one of the module's sites; returns the name, host, port, user and password | job; names of 6 to 12 characters |
-| `site.databases.execute` | data SQL through a temporary account limited to data | job; databases of the module's sites; 1 MiB |
-| `site.archive.deploy` | downloads an archive from a host in `hosts.archives`, compares its SHA-256 with the one the module gives, extracts it under the site account | job; 200 MiB; archive paths checked |
-| `site.files.read`, `site.files.write` | read, write, delete, permissions, under the site account | site folder; modes from 400 to 750, never rights for others; 8 MiB; writing in a job only |
-| `site.php.run` | runs `php<version>` under the site account, on a script of the site folder, with arguments | job; 10 min; empty environment; no shell |
-| `sites.assign` | attaches one of the module's sites to a client | job of an administrator; a single client per site |
+| `site.databases.create` | database and SQL user on the site of the job; returns the name, host, port, user and password | job; names of 6 to 12 characters |
+| `site.databases.execute` | data SQL through a temporary account limited to data | job; databases of the site of the job; 1 MiB |
+| `site.archive.deploy` | downloads a .tar.gz archive from a host in `hosts.archives`, compares its SHA-256 with the one the module gives, extracts it under the site account | job; 200 MiB; redirects to approved hosts only; private addresses refused |
+| `site.files.read`, `site.files.write` | read, write, delete, permissions, under the site account | job; site folder, links leading out refused; modes from 400 to 750, never rights for others; 8 MiB |
+| `site.php.run` | runs the PHP of the site under its account, on a script of its folder, with arguments | job; 10 min; minimal environment; no command chosen by the module |
+| `sites.assign` | attaches the site of the job to a client | job of an administrator; a single client per site |
 | `mail.send` | plain-text e-mail through the panel's SMTP | job; only to the client attached to the job's site; 3 per job |
 | `audit.write` | event `EXT_<ID>_<NAME>` in the name of the request's user | 4 KiB |
 
 **Never**, even for an official module: root, the panel database, its settings, its secrets, sites the module did not create, direct network access.
 
-**Accepted risk**: with `site.php.run`, a module runs PHP of its choice on its own sites. That is what the site owner can do themselves; never on another site, never as root.
+**Accepted risk**: with `site.php.run`, a module runs PHP of its choice on its own sites. That is what the site owner can do themselves; never on another site, never as root. This PHP has the network access of an ordinary site, while the module has none: an official module must not use it to get around `net.fetch`.
 
 ## 9. Jobs and secrets
 
@@ -258,6 +258,7 @@ A long operation (creating a Dolibarr site takes about 35 s) runs in a **job**:
 2. The module works in the background, calling its permissions with the job identifier.
 3. It reports progress (a step and a text), then the end (result and secrets).
 4. **Rollback by the core**: if the job fails, exceeds 1 h, or if the module stops (update or disabling included), the core deletes the sites created during the job, with their databases and their account, through the ordinary deletion. A restart of the panel also fails the job; its sites are removed at startup. A site that cannot be removed is kept and reported by a notification; the panel tries once more, at its next startup.
+   The site is **locked** from its creation to the end of the job (removal included): no other long or settings operation applies to it in the middle of an installation.
 5. **Secrets shown once**: passwords in the result are kept encrypted, shown only once to the browser or API key that started the job, then erased. If they are never read, they are erased after 24 h. They appear neither in the job list nor in the log.
 
 ## 10. Interface: Modules page, cards, pages described in JSON

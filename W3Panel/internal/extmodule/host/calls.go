@@ -230,8 +230,11 @@ func (c *call) createSite() (any, error) {
 	if s == nil { // supprimé à l'instant par quelqu'un d'autre
 		return nil, refuse(http.StatusNotFound, codeNotFound, "site removed")
 	}
+	if err := h.adopt(j, s, req.PHPVersion); err != nil {
+		return nil, err
+	}
 	return map[string]any{"id": id, "domainName": s.DomainName, "siteUser": s.User, "phpVersion": req.PHPVersion,
-		"home": "/home/" + s.User, "rootDirectory": "htdocs/" + s.RootDirectory}, nil
+		"home": "/home/" + s.User, "directory": j.sites[id].dir(), "rootDirectory": "htdocs/" + s.RootDirectory}, nil
 }
 
 // FetchClient : client de net.fetch. Un hôte approuvé qui mènerait à une adresse privée ou locale
