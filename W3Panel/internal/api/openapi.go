@@ -16,8 +16,8 @@ import (
 
 // OpenAPI construit la spécification 3.1 à partir de la table des routes : chemins,
 // portées, corps et réponses (schémas déduits des types Go par réflexion, balises json, doc
-// et enum), erreurs communes.
-func (s *Server) OpenAPI() map[string]any {
+// et enum), erreurs communes. extra : routes ajoutées à la table (Server.Dynamic).
+func (s *Server) OpenAPI(extra ...Route) map[string]any {
 	g := &schemaGen{components: map[string]any{}}
 	g.components["Error"] = map[string]any{
 		"type": "object", "required": []string{"error"},
@@ -41,7 +41,7 @@ func (s *Server) OpenAPI() map[string]any {
 	paths := map[string]any{}
 	tags := map[string]bool{}
 	paramRe := regexp.MustCompile(`\{([A-Za-z0-9_]+)\}`)
-	for _, rt := range s.routes {
+	for _, rt := range append(slices.Clone(s.routes), extra...) {
 		tags[rt.Tag] = true
 		status := rt.Status
 		if status == 0 {
@@ -127,6 +127,9 @@ func (s *Server) OpenAPI() map[string]any {
 		}
 		if rt.Request != nil {
 			op["requestBody"] = map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": g.schema(reflect.TypeOf(rt.Request))}}}
+		}
+		if rt.RequestSchema != nil {
+			op["requestBody"] = map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": rt.RequestSchema}}}
 		}
 		// Erreurs (G-177, AX-42) : une seule réponse « default » par route ; sa description
 		// donne, par statut, les codes que la route peut rendre : communs, liés à sa forme
@@ -408,7 +411,7 @@ func routeErrorCodes(rt Route) []string {
 	if rt.Scope != "" {
 		codes = append(codes, "INSUFFICIENT_SCOPE")
 	}
-	if rt.Request != nil {
+	if rt.Request != nil || rt.RequestSchema != nil {
 		codes = append(codes, "INVALID_JSON", "BODY_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "VALIDATION_FAILED")
 	}
 	if rt.Method == http.MethodPost {

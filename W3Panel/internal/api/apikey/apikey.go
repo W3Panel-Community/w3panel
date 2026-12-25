@@ -74,8 +74,10 @@ var Scopes = []string{ScopeAdmin, ScopeSitesRead, ScopeSitesWrite, ScopeUsersRea
 // AllScopes : portées du cœur puis celles des modules compilés (lot M0, G-332 ; module.Default).
 // Une portée de module reste valable sur une clé quand son module est désactivé : ses routes
 // répondent alors 404 MODULE_DISABLED.
-func AllScopes() []string {
-	return append(slices.Clone(Scopes), module.Default.Scopes()...)
+// extra : celles des modules externes installés ; gardées sur la clé, sans effet, si le module est
+// retiré.
+func AllScopes(extra ...string) []string {
+	return slices.Concat(Scopes, module.Default.Scopes(), extra)
 }
 
 var (
@@ -180,6 +182,8 @@ func (k *Key) Allows(scope string) bool {
 type Store struct {
 	DB  *store.DB
 	Now func() time.Time
+	// ExtraScopes : portées des modules externes installés, acceptées à la création.
+	ExtraScopes func(ctx context.Context) ([]string, error)
 }
 
 // now renvoie l'heure courante (horloge du test si fournie).
@@ -235,9 +239,9 @@ CREATE INDEX IF NOT EXISTS api_audit_created_at ON api_audit (created_at);
 `
 
 // NormalizeScopes contrôle et trie les portées ; vide ou inconnue : erreur.
-func NormalizeScopes(in []string) ([]string, error) {
+func NormalizeScopes(in []string, extra ...string) ([]string, error) {
 	known := map[string]bool{}
-	for _, s := range AllScopes() {
+	for _, s := range AllScopes(extra...) {
 		known[s] = true
 	}
 	set := map[string]bool{}
@@ -247,7 +251,7 @@ func NormalizeScopes(in []string) ([]string, error) {
 			continue
 		}
 		if !known[s] {
-			return nil, fmt.Errorf("portée inconnue %q (connues : %s)", s, strings.Join(AllScopes(), ", "))
+			return nil, fmt.Errorf("portée inconnue %q (connues : %s)", s, strings.Join(AllScopes(extra...), ", "))
 		}
 		set[s] = true
 	}
@@ -334,7 +338,14 @@ func (s *Store) CreateForUserID(ctx context.Context, name, description string, u
 	if !nameRe.MatchString(name) {
 		return "", nil, errors.New("nom invalide : minuscules, chiffres, « . », « _ », « - », 64 caractères au plus")
 	}
-	scopes, err := NormalizeScopes(scopes)
+	var extra []string
+	var err error
+	if s.ExtraScopes != nil {
+		if extra, err = s.ExtraScopes(ctx); err != nil {
+			return "", nil, err
+		}
+	}
+	scopes, err = NormalizeScopes(scopes, extra...)
 	if err != nil {
 		return "", nil, err
 	}
@@ -485,6 +496,18 @@ func (s *Store) get(ctx context.Context, id string) (*Key, string, error) {
 		return nil, "", ErrNotFound
 	}
 	return rows[0].key, rows[0].hash, nil
+}
+
+// Active : la clé existe et n'est ni révoquée ni expirée.
+func (s *Store) Active(ctx context.Context, id string) (bool, error) {
+	k, _, err := s.get(ctx, id)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return k.RevokedAt == nil && !k.Expired(s.now()), nil
 }
 
 // keyRow est une clé lue en base, avec l'empreinte de son secret.

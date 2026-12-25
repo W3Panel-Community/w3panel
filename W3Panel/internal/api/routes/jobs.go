@@ -96,10 +96,25 @@ func registerJobs(s *api.Server, d *Deps) {
 						out = append(out, jobView(j))
 					}
 				}
-				return out, nil
+				ext, err := d.extJobs().List(c.R.Context(), keyID, 1000)
+				if err != nil {
+					return nil, err
+				}
+				for _, j := range ext {
+					if v := extJobView(j, nil); (statuses == nil || slices.Contains(statuses, v.Status)) && (kinds == nil || slices.Contains(kinds, v.Kind)) {
+						out = append(out, v)
+					}
+				}
+				slices.SortStableFunc(out, func(a, b Job) int { return b.CreatedAt.Compare(a.CreatedAt) })
+				return out[:min(len(out), 1000)], nil
 			}},
-		api.Route{Method: "GET", Path: "/jobs/{job}", Access: api.AccessUser, Tag: "Tâches", Summary: "État d'une tâche", Scope: apikey.ScopeJobsRead, Response: Job{}, Errors: []string{"JOB_NOT_FOUND"},
+		api.Route{Method: "GET", Path: "/jobs/{job}", Access: api.AccessUser, Tag: "Tâches", Summary: "État d'une tâche", Scope: apikey.ScopeJobsRead, Response: Job{}, Errors: []string{"JOB_NOT_FOUND", "SECRET_UNAVAILABLE"},
+			Description: "Tâche d'un module externe (`j_…`) : `kind` vaut `<module>.<opération>`. Ses secrets (mot de passe créé…) sont dans `result` à la première lecture " +
+				"par la clé qui l'a lancée, dans les 24 h ; ensuite, et pour une autre clé, ils valent `null`.",
 			Handle: func(c *api.Ctx) (any, error) {
+				if isExtJob(c.Param("job")) {
+					return d.readExtJob(c)
+				}
 				j, err := d.ownJob(c)
 				if err != nil {
 					return nil, err
@@ -108,6 +123,10 @@ func registerJobs(s *api.Server, d *Deps) {
 			}},
 		api.Route{Method: "GET", Path: "/jobs/{job}/logs", Paginated: true, Access: api.AccessUser, Tag: "Tâches", Summary: "Journal d'une tâche", Scope: apikey.ScopeJobsRead, Response: []JobLogLine{}, Errors: []string{"JOB_NOT_FOUND"},
 			Handle: func(c *api.Ctx) (any, error) {
+				if isExtJob(c.Param("job")) { // une tâche de module n'a pas de journal
+					_, err := d.ownExtJob(c)
+					return []JobLogLine{}, err
+				}
 				if _, err := d.ownJob(c); err != nil {
 					return nil, err
 				}
@@ -123,8 +142,8 @@ func registerJobs(s *api.Server, d *Deps) {
 			}},
 		api.Route{Method: "POST", Path: "/jobs/{job}/actions", Access: api.AccessUser, Tag: "Tâches", Summary: "Agir sur une tâche (annuler)", Scope: apikey.ScopeJobsWrite,
 			Description: "`cancel` : annule une tâche en attente ou en cours (l'opération en cours s'arrête à sa prochaine étape interruptible). " +
-				"L'annulation n'est pas une suppression : la tâche reste lisible, à l'état `cancelled`.",
-			Request: JobActionInput{}, Response: Job{}, Errors: []string{"JOB_NOT_FOUND", "JOB_FINISHED", "UNKNOWN_ACTION"},
+				"L'annulation n'est pas une suppression : la tâche reste lisible, à l'état `cancelled`. La tâche d'un module externe ne s'annule pas (409).",
+			Request: JobActionInput{}, Response: Job{}, Errors: []string{"JOB_NOT_FOUND", "JOB_FINISHED", "JOB_NOT_CANCELLABLE", "UNKNOWN_ACTION"},
 			Handle: func(c *api.Ctx) (any, error) {
 				var in JobActionInput
 				if err := c.Decode(&in); err != nil {
@@ -132,6 +151,12 @@ func registerJobs(s *api.Server, d *Deps) {
 				}
 				if in.Action != "cancel" {
 					return nil, api.UnknownAction(in.Action, "cancel")
+				}
+				if isExtJob(c.Param("job")) {
+					if _, err := d.ownExtJob(c); err != nil {
+						return nil, err
+					}
+					return nil, api.Conflict("JOB_NOT_CANCELLABLE", "la tâche d'un module externe ne s'annule pas")
 				}
 				j, err := d.ownJob(c)
 				if err != nil {

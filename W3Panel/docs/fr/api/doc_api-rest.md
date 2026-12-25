@@ -143,6 +143,7 @@ Portées (`internal/api/apikey/apikey.go`) ; `admin` donne toutes les autres :
 | `events:read` | journal d'audit du panneau et journal des requêtes de l'API |
 | `snapshots:write` | suppression d'un instantané ; aussi exigée pour réduire la conservation des instantanés automatiques |
 | `git:read`, `git:write` | routes du module Git (portées du module, valables même module désactivé : les routes répondent alors 404 `MODULE_DISABLED`) |
+| `<module>:read`, `<module>:write` | routes d'un module externe installé (`Store.ExtraScopes`) ; gardées sans effet si le module est retiré |
 
 Les portées d'avant la refonte (`ssl:*`, `php:*`, `cache:write`, `system:*`, `security:*`, `vhosts:read`, `backups:read`, `backups:write`) n'existent plus ; une clé qui en porte encore une la garde sans effet.
 
@@ -224,6 +225,7 @@ Règles du gestionnaire :
 - erreur non métier : `failed`, code `JOB_FAILED`, message générique avec l'identifiant (`jobs.FailedMessage`) ; le détail est dans le journal du service ;
 - codes d'échec métier possibles (`jobErrorCodes`) : `BACKUP_BUSY`, `CERTIFICATE_RATE_LIMITED`, `DOMAIN_DNS_FAILED`, `DOMAIN_NOT_THIS_SERVER`, `FILE_NOT_FOUND`, `LETSENCRYPT_UNAVAILABLE`, `LETSENCRYPT_VALIDATION_FAILED`, `NGINX_REJECTED`, `NOT_LETS_ENCRYPT`, `PATH_NOT_FOUND`, `PATH_OUTSIDE_HOME`, `RESTORE_FAILED`, `SITE_EXISTS`, plus les codes du module qui a lancé la tâche ;
 - visibilité : une clé ne voit et n'annule que ses tâches (sinon 404 `JOB_NOT_FOUND`) ; toutes, avec la portée `admin` et un compte administrateur ou sans compte (`seesAllJobs`) ; `GET /jobs` rend au plus les 1000 plus récentes ;
+- tâches des modules externes (`j_…`, `internal/api/routes/extmodules.go`) : mêmes adresses, mais gardées dans la base du panneau ; `kind` vaut `<module>.<opération>`, le journal est vide, l'annulation répond 409 `JOB_NOT_CANCELLABLE`. Les secrets du résultat sont rendus à la première lecture (`GET`, pas `HEAD`) par la clé qui a lancé la tâche, dans les 24 h ; ensuite, dans la liste, et pour une autre clé, ils valent `null` ;
 - les tâches terminées sont purgées avec la rétention de l'audit (`jobs.PurgeFinished`) ; `w3panel-api jobs active` compte celles en attente ou en cours (utilisé par la mise à jour).
 
 Toute tâche lancée écrit l'événement `API_JOB_SUBMIT` (`kind`, `target`, `job`) dans le journal d'audit du panneau.
@@ -245,15 +247,15 @@ Chaque code a un seul statut (table `errorStatus` de `internal/api/errcodes.go`,
 | 403 | `INSUFFICIENT_SCOPE`, `INSUFFICIENT_ROLE`, `IP_NOT_ALLOWED`, `IP_NOT_ALLOWED_FOR_KEY`, `KEY_USER_DISABLED`, `PROXY_REQUIRED` |
 | 404 | `NOT_FOUND`, `ACCOUNT_NOT_FOUND`, `BACKUP_NOT_FOUND`, `CERTIFICATE_NOT_FOUND`, `CRON_JOB_NOT_FOUND`, `DATABASE_NOT_FOUND`, `DATABASE_SERVER_NOT_FOUND`, `DATABASE_USER_NOT_FOUND`, `DOMAIN_NOT_FOUND`, `FINDING_NOT_FOUND`, `FTP_ACCOUNT_NOT_FOUND`, `JOB_NOT_FOUND`, `LOG_FILE_NOT_FOUND`, `MODULE_DISABLED`, `NOTE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`, `PATH_NOT_FOUND`, `SERVICE_NOT_FOUND`, `SITE_NOT_FOUND`, `SITE_TYPE_NOT_FOUND`, `SNAPSHOT_NOT_FOUND`, `USER_NOT_FOUND`, `VHOST_TEMPLATE_NOT_FOUND`, et pour Git `GIT_NOT_CONNECTED`, `GIT_KEY_NOT_FOUND` |
 | 405 | `METHOD_NOT_ALLOWED` |
-| 409 | `ACCOUNT_TYPE_DISABLED`, `ANTIVIRUS_DISABLED`, `ANTIVIRUS_FILE_CHANGED`, `ANTIVIRUS_FILE_MISSING`, `ANTIVIRUS_RESTORE_IMPOSSIBLE`, `ANTIVIRUS_RESTORE_TARGET_EXISTS`, `ANTIVIRUS_SCAN_PENDING`, `BACKUP_BUSY`, `BACKUP_DISABLED`, `BACKUP_NOT_CONFIGURED`, `CERTIFICATE_ACTIVE`, `CERTIFICATE_NOT_ACTIVE`, `CLOUDFLARE_IPS_UNAVAILABLE`, `DOMAIN_IN_USE`, `DOMAIN_LIMIT`, `DOMAIN_REDIRECTED`, `DOMAIN_SERVER_NAME_MISSING`, `DOMAIN_SITE_NOT_MIGRATED`, `DOMAIN_WILDCARD_PRIMARY`, `DOMAIN_WILDCARD_UNAVAILABLE`, `FINDING_ALREADY_HANDLED`, `FIREWALL_UNAVAILABLE`, `FTP_ACCOUNT_LIMIT`, `FTP_ACCOUNT_MAIN`, `FTP_CLOSED`, `HTTPS_REQUIRED`, `IDEMPOTENCY_IN_PROGRESS`, `JOB_ALREADY_RUNNING`, `JOB_FINISHED`, `LAST_ADMIN`, `NGINX_REJECTED`, `NO_ACTIVE_DATABASE_SERVER`, `PROVIDER_CREDENTIAL_INVALID`, `PROVIDER_UNSUPPORTED`, `RESTORE_PENDING`, `SFTP_PASSWORD_DISABLED`, `SITE_BUSY`, `SITE_EXCLUDED`, `SNAPSHOT_PROTECTED`, `SNAPSHOTS_UNAVAILABLE`, `VHOST_NEEDS_SETTINGS`, `VHOST_TEMPLATE_EXISTS`, `VHOST_TEMPLATES_UNAVAILABLE`, et pour Git `GIT_ALREADY_CONNECTED`, `GIT_BUSY`, `GIT_HOST_KEY_UNKNOWN`, `GIT_KEY_IN_USE` |
+| 409 | `ACCOUNT_TYPE_DISABLED`, `ANTIVIRUS_DISABLED`, `ANTIVIRUS_FILE_CHANGED`, `ANTIVIRUS_FILE_MISSING`, `ANTIVIRUS_RESTORE_IMPOSSIBLE`, `ANTIVIRUS_RESTORE_TARGET_EXISTS`, `ANTIVIRUS_SCAN_PENDING`, `BACKUP_BUSY`, `BACKUP_DISABLED`, `BACKUP_NOT_CONFIGURED`, `CERTIFICATE_ACTIVE`, `CERTIFICATE_NOT_ACTIVE`, `CLOUDFLARE_IPS_UNAVAILABLE`, `DOMAIN_IN_USE`, `DOMAIN_LIMIT`, `DOMAIN_REDIRECTED`, `DOMAIN_SERVER_NAME_MISSING`, `DOMAIN_SITE_NOT_MIGRATED`, `DOMAIN_WILDCARD_PRIMARY`, `DOMAIN_WILDCARD_UNAVAILABLE`, `FINDING_ALREADY_HANDLED`, `FIREWALL_UNAVAILABLE`, `FTP_ACCOUNT_LIMIT`, `FTP_ACCOUNT_MAIN`, `FTP_CLOSED`, `HTTPS_REQUIRED`, `IDEMPOTENCY_IN_PROGRESS`, `JOB_ALREADY_RUNNING`, `JOB_FINISHED`, `JOB_NOT_CANCELLABLE`, `LAST_ADMIN`, `NGINX_REJECTED`, `NO_ACTIVE_DATABASE_SERVER`, `PROVIDER_CREDENTIAL_INVALID`, `PROVIDER_UNSUPPORTED`, `RESTORE_PENDING`, `SFTP_PASSWORD_DISABLED`, `SITE_BUSY`, `SITE_EXCLUDED`, `SNAPSHOT_PROTECTED`, `SNAPSHOTS_UNAVAILABLE`, `VHOST_NEEDS_SETTINGS`, `VHOST_TEMPLATE_EXISTS`, `VHOST_TEMPLATES_UNAVAILABLE`, et pour Git `GIT_ALREADY_CONNECTED`, `GIT_BUSY`, `GIT_HOST_KEY_UNKNOWN`, `GIT_KEY_IN_USE` |
 | 413 | `BODY_TOO_LARGE` |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` |
 | 422 | `ACTION_NOT_SUPPORTED`, `DNS_VALIDATION_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `IDENTITY_INVALID`, `IDENTITY_REQUIRED`, `INVALID_BACKUP`, `INVALID_FILTER`, `INVALID_PAGINATION`, `INVALID_PARAMETER`, `INVALID_SORT`, `INVALID_VHOST`, `NOT_A_PHP_SITE`, `NOT_LETS_ENCRYPT`, `PAGE_CACHE_DISABLED`, `SSH_KEYS_NOT_SUPPORTED`, `UNKNOWN_ACTION`, `UNKNOWN_VHOST_TEMPLATE`, `VALIDATION_FAILED`, `VARNISH_NOT_CONFIGURED`, et pour Git `GIT_INVALID`, `GIT_FAILED`, `GIT_REFUSED` |
 | 428 | `CONFIRMATION_REQUIRED` |
 | 429 | `RATE_LIMITED`, `TOO_MANY_DOWNLOADS`, `TOO_MANY_FAILED_AUTH`, `TOO_MANY_JOBS` |
 | 500 | `INTERNAL_ERROR` (message avec l'identifiant de requête ; détail dans le journal) |
-| 502 | `PROVIDER_ERROR` |
-| 503 | `SECRET_UNAVAILABLE`, `SERVICE_STOPPING` ; relais du panneau : `API_UNAVAILABLE` (hors table, produit par `writeRelayError`) |
+| 502 | `MODULE_ERROR`, `PROVIDER_ERROR` |
+| 503 | `MODULE_UNAVAILABLE`, `SECRET_UNAVAILABLE`, `SERVICE_STOPPING` ; relais du panneau : `API_UNAVAILABLE` (hors table, produit par `writeRelayError`) |
 
 Les codes `NOTE_NOT_FOUND`, `ACCOUNT_TYPE_DISABLED` et `VARNISH_NOT_CONFIGURED` sont dans la table mais déclarés par aucune route (**Non vérifié** : s'ils sont encore rendus par un gestionnaire).
 
@@ -409,8 +411,8 @@ Fichier : `internal/api/routes/jobs.go`. Filtres de `GET /jobs` : `status` (vale
 | Méthode et chemin | Portée | Rôle minimal | Entrée | Succès (`data`) | Codes propres |
 |---|---|---|---|---|---|
 | `GET /jobs` | `jobs:read` | client | `?status`, `?kind`, paginée | 200 `[Job]` | — |
-| `GET /jobs/{job}` | `jobs:read` | client | — | 200 `Job` | `JOB_NOT_FOUND` |
-| `POST /jobs/{job}/actions` | `jobs:write` | client | corps `JobActionInput` | 200 `Job` | `JOB_NOT_FOUND`, `JOB_FINISHED`, `UNKNOWN_ACTION` |
+| `GET /jobs/{job}` | `jobs:read` | client | — | 200 `Job` | `JOB_NOT_FOUND`, `SECRET_UNAVAILABLE` |
+| `POST /jobs/{job}/actions` | `jobs:write` | client | corps `JobActionInput` | 200 `Job` | `JOB_NOT_FOUND`, `JOB_FINISHED`, `JOB_NOT_CANCELLABLE`, `UNKNOWN_ACTION` |
 | `GET /jobs/{job}/logs` | `jobs:read` | client | paginée | 200 `[JobLogLine]` | `JOB_NOT_FOUND` |
 
 - **Job** : `createdAt`, `error`? (JobError), `finishedAt`?, `id`, `keyName`, `kind`, `progress`? (entier), `result`? (valeur JSON), `startedAt`?, `status` (pending|running|completed|failed|cancelled), `step`?, `target`.
@@ -780,6 +782,10 @@ Fichier : `vhosts.go`. Lecture ouverte aux gestionnaires (`host:read`) ; écritu
 - **NewVhostTemplate** : `content`?, `name`?, `source`? (system).
 - **VhostTemplate** : `name`, `phpVersion`?, `rootDirectory`?, `type` (system|custom).
 - **VhostTemplateDetail** : `name`, `phpVersion`?, `rootDirectory`?, `template`, `type` (system|custom), `varnishSettings`?.
+
+### Modules externes (`/modules/{module}/…`, `/sites/{site}/{module}/…`)
+
+Fichier : `internal/api/routes/extmodules.go`. Ces routes ne sont pas dans la table fixe : `Server.Dynamic` les relit dans les manifestes installés à chaque requête qu'aucune route fixe ne sert, et la spécification est refaite quand les modules changent. L'API contrôle la clé, la portée, le rôle, le site et le corps, puis confie l'appel au panneau par `/run/w3panel/extapi.sock` (`host.Relay`). Codes : 404 `MODULE_DISABLED`, 502 `MODULE_ERROR` (réponse invalide du module), 503 `MODULE_UNAVAILABLE` (panneau ou module arrêté). Détail : `../modules/doc_modules-externes.md` §11.
 
 ### Module Git (`/sites/{site}/git`)
 

@@ -429,6 +429,7 @@ a hint of them.
 | Panel → Adminer | FastCGI over Unix socket `/run/w3panel-adminer/php-fpm.sock` | group `w3panel-adminer`; automatic login prepared by the panel (`internal/adminer`, `internal/fastcgi`) |
 | Panel → ACME-DNS | API over Unix socket `/run/w3panel-acmedns/api.sock` (0660) | group `w3panel-acmedns` |
 | External modules → panel | HTTP over Unix socket `/run/w3panel/modcore.sock` (0666) | account of the process (`SO_PEERCRED`): only `w3panel-mod-*` accounts pass, before anything is read; approved permissions reread on each call (`internal/extmodule/host`) |
+| `w3panel-api` → panel (routes of external modules) | HTTP over Unix socket `/run/w3panel/extapi.sock` (0600) | `wpanel` account only (`SO_PEERCRED`); the API has already checked the key, the scope, the role, the site and the body, the panel rereads the account and the state of the module (`internal/extmodule/host/relay.go`) |
 | Sites → ClamAV relay | socket `/run/w3panel-clamav/clamd.sock` (group `w3panel-sites`) | only scan commands are passed on (`internal/clamrelay`) |
 | nginx → PHP-FPM, Redis, applications | per-site Unix sockets | socket permissions and group; application gateway held by root (`w3panel-app@.socket`) |
 | Panel → SQL servers | TCP or socket; certificate authority checked for a remote server | panel account (MariaDB) or role `w3panel` (PostgreSQL, `scram-sha-256`) |

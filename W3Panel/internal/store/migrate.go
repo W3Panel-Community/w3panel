@@ -188,6 +188,11 @@ var migration0045 string
 //go:embed sql/0046_extmodule_job.sql
 var migration0046 string
 
+// Migration 47 : tâches des modules externes lancées par l'API (lot O6).
+//
+//go:embed sql/0047_extmodule_job_api.sql
+var migration0047 string
+
 // Migrations propres au Go. Règle gardée (G-005) : uniquement des ajouts (tables, index),
 // jamais de suppression ni de renommage de colonne.
 var Migrations = []Migration{
@@ -235,6 +240,7 @@ var Migrations = []Migration{
 	{Version: 44, Name: "site_suspended", SQL: migration0044},
 	{Version: 45, Name: "extmodule", SQL: migration0045},
 	{Version: 46, Name: "extmodule_job", SQL: migration0046},
+	{Version: 47, Name: "extmodule_job_api", SQL: migration0047},
 }
 
 // Outcome décrit ce qui a été fait pour une migration.

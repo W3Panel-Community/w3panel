@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -36,7 +37,14 @@ func (e *testEnv) spec() *contractSpec {
 	if v, ok := specCache.Load(e.srv); ok {
 		return v.(*contractSpec)
 	}
-	raw, err := json.Marshal(e.srv.OpenAPI())
+	var extra []api.Route // modules externes (lot O6)
+	if e.srv.Dynamic != nil {
+		var err error
+		if extra, _, err = e.srv.Dynamic(context.Background()); err != nil {
+			e.t.Fatal(err)
+		}
+	}
+	raw, err := json.Marshal(e.srv.OpenAPI(extra...))
 	if err != nil {
 		e.t.Fatal(err)
 	}

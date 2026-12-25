@@ -1,9 +1,11 @@
 package panel
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -11,6 +13,7 @@ import (
 	"w3panel/internal/api"
 	"w3panel/internal/api/apikey"
 	"w3panel/internal/api/routes"
+	"w3panel/internal/extmodule"
 )
 
 // Points d'accès de l'API par portée, pour la page des clés (G-111) : lus dans la table des
@@ -54,9 +57,10 @@ func sortAPIRoutes(rs []api.Route) {
 // apiScopeViews : une entrée par portée connue : nom, identifiant de sa fenêtre, nature
 // (lecture, écriture, accès complet) et points d'accès qu'elle ouvre, lecture puis écriture.
 // admin ouvre tous les points d'accès.
-func apiScopeViews() []map[string]any {
-	all := loadAPIRoutes()
-	scopes := apikey.AllScopes()
+// mfs : modules externes installés.
+func apiScopeViews(mfs []*extmodule.Manifest) []map[string]any {
+	all := slices.Concat(loadAPIRoutes(), (&routes.Deps{}).ExtRoutes(mfs))
+	scopes := apikey.AllScopes(routes.ExtScopes(mfs)...)
 	out := make([]map[string]any, 0, len(scopes))
 	for _, sc := range scopes {
 		var rs []api.Route
@@ -139,19 +143,41 @@ func (p *Panel) apiAccess(r *http.Request) (base, docs, spec string) {
 // apiDocsSpecPath : adresse de la spécification servie par le panneau.
 const apiDocsSpecPath = "/api/docs/openapi.json"
 
-var (
-	apiSpecOnce sync.Once
-	apiSpec     map[string]any
-)
+// apiSpec : dernière spécification calculée ; version : modules externes installés alors.
+var apiSpec struct {
+	sync.Mutex
+	doc     map[string]any
+	version string
+}
 
-// loadAPISpec : spécification OpenAPI de la table des routes (enregistrement sans dépendances).
-func loadAPISpec() map[string]any {
-	apiSpecOnce.Do(func() {
+// loadAPISpec : spécification OpenAPI de la table des routes (enregistrement sans dépendances),
+// refaite quand les modules externes changent.
+func loadAPISpec(mfs []*extmodule.Manifest) map[string]any {
+	version := ""
+	for _, m := range mfs {
+		version += m.ID + "@" + m.Version + " "
+	}
+	apiSpec.Lock()
+	defer apiSpec.Unlock()
+	if apiSpec.doc == nil || apiSpec.version != version {
 		s := &api.Server{}
 		routes.Register(s, &routes.Deps{})
-		apiSpec = s.OpenAPI()
-	})
-	return apiSpec
+		apiSpec.doc, apiSpec.version = s.OpenAPI((&routes.Deps{}).ExtRoutes(mfs)...), version
+	}
+	return apiSpec.doc
+}
+
+// extManifests : manifestes des modules externes installés ; une erreur n'enlève que leurs routes
+// de la page.
+func (p *Panel) extManifests(ctx context.Context) []*extmodule.Manifest {
+	if p.ExtModules == nil {
+		return nil
+	}
+	mfs, err := p.ExtModules.Manifests(ctx)
+	if err != nil {
+		p.Log.Warn("modules externes : routes d'API", "erreur", err)
+	}
+	return mfs
 }
 
 // isAPIDocsPath : chemins de la documentation (/api/docs et /api/docs/…).
@@ -180,8 +206,9 @@ func (p *Panel) apiDocsHandler() http.Handler {
 		}
 		// Appels d'essai : par le relais du panneau (même origine, adresse relative de la
 		// spécification) ; sans relais, vers l'API sur son port.
-		spec := make(map[string]any, len(loadAPISpec())+1)
-		for k, v := range loadAPISpec() {
+		doc := loadAPISpec(p.extManifests(r.Context()))
+		spec := make(map[string]any, len(doc)+1)
+		for k, v := range doc {
 			spec[k] = v
 		}
 		if info, ok := spec["info"].(map[string]any); ok && p.Version != "" {

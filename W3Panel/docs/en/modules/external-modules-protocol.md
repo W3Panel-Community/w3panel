@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes-protocole.md)
 
-> **Specification being implemented.** Already in the code: the three `/w3p/v1/*` requests of §3 (`internal/extmanage`), the pages and actions of §4 (`internal/extpage`, `internal/panel/extpages.go`), and from §5 and §6 (`internal/extmodule/host`): `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites`, all the requests on a site and jobs. The API routes are still to do.
+> **Specification being implemented.** Already in the code: the three `/w3p/v1/*` requests of §3 (`internal/extmanage`), the pages and actions of §4 (`internal/extpage`, `internal/panel/extpages.go`), and from §5 and §6 (`internal/extmodule/host`): `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites`, all the requests on a site and jobs, and the API routes of §7 (`internal/api/routes/extmodules.go`).
 
 The overall design, the manifest, the permissions and the life cycle are described in [docs/en/modules/external-modules.md](external-modules.md).
 
@@ -46,7 +46,8 @@ The panel deduces the module from the peer UID of `modcore.sock`. There is no to
 | `W3P-User-Role` | `admin`, `site_manager` or `client` |
 | `W3P-Locale` | the user's language (`fr`, `en`, `pt_BR`…) |
 | `W3P-Source` | `panel` or `api` |
-| `W3P-Api-Key-Id` | API key identifier (`api` source only) |
+| `W3P-Api-Key-Id` | API key identifier (`api` source only); `W3P-User-Id` is then `0` if the key has no user (`admin` role) |
+| `W3P-Site-Id`, `W3P-Site-Domain` | site of a site API route (§7) |
 
 ## 3. From the panel to the module
 
@@ -170,9 +171,9 @@ Errors: `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["…
 | `POST /v1/jobs/{id}/progress` | `{"step":3,"steps":11,"text":"Downloading Dolibarr 24.0.4"}` |
 | `POST /v1/jobs/{id}/finish` | `{"result":{…},"secrets":{"password":"…"}}` or `{"error":{"code":"…","text":"…"}}` |
 
-- A job is only opened during an **action** (form or button) of an administrator or a site manager, never while a page is displayed. A module has at most 4 running.
+- A job is only opened during an **action** (form, button, or API request other than `GET`) of an administrator or a site manager, never while a page is displayed. A module has at most 4 running.
 - It lasts at most 1 h. Past that delay, if the process that opened it stops, or if the panel restarts, the core marks it as failed.
-- The user's rights are reread on each call: a disabled or demoted account can no longer do anything through a job already open.
+- The user's rights are reread on each call: a disabled or demoted account can no longer do anything through a job already open, except declare it failed. For a job started through the API, the key must also still be valid.
 - **A failed job has its sites removed by the core** (sites created through `POST /v1/sites` during this job, with their databases and their account).
 - `secrets` are encrypted as soon as they are received. They are returned once, then erased: to the `secret` block of the page that follows the job, or to `GET /api/v1/jobs/{id}` for the API key that started it. They are erased after 24 h if they are never read. At most 10, of 1024 characters.
 - The job, without the secrets, is kept for 30 days after it ends.
@@ -182,15 +183,17 @@ Errors: `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["…
 A route declared in the manifest:
 
 ```json
-{"method": "POST", "path": "sites", "scope": "write", "min_role": "site_manager", "schema": {"type": "object", "…": "…"}}
+{"method": "POST", "path": "sites", "scope": "write", "min_role": "site_manager", "summary": {"en": "Create a site"}, "schema": {"type": "object", "…": "…"}}
 ```
 
-becomes `POST /api/v1/modules/<id>/sites`. `w3panel-api`:
+becomes `POST /api/v1/modules/<id>/sites`; with `"site": true`, `/api/v1/sites/{site}/<id>/sites`. `w3panel-api`:
 
 1. checks the key, the `<id>:write` scope, the minimum role and the module's state;
-2. checks the body against `schema` (reduced JSON Schema: `type`, `properties`, `required`, `enum`, `maxLength`, `minLength`);
-3. sends `POST /api/sites` to the module, with the context from §2;
-4. returns the module's response: `200` (`{"data":…}`), `202` (`{"job":"j_…"}`), `422` (`{"errors":{"field":["…"]}}`), with the API's error format.
+2. checks the body against `schema` (reduced JSON Schema: `type` (`object`, `string`, `integer`, `number`, `boolean`), `description`, `properties`, `required`, `enum`, `maxLength`, `minLength`; 5 levels). A field outside the schema is refused. A route without `schema`, hence every `GET`, takes no body;
+3. sends `POST /api/sites` to the module, through the panel, with the context from §2;
+4. returns the module's response: `200` (`{"data":…}`), `202` (`{"job":"j_…"}`), `404`, `422` (`{"errors":{"field":["…"]}}`), in the API's format. The job of a `202` must have been opened by this key. Any other response gives 502 `MODULE_ERROR`.
+
+A manifest is refused if a schema has an unknown keyword, or if two routes cannot be told apart (`a/{x}` and `{y}/b`). `summary` (optional, English required) is the title of the route in Swagger.
 
 ## 8. Errors and limits
 

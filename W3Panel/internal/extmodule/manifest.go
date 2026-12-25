@@ -3,7 +3,9 @@ package extmodule
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -141,6 +143,16 @@ type APIRoute struct {
 	MinRole string          `json:"min_role"`
 	Site    bool            `json:"site"`
 	Schema  json.RawMessage `json:"schema"`
+	// Summary : titre de la route dans la documentation de l'API (facultatif).
+	Summary map[string]string `json:"summary"`
+}
+
+// Pattern : adresse de la route sous /api/v1.
+func (a *APIRoute) Pattern(id string) string {
+	if a.Site {
+		return "/sites/{site}/" + id + "/" + a.Path
+	}
+	return "/modules/" + id + "/" + a.Path
 }
 
 var (
@@ -368,11 +380,33 @@ func (m *Manifest) validateAPI() error {
 			if len(a.Schema) > 16<<10 {
 				return invalid("api[%d] : schema de plus de 16 Kio", i)
 			}
-			var obj map[string]json.RawMessage
-			if err := json.Unmarshal(a.Schema, &obj); err != nil {
-				return invalid("api[%d] : schema n'est pas un objet JSON", i)
+			if a.Method == "GET" {
+				return invalid("api[%d] : GET sans corps, donc sans schema", i)
+			}
+			if _, err := ParseSchema(a.Schema); err != nil {
+				return fmt.Errorf("api[%d] : %w", i, err)
 			}
 		}
+		if len(a.Summary) > 0 {
+			if err := texts("api summary", a.Summary, 120); err != nil {
+				return err
+			}
+		}
+	}
+	return m.checkRoutes()
+}
+
+// checkRoutes : deux routes que le routeur ne saurait départager (« a/{x} » et « {y}/b ») feraient
+// paniquer l'API ; http.ServeMux est seul juge.
+func (m *Manifest) checkRoutes() (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = invalid("api : routes en conflit : %v", p)
+		}
+	}()
+	mux := http.NewServeMux()
+	for i := range m.API {
+		mux.Handle(m.API[i].Method+" "+m.API[i].Pattern("x"), http.NotFoundHandler())
 	}
 	return nil
 }

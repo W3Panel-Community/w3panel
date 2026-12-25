@@ -64,6 +64,8 @@ type Route struct {
 	Access string
 	// Request : exemple de type du corps JSON (nil : aucun corps).
 	Request any
+	// RequestSchema : schéma JSON du corps, à la place de Request (route d'un module externe).
+	RequestSchema json.RawMessage
 	// Response : exemple de type de data (nil : data vide).
 	Response any
 	// Status : code de succès (200 par défaut ; 201 création, 202 tâche, 204 sans corps).
@@ -421,6 +423,11 @@ type Server struct {
 	// écriture ne reste sans trace dans le journal d'audit du panneau (audit de l'API, API-4).
 	AfterWrite func(c *Ctx, rt Route)
 
+	// Dynamic : routes en plus des routes fixes, relues à chaque requête qu'aucune route fixe ne sert
+	// (modules externes : installés ou mis à jour sans redémarrer l'API). version change avec elles ;
+	// une route fixe l'emporte toujours. nil : aucune.
+	Dynamic func(ctx context.Context) (routes []Route, version string, err error)
+
 	routes  []Route
 	once    sync.Once
 	limiter *limiter
@@ -459,6 +466,29 @@ func newRequestID() string {
 	return hex.EncodeToString(b)
 }
 
+// router : routes servies ensemble.
+type router struct {
+	mux, paths *http.ServeMux // paths : mêmes chemins sans méthode : 405 au lieu de 404
+	allowed    map[string][]string
+	routes     []Route
+	version    string
+	specOnce   sync.Once
+	spec       []byte
+}
+
+func (s *Server) newRouter(routes []Route, version string) *router {
+	out := &router{mux: http.NewServeMux(), paths: http.NewServeMux(), allowed: map[string][]string{}, routes: routes, version: version}
+	for _, rt := range routes {
+		pattern := Prefix + rt.Path
+		out.mux.Handle(rt.Method+" "+pattern, s.wrap(rt))
+		if _, ok := out.allowed[pattern]; !ok {
+			out.paths.Handle(pattern, http.NotFoundHandler())
+		}
+		out.allowed[pattern] = append(out.allowed[pattern], rt.Method)
+	}
+	return out
+}
+
 // Handler construit le gestionnaire HTTP.
 func (s *Server) Handler() http.Handler {
 	s.once.Do(func() {
@@ -473,30 +503,38 @@ func (s *Server) Handler() http.Handler {
 		s.refusals = newLimiter(5, time.Minute, s.now)
 		s.blocked = newLimiter(1, time.Minute, s.now)
 	})
-	mux := http.NewServeMux()
-	paths := http.NewServeMux() // mêmes chemins sans méthode : 405 au lieu de 404
-	allowed := map[string][]string{}
-	for i := range s.routes {
-		rt := s.routes[i]
-		pattern := Prefix + rt.Path
-		mux.Handle(rt.Method+" "+pattern, s.wrap(rt))
-		if _, ok := allowed[pattern]; !ok {
-			paths.Handle(pattern, http.NotFoundHandler())
+	fixed := s.newRouter(s.routes, "")
+	mux := fixed.mux
+	// Routes dynamiques : routeur gardé tant que leur version ne change pas.
+	var dynMu sync.Mutex
+	dyn := s.newRouter(nil, "")
+	dynamic := func(ctx context.Context) *router {
+		if s.Dynamic == nil {
+			return dyn
 		}
-		allowed[pattern] = append(allowed[pattern], rt.Method)
+		routes, version, err := s.Dynamic(ctx)
+		dynMu.Lock()
+		defer dynMu.Unlock()
+		if err != nil { // base occupée : routes d'avant
+			s.logger().Error("api : routes des modules externes", "erreur", err)
+			return dyn
+		}
+		if version != dyn.version {
+			dyn = s.newRouter(routes, version)
+		}
+		return dyn
 	}
-	// Spécification calculée une fois (AX-37) : les routes ne changent plus une fois le
-	// gestionnaire construit ; publique, elle était refaite par réflexion à chaque requête.
-	var spec []byte
-	var specOnce sync.Once
 	mux.HandleFunc("GET "+Prefix+"/openapi.json", func(w http.ResponseWriter, r *http.Request) {
 		if !s.anon.allow(addrKey(requestInfoFrom(r.Context()).ip)) {
 			writeError(w, &Error{Status: http.StatusTooManyRequests, Code: "RATE_LIMITED", Message: "limite de requêtes atteinte"})
 			return
 		}
-		specOnce.Do(func() { spec, _ = json.Marshal(s.OpenAPI()) })
+		// Calculée une fois par version des routes (AX-37) : publique, elle était refaite par
+		// réflexion à chaque requête.
+		d := dynamic(r.Context())
+		d.specOnce.Do(func() { d.spec, _ = json.Marshal(s.OpenAPI(d.routes...)) })
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_, _ = w.Write(spec)
+		_, _ = w.Write(d.spec)
 	})
 	docs := docsHandler()
 	mux.Handle("GET /api/docs/", docs)
@@ -504,10 +542,17 @@ func (s *Server) Handler() http.Handler {
 		http.Redirect(w, r, "/api/docs/", http.StatusMovedPermanently)
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if _, pattern := paths.Handler(r); pattern != "" {
-			w.Header().Set("Allow", strings.Join(allowed[pattern], ", "))
-			writeError(w, &Error{Status: http.StatusMethodNotAllowed, Code: "METHOD_NOT_ALLOWED", Message: "méthode non permise sur cette ressource"})
-			return
+		d := dynamic(r.Context())
+		for _, rt := range []*router{fixed, d} {
+			if _, pattern := rt.paths.Handler(r); pattern != "" {
+				if _, served := d.mux.Handler(r); rt == d && served != "" {
+					d.mux.ServeHTTP(w, r)
+					return
+				}
+				w.Header().Set("Allow", strings.Join(rt.allowed[pattern], ", "))
+				writeError(w, &Error{Status: http.StatusMethodNotAllowed, Code: "METHOD_NOT_ALLOWED", Message: "méthode non permise sur cette ressource"})
+				return
+			}
 		}
 		writeError(w, NotFound("NOT_FOUND", "ressource inconnue"))
 	})

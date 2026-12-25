@@ -14,6 +14,8 @@ import (
 	"w3panel/internal/api/jobs"
 	"w3panel/internal/api/routes"
 	"w3panel/internal/config"
+	"w3panel/internal/extmodule"
+	"w3panel/internal/extmodule/host"
 	"w3panel/internal/httpserver"
 	"w3panel/internal/services"
 	"w3panel/internal/siteusers"
@@ -49,7 +51,11 @@ func NewAPIServer(cfg *config.Config, apiDB, panelDB *store.DB, sv *services.Ser
 	if sv != nil {
 		s.RelayToken = api.RelayToken(sv.Secret) // relais du panneau (G-173)
 	}
-	routes.Register(s, &routes.Deps{PanelDB: panelDB, APIDB: apiDB, Services: sv, Jobs: jm, Cfg: cfg, Version: version, Log: log, Now: time.Now})
+	d := &routes.Deps{PanelDB: panelDB, APIDB: apiDB, Services: sv, Jobs: jm, Cfg: cfg, Version: version, Log: log, Now: time.Now}
+	if panelDB != nil {
+		d.ExtModules, d.ExtRelay = extModules(panelDB, nil, version), host.Relay{Socket: extmodule.APISocket}
+	}
+	routes.Register(s, d)
 	return s
 }
 

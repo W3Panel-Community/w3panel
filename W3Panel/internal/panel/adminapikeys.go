@@ -11,6 +11,7 @@ import (
 	"w3panel/internal/account"
 	"w3panel/internal/api"
 	"w3panel/internal/api/apikey"
+	"w3panel/internal/api/routes"
 	"w3panel/internal/session"
 	"w3panel/internal/web"
 )
@@ -79,9 +80,10 @@ func (p *Panel) renderAPIKeys(w http.ResponseWriter, r *http.Request, extra map[
 		}
 		urows.Close()
 	}
-	data := map[string]any{"user": CurrentUser(r.Context()), "apiKeys": rows, "keyUsers": users, "keyUser": CurrentUser(r.Context()).UserName, "validity": "365", "scopes": apikey.AllScopes(), "selectedScopes": []string{}, "name": "",
+	mfs := p.extManifests(r.Context())
+	data := map[string]any{"user": CurrentUser(r.Context()), "apiKeys": rows, "keyUsers": users, "keyUser": CurrentUser(r.Context()).UserName, "validity": "365", "scopes": apikey.AllScopes(routes.ExtScopes(mfs)...), "selectedScopes": []string{}, "name": "",
 		"allowedIPs": "", "errors": []string{}, "maxAllowedIPs": apikey.MaxAllowedIPs,
-		"description": "", "maxDescription": apikey.MaxDescription, "apiScopes": apiScopeViews(), "apiOpenEndpoints": apiOpenEndpoints(),
+		"description": "", "maxDescription": apikey.MaxDescription, "apiScopes": apiScopeViews(mfs), "apiOpenEndpoints": apiOpenEndpoints(),
 		"apiPrefix": api.Prefix, "myNetwork": p.visitorNetwork(r)}
 	data["apiBaseURL"], data["apiDocsURL"], data["apiSpecURL"] = p.apiAccess(r)
 	for k, v := range extra {

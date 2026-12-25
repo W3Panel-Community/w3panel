@@ -2,14 +2,13 @@ package host
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -66,22 +65,44 @@ type liveJob struct {
 	op         sync.Mutex // une opération à la fois ; le retrait l'attend
 	userName   string     // au journal d'audit
 	userRole   string
+	key        APIKey             // tâche lancée par l'API ; vide : par le panneau
 	sites      map[int64]*jobSite // sites créés, verrouillés jusqu'à la fin (op)
 	mails      int                // e-mails envoyés (op)
 }
 
-// running : tâche en cours id de ce module, ouverte par ce même processus, dont l'utilisateur a
-// toujours le droit de créer des sites ; rend aussi son rôle actuel.
-func (h *Host) running(ctx context.Context, peer Peer, id string) (*liveJob, string, error) {
+// ownLive : tâche en cours id de ce module, ouverte par ce même processus.
+func (h *Host) ownLive(peer Peer, id string) (*liveJob, error) {
 	h.mu.Lock()
 	j := h.live[id]
 	h.mu.Unlock()
 	if j == nil || j.module != peer.Module || j.pid != peer.PID || j.ctx.Err() != nil || !h.Now().Before(j.deadline) {
-		return nil, "", refuse(http.StatusConflict, codeJobRequired, "no running job under this W3P-Job-Id")
+		return nil, refuse(http.StatusConflict, codeJobRequired, "no running job under this W3P-Job-Id")
+	}
+	return j, nil
+}
+
+// running : ownLive, si l'utilisateur de la tâche a toujours le droit de créer des sites et si sa
+// clé d'API est toujours valable ; rend aussi son rôle actuel.
+func (h *Host) running(ctx context.Context, peer Peer, id string) (*liveJob, string, error) {
+	j, err := h.ownLive(peer, id)
+	if err != nil {
+		return nil, "", err
+	}
+	if j.key.ID != "" {
+		ok, err := h.KeyActive(ctx, j.key.ID)
+		if err != nil {
+			return nil, "", err
+		}
+		if !ok {
+			return nil, "", refuse(http.StatusForbidden, codeDenied, "the API key of this job is no longer valid")
+		}
+		if j.userID == 0 { // clé sans utilisateur : droits d'administrateur
+			return j, account.RoleAdmin, nil
+		}
 	}
 	var role string
 	var active bool
-	err := h.DB.QueryRowContext(ctx, `SELECT role, status FROM user WHERE id = ?`, j.userID).Scan(&role, &active)
+	err = h.DB.QueryRowContext(ctx, `SELECT role, status FROM user WHERE id = ?`, j.userID).Scan(&role, &active)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, "", err
 	}
@@ -111,14 +132,14 @@ func (c *call) openJob() (any, error) {
 	if !jobNameRe.MatchString(in.Name) || !plainText(in.Label, 128) {
 		return nil, refuse(http.StatusBadRequest, codeInvalid, "invalid name or label")
 	}
-	raw := make([]byte, 16)
-	if _, err := rand.Read(raw); err != nil {
+	raw, err := randomID()
+	if err != nil {
 		return nil, err
 	}
 	now := h.Now()
 	ctx, cancel := context.WithCancel(h.Tasks.Context())
-	j := &liveJob{id: "j_" + hex.EncodeToString(raw), module: c.peer.Module, pid: c.peer.PID, userID: req.User.ID, locale: req.Locale,
-		ip: req.IP, agent: req.UserAgent, deadline: now.Add(JobTimeout), ctx: ctx, cancel: cancel, userName: req.User.UserName, userRole: req.User.Role}
+	j := &liveJob{id: "j_" + raw, module: c.peer.Module, pid: c.peer.PID, userID: req.User.ID, locale: req.Locale,
+		ip: req.IP, agent: req.UserAgent, deadline: now.Add(JobTimeout), ctx: ctx, cancel: cancel, userName: req.User.UserName, userRole: req.User.Role, key: req.Key}
 	h.mu.Lock()
 	n := 0
 	for _, o := range h.live {
@@ -137,8 +158,8 @@ func (c *call) openJob() (any, error) {
 		cancel()
 		return nil, refuse(http.StatusTooManyRequests, codeRate, "%d jobs already running", n)
 	}
-	if _, err := h.DB.ExecContext(context.WithoutCancel(c.r.Context()), `INSERT INTO w3panel_extmodule_job (id, module, name, label, user_id, user_name, user_role, state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		j.id, j.module, in.Name, in.Label, j.userID, j.userName, j.userRole, StateRunning, store.FormatTime(now)); err != nil {
+	if _, err := h.DB.ExecContext(context.WithoutCancel(c.r.Context()), `INSERT INTO w3panel_extmodule_job (id, module, name, label, user_id, user_name, user_role, state, created_at, api_key_id, api_key_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		j.id, j.module, in.Name, in.Label, j.userID, j.userName, j.userRole, StateRunning, store.FormatTime(now), j.key.ID, j.key.Name); err != nil {
 		h.forget(j)
 		return nil, err
 	}
@@ -191,7 +212,7 @@ func (c *call) progress() (any, error) {
 // finish : POST /v1/jobs/{id}/finish, avec un résultat ou une erreur.
 func (c *call) finish() (any, error) {
 	h := c.h
-	j, err := c.pathJob()
+	j, err := h.ownLive(c.peer, c.r.PathValue("id"))
 	if err != nil {
 		return nil, err
 	}
@@ -207,9 +228,14 @@ func (c *call) finish() (any, error) {
 		if !errorCodeRe.MatchString(in.Error.Code) || !plainText(in.Error.Text, 500) {
 			return nil, refuse(http.StatusBadRequest, codeInvalid, "invalid error code or text")
 		}
+		// Sans contrôle des droits : un compte ou une clé retirés pendant la tâche n'empêchent pas de
+		// la déclarer en échec, donc de retirer ses sites aussitôt.
 		return struct{}{}, h.fail(j, in.Error.Code, in.Error.Text)
 	}
-	result, secrets := "{}", any(nil)
+	if _, _, err := h.running(c.r.Context(), c.peer, j.id); err != nil {
+		return nil, err
+	}
+	result, secrets, names := "{}", any(nil), []string{}
 	if len(in.Result) > 0 && string(in.Result) != "null" {
 		if in.Result[0] != '{' || len(in.Result) > 64<<10 {
 			return nil, refuse(http.StatusBadRequest, codeInvalid, "result: object of 64 KiB at most expected")
@@ -224,10 +250,16 @@ func (c *call) finish() (any, error) {
 			if !secretNameRe.MatchString(name) || v == "" || !plainText(v, 1024) {
 				return nil, refuse(http.StatusBadRequest, codeInvalid, "invalid secret %q", name)
 			}
+			names = append(names, name)
 		}
 		if secrets, err = h.seal(in.Secrets); err != nil {
 			return nil, err
 		}
+	}
+	slices.Sort(names)
+	secretNames, err := json.Marshal(names)
+	if err != nil {
+		return nil, err
 	}
 	// Réussir pendant qu'un site se crée encore n'a pas de sens : refusé plutôt qu'attendu.
 	if !j.op.TryLock() {
@@ -237,8 +269,8 @@ func (c *call) finish() (any, error) {
 	if err := h.webAccess(j); err != nil {
 		return nil, err
 	}
-	res, err := h.DB.ExecContext(context.WithoutCancel(c.r.Context()), `UPDATE w3panel_extmodule_job SET state = ?, step = steps, text = '', result = ?, secrets = ?, finished_at = ? WHERE id = ? AND state = ?`,
-		StateDone, result, secrets, store.FormatTime(h.Now()), j.id, StateRunning)
+	res, err := h.DB.ExecContext(context.WithoutCancel(c.r.Context()), `UPDATE w3panel_extmodule_job SET state = ?, step = steps, text = '', result = ?, secrets = ?, secret_names = ?, finished_at = ? WHERE id = ? AND state = ?`,
+		StateDone, result, secrets, string(secretNames), store.FormatTime(h.Now()), j.id, StateRunning)
 	if err != nil {
 		return nil, err
 	}
@@ -452,7 +484,7 @@ type JobView struct {
 func (h *Host) Job(ctx context.Context, module, id string, userID int64) (*JobView, error) {
 	var v JobView
 	var errText, undo string
-	err := h.DB.QueryRowContext(ctx, `SELECT state, step, steps, text, error_code, error_text, undo FROM w3panel_extmodule_job WHERE id = ? AND module = ? AND user_id = ?`, id, module, userID).
+	err := h.DB.QueryRowContext(ctx, `SELECT state, step, steps, text, error_code, error_text, undo FROM w3panel_extmodule_job WHERE id = ? AND module = ? AND user_id = ? AND api_key_id = ''`, id, module, userID).
 		Scan(&v.State, &v.Step, &v.Steps, &v.Text, &v.Code, &errText, &undo)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -482,7 +514,7 @@ func (h *Host) TakeSecret(ctx context.Context, module, id, name string, userID i
 	var found bool
 	err := h.DB.InTx(ctx, func(tx *sql.Tx) error {
 		var sealed string
-		err := tx.QueryRowContext(ctx, `SELECT secrets FROM w3panel_extmodule_job WHERE id = ? AND module = ? AND user_id = ? AND state = ? AND secrets IS NOT NULL AND finished_at >= ?`,
+		err := tx.QueryRowContext(ctx, `SELECT secrets FROM w3panel_extmodule_job WHERE id = ? AND module = ? AND user_id = ? AND api_key_id = '' AND state = ? AND secrets IS NOT NULL AND finished_at >= ?`,
 			id, module, userID, StateDone, store.FormatTime(h.Now().Add(-SecretTTL))).Scan(&sealed)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil

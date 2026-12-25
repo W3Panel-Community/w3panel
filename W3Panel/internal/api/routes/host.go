@@ -177,7 +177,7 @@ func registerHost(s *api.Server, d *Deps) {
 			Description: "Version de W3Panel, système, état de la base du panneau et fonctions actives. Pour la surveillance, préférer GET /host/health.",
 			Handle: func(c *api.Ctx) (any, error) {
 				ctx := c.R.Context()
-				out := HostInfo{W3PanelVersion: d.Version, Database: "ok", Schema: "ok", APIScopes: apikey.AllScopes(),
+				out := HostInfo{W3PanelVersion: d.Version, Database: "ok", Schema: "ok", APIScopes: d.apiScopes(ctx),
 					Features: HostFeatures{Adminer: d.Cfg.App.AdminerSocket != "", HTTP3: d.Cfg.App.HTTP3, VersionCheck: d.Cfg.App.VersionCheckURL != ""}}
 				// Base du panneau perdue : le reste est rendu quand même, sans ce qui s'y lit.
 				dbOK := (store.Probe{DB: d.PanelDB}).Check(ctx) == nil

@@ -9,6 +9,8 @@ import (
 	"w3panel/internal/api"
 	"w3panel/internal/api/jobs"
 	"w3panel/internal/config"
+	"w3panel/internal/extmanage"
+	"w3panel/internal/extmodule/host"
 	"w3panel/internal/module"
 	"w3panel/internal/services"
 	"w3panel/internal/store"
@@ -29,6 +31,10 @@ type Deps struct {
 	Now      func() time.Time
 	// Modules : modules compilés (nil : module.Default ; lot M0, G-332).
 	Modules *module.Registry
+	// ExtModules : modules externes installés (lot O6 ; nil : aucun) ; ExtRelay : socket privé du
+	// panneau, qui leur transmet les appels.
+	ExtModules *extmanage.Manager
+	ExtRelay   host.Relay
 }
 
 // Register enregistre tous les modules.
@@ -56,4 +62,7 @@ func Register(s *api.Server, d *Deps) {
 	registerSnapshots(s, d)
 	registerHostSettings(s, d)
 	registerModules(s, d)
+	if d.ExtModules != nil {
+		s.Dynamic = d.extDynamic
+	}
 }

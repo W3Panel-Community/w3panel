@@ -57,17 +57,6 @@ type ExtJob struct {
 	Notes []string
 }
 
-// extRole : rôle du compte, tel que le protocole le nomme.
-func extRole(u *account.User) string {
-	switch u.Role {
-	case account.RoleAdmin:
-		return extmodule.RoleAdmin
-	case account.RoleSiteManager:
-		return extmodule.RoleSiteManager
-	}
-	return extmodule.RoleClient
-}
-
 // extModuleCards : cartes de /site/new pour ce compte. Une erreur n'empêche pas la page.
 func (p *Panel) extModuleCards(r *http.Request) []any {
 	out := []any{}
@@ -78,7 +67,7 @@ func (p *Panel) extModuleCards(r *http.Request) []any {
 	if err != nil {
 		web.LoggerFrom(r.Context()).Error("cartes des modules externes", "erreur", err)
 	}
-	role, locale := extRole(CurrentUser(r.Context())), Locale(r.Context())
+	role, locale := extmanage.RoleOf(CurrentUser(r.Context()).Role), Locale(r.Context())
 	for _, c := range cards {
 		if slices.Contains(c.Hook.Roles, role) {
 			badge := c.Hook.Badge
@@ -125,7 +114,7 @@ func (p *Panel) extModulePages(next http.Handler) http.Handler {
 			return
 		}
 		u := CurrentUser(r.Context())
-		if !slices.Contains(card.Hook.Roles, extRole(u)) {
+		if !slices.Contains(card.Hook.Roles, extmanage.RoleOf(u.Role)) {
 			http.Redirect(w, r, "/", http.StatusFound)
 			return
 		}
@@ -143,7 +132,7 @@ func (p *Panel) extModulePages(next http.Handler) http.Handler {
 			p.renderInternalError(w, r, err)
 			return
 		}
-		x.caller = extmanage.Caller{RequestID: hex.EncodeToString(reqID), UserID: u.ID, Role: extRole(u), Locale: Locale(r.Context())}
+		x.caller = extmanage.Caller{RequestID: hex.EncodeToString(reqID), UserID: u.ID, Role: extmanage.RoleOf(u.Role), Locale: Locale(r.Context())}
 		if p.ExtHost != nil {
 			c := requestClient(r)
 			defer p.ExtHost.Begin(x.caller.RequestID, host.Request{Module: id, User: u, Locale: x.caller.Locale, IP: c.IP, UserAgent: c.UserAgent,

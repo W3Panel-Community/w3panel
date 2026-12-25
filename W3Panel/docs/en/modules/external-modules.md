@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes.md)
 
-> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), and the "External modules" tab of the Modules page (`internal/extmanage`, `internal/panel/extmodules.go`), the card and pages of modules (`internal/extpage`, `internal/panel/extpages.go`). The capabilities socket (`internal/extmodule/host`) has jobs, secrets, the rollback, and all the permissions of §8. The API and the settings page of modules are still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
+> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), and the "External modules" tab of the Modules page (`internal/extmanage`, `internal/panel/extmodules.go`), the card and pages of modules (`internal/extpage`, `internal/panel/extpages.go`). The capabilities socket (`internal/extmodule/host`) has jobs, secrets, the rollback, and all the permissions of §8. The API routes of modules (§11) are served by `w3panel-api` (`internal/api/routes/extmodules.go`). The settings page of modules is still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
 
 The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
 
@@ -68,7 +68,9 @@ w3panel (wpanel) ── Modules > "External modules" ──> sudo w3panel-root e
 /run/w3panel-mod-<id>/api.sock ──> w3panel-mod-<id>.service (account w3panel-mod-<id>, confined)
                                          │ capability calls, according to its permissions
                                          ▼
-w3panel-api ── /api/v1/modules/<id>/… ──>   /run/w3panel/modcore.sock (panel; identity by SO_PEERCRED)
+                             /run/w3panel/modcore.sock (panel; identity by SO_PEERCRED)
+
+w3panel-api ── /api/v1/modules/<id>/… ──> /run/w3panel/extapi.sock (panel) ──> module
 ```
 
 - The **module decides**: form, validation of the values, order of the steps, result.
@@ -82,9 +84,9 @@ Planned code in W3Panel:
 | `internal/extmodule` | manifest, package, signed catalog, versions (pure functions) |
 | `internal/extmanage` | catalog download and verification, operations on modules, state in the database, handshake and events; shared by the panel and `wpanelctl` |
 | `internal/extpage` | pages described in JSON: strict reading, signed form definitions, conversion of values |
-| `internal/extmodule/host` | capabilities socket, permissions, jobs, secrets |
+| `internal/extmodule/host` | capabilities socket, permissions, jobs, secrets; private socket through which `w3panel-api` hands the calls of module routes to the panel |
 | `internal/panel` (external module pages) | "External modules" tab, cards, rendering of JSON pages, actions |
-| `internal/api` | API routes declared by modules, forwarding to the module |
+| `internal/api`, `internal/api/routes/extmodules.go` | API routes declared by modules: checks, Swagger, jobs |
 | `w3panel-root extmodule` | install, update, rollback, removal, start, stop, logs |
 | `cmd/w3panel-modtool`, `internal/modtool` | publisher's tool: key, package, publication (§6), not in the package |
 
@@ -103,6 +105,7 @@ One single name per module, `w3panel-mod-<id>`, after `w3panel-acmedns` (account
 | Backup before an update | `/var/backups/w3panel-mod-dolibarr/data-<version>.tar.gz` (root, 0700): only one, that of the previous version |
 | Package | `w3panel-mod-dolibarr_1.0.0_amd64.tar.gz` |
 | Capabilities socket | `/run/w3panel/modcore.sock`; `/run/w3panel` is created by `w3panel.service` (`RuntimeDirectory=`) and visible to modules without any setting in their unit, even after a restart of the panel |
+| API route socket | `/run/w3panel/extapi.sock` (`wpanel`, 0600; any other account is cut off before anything is read): from `w3panel-api` to the panel |
 
 ## 5. The package and the manifest
 
@@ -298,10 +301,14 @@ The addresses are the same as for built-in modules:
 
 An API client does not know, and does not need to know, whether a module is built-in or external.
 
-- `w3panel-api` checks the key, the scope and the route's minimum role, then forwards the body (at most 1 MiB) and the context to the module: key identifier, role, user identifier, language. The module never sees the key.
-- 200, 202 and 422 responses are returned with the API's error format.
-- A job returns 202 and its identifier; `GET /api/v1/jobs/{id}` gives its state, then its result, secrets shown once (§9).
-- The Swagger fragment is derived from the manifest. A disabled or absent module answers 404 `MODULE_DISABLED`, and its routes disappear from Swagger.
+- `w3panel-api` checks the key, the scope, the route's minimum role and the body (at most 1 MiB, `schema` of the manifest), then hands the call to the **panel**, which forwards it to the module: only the panel holds the jobs. Panel or module stopped: 503 `MODULE_UNAVAILABLE`.
+- The module receives the context: key identifier, role, user identifier, language (first one of `Accept-Language`, otherwise English). It never sees the key. The query string is not forwarded.
+- A **key without a user** has administrator rights, as on the other routes. On each call of a job started through the API, the panel checks that the key is still valid: once it is revoked or expired, the job can only declare itself failed.
+- **Site routes** (`"site": true`): only for sites created by this module and allowed for the key; any other site answers 404 `SITE_NOT_FOUND`, as does a site still being created. The module receives the site's identifier and domain; its permissions on sites remain those of a running job (§8).
+- 200, 202, 404 and 422 responses are returned in the API's format; any other response gives 502 `MODULE_ERROR`.
+- A job returns 202 and its identifier; `GET /api/v1/jobs/{id}` gives its state, then its result, secrets shown once (§9). It cannot be cancelled (409 `JOB_NOT_CANCELLABLE`) and has no log. A job started through the API is only shown by the API.
+- The `<id>:read` and `<id>:write` scopes can be given to keys as soon as the module is installed and has routes. They stay on the key, without effect, if the module is removed.
+- Routes are read from the installed manifest, without restarting `w3panel-api`; Swagger describes them too. Disabled module: 404 `MODULE_DISABLED`. Removed module: 404 `NOT_FOUND`, and its routes disappear from Swagger.
 
 ## 12. Life cycle
 

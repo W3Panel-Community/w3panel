@@ -60,7 +60,7 @@ Commandes :
   openapi                             écrit la spécification OpenAPI 3.1 (JSON)
   version                             affiche la version
 
-Portées : ` + strings.Join(apikey.AllScopes(), ", ") + "\n"
+Portées : ` + strings.Join(apikey.AllScopes(), ", ") + "\n         et <module>:read, <module>:write d'un module externe installé qui a des routes d'API\n"
 
 // run analyse les arguments, exécute la sous-commande et renvoie le code de sortie.
 func run(args []string, stdout, stderr io.Writer) int {
@@ -140,7 +140,13 @@ func keys(ctx context.Context, cfg *config.Config, args []string, stdout, stderr
 		return 1
 	}
 	defer db.Close()
-	st := &apikey.Store{DB: db}
+	st := &apikey.Store{DB: db, ExtraScopes: func(ctx context.Context) ([]string, error) {
+		extra, err := app.ExtScopes(ctx, cfg, version)
+		if err != nil { // les portées du cœur restent utilisables
+			fmt.Fprintln(stderr, "portées des modules externes illisibles :", err)
+		}
+		return extra, nil
+	}}
 	switch args[0] {
 	case "create":
 		ips, hosts, err := resolveAllowed(ctx, *allowedIPs)

@@ -377,6 +377,22 @@ func (m *Manager) manifest(id string) (*extmodule.Manifest, error) {
 // Manifest : manifeste de la version active d'un module installé.
 func (m *Manager) Manifest(id string) (*extmodule.Manifest, error) { return m.manifest(id) }
 
+// Manifests : manifestes des modules installés, désactivés compris. Un module dont la version
+// change à cet instant, ou au manifeste illisible, est passé.
+func (m *Manager) Manifests(ctx context.Context) ([]*extmodule.Manifest, error) {
+	list, err := m.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []*extmodule.Manifest
+	for _, i := range list {
+		if mf, err := m.manifest(i.ID); err == nil && mf.Version == i.Version {
+			out = append(out, mf)
+		}
+	}
+	return out, nil
+}
+
 // Rollback revient à la version précédente et à ses données. Les permissions enregistrées
 // redeviennent celles de cette version. Module absent de la base (installé avant le lot O3) :
 // root décide seul.

@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"time"
 	"w3panel/internal/api/apikey"
+	"w3panel/internal/api/routes"
 
 	"w3panel/internal/account"
 	"w3panel/internal/adminer"
@@ -107,7 +108,7 @@ func serve(ctx context.Context, cfg *config.Config, version string, logw io.Writ
 		log.Warn("base de l'API indisponible : page des clés d'API désactivée", "erreur", err)
 	} else {
 		defer apiDB.Close()
-		apiKeys = &apikey.Store{DB: apiDB}
+		apiKeys = &apikey.Store{DB: apiDB, ExtraScopes: func(ctx context.Context) ([]string, error) { return extScopes(ctx, db, version) }}
 	}
 
 	settings := httpserver.Settings{
@@ -467,16 +468,37 @@ func relayPeerKey(m *tlsconf.Manager) func(bool) []byte {
 // serveExtHost ouvre le socket des capacités des modules externes (lot O5a). Un échec n'arrête
 // pas le panneau : les modules ne peuvent alors rien créer, leurs pages restent servies.
 func serveExtHost(ctx context.Context, h *host.Host, log *slog.Logger) {
-	ln, err := host.Listen(extmodule.CapabilitiesSocket)
+	serveExtSocket(ctx, "socket des capacités des modules externes", extmodule.CapabilitiesSocket, host.Listen, h.Run, log)
+	serveExtSocket(ctx, "socket des routes d'API des modules externes", extmodule.APISocket, host.ListenRelay, h.RunRelay, log)
+}
+
+func serveExtSocket(ctx context.Context, what, path string, listen func(string) (net.Listener, error), run func(context.Context, net.Listener) error, log *slog.Logger) {
+	ln, err := listen(path)
 	if err != nil {
-		log.Warn("socket des capacités des modules externes indisponible", "erreur", err)
+		log.Warn(what+" indisponible", "erreur", err)
 		return
 	}
 	go func() {
-		if err := h.Run(ctx, ln); err != nil {
-			log.Error("socket des capacités des modules externes", "erreur", err)
+		if err := run(ctx, ln); err != nil {
+			log.Error(what, "erreur", err)
 		}
 	}()
+}
+
+// extScopes : portées d'API des modules externes installés.
+func extScopes(ctx context.Context, db *store.DB, version string) ([]string, error) {
+	mfs, err := extModules(db, nil, version).Manifests(ctx)
+	return routes.ExtScopes(mfs), err
+}
+
+// ExtScopes : extScopes pour la ligne de commande, qui n'a pas encore ouvert la base du panneau.
+func ExtScopes(ctx context.Context, cfg *config.Config, version string) ([]string, error) {
+	db, err := store.Open(ctx, store.Options{Path: cfg.Database.Path, BusyTimeout: cfg.Database.BusyTimeout(), ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	return extScopes(ctx, db, version)
 }
 
 // extModules : modules externes officiels (todo_modules-officiels.md, lot O3).

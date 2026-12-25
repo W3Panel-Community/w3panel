@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"time"
 
+	"w3panel/internal/account"
 	"w3panel/internal/extmodule"
 )
 
@@ -42,6 +43,18 @@ type Health struct {
 
 // send envoie une requête au module et rend le corps d'une réponse 2xx.
 func (c *Client) send(ctx context.Context, id, method, path string, header http.Header, in any) ([]byte, error) {
+	status, b, err := c.exchange(ctx, id, method, path, header, in)
+	if err == nil && (status < 200 || status > 299) {
+		err = fmt.Errorf("module %s : %s : HTTP %d", id, path, status)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return b, nil
+}
+
+// exchange envoie une requête au module et rend sa réponse, quel que soit son statut.
+func (c *Client) exchange(ctx context.Context, id, method, path string, header http.Header, in any) (int, []byte, error) {
 	socket := extmodule.SocketPath
 	if c.Socket != nil {
 		socket = c.Socket
@@ -50,13 +63,13 @@ func (c *Client) send(ctx context.Context, id, method, path string, header http.
 	if in != nil {
 		b, err := json.Marshal(in)
 		if err != nil {
-			return nil, err
+			return 0, nil, err
 		}
 		body = bytes.NewReader(b)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, "http://module"+path, body)
 	if err != nil {
-		return nil, err
+		return 0, nil, err
 	}
 	for k, v := range header {
 		req.Header[k] = v
@@ -72,20 +85,17 @@ func (c *Client) send(ctx context.Context, id, method, path string, header http.
 	// Une redirection HTTP n'a pas de sens ici : elle est rendue telle quelle, donc refusée.
 	resp, err := (&http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
 	if err != nil {
-		return nil, err
+		return 0, nil, err
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxReply+1))
 	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, fmt.Errorf("module %s : %s : HTTP %d", id, path, resp.StatusCode)
+		return 0, nil, err
 	}
 	if len(b) > maxReply {
-		return nil, fmt.Errorf("module %s : %s : réponse de plus de %d octets", id, path, maxReply)
+		return 0, nil, fmt.Errorf("module %s : %s : réponse de plus de %d octets", id, path, maxReply)
 	}
-	return b, nil
+	return resp.StatusCode, b, nil
 }
 
 func (c *Client) call(ctx context.Context, id, method, path string, in, out any) error {
@@ -105,6 +115,21 @@ type Caller struct {
 	UserID    int64
 	Role      string // rôles du protocole (extmodule.Role…)
 	Locale    string
+	// APIKeyID : requête venue de l'API ; SiteID, SiteDomain : route d'un site du module (§7).
+	APIKeyID   string
+	SiteID     int64
+	SiteDomain string
+}
+
+// RoleOf : rôle du protocole d'un rôle du panneau.
+func RoleOf(role string) string {
+	switch role {
+	case account.RoleAdmin:
+		return extmodule.RoleAdmin
+	case account.RoleSiteManager:
+		return extmodule.RoleSiteManager
+	}
+	return extmodule.RoleClient
 }
 
 func (c Caller) header() http.Header {
@@ -114,6 +139,14 @@ func (c Caller) header() http.Header {
 	h.Set("W3P-User-Role", c.Role)
 	h.Set("W3P-Locale", c.Locale)
 	h.Set("W3P-Source", "panel")
+	if c.APIKeyID != "" {
+		h.Set("W3P-Source", "api")
+		h.Set("W3P-Api-Key-Id", c.APIKeyID)
+	}
+	if c.SiteID != 0 {
+		h.Set("W3P-Site-Id", strconv.FormatInt(c.SiteID, 10))
+		h.Set("W3P-Site-Domain", c.SiteDomain)
+	}
 	return h
 }
 
@@ -133,6 +166,17 @@ func (c *Client) Act(ctx context.Context, id, page, action string, values map[st
 	ctx, cancel := context.WithTimeout(ctx, pageTimeout)
 	defer cancel()
 	return c.send(ctx, id, http.MethodPost, "/ui/"+page, by.header(), map[string]any{"action": action, "values": values})
+}
+
+// API transmet l'appel d'une route d'API ; la réponse est rendue quel que soit son statut.
+func (c *Client) API(ctx context.Context, id, method, path string, body json.RawMessage, by Caller) (int, []byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, pageTimeout)
+	defer cancel()
+	var in any
+	if len(body) > 0 {
+		in = body
+	}
+	return c.exchange(ctx, id, method, "/api/"+path, by.header(), in)
 }
 
 // Hello : poignée de main ; le module doit répondre sous son identifiant et sa version. Le

@@ -10,6 +10,8 @@ package host
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -115,6 +117,9 @@ type Host struct {
 	WebAccess func(ctx context.Context, s *site.Site) error
 	SendMail  func(ctx context.Context, to, subject, text string) error
 	Translate func(locale, message string) string
+	// KeyActive : la clé d'API existe et n'est ni révoquée ni expirée ; relu à chaque appel fait
+	// par une tâche qu'elle a lancée.
+	KeyActive func(ctx context.Context, id string) (bool, error)
 	Tasks     *lifecycle.Tasks
 	HTTP      *http.Client // net.fetch
 	Now       func() time.Time
@@ -145,6 +150,9 @@ type Request struct {
 	// permet pas d'ouvrir une tâche : un simple lien suffirait à en lancer une.
 	Action        bool
 	IP, UserAgent string
+	// Key : requête venue de l'API (lot O6) ; vide : du panneau. User est alors le compte de la
+	// clé (identifiant 0 : aucun, droits d'administrateur), sous le nom porté au journal d'audit.
+	Key APIKey
 }
 
 // Begin inscrit une requête d'utilisateur ; la fonction rendue la retire.
@@ -164,7 +172,9 @@ func (h *Host) Begin(id string, r Request) (end func()) {
 
 // Listen ouvre le socket. Il est ouvert à tous les comptes, mais seul un processus d'un compte
 // w3panel-mod-* passe Accept : un site qui s'y connecte est coupé avant toute lecture.
-func Listen(path string) (net.Listener, error) {
+func Listen(path string) (net.Listener, error) { return listen(path, 0o666) }
+
+func listen(path string, mode os.FileMode) (net.Listener, error) {
 	if st, err := os.Lstat(path); err == nil {
 		if st.Mode()&os.ModeSocket == 0 {
 			return nil, fmt.Errorf("%s existe et n'est pas un socket", path)
@@ -177,7 +187,7 @@ func Listen(path string) (net.Listener, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.Chmod(path, 0o666); err != nil {
+	if err := os.Chmod(path, mode); err != nil {
 		ln.Close()
 		return nil, err
 	}
@@ -210,25 +220,37 @@ func (l peerListener) Accept() (net.Conn, error) {
 	}
 }
 
-// peerOf : module d'après le compte du processus (SO_PEERCRED, donné par le noyau).
-func peerOf(c net.Conn) (Peer, error) {
+// credentials : compte et processus au bout de la connexion (SO_PEERCRED).
+func credentials(c net.Conn) (*syscall.Ucred, error) {
 	uc, ok := c.(*net.UnixConn)
 	if !ok {
-		return Peer{}, errors.New("socket Unix attendu")
+		return nil, errors.New("socket Unix attendu")
 	}
 	raw, err := uc.SyscallConn()
 	if err != nil {
-		return Peer{}, err
+		return nil, err
 	}
 	var cred *syscall.Ucred
 	var cerr error
 	if err := raw.Control(func(fd uintptr) {
 		cred, cerr = syscall.GetsockoptUcred(int(fd), syscall.SOL_SOCKET, syscall.SO_PEERCRED)
 	}); err != nil {
-		return Peer{}, err
+		return nil, err
 	}
-	if cerr != nil {
-		return Peer{}, cerr
+	return cred, cerr
+}
+
+func randomID() (string, error) {
+	raw := make([]byte, 16)
+	_, err := rand.Read(raw)
+	return hex.EncodeToString(raw), err
+}
+
+// peerOf : module d'après le compte du processus (SO_PEERCRED, donné par le noyau).
+func peerOf(c net.Conn) (Peer, error) {
+	cred, err := credentials(c)
+	if err != nil {
+		return Peer{}, err
 	}
 	u, err := user.LookupId(strconv.FormatUint(uint64(cred.Uid), 10))
 	if err != nil {

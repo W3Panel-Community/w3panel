@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules-protocol.md) · **Français**
 
-> **Spécification en cours de réalisation.** Sont dans le code : les trois requêtes `/w3p/v1/*` du §3 (`internal/extmanage`), les pages et les actions du §4 (`internal/extpage`, `internal/panel/extpages.go`), et du §5 et du §6 (`internal/extmodule/host`) : `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites`, toutes les requêtes sur un site et les tâches. Les routes d'API restent à faire.
+> **Spécification en cours de réalisation.** Sont dans le code : les trois requêtes `/w3p/v1/*` du §3 (`internal/extmanage`), les pages et les actions du §4 (`internal/extpage`, `internal/panel/extpages.go`), et du §5 et du §6 (`internal/extmodule/host`) : `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites`, toutes les requêtes sur un site et les tâches, et les routes d'API du §7 (`internal/api/routes/extmodules.go`).
 
 Le fonctionnement d'ensemble, le manifeste, les permissions et le cycle de vie sont décrits dans [docs/fr/modules/doc_modules-externes.md](doc_modules-externes.md).
 
@@ -46,7 +46,8 @@ Le panneau déduit le module de l'UID du pair de `modcore.sock`. Il n'y a ni jet
 | `W3P-User-Role` | `admin`, `site_manager` ou `client` |
 | `W3P-Locale` | langue de l'utilisateur (`fr`, `en`, `pt_BR`…) |
 | `W3P-Source` | `panel` ou `api` |
-| `W3P-Api-Key-Id` | identifiant de la clé d'API (source `api` seulement) |
+| `W3P-Api-Key-Id` | identifiant de la clé d'API (source `api` seulement) ; `W3P-User-Id` vaut alors `0` si la clé n'a pas d'utilisateur (rôle `admin`) |
+| `W3P-Site-Id`, `W3P-Site-Domain` | site d'une route d'API de site (§7) |
 
 ## 3. Du panneau vers le module
 
@@ -170,9 +171,9 @@ Erreurs : `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["�
 | `POST /v1/jobs/{id}/progress` | `{"step":3,"steps":11,"text":"Downloading Dolibarr 24.0.4"}` |
 | `POST /v1/jobs/{id}/finish` | `{"result":{…},"secrets":{"password":"…"}}` ou `{"error":{"code":"…","text":"…"}}` |
 
-- Une tâche ne s'ouvre que pendant une **action** (formulaire ou bouton) d'un administrateur ou d'un gestionnaire, jamais à l'affichage d'une page. Un module en a 4 en cours au plus.
+- Une tâche ne s'ouvre que pendant une **action** (formulaire, bouton, ou requête d'API autre que `GET`) d'un administrateur ou d'un gestionnaire, jamais à l'affichage d'une page. Un module en a 4 en cours au plus.
 - Elle dure 1 h au plus. Passé ce délai, si le processus qui l'a ouverte s'arrête ou si le panneau redémarre, le cœur la marque en échec.
-- Les droits de l'utilisateur sont relus à chaque appel : un compte désactivé ou rétrogradé ne peut plus rien faire par une tâche déjà ouverte.
+- Les droits de l'utilisateur sont relus à chaque appel : un compte désactivé ou rétrogradé ne peut plus rien faire par une tâche déjà ouverte, sauf la déclarer en échec. Pour une tâche lancée par l'API, la clé doit aussi être toujours valable.
 - **Une tâche en échec voit ses sites retirés par le cœur** (sites créés par `POST /v1/sites` pendant cette tâche, avec leurs bases et leur compte).
 - Les `secrets` sont chiffrés dès leur réception. Ils sont rendus une fois, puis effacés : au bloc `secret` de la page qui suit la tâche, ou à `GET /api/v1/jobs/{id}` pour la clé d'API qui l'a lancée. Ils sont effacés au bout de 24 h s'ils ne sont jamais lus. 10 au plus, de 1024 caractères.
 - La tâche, sans les secrets, est gardée 30 jours après sa fin.
@@ -182,15 +183,17 @@ Erreurs : `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["�
 Une route déclarée dans le manifeste :
 
 ```json
-{"method": "POST", "path": "sites", "scope": "write", "min_role": "site_manager", "schema": {"type": "object", "…": "…"}}
+{"method": "POST", "path": "sites", "scope": "write", "min_role": "site_manager", "summary": {"en": "Create a site"}, "schema": {"type": "object", "…": "…"}}
 ```
 
-devient `POST /api/v1/modules/<id>/sites`. `w3panel-api` :
+devient `POST /api/v1/modules/<id>/sites` ; avec `"site": true`, `/api/v1/sites/{site}/<id>/sites`. `w3panel-api` :
 
 1. vérifie la clé, la portée `<id>:write`, le rôle minimal et l'état du module ;
-2. vérifie le corps contre `schema` (JSON Schema réduit : `type`, `properties`, `required`, `enum`, `maxLength`, `minLength`) ;
-3. transmet `POST /api/sites` au module, avec le contexte du §2 ;
-4. rend la réponse du module : `200` (`{"data":…}`), `202` (`{"job":"j_…"}`), `422` (`{"errors":{"champ":["…"]}}`), avec la forme d'erreur de l'API.
+2. vérifie le corps contre `schema` (JSON Schema réduit : `type` (`object`, `string`, `integer`, `number`, `boolean`), `description`, `properties`, `required`, `enum`, `maxLength`, `minLength` ; 5 niveaux). Un champ hors du schéma est refusé. Une route sans `schema`, donc tout `GET`, ne prend pas de corps ;
+3. transmet `POST /api/sites` au module, par le panneau, avec le contexte du §2 ;
+4. rend la réponse du module : `200` (`{"data":…}`), `202` (`{"job":"j_…"}`), `404`, `422` (`{"errors":{"champ":["…"]}}`), avec la forme de l'API. La tâche d'un `202` doit avoir été ouverte par cette clé. Toute autre réponse donne 502 `MODULE_ERROR`.
+
+Un manifeste est refusé si un schéma a un mot-clé inconnu, ou si deux routes ne se départagent pas (`a/{x}` et `{y}/b`). `summary` (facultatif, anglais obligatoire) est le titre de la route dans Swagger.
 
 ## 8. Erreurs et bornes
 

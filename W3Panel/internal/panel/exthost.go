@@ -48,6 +48,12 @@ func (p *Panel) NewExtHost(cipher *secret.Cipher) {
 			}
 			return p.Alerts.SendNotice(ctx, to, subject, text)
 		},
+		KeyActive: func(ctx context.Context, id string) (bool, error) {
+			if p.APIKeys == nil {
+				return false, errors.New("base de l'API indisponible")
+			}
+			return p.APIKeys.Active(ctx, id)
+		},
 		Translate: func(locale, message string) string {
 			cat, _ := i18n.Default()
 			return cat.TransValidation(message, locale)
