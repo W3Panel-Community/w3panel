@@ -26,6 +26,9 @@ import (
 // SiteUnitDir : unités propres aux sites.
 const SiteUnitDir = "/etc/systemd/system"
 
+// siteControlDir : réglages écrits par « systemctl set-property » (service limits, G-268).
+const siteControlDir = "/etc/systemd/system.control"
+
 // siteUnitHeader : en-tête des unités écrites ici (remplace celui du modèle).
 const siteUnitHeader = "# Écrit par w3panel-root pour ce site : ne pas modifier, retiré avec le site.\n" +
 	"# Unité propre au site (todo_sites-autonomes.md) : systemd la préfère au modèle du paquet du\n" +
@@ -123,7 +126,8 @@ func parseSiteUnit(unit string) (*siteUnit, error) {
 //	         systemd si un fichier a changé, et repointe vers elle le lien d'activation d'une unité
 //	         active (« systemctl reenable » : ni arrêt ni démarrage). Rejouable : rien ne change
 //	         si tout est déjà en place.
-//	remove : retire ces fichiers et recharge systemd (rejouable).
+//	remove : retire ces fichiers et, pour PHP-FPM, les limites posées par « service limits »,
+//	         puis recharge systemd (rejouable).
 //
 // Les services qui tournent ne sont jamais arrêtés ni relancés : la nouvelle définition vaut au
 // prochain démarrage.
@@ -198,6 +202,19 @@ func (h *Host) removeSiteUnit(u *siteUnit) (int, error) {
 	for _, p := range paths {
 		err := os.Remove(h.fs(p))
 		if err == nil {
+			removed = true
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return 1, err
+		}
+	}
+	// Limites du service (G-444) : systemd les garde après le retrait de l'unité. Son pool est
+	// déjà supprimé ; un site recréé sous le même nom reçoit les siennes à sa création.
+	if u.version != "" {
+		limits := h.fs(siteControlDir + "/" + u.name + ".d")
+		if _, err := os.Lstat(limits); err == nil {
+			if err := os.RemoveAll(limits); err != nil {
+				return 1, err
+			}
 			removed = true
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return 1, err

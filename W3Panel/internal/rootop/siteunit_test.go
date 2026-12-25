@@ -171,7 +171,17 @@ func TestUnitWritePHPFPM(t *testing.T) {
 		t.Error("lien non remplacé")
 	}
 
-	// Retrait : unité et fichier principal, puis daemon-reload ; rejouable sans rien lancer.
+	// Retrait : unité, fichier principal et limites de ce service (G-444), pas celles d'un autre,
+	// puis daemon-reload ; rejouable sans rien lancer.
+	limits, other := siteControlDir+"/"+unit+".d", siteControlDir+"/w3panel-php-fpm@8.4-other.example.com.service.d"
+	for _, d := range []string{limits, other} {
+		if err := os.MkdirAll(h.fs(d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(h.fs(d+"/50-MemoryMax.conf"), []byte("[Service]\nMemoryMax=1073741824\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	*calls = nil
 	if code, err := h.Unit([]string{"remove", unit}); code != 0 || err != nil || strings.Join(callArgs(*calls), "|") != "daemon-reload" {
 		t.Fatalf("remove : %d %v %q", code, err, callArgs(*calls))
@@ -180,6 +190,12 @@ func TestUnitWritePHPFPM(t *testing.T) {
 		if _, err := os.Lstat(h.fs(p)); err == nil {
 			t.Errorf("%s encore présent", p)
 		}
+	}
+	if _, err := os.Lstat(h.fs(limits)); err == nil {
+		t.Error("limites du service encore présentes")
+	}
+	if _, err := os.Lstat(h.fs(other + "/50-MemoryMax.conf")); err != nil {
+		t.Error("limites d'un autre site retirées")
 	}
 	*calls = nil
 	if code, err := h.Unit([]string{"remove", unit}); code != 0 || err != nil || len(*calls) != 0 {
