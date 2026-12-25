@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -22,7 +23,9 @@ const (
 	lifecycleTimeout = 30 * time.Second
 	// healthTimeout : état demandé à l'affichage de la page Modules.
 	healthTimeout = 3 * time.Second
-	maxReply      = 1 << 20
+	// pageTimeout : page ou action (§8 du protocole).
+	pageTimeout = 30 * time.Second
+	maxReply    = 1 << 20
 )
 
 // Client parle à un module sur son socket Unix (doc_modules-externes-protocole.md, §3).
@@ -37,7 +40,8 @@ type Health struct {
 	Text   string `json:"text"`
 }
 
-func (c *Client) call(ctx context.Context, id, method, path string, in, out any) error {
+// send envoie une requête au module et rend le corps d'une réponse 2xx.
+func (c *Client) send(ctx context.Context, id, method, path string, header http.Header, in any) ([]byte, error) {
 	socket := extmodule.SocketPath
 	if c.Socket != nil {
 		socket = c.Socket
@@ -46,13 +50,16 @@ func (c *Client) call(ctx context.Context, id, method, path string, in, out any)
 	if in != nil {
 		b, err := json.Marshal(in)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		body = bytes.NewReader(b)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, "http://module"+path, body)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	for k, v := range header {
+		req.Header[k] = v
 	}
 	req.Header.Set("W3P-Protocol", strconv.Itoa(extmodule.ProtocolVersion))
 	if in != nil {
@@ -62,28 +69,70 @@ func (c *Client) call(ctx context.Context, id, method, path string, in, out any)
 		d := net.Dialer{Timeout: 2 * time.Second}
 		return d.DialContext(ctx, "unix", socket(id))
 	}}
-	resp, err := (&http.Client{Transport: tr}).Do(req)
+	// Une redirection HTTP n'a pas de sens ici : elle est rendue telle quelle, donc refusée.
+	resp, err := (&http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxReply+1))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return fmt.Errorf("module %s : %s : HTTP %d", id, path, resp.StatusCode)
+		return nil, fmt.Errorf("module %s : %s : HTTP %d", id, path, resp.StatusCode)
 	}
 	if len(b) > maxReply {
-		return fmt.Errorf("module %s : %s : réponse de plus de %d octets", id, path, maxReply)
+		return nil, fmt.Errorf("module %s : %s : réponse de plus de %d octets", id, path, maxReply)
 	}
-	if out == nil {
-		return nil
+	return b, nil
+}
+
+func (c *Client) call(ctx context.Context, id, method, path string, in, out any) error {
+	b, err := c.send(ctx, id, method, path, nil, in)
+	if err != nil || out == nil {
+		return err
 	}
 	if err := json.Unmarshal(b, out); err != nil {
 		return fmt.Errorf("module %s : %s : %w", id, path, err)
 	}
 	return nil
+}
+
+// Caller : utilisateur au nom de qui une page est demandée (§2 du protocole).
+type Caller struct {
+	RequestID string
+	UserID    int64
+	Role      string // rôles du protocole (extmodule.Role…)
+	Locale    string
+}
+
+func (c Caller) header() http.Header {
+	h := http.Header{}
+	h.Set("W3P-Request-Id", c.RequestID)
+	h.Set("W3P-User-Id", strconv.FormatInt(c.UserID, 10))
+	h.Set("W3P-User-Role", c.Role)
+	h.Set("W3P-Locale", c.Locale)
+	h.Set("W3P-Source", "panel")
+	return h
+}
+
+// Page demande une page au module ; job (facultatif) : tâche que la page doit montrer.
+func (c *Client) Page(ctx context.Context, id, page, job string, by Caller) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, pageTimeout)
+	defer cancel()
+	path := "/ui/" + page
+	if job != "" {
+		path += "?job=" + url.QueryEscape(job)
+	}
+	return c.send(ctx, id, http.MethodGet, path, by.header(), nil)
+}
+
+// Act transmet une action au module.
+func (c *Client) Act(ctx context.Context, id, page, action string, values map[string]any, by Caller) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, pageTimeout)
+	defer cancel()
+	return c.send(ctx, id, http.MethodPost, "/ui/"+page, by.header(), map[string]any{"action": action, "values": values})
 }
 
 // Hello : poignée de main ; le module doit répondre sous son identifiant et sa version. Le

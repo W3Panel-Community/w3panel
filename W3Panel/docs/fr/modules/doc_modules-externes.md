@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules.md) · **Français**
 
-> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), et l'onglet « Modules externes » de la page Modules (`internal/extmanage`, `internal/panel/extmodules.go`). Les pages des modules, le socket des capacités et l'API des modules restent à faire ; aucun module n'est encore publié dans le catalogue officiel. La clé publique de signature est compilée (`extmodule.TrustedKeys`). Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
+> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), et l'onglet « Modules externes » de la page Modules (`internal/extmanage`, `internal/panel/extmodules.go`), la carte et les pages des modules (`internal/extpage`, `internal/panel/extpages.go`). Le socket des capacités, les tâches, l'API et la page de réglages des modules restent à faire ; aucun module n'est encore publié dans le catalogue officiel. La clé publique de signature est compilée (`extmodule.TrustedKeys`). Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
 
 Le protocole entre le panneau et un module est décrit dans [docs/fr/modules/doc_modules-externes-protocole.md](doc_modules-externes-protocole.md). Les modules compilés dans W3Panel (Git, Console, MCP) sont décrits dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
 
@@ -81,6 +81,7 @@ Code prévu dans W3Panel :
 |---|---|
 | `internal/extmodule` | manifeste, paquet, catalogue signé, versions (fonctions pures) |
 | `internal/extmanage` | catalogue téléchargé et vérifié, opérations sur les modules, état en base, poignée de main et événements ; commun au panneau et à `wpanelctl` |
+| `internal/extpage` | pages décrites en JSON : lecture stricte, définition signée des formulaires, conversion des valeurs |
 | `internal/extmodule/host` | socket des capacités, permissions, tâches, secrets |
 | `internal/panel` (pages des modules externes) | onglet « Modules externes », cartes, rendu des pages JSON, actions |
 | `internal/api` | routes d'API déclarées par les modules, transmission au module |
@@ -280,7 +281,7 @@ Une longue opération (la création d'un site Dolibarr prend environ 35 s) se fa
 | `progress` | suit une tâche, puis montre son résultat |
 | `secret` | un identifiant montré une fois, avec un bouton de copie |
 
-**Actions** : un formulaire ou un bouton envoie sa requête au panneau, avec le jeton CSRF. La définition du formulaire (page, noms, types, longueurs) est signée par le panneau dans un champ caché. À l'envoi, le panneau vérifie cette définition, revérifie les droits, convertit les valeurs selon leur type et ne transmet au module que les champs déclarés.
+**Actions** : un formulaire ou un bouton envoie sa requête au panneau, avec le jeton CSRF. La définition du formulaire (version du module, page, noms, types, longueurs, choix, utilisateur) est signée par le panneau dans un champ caché. À l'envoi, le panneau vérifie cette définition, revérifie les droits, convertit les valeurs selon leur type et ne transmet au module que les champs déclarés.
 
 **Langues** : le module fournit ses libellés (`lang/<langue>.json`) ; le panneau lui transmet la langue de l'utilisateur.
 
@@ -291,7 +292,7 @@ Les adresses sont les mêmes que pour les modules intégrés :
 | Usage | Adresse |
 |---|---|
 | Routes d'API | `/api/v1/modules/<id>/…` et `/api/v1/sites/{site}/<id>/…`, portées `<id>:read` et `<id>:write` |
-| Page de réglages | `/admin/modules/<id>` |
+| Page de réglages (pas encore : le manifeste ne la déclare pas) | `/admin/modules/<id>` |
 | Création d'un site | `/site/new/<id>`, puis `/site/installed/<id>` |
 
 Un client de l'API ne sait pas, et n'a pas à savoir, si un module est intégré ou externe.

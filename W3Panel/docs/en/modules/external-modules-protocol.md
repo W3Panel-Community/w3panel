@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes-protocole.md)
 
-> **Specification being implemented.** The three `/w3p/v1/*` requests of §3 are in the code (`internal/extmanage`). Pages, actions, the capabilities socket, jobs and API routes are still to do.
+> **Specification being implemented.** Already in the code: the three `/w3p/v1/*` requests of §3 (`internal/extmanage`), the pages and actions of §4 (`internal/extpage`, `internal/panel/extpages.go`). The capabilities socket, jobs and API routes are still to do; until then, the `progress` and `secret` blocks say that the job is no longer available.
 
 The overall design, the manifest, the permissions and the life cycle are described in [docs/en/modules/external-modules.md](external-modules.md).
 
@@ -55,7 +55,7 @@ The panel deduces the module from the peer UID of `modcore.sock`. There is no to
 | `GET /w3p/v1/hello` | handshake. Response: `{"protocol":1,"id":"dolibarr","version":"1.0.0"}`, which must match the manifest |
 | `GET /w3p/v1/health` | status, asked when the Modules page is shown. Response: `{"status":"ok"}` or `{"status":"degraded","text":"…"}` |
 | `POST /w3p/v1/lifecycle` | `{"event":"installed"}`, `{"event":"upgraded","from":"1.0.0"}`, `{"event":"uninstalling","purge":false}`: the module prepares or migrates its own data in its folder, under its account |
-| `GET /ui/<page>` | page described in JSON (§4) |
+| `GET /ui/<page>` | page described in JSON (§4); `?job=j_…` if a redirection named a job (§4.3) |
 | `POST /ui/<page>` | action of a form or a button (§4.3) |
 | `<METHOD> /api/<path>` | API route declared in the manifest (§7) |
 
@@ -84,7 +84,9 @@ Timeouts: connection within 2 s, response within 30 s. Beyond that, the panel sh
 
 - Texts are plain text. The panel escapes them; there is no HTML.
 - Labels are already in the language of `W3P-Locale`: the module translates them itself, with its `lang/` files.
-- An unknown block or field is ignored and reported in the module's log.
+- An unknown block or field type is ignored and reported in the panel's log (the panel cannot write to the module's). A known but malformed block makes the panel refuse the page.
+- The response has status 200. Any other status, an invalid page or a timeout gives the "Module unavailable" page (503), with the details in the panel's log.
+- A module has two pages: the one named by its card (`route` in the manifest), at `/site/new/<id>`, and `installed`, at `/site/installed/<id>`. Links and redirections only lead to these.
 
 ### 4.2 Blocks
 
@@ -92,23 +94,27 @@ Timeouts: connection within 2 s, response within 30 s. Beyond that, the panel sh
 |---|---|
 | `heading` | `text`, `level` (2 or 3) |
 | `text` | `text` |
-| `alert` | `level` (`info`, `success`, `warning`, `danger`), `text` |
+| `alert` | `level` (`info`, `success`, `warning`, `danger`; `info` by default), `text` |
 | `badge` | `text`, `level` |
 | `code` | `text` |
 | `keyvalue` | `items`: `[{"label":…, "value":…}]` |
-| `table` | `columns`, `rows`, and optional per-row `actions` (button) |
+| `table` | `columns`, `rows`: `[{"cells":["…"], "actions":[button, …]}]`; one cell per column, `actions` optional (5 buttons at most) |
 | `form` | `id`, `fields`, `submit` |
-| `button` | `action`, `label`, `confirm` (optional) |
+| `button` | `action`, `label`, `value` and `confirm` (optional); `value` is signed by the panel and comes back unchanged to the module, in `values.value` |
 | `link` | `page`, `label`: a page of the same module only |
-| `progress` | `job`: identifier of a job (§6); the panel follows it and shows its result |
-| `secret` | `job`, `name`: a secret of the job's result, shown once |
+| `progress` | `job`: identifier of a job (§6); the panel follows it, then reads the page again at the end. The module then shows the result there |
+| `secret` | `job`, `name`, `label` (optional): a secret of the job's result, shown once, to the account that started it |
 
 Form fields: `text`, `email`, `password`, `number`, `textarea`, `select`, `checkbox`, `toggle`. Each has `name`, `label`, and depending on the type `value`, `required`, `max`, `min`, `options`, `help`, `shows` (for `toggle`: names of the fields shown when the box is checked).
 
+- `number`: an integer, bounded by `min` and `max`. For a text, these are lengths (1,000 characters by default, 20,000 for `textarea`).
+- A field shown by an unchecked `toggle` is neither required, checked nor forwarded. A `toggle` cannot show another `toggle`, and a field is shown by one only.
+- The value of a `password` field given by the module is ignored, and this field is never shown again.
+
 ### 4.3 Actions
 
-1. The panel draws the form with its CSRF token and a hidden field that holds the **signed definition** of the form: page, identifier, names, types and lengths of the fields, user, lifetime. The signature is an HMAC derived from the application secret.
-2. On submission, the panel checks the token, the signature, the user's rights, then converts each value according to its type. An undeclared field is refused.
+1. The panel draws the form with its CSRF token and a hidden field that holds the **signed definition** of the form: module and version, page, identifier, names, types, bounds and options of the fields, user, lifetime (12 h). The signature is an HMAC derived from the application secret.
+2. On submission, the panel checks the token, the signature, the user's rights, then converts each value according to its type. An undeclared field is refused. A refused value (required, too long, not an option…) shows the form again with what was typed, except passwords: the module only receives valid values.
 3. It sends `POST /ui/<page>` to the module:
 
    ```json
@@ -118,10 +124,12 @@ Form fields: `text`, `email`, `password`, `number`, `textarea`, `select`, `check
 4. The module answers with a page (for instance the form with its errors) or with a redirection:
 
    ```json
-   {"redirect": "installed", "flash": {"level": "success", "text": "The site is being created."}}
+   {"redirect": "installed", "job": "j_…", "flash": {"level": "success", "text": "The site is being created."}}
    ```
 
-   Per-field errors: `{"ui":1, …, "errors": {"domainName": ["This domain is already used."]}}`.
+   `job` is optional: the target page receives it in `?job=`.
+
+   Per-field errors: `{"ui":1, …, "errors": {"domainName": ["This domain is already used."]}}`. The panel then puts back what was typed, except passwords.
 
 ## 5. From the module to the panel: the capabilities socket
 
@@ -193,7 +201,7 @@ Error format in both directions: `{"error":{"code":"PERMISSION_DENIED","message"
 
 | Limit | Value |
 |---|---|
-| JSON page | 1 MiB, 1,000 table rows |
+| JSON page | 1 MiB, 200 blocks, 1,000 table rows, 100 fields per form, 500 options per list |
 | request body | 1 MiB (8 MiB for a file) |
 | connection, response | 2 s, 30 s |
 | job | 1 h |

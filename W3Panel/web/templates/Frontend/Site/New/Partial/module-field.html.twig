@@ -1,0 +1,22 @@
+{#- Champ d'un formulaire de module externe (f : internal/panel/extpages.go, extFieldViews). -#}
+<div class="{% if f.errors %}field-error{% endif %}{% if f.type == 'textarea' or f.type == 'toggle' %} sm:col-span-2{% endif %}"{% if f.shownBy %} data-show-when="{{ f.shownBy }}"{% endif %}>
+  {% if f.type == 'toggle' or f.type == 'checkbox' %}
+  <div class="{% if f.type == 'toggle' %}switch flex items-center justify-between gap-4{% else %}flex flex-row-reverse items-start justify-end gap-2{% endif %}">
+    <label for="{{ f.id }}"{% if f.required %} class="required"{% endif %}>{{ f.label }}</label>
+    <input type="checkbox"{% if f.type == 'checkbox' %} class="mt-0.5"{% endif %} id="{{ f.id }}" name="{{ f.name }}" value="1"{% if f.checked %} checked{% endif %}{% if f.required %} required{% endif %}{% if f.help %} aria-describedby="{{ f.id }}_help"{% endif %}>
+  </div>
+  {% else %}
+  <label for="{{ f.id }}"{% if f.required %} class="required"{% endif %}>{{ f.label }}</label>
+  {% if f.type == 'select' %}
+  <select id="{{ f.id }}" name="{{ f.name }}"{% if f.required %} required{% endif %}{% if f.help %} aria-describedby="{{ f.id }}_help"{% endif %}>
+    {% for o in f.options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+  </select>
+  {% elif f.type == 'textarea' %}
+  <textarea id="{{ f.id }}" name="{{ f.name }}" rows="6" maxlength="{{ f.maxlength }}"{% if f.required %} required{% endif %}{% if f.help %} aria-describedby="{{ f.id }}_help"{% endif %}>{{ "\n" }}{{ f.value }}</textarea>
+  {% else %}
+  <input type="{{ f.input }}" id="{{ f.id }}" name="{{ f.name }}"{% if f.type == 'password' %} autocomplete="new-password"{% else %} value="{{ f.value }}"{% endif %}{% if f.min != '' %} min="{{ f.min }}"{% endif %}{% if f.max != '' %} max="{{ f.max }}"{% endif %}{% if f.minlength %} minlength="{{ f.minlength }}"{% endif %}{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.required %} required{% endif %}{% if f.help %} aria-describedby="{{ f.id }}_help"{% endif %}>
+  {% endif %}
+  {% endif %}
+  {% if f.errors %}<div class="field-errors"><ul>{% for e in f.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if f.help %}<p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400" id="{{ f.id }}_help">{{ f.help }}</p>{% endif %}
+</div>

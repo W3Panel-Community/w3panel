@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules-protocol.md) · **Français**
 
-> **Spécification en cours de réalisation.** Les trois requêtes `/w3p/v1/*` du §3 sont dans le code (`internal/extmanage`). Les pages, les actions, le socket des capacités, les tâches et les routes d'API restent à faire.
+> **Spécification en cours de réalisation.** Sont dans le code : les trois requêtes `/w3p/v1/*` du §3 (`internal/extmanage`), les pages et les actions du §4 (`internal/extpage`, `internal/panel/extpages.go`). Le socket des capacités, les tâches et les routes d'API restent à faire ; en attendant, les blocs `progress` et `secret` disent que la tâche n'est plus disponible.
 
 Le fonctionnement d'ensemble, le manifeste, les permissions et le cycle de vie sont décrits dans [docs/fr/modules/doc_modules-externes.md](doc_modules-externes.md).
 
@@ -55,7 +55,7 @@ Le panneau déduit le module de l'UID du pair de `modcore.sock`. Il n'y a ni jet
 | `GET /w3p/v1/hello` | poignée de main. Réponse : `{"protocol":1,"id":"dolibarr","version":"1.0.0"}`, qui doit correspondre au manifeste |
 | `GET /w3p/v1/health` | état, demandé à l'affichage de la page Modules. Réponse : `{"status":"ok"}` ou `{"status":"degraded","text":"…"}` |
 | `POST /w3p/v1/lifecycle` | `{"event":"installed"}`, `{"event":"upgraded","from":"1.0.0"}`, `{"event":"uninstalling","purge":false}` : le module prépare ou migre ses propres données dans son dossier, sous son compte |
-| `GET /ui/<page>` | page décrite en JSON (§4) |
+| `GET /ui/<page>` | page décrite en JSON (§4) ; `?job=j_…` si une redirection a nommé une tâche (§4.3) |
 | `POST /ui/<page>` | action d'un formulaire ou d'un bouton (§4.3) |
 | `<MÉTHODE> /api/<chemin>` | route d'API déclarée dans le manifeste (§7) |
 
@@ -84,7 +84,9 @@ Délais : connexion en 2 s, réponse en 30 s. Au-delà, le panneau affiche « Mo
 
 - Les textes sont du texte brut. Le panneau les échappe ; il n'y a pas de HTML.
 - Les libellés sont déjà dans la langue de `W3P-Locale` : le module traduit lui-même, avec ses fichiers `lang/`.
-- Un bloc ou un champ inconnu est ignoré et signalé dans le journal du module.
+- Un type de bloc ou de champ inconnu est ignoré et signalé dans le journal du panneau (il ne peut pas écrire dans celui du module). Un bloc connu mais mal formé fait refuser la page.
+- La réponse a le statut 200. Tout autre statut, une page invalide ou un délai dépassé donne la page « Module unavailable » (503), et le détail va dans le journal du panneau.
+- Un module a deux pages : celle que nomme sa carte (`route` du manifeste), à `/site/new/<id>`, et `installed`, à `/site/installed/<id>`. Les liens et les redirections ne mènent qu'à elles.
 
 ### 4.2 Blocs
 
@@ -92,23 +94,27 @@ Délais : connexion en 2 s, réponse en 30 s. Au-delà, le panneau affiche « Mo
 |---|---|
 | `heading` | `text`, `level` (2 ou 3) |
 | `text` | `text` |
-| `alert` | `level` (`info`, `success`, `warning`, `danger`), `text` |
+| `alert` | `level` (`info`, `success`, `warning`, `danger` ; `info` par défaut), `text` |
 | `badge` | `text`, `level` |
 | `code` | `text` |
 | `keyvalue` | `items` : `[{"label":…, "value":…}]` |
-| `table` | `columns`, `rows`, et pour chaque ligne des `actions` (bouton) facultatives |
+| `table` | `columns`, `rows` : `[{"cells":["…"], "actions":[bouton, …]}]` ; une cellule par colonne, `actions` facultatif (5 boutons au plus) |
 | `form` | `id`, `fields`, `submit` |
-| `button` | `action`, `label`, `confirm` (facultatif) |
+| `button` | `action`, `label`, `value` et `confirm` (facultatifs) ; `value` est signée par le panneau et revient telle quelle au module, dans `values.value` |
 | `link` | `page`, `label` : une page du même module seulement |
-| `progress` | `job` : identifiant d'une tâche (§6) ; le panneau la suit et montre son résultat |
-| `secret` | `job`, `name` : un secret du résultat de la tâche, montré une fois |
+| `progress` | `job` : identifiant d'une tâche (§6) ; le panneau la suit, puis relit la page à la fin. Le module y montre alors le résultat |
+| `secret` | `job`, `name`, `label` (facultatif) : un secret du résultat de la tâche, montré une fois, au compte qui l'a lancée |
 
 Champs de formulaire : `text`, `email`, `password`, `number`, `textarea`, `select`, `checkbox`, `toggle`. Chacun a `name`, `label`, et selon le type `value`, `required`, `max`, `min`, `options`, `help`, `shows` (pour `toggle` : noms des champs montrés quand la case est cochée).
 
+- `number` : un entier ; `min` et `max` le bornent. Pour un texte, ce sont des longueurs (1 000 caractères par défaut, 20 000 pour `textarea`).
+- Un champ montré par un `toggle` décoché n'est ni exigé, ni contrôlé, ni transmis. Un `toggle` ne montre pas un autre `toggle`, et un champ n'est montré que par un seul.
+- La valeur d'un champ `password` donnée par le module est ignorée, et ce champ n'est jamais remontré.
+
 ### 4.3 Actions
 
-1. Le panneau dessine le formulaire avec son jeton CSRF et un champ caché qui contient la **définition signée** du formulaire : page, identifiant, noms, types et longueurs des champs, utilisateur, durée. La signature est un HMAC tiré du secret de l'application.
-2. À l'envoi, le panneau vérifie le jeton, la signature, les droits de l'utilisateur, puis convertit chaque valeur selon son type. Un champ non déclaré est refusé.
+1. Le panneau dessine le formulaire avec son jeton CSRF et un champ caché qui contient la **définition signée** du formulaire : module et version, page, identifiant, noms, types, bornes et choix des champs, utilisateur, durée (12 h). La signature est un HMAC tiré du secret de l'application.
+2. À l'envoi, le panneau vérifie le jeton, la signature, les droits de l'utilisateur, puis convertit chaque valeur selon son type. Un champ non déclaré est refusé. Une valeur refusée (obligatoire, trop longue, hors choix…) remontre le formulaire avec la saisie, sauf les mots de passe : le module ne reçoit que des valeurs valides.
 3. Il transmet au module `POST /ui/<page>` :
 
    ```json
@@ -118,10 +124,12 @@ Champs de formulaire : `text`, `email`, `password`, `number`, `textarea`, `selec
 4. Le module répond par une page (par exemple le formulaire avec ses erreurs) ou par une redirection :
 
    ```json
-   {"redirect": "installed", "flash": {"level": "success", "text": "The site is being created."}}
+   {"redirect": "installed", "job": "j_…", "flash": {"level": "success", "text": "The site is being created."}}
    ```
 
-   Erreurs par champ : `{"ui":1, …, "errors": {"domainName": ["This domain is already used."]}}`.
+   `job` est facultatif : la page visée le reçoit dans `?job=`.
+
+   Erreurs par champ : `{"ui":1, …, "errors": {"domainName": ["This domain is already used."]}}`. Le panneau remet alors la saisie, sauf les mots de passe.
 
 ## 5. Du module vers le panneau : le socket des capacités
 
@@ -193,7 +201,7 @@ Forme des erreurs dans les deux sens : `{"error":{"code":"PERMISSION_DENIED","me
 
 | Borne | Valeur |
 |---|---|
-| page JSON | 1 Mio, 1 000 lignes de tableau |
+| page JSON | 1 Mio, 200 blocs, 1 000 lignes de tableau, 100 champs par formulaire, 500 choix par liste |
 | corps d'une requête | 1 Mio (8 Mio pour un fichier) |
 | connexion, réponse | 2 s, 30 s |
 | tâche | 1 h |

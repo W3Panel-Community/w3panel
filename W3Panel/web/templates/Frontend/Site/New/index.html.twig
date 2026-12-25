@@ -21,6 +21,13 @@
         <span class="font-medium text-gray-900 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">{{ app[1] }}</span>
       </a>
     {% endfor %}
+    {#- Modules externes activés (lot O4) : libellé et sigle tirés du manifeste. -#}
+    {% for card in moduleCards %}
+      <a href="/site/new/{{ card.id }}" data-module-card="{{ card.id }}" class="card group flex items-center gap-4 p-5 transition-colors hover:border-primary-500 hover:bg-primary-50 dark:hover:border-primary-500 dark:hover:bg-primary-500/10">
+        <span class="flex size-14 shrink-0 items-center justify-center rounded-none bg-gray-900 text-sm font-bold tracking-tight text-white transition-colors group-hover:bg-primary-500 dark:bg-gray-800" aria-hidden="true">{{ card.badge }}</span>
+        <span class="font-medium text-gray-900 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">{{ card.label }}</span>
+      </a>
+    {% endfor %}
   </div>
 </div>
 {% endblock %}

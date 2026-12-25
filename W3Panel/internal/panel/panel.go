@@ -178,6 +178,11 @@ type Panel struct {
 	ModuleExecutable func(path string) bool
 	// ExtModules : modules externes officiels (lot O3) ; nil : onglet absent.
 	ExtModules *extmanage.Manager
+	// ExtFormKey : clé de signature des formulaires des modules externes (extpage.Key ; lot O4) ;
+	// vide : leurs pages sont indisponibles.
+	ExtFormKey []byte
+	// ExtJobs : tâches des modules externes (lot O5) ; nil : aucune.
+	ExtJobs ExtJobs
 	// ModuleHomeRoot : dossier des comptes des sites pour les fichiers prêtés aux modules
 	// (EndpointHost.Files, G-416) ; vide : /home. Remplacé dans les essais.
 	ModuleHomeRoot string
@@ -197,7 +202,7 @@ const LocaleCookie = "locale"
 // Handler assemble les intercepteurs autour du routeur, dans l'ordre de passage : basic auth
 // du panneau (si BasicAuth), limite du corps, langue, session, contrôle d'accès.
 func (p *Panel) Handler(mux http.Handler) http.Handler {
-	h := p.firewall(mux)
+	h := p.firewall(p.extModulePages(mux))
 	h = session.Middleware(p.Sessions, p.Secure, p.Log)(h)
 	h = p.localeMiddleware(h)
 	h = limitBody(h)

@@ -695,3 +695,23 @@ func TestFrenchLabelsExternalModulesG440(t *testing.T) {
 		}
 	}
 }
+
+// G-441 (lot O4) : pages des modules externes, en anglais et en français ; les autres langues
+// viendront sur demande de l'utilisateur.
+func TestFrenchLabelsModulePagesG441(t *testing.T) {
+	c := cat(t)
+	for _, s := range []string{
+		"Module unavailable",
+		"The module does not answer or its answer could not be read. The rest of the panel keeps working.",
+		"Your request may have been processed: check before sending it again.",
+		"This task is no longer available.",
+		"Shown only once: copy it now.",
+		"Shown here once the task is finished.",
+		"Already shown, or no longer available.",
+		"This page has changed or is too old. Check it and try again.",
+	} {
+		if got := c.Trans(s, "messages", "fr", nil); got == s {
+			t.Errorf("%q non traduit", s)
+		}
+	}
+}

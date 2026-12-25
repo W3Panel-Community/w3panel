@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes.md)
 
-> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), and the "External modules" tab of the Modules page (`internal/extmanage`, `internal/panel/extmodules.go`). The module pages, the capabilities socket and the module API are still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
+> **Specification being implemented.** Already in the code: reading packages and the signed index (`internal/extmodule`), the root operations with their development `wpanelctl` commands (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), the publisher's tool `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), and the "External modules" tab of the Modules page (`internal/extmanage`, `internal/panel/extmodules.go`), the card and pages of modules (`internal/extpage`, `internal/panel/extpages.go`). The capabilities socket, jobs, the API and the settings page of modules are still to do; no module is published in the official catalog yet. The public signing key is compiled in (`extmodule.TrustedKeys`). The planned names for these parts may change, and this document will be updated at the same time.
 
 The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
 
@@ -81,6 +81,7 @@ Planned code in W3Panel:
 |---|---|
 | `internal/extmodule` | manifest, package, signed catalog, versions (pure functions) |
 | `internal/extmanage` | catalog download and verification, operations on modules, state in the database, handshake and events; shared by the panel and `wpanelctl` |
+| `internal/extpage` | pages described in JSON: strict reading, signed form definitions, conversion of values |
 | `internal/extmodule/host` | capabilities socket, permissions, jobs, secrets |
 | `internal/panel` (external module pages) | "External modules" tab, cards, rendering of JSON pages, actions |
 | `internal/api` | API routes declared by modules, forwarding to the module |
@@ -280,7 +281,7 @@ A long operation (creating a Dolibarr site takes about 35 s) runs in a **job**:
 | `progress` | follows a job, then shows its result |
 | `secret` | a credential shown once, with a copy button |
 
-**Actions**: a form or a button sends its request to the panel, with the CSRF token. The form definition (page, names, types, lengths) is signed by the panel in a hidden field. On submission, the panel checks this definition, checks the rights again, converts the values according to their type and only forwards the declared fields to the module.
+**Actions**: a form or a button sends its request to the panel, with the CSRF token. The form definition (module version, page, names, types, lengths, options, user) is signed by the panel in a hidden field. On submission, the panel checks this definition, checks the rights again, converts the values according to their type and only forwards the declared fields to the module.
 
 **Languages**: the module supplies its labels (`lang/<language>.json`); the panel passes the user's language to it.
 
@@ -291,7 +292,7 @@ The addresses are the same as for built-in modules:
 | Use | Address |
 |---|---|
 | API routes | `/api/v1/modules/<id>/…` and `/api/v1/sites/{site}/<id>/…`, scopes `<id>:read` and `<id>:write` |
-| Settings page | `/admin/modules/<id>` |
+| Settings page (not yet: the manifest does not declare it) | `/admin/modules/<id>` |
 | Site creation | `/site/new/<id>`, then `/site/installed/<id>` |
 
 An API client does not know, and does not need to know, whether a module is built-in or external.

@@ -56,6 +56,7 @@ func (p *Panel) registerExtModulePages(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+extModulesPage, p.adminExtModules)
 	mux.HandleFunc("POST "+extModulesPage, p.adminExtModulesAction)
 	mux.HandleFunc("GET "+extModulesPage+"/{id}/logs", p.adminExtModuleLogs)
+	mux.HandleFunc("GET /module-jobs/{id}/{job}", p.extJobStatus)
 }
 
 // localized : texte d'un module dans la langue du compte, sinon l'anglais.

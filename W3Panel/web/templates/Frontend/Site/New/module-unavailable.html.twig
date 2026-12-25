@@ -1,0 +1,19 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}sites{% endblock %}
+{% block pageTitle %}{{ t("Module unavailable") }}{% endblock %}
+{% block breadcrumb %}{% include "Frontend/Site/New/Partial/breadcrumb.html.twig" %}{% endblock %}
+{% block body %}
+{#- Module externe muet, en erreur ou dont la réponse est invalide (lot O4). -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6">
+  {% with title=moduleName %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  <div class="alert alert-danger" role="alert" data-module-unavailable>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+    <p class="font-medium">{{ t("Module unavailable") }}</p>
+    <p>{{ t("The module does not answer or its answer could not be read. The rest of the panel keeps working.") }}{% if action %} {{ t("Your request may have been processed: check before sending it again.") }}{% endif %}</p>
+  </div></div>
+  <div class="flex flex-wrap gap-3">
+    <a href="{{ path('wpanel_site_new') }}" class="btn btn-secondary">{{ t("Back") }}</a>
+    {% if isAdmin %}<a href="/admin/modules/external" class="btn btn-secondary">{{ t("External modules") }}</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

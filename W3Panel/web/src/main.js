@@ -61,6 +61,11 @@ if (document.querySelector('dialog[data-site-action-dialog] [data-site-action-st
   import('./siteaction.js').then(({ installSiteActions }) => installSiteActions(document));
 }
 
+// Tâche d'un module externe en cours : suivi de l'avancement (lot O4).
+if (document.querySelector('[data-module-job="running"]')) {
+  import('./modulejob.js').then(({ installModuleJobs }) => installModuleJobs(document));
+}
+
 // Onglet Databases d'un site : explorateur de la fenêtre « Link SQLite3 database ».
 if (document.querySelector('[data-sqlite-picker]')) {
   import('./sqlitepicker.js').then(({ installSQLitePicker }) => installSQLitePicker(document));

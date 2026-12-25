@@ -8706,6 +8706,38 @@
                 <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
                 <target>Le module n'a pas démarré correctement : l'opération a été annulée. Le détail est dans le journal du panneau.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g441-001">
+                <source>Module unavailable</source>
+                <target>Module indisponible</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g441-002">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>Le module ne répond pas ou sa réponse n'a pas pu être lue. Le reste du panneau continue de marcher.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g441-003">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>Votre demande a peut-être été traitée : vérifiez avant de la renvoyer.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g441-004">
+                <source>This task is no longer available.</source>
+                <target>Cette tâche n'est plus disponible.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g441-005">
+                <source>Shown only once: copy it now.</source>
+                <target>Montré une seule fois : copiez-le maintenant.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g441-006">
+                <source>Shown here once the task is finished.</source>
+                <target>Montré ici quand la tâche sera terminée.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g441-007">
+                <source>Already shown, or no longer available.</source>
+                <target>Déjà montré, ou plus disponible.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g441-008">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>Cette page a changé ou est trop ancienne. Vérifiez-la et réessayez.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

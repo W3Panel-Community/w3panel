@@ -40,7 +40,7 @@ func (p *Panel) newSiteIndex(w http.ResponseWriter, r *http.Request) {
 	if !p.canCreateSites(w, r) {
 		return
 	}
-	p.render(w, r, "Frontend/Site/New/index.html.twig", map[string]any{"user": userView(CurrentUser(r.Context()))})
+	p.render(w, r, "Frontend/Site/New/index.html.twig", map[string]any{"user": userView(CurrentUser(r.Context())), "moduleCards": p.extModuleCards(r)})
 }
 
 // creator renvoie le service de création de sites.

@@ -25,6 +25,7 @@ import (
 	"w3panel/internal/config"
 	"w3panel/internal/extmanage"
 	"w3panel/internal/extmodule"
+	"w3panel/internal/extpage"
 	"w3panel/internal/fastcgi"
 	"w3panel/internal/httpserver"
 	"w3panel/internal/instance"
@@ -207,6 +208,7 @@ func serve(ctx context.Context, cfg *config.Config, version string, logw io.Writ
 	}
 	useServices(pnl, svc)
 	pnl.ExtModules = extModules(db, runner, version)
+	pnl.ExtFormKey = extpage.Key(appSecret)
 	if svc.RemoteBackup != nil {
 		svc.RemoteBackup.Spawn = settings.Tasks.Go // sauvegarde du bouton, restauration
 	}
