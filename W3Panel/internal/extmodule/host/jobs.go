@@ -349,10 +349,7 @@ func (h *Host) removeSites(ctx context.Context, j *liveJob) error {
 // (décision B), sites retirés ; un retrait en échec est essayé une seconde et dernière fois
 // (décision C).
 func (h *Host) recover(ctx context.Context) error {
-	if _, err := h.DB.ExecContext(ctx, `UPDATE w3panel_extmodule_job SET state = ?, error_code = ? WHERE state = ?`, StateUndoing, FailRestarted, StateRunning); err != nil {
-		return err
-	}
-	rows, err := h.DB.QueryContext(ctx, `SELECT id, module, user_name, user_role, undo FROM w3panel_extmodule_job WHERE state = ? OR undo = ? ORDER BY created_at, id`, StateUndoing, undoFailed)
+	rows, err := h.DB.QueryContext(ctx, `SELECT id, module, user_name, user_role, undo, state FROM w3panel_extmodule_job WHERE state IN (?, ?) OR undo = ? ORDER BY created_at, id`, StateRunning, StateUndoing, undoFailed)
 	if err != nil {
 		return err
 	}
@@ -360,14 +357,16 @@ func (h *Host) recover(ctx context.Context) error {
 	type item struct {
 		j       *liveJob
 		onError string
+		lost    bool // en cours à l'arrêt du panneau
 	}
 	var list []item
 	for rows.Next() {
 		it := item{j: &liveJob{}, onError: undoFailed}
-		var undo string
-		if err := rows.Scan(&it.j.id, &it.j.module, &it.j.userName, &it.j.userRole, &undo); err != nil {
+		var undo, state string
+		if err := rows.Scan(&it.j.id, &it.j.module, &it.j.userName, &it.j.userRole, &undo, &state); err != nil {
 			return err
 		}
+		it.lost = state == StateRunning
 		if undo == undoFailed {
 			it.onError = undoAbandoned
 		}
@@ -375,6 +374,15 @@ func (h *Host) recover(ctx context.Context) error {
 	}
 	if err := rows.Err(); err != nil {
 		return err
+	}
+	rows.Close()
+	if _, err := h.DB.ExecContext(ctx, `UPDATE w3panel_extmodule_job SET state = ?, error_code = ? WHERE state = ?`, StateUndoing, FailRestarted, StateRunning); err != nil {
+		return err
+	}
+	for _, it := range list {
+		if it.lost {
+			h.record(it.j, "EXTMODULE_JOB_FAILED", map[string]any{"module": it.j.module, "job": it.j.id, "code": FailRestarted})
+		}
 	}
 	if len(list) > 0 {
 		h.Tasks.Go(func(ctx context.Context) {

@@ -453,6 +453,10 @@ func TestRecover(t *testing.T) {
 	if w.count(`SELECT COUNT(*) FROM site`) != 0 || w.count(`SELECT COUNT(*) FROM w3panel_extmodule_site`) != 0 {
 		t.Error("site resté après le redémarrage")
 	}
+	// Un échec inscrit par tâche perdue (deux ici), pas par nouvel essai de retrait.
+	if n := w.count(`SELECT COUNT(*) FROM event WHERE event_name = 'EXTMODULE_JOB_FAILED'`); n != 2 {
+		t.Errorf("%d échecs au journal d'audit, attendu 2", n)
+	}
 }
 
 // Un site plus ancien du même nom n'est jamais pris pour celui de la tâche.
