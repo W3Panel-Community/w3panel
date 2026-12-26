@@ -229,7 +229,10 @@ snapshot_dbs() {
 # -wal et -shm retirés : un journal resté serait rejoué sur la base remise, AM-15), avec ses
 # droits d'origine. Base de wpanel (cas normal) : retrait et écriture sous son identité
 # (LP-AUDIT-183), la copie lui étant passée sur l'entrée standard ; root n'agit jamais dans son
-# dossier. Autre propriétaire (configuration particulière) : install par root, comme avant.
+# dossier. L'entrée est lue par cat, jamais par /dev/stdin : wpanel ne peut pas rouvrir la copie,
+# en 0600 à root (G-450, « install: Permission denied » lors d'un vrai retour arrière). Écrite à
+# côté puis renommée : une copie coupée laisse la base telle quelle. Autre propriétaire
+# (configuration particulière) : install par root, comme avant.
 restore_db() {
   local name owner group mode
   name=$(basename -- "$1")
@@ -237,8 +240,11 @@ restore_db() {
   read -r owner group mode <"$state/$name.owner" || return 1
   [[ $mode =~ ^[0-7]{3,4}$ ]] || return 1
   if ((EUID != 0)) || [[ $owner == wpanel ]]; then
-    as_wpanel rm -f -- "$1-journal" "$1-wal" "$1-shm"
-    as_wpanel install -m "$mode" -- /dev/stdin "$1" <"$state/$name"
+    # shellcheck disable=SC2016 # développé par le sh lancé sous wpanel
+    as_wpanel sh -c 'umask 077
+      rm -f -- "$1.restore" && cat >"$1.restore" && chmod -- "$2" "$1.restore" &&
+        rm -f -- "$1-journal" "$1-wal" "$1-shm" && mv -fT -- "$1.restore" "$1" ||
+        { rm -f -- "$1.restore"; exit 1; }' sh "$1" "$mode" <"$state/$name"
   else
     rm -f -- "$1-journal" "$1-wal" "$1-shm"
     install -o "$owner" -g "$group" -m "$mode" -- "$state/$name" "$1"

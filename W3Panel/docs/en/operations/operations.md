@@ -265,7 +265,7 @@ runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db migra
 | `schéma partiel : tables absentes : …` (exit code 2) | incomplete database, nothing was modified: restore a copy |
 | `database is locked` | another process is writing (cron, `wpanelctl`) beyond `busy_timeout_ms`: run again |
 
-Once the cause is fixed: `dpkg --configure -a`. With `--update`, a failure triggers the automatic rollback (databases put back from `/var/lib/w3panel/pre-update`, old package reinstalled); it has never been tried on a real system (L239).
+Once the cause is fixed: `dpkg --configure -a`. With `--update`, a failure triggers the automatic rollback (databases put back from `/var/lib/w3panel/pre-update`, old package reinstalled; limitations: L239).
 
 ### 7.3 Certificate
 
@@ -363,4 +363,4 @@ An abrupt stop during the creation or deletion of a site can leave an account, a
 
 ## 8. Known limitations
 
-The open limitations (alerts, update rollback, logs, units) are kept in [limits-and-findings.md](../development/limits-and-findings.md), in particular: L127 (`ReadWritePaths` of `w3paneld` fixed to the default database path), L156 (nginx logs of the sites), L197 to L201 (alerts), L239 (rollback never tried on a real system), L266 (lost application secret), L283 (API database without WAL).
+The open limitations (alerts, update rollback, logs, units) are kept in [limits-and-findings.md](../development/limits-and-findings.md), in particular: L127 (`ReadWritePaths` of `w3paneld` fixed to the default database path), L156 (nginx logs of the sites), L197 to L201 (alerts), L239 (limitations of the rollback), L266 (lost application secret), L283 (API database without WAL).

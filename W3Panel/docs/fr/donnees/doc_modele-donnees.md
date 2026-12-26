@@ -155,7 +155,7 @@ Le commentaire en tête de chaque fichier `internal/store/sql/00NN_*.sql` décri
 
 ### 3.3 Ajouter une migration
 
-D'après le code (`internal/store/migrate.go`) : créer `internal/store/sql/0045_<nom>.sql`, l'intégrer par une variable `//go:embed`, l'ajouter à la fin de `store.Migrations` avec le numéro suivant. Ne rien supprimer ni renommer. Le schéma de base (`0001_base_schema.sql`) ne se modifie pas : `db check` le compare à la base réelle.
+D'après le code (`internal/store/migrate.go`) : créer `internal/store/sql/0048_<nom>.sql`, l'intégrer par une variable `//go:embed`, l'ajouter à la fin de `store.Migrations` avec le numéro suivant. Ne rien supprimer ni renommer. Le schéma de base (`0001_base_schema.sql`) ne se modifie pas : `db check` le compare à la base réelle.
 
 ## 4. Contrôle du schéma : `db check`
 
@@ -487,7 +487,7 @@ systemctl start w3paneld w3panel
 - Une copie plus ancienne que le binaire est remise à niveau par `db migrate` ; le panneau refuse de démarrer tant qu'une migration est en attente.
 - Les valeurs chiffrées ne sont lisibles qu'avec le même `/etc/w3panel/app_secret`.
 - Remettre la base ne remet pas l'état du système (comptes, vhosts, pools) : un site créé ou supprimé après la copie devient incohérent. `wpanelctl tasks:check` signale les restes sans site en base (« Leftovers of interrupted site operations »).
-- **Non vérifié** : cette restauration à la main n'a pas d'essai automatisé ; le retour arrière de la mise à jour (qui remet les copies de `db snapshot`) est décrit dans [../installation/doc_installation.md](../installation/doc_installation.md#revenir-à-une-version-précédente) et n'a jamais été essayé sur un système réel (L239).
+- **Non vérifié** : cette restauration à la main n'a pas d'essai automatisé ; le retour arrière de la mise à jour (qui remet les copies de `db snapshot`) est décrit dans [../installation/doc_installation.md](../installation/doc_installation.md#revenir-à-une-version-précédente) (limites : L239).
 
 Sauvegarde des sites et archive système : [../modules/doc_sauvegardes.md](../modules/doc_sauvegardes.md).
 

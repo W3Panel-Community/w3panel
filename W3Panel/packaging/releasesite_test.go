@@ -950,3 +950,72 @@ exit 0`)
 		t.Errorf("échec du passage : %v\n%s\n%s", err, out, log())
 	}
 }
+
+// Retour arrière sur un vrai système (G-450) : la copie de la base est à root en 0600 et
+// restore_db la donne à wpanel sur l'entrée standard. wpanel lit ce descripteur mais ne peut pas
+// rouvrir le fichier : « install … /dev/stdin » échouait (« Permission denied ») et la base restait
+// au schéma de la nouvelle version. Reproduit sans root : la copie perd ses droits une fois ouverte.
+func TestRestoreDBReadsInheritedInput(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root rouvre tout fichier : le refus ne se produit pas")
+	}
+	script := readFile(t, "release-site/install")
+	start := strings.Index(script, "\nrestore_db() {")
+	if start < 0 {
+		t.Fatal("restore_db absente du script")
+	}
+	fn := script[start : start+strings.Index(script[start:], "\n}\n")+3]
+
+	run := func(t *testing.T, asWpanel string) (dir string, err error) {
+		t.Helper()
+		dir = t.TempDir()
+		state := filepath.Join(dir, "state")
+		if err := os.Mkdir(state, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		for name, content := range map[string]string{
+			"state/db.sq3": "ancienne base", "state/db.sq3.owner": "wpanel wpanel 640\n",
+			"db.sq3": "base de la nouvelle version", "db.sq3-journal": "journal", "db.sq3-wal": "wal", "db.sq3-shm": "shm",
+		} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		body := "set -euo pipefail\nstate=$1\n" + asWpanel + fn + "restore_db \"$2\"\n"
+		out, err := exec.Command("bash", "-c", body, "bash", state, filepath.Join(dir, "db.sq3")).CombinedOutput()
+		t.Logf("%s", out)
+		return dir, err
+	}
+
+	t.Run("copie illisible par wpanel", func(t *testing.T) {
+		dir, err := run(t, "as_wpanel() { chmod 000 \"$state/db.sq3\"; \"$@\"; }\n")
+		if err != nil {
+			t.Fatalf("restore_db : %v", err)
+		}
+		if got := readFile(t, filepath.Join(dir, "db.sq3")); got != "ancienne base" {
+			t.Errorf("base remise : %q", got)
+		}
+		info, err := os.Stat(filepath.Join(dir, "db.sq3"))
+		if err != nil || info.Mode().Perm() != 0o640 {
+			t.Errorf("mode de la base remise : %v (%v), voulu 0640", info.Mode().Perm(), err)
+		}
+		for _, name := range []string{"db.sq3-journal", "db.sq3-wal", "db.sq3-shm", "db.sq3.restore"} {
+			if _, err := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+				t.Errorf("%s devrait avoir disparu (%v)", name, err)
+			}
+		}
+	})
+
+	t.Run("copie coupée", func(t *testing.T) {
+		dir, err := run(t, "cat() { command cat; return 1; }\nexport -f cat\nas_wpanel() { shift; bash \"$@\"; }\n")
+		if err == nil {
+			t.Fatal("échec attendu")
+		}
+		if got := readFile(t, filepath.Join(dir, "db.sq3")); got != "base de la nouvelle version" {
+			t.Errorf("base changée par une copie incomplète : %q", got)
+		}
+		if _, err := os.Lstat(filepath.Join(dir, "db.sq3-wal")); err != nil {
+			t.Errorf("journal retiré alors que la base n'est pas remise : %v", err)
+		}
+	})
+}

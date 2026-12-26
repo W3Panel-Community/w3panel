@@ -155,7 +155,7 @@ The comment at the top of each `internal/store/sql/00NN_*.sql` file describes it
 
 ### 3.3 Adding a migration
 
-From the code (`internal/store/migrate.go`): create `internal/store/sql/0045_<name>.sql`, embed it through a `//go:embed` variable, append it to the end of `store.Migrations` with the next number. Do not delete or rename anything. The base schema (`0001_base_schema.sql`) is never modified: `db check` compares it to the real database.
+From the code (`internal/store/migrate.go`): create `internal/store/sql/0048_<name>.sql`, embed it through a `//go:embed` variable, append it to the end of `store.Migrations` with the next number. Do not delete or rename anything. The base schema (`0001_base_schema.sql`) is never modified: `db check` compares it to the real database.
 
 ## 4. Schema check: `db check`
 
@@ -487,7 +487,7 @@ systemctl start w3paneld w3panel
 - A copy older than the binary is brought up to date by `db migrate`; the panel refuses to start as long as a migration is pending.
 - Encrypted values can only be read with the same `/etc/w3panel/app_secret`.
 - Putting the database back does not restore the system state (accounts, vhosts, pools): a site created or deleted after the copy becomes inconsistent. `wpanelctl tasks:check` reports leftovers without a site in the database ("Leftovers of interrupted site operations").
-- **Not verified**: this manual restore has no automated test; the rollback of the update (which puts back the `db snapshot` copies) is described in [../installation/installation.md](../installation/installation.md#rolling-back-to-a-previous-version) and has never been tried on a real system (L239).
+- **Not verified**: this manual restore has no automated test; the rollback of the update (which puts back the `db snapshot` copies) is described in [../installation/installation.md](../installation/installation.md#rolling-back-to-a-previous-version) (limitations: L239).
 
 Site backups and system archive: [../modules/backups.md](../modules/backups.md).
 

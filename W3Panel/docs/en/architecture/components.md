@@ -16,7 +16,7 @@ This document describes how the code of `W3Panel/` is organized (Go module `w3pa
 |---|---|---|
 | `cmd/` | one folder per binary (`main.go`) and, for binaries with modules, `modules.go` and `modules_<name>.go` | binaries in `/usr/bin` and `/usr/lib/w3panel/libexec` |
 | `internal/` | 99 Go packages: all the business code, the HTTP server, the CLI, the API, the modules | in the binaries |
-| `internal/store/sql/` | SQLite migrations of the panel (`0001_base_schema.sql` to `0045_extmodule.sql`) | embedded in the binary (`go:embed`) |
+| `internal/store/sql/` | SQLite migrations of the panel (`0001_base_schema.sql` to `0047_extmodule_job_api.sql`) | embedded in the binary (`go:embed`) |
 | `internal/i18n/translations/` | XLIFF: `messages` and `validators` in 33 languages, `security` | embedded in the binary |
 | `internal/frontend/dist/` | front end built by Vite (not versioned, except the `.keep` files) | embedded in the binary |
 | `web/` | front-end sources: `templates/` (gonja templates: `Admin/`, `Frontend/`, `Layout/`, `Module/`, `UI/`), `src/` (JS, CSS), `plugins/` (Vite plugin `w3panel-templates.js`), `public/` (images), `package.json` | no (built into the binary) |

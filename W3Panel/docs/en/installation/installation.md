@@ -485,11 +485,11 @@ Sequence (`update_with_rollback` in `packaging/release-site/install`):
 
 The rollback does not restore what the new version's `w3panel-setup` wrote outside the package (vhosts, pools,
 nginx, sshd and ProFTPD configuration), nor the added packages, nor the database writes made between the copy and
-the rollback; it has never been tested on a real system (L239, [limits-and-findings.md](../development/limits-and-findings.md)).
+the rollback (L239, [limits-and-findings.md](../development/limits-and-findings.md)).
 
 ### Migrations
 
-`w3panel db migrate` applies the migrations of `internal/store/sql/` not yet applied (additions only; 0045
+`w3panel db migrate` applies the migrations of `internal/store/sql/` not yet applied (additions only; 0047
 is the latest to date) then those of the enabled modules. The panel refuses to start if a migration is still
 pending or if the schema differs in a blocking way (`internal/app/app.go`, `store.Pending`, `store.Check`). Details:
 `../data/data-model.md`.
