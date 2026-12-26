@@ -80,6 +80,9 @@ func TestExternalModulesPage(t *testing.T) {
 			t.Errorf("page (%d) : %q absent", resp.StatusCode, want)
 		}
 	}
+	if strings.Contains(body, "data-ext-approved") {
+		t.Error("permissions demandées repliées avant l'installation")
+	}
 	if t.Failed() {
 		t.Fatal(body)
 	}
@@ -108,7 +111,7 @@ func TestExternalModulesPage(t *testing.T) {
 		t.Fatal("installation non journalisée")
 	}
 	_, body = e.get(t, extModulesPage)
-	for _, want := range []string{`data-ext-state="enabled"`, `data-ext-health="degraded"`, "Disque plein", "data-ext-purge", "data-ext-disable", `href="/admin/modules/demo" data-ext-config`} {
+	for _, want := range []string{`data-ext-state="enabled"`, `data-ext-health="degraded"`, "Disque plein", "data-ext-purge", "data-ext-disable", `<details class="group" data-ext-approved>`, `href="/admin/modules/demo" data-ext-config`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("module installé : %q absent", want)
 		}
