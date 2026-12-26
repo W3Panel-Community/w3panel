@@ -112,18 +112,28 @@ func (h *Host) running(ctx context.Context, peer Peer, id string) (*liveJob, str
 	return j, role, nil
 }
 
+// action : requête en cours d'un compte qui peut créer des sites ; une action, pas l'affichage
+// d'une page.
+func (c *call) action() (Request, error) {
+	req, err := c.request()
+	if err != nil {
+		return Request{}, err
+	}
+	if !req.Action {
+		return Request{}, refuse(http.StatusForbidden, codeDenied, "allowed while handling an action, not a page view")
+	}
+	if req.User.Role != account.RoleAdmin && req.User.Role != account.RoleSiteManager {
+		return Request{}, refuse(http.StatusForbidden, codeDenied, "insufficient role")
+	}
+	return req, nil
+}
+
 // openJob : POST /v1/jobs.
 func (c *call) openJob() (any, error) {
 	h := c.h
-	req, err := c.request()
+	req, err := c.action()
 	if err != nil {
 		return nil, err
-	}
-	if !req.Action {
-		return nil, refuse(http.StatusForbidden, codeDenied, "a job is opened while handling an action, not a page view")
-	}
-	if req.User.Role != account.RoleAdmin && req.User.Role != account.RoleSiteManager {
-		return nil, refuse(http.StatusForbidden, codeDenied, "insufficient role")
 	}
 	var in struct{ Name, Label string }
 	if err := c.decode(&in); err != nil {

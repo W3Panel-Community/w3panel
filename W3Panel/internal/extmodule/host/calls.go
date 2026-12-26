@@ -153,10 +153,8 @@ func (c *call) audit() (any, error) {
 	return struct{}{}, nil
 }
 
-// createSite : POST /v1/sites. Site PHP depuis un modèle nommé dans le manifeste, par la création
-// ordinaire et ses contrôles.
-func (c *call) createSite() (any, error) {
-	h, j := c.h, c.job
+// siteRequest lit le site demandé : site PHP depuis un modèle nommé dans le manifeste.
+func (c *call) siteRequest() (*sitecreate.Request, error) {
 	var in struct {
 		DomainName, SiteUser, PHPVersion, VhostTemplate string
 		Login                                           struct{ SSHKeys, Password, FTPPassword string }
@@ -164,12 +162,52 @@ func (c *call) createSite() (any, error) {
 	if err := c.decode(&in); err != nil {
 		return nil, err
 	}
-	mf, err := h.Modules.Manifest(c.peer.Module)
+	mf, err := c.h.Modules.Manifest(c.peer.Module)
 	if err != nil {
 		return nil, err
 	}
 	if !slices.Contains(mf.VhostTemplates, in.VhostTemplate) {
 		return nil, refuse(http.StatusForbidden, codeDenied, "vhost template %q not in the manifest", in.VhostTemplate)
+	}
+	return &sitecreate.Request{Type: site.TypePHP, DomainName: in.DomainName, SiteUser: in.SiteUser, Application: in.VhostTemplate, AnyTemplate: true,
+		PHPVersion: in.PHPVersion, Login: siteusers.LoginInput{SSHKeys: in.Login.SSHKeys, Password: in.Login.Password, FTPPassword: in.Login.FTPPassword}}, nil
+}
+
+// siteFields : refus par champ, traduits.
+func (h *Host) siteFields(locale string, v sitecreate.Violations) map[string][]string {
+	out := map[string][]string{}
+	for field, msgs := range v {
+		for _, m := range msgs {
+			out[field] = append(out[field], h.Translate(locale, m))
+		}
+	}
+	return out
+}
+
+// checkSite : POST /v1/sites/check. Contrôles de la création sans rien créer, pendant l'action de
+// l'utilisateur : ses erreurs reviennent sous les champs, avant toute tâche. La création les refait.
+func (c *call) checkSite() (any, error) {
+	r, err := c.action()
+	if err != nil {
+		return nil, err
+	}
+	req, err := c.siteRequest()
+	if err != nil {
+		return nil, err
+	}
+	v, err := c.h.Creator().Validate(c.r.Context(), req)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"fields": c.h.siteFields(r.Locale, v)}, nil
+}
+
+// createSite : POST /v1/sites, par la création ordinaire et ses contrôles.
+func (c *call) createSite() (any, error) {
+	h, j := c.h, c.job
+	req, err := c.siteRequest()
+	if err != nil {
+		return nil, err
 	}
 	if !j.op.TryLock() {
 		return nil, refuse(http.StatusConflict, codeInvalid, "another call of this job is in progress")
@@ -181,20 +219,13 @@ func (c *call) createSite() (any, error) {
 	if ctx.Err() != nil {
 		return nil, refuse(http.StatusConflict, codeJobRequired, "the job is no longer running")
 	}
-	req := &sitecreate.Request{Type: site.TypePHP, DomainName: in.DomainName, SiteUser: in.SiteUser, Application: in.VhostTemplate, AnyTemplate: true,
-		PHPVersion: in.PHPVersion, Login: siteusers.LoginInput{SSHKeys: in.Login.SSHKeys, Password: in.Login.Password, FTPPassword: in.Login.FTPPassword}}
 	v, err := cr.Validate(ctx, req)
 	if err != nil {
 		return nil, err
 	}
 	if len(v) > 0 {
 		e := refuse(http.StatusUnprocessableEntity, codeInvalid, "the site cannot be created")
-		e.fields = map[string][]string{}
-		for field, msgs := range v {
-			for _, m := range msgs {
-				e.fields[field] = append(e.fields[field], h.Translate(j.locale, m))
-			}
-		}
+		e.fields = h.siteFields(j.locale, v)
 		return nil, e
 	}
 	// Ligne écrite avant : un arrêt brutal du panneau pendant la création ne laisse pas un site

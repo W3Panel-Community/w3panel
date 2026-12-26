@@ -261,6 +261,10 @@ func TestRefusals(t *testing.T) {
 		{"nom de tâche", "POST", "/v1/jobs", `{"name":"A b"}`, "W3P-Request-Id: manager", 400, codeInvalid},
 		{"corps", "POST", "/v1/jobs", `{`, "W3P-Request-Id: manager", 400, codeInvalid},
 		{"site sans tâche", "POST", "/v1/sites", newSite, "X: y", 409, codeJobRequired},
+		{"contrôle sans requête", "POST", "/v1/sites/check", newSite, "X: y", 403, codeDenied},
+		{"contrôle depuis une page", "POST", "/v1/sites/check", newSite, "W3P-Request-Id: page", 403, codeDenied},
+		{"contrôle par un client", "POST", "/v1/sites/check", newSite, "W3P-Request-Id: client", 403, codeDenied},
+		{"contrôle, modèle hors du manifeste", "POST", "/v1/sites/check", strings.Replace(newSite, "Generic", "WordPress", 1), "W3P-Request-Id: manager", 403, codeDenied},
 		{"site, tâche inconnue", "POST", "/v1/sites", newSite, "W3P-Job-Id: j_x", 409, codeJobRequired},
 		{"hôte", "POST", "/v1/fetch", `{"url":"https://evil.example.com/"}`, "X: y", 403, codeHost},
 		{"hôte, compte", "POST", "/v1/fetch", `{"url":"https://api.example.com@evil.test/"}`, "X: y", 400, codeInvalid},
@@ -339,6 +343,34 @@ func TestJobDone(t *testing.T) {
 	w.sweep(ctx)
 	if w.count(`SELECT COUNT(*) FROM w3panel_extmodule_job WHERE secrets IS NOT NULL`) != 0 || w.deleted.Load() != 0 {
 		t.Error("secret expiré gardé, ou site supprimé")
+	}
+}
+
+// Contrôle avant la tâche : mêmes refus que la création, et rien de créé.
+func TestCheckSite(t *testing.T) {
+	w := setup(t)
+	defer w.begin("r", 2, true)()
+	check := func(body string) map[string]any {
+		t.Helper()
+		st, out := w.call("POST", "/v1/sites/check", body, "W3P-Request-Id: r")
+		if st != 200 {
+			t.Fatalf("contrôle : %d %v", st, out)
+		}
+		return out["fields"].(map[string]any)
+	}
+	if f := check(newSite); len(f) != 0 {
+		t.Errorf("site permis : %v", f)
+	}
+	if w.count(`SELECT (SELECT COUNT(*) FROM site) + (SELECT COUNT(*) FROM w3panel_extmodule_job) + (SELECT COUNT(*) FROM w3panel_extmodule_site)`) != 0 {
+		t.Error("le contrôle a créé quelque chose")
+	}
+	job := w.open(1)
+	w.createSite(job)
+	if f := check(newSite); f["domainName"].([]any)[0] != "tr:This value already exists." || f["siteUser"] == nil {
+		t.Errorf("domaine et compte pris : %v", f)
+	}
+	if f := check(strings.Replace(newSite, "8.3", "5.6", 1)); f["phpVersion"] == nil {
+		t.Errorf("version de PHP : %v", f)
 	}
 }
 

@@ -330,6 +330,9 @@ type need struct {
 	body       int64 // taille du corps (0 : maxBody)
 }
 
+// checkSitePattern : seule route de sites.create sans tâche ; elle ne crée rien.
+const checkSitePattern = "POST /v1/sites/check"
+
 func (h *Host) routes() http.Handler {
 	mux := http.NewServeMux()
 	add := func(pattern string, permission string, f func(*call) (any, error), body ...int64) {
@@ -342,7 +345,7 @@ func (h *Host) routes() http.Handler {
 			if !ok {
 				panic("permission inconnue : " + permission)
 			}
-			n.job = p.Job
+			n.job = p.Job && pattern != checkSitePattern
 		}
 		mux.Handle(pattern, h.route(n, f))
 	}
@@ -353,6 +356,7 @@ func (h *Host) routes() http.Handler {
 	add("POST /v1/fetch", "net.fetch", (*call).fetch)
 	add("POST /v1/audit", "audit.write", (*call).audit)
 	add("POST /v1/sites", "sites.create", (*call).createSite)
+	add(checkSitePattern, "sites.create", (*call).checkSite)
 	add("POST /v1/sites/{id}/databases", "site.databases.create", onSite((*call).createDatabase))
 	add("POST /v1/sites/{id}/databases/{name}/execute", "site.databases.execute", onSite((*call).executeSQL), maxSQLBody)
 	add("POST /v1/sites/{id}/archive", "site.archive.deploy", onSite((*call).deployArchive))
