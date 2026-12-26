@@ -214,7 +214,7 @@ func writeAtomic(path string, content []byte) error {
 		return err
 	}
 	tmp := f.Name()
-	if _, err := f.Write(content); err == nil {
+	if _, err = f.Write(content); err == nil {
 		err = f.Chmod(0o644)
 	}
 	if err == nil {

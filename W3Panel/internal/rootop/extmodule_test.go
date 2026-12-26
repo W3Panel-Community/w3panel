@@ -206,11 +206,10 @@ func (e *extEnv) install(t *testing.T, v string) {
 // Les unités ne diffèrent des modèles figés que par l'identifiant et les trois limites : aucun
 // autre texte du manifeste n'y entre.
 func TestExtModuleUnits(t *testing.T) {
-	m, err := extmodule.ParseManifest(mustJSON(t, extManifest("1.0.0", map[string]any{"name": "Demo\nExecStartPre=/bin/sh"})))
-	if err == nil {
+	if _, err := extmodule.ParseManifest(mustJSON(t, extManifest("1.0.0", map[string]any{"name": "Demo\nExecStartPre=/bin/sh"}))); err == nil {
 		t.Fatal("nom avec fin de ligne accepté par le manifeste")
 	}
-	m, err = extmodule.ParseManifest(mustJSON(t, extManifest("1.0.0", nil)))
+	m, err := extmodule.ParseManifest(mustJSON(t, extManifest("1.0.0", nil)))
 	if err != nil {
 		t.Fatal(err)
 	}

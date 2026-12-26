@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +23,9 @@ import (
 var bins = map[string][]byte{} // programme statique d'essai par architecture
 
 func TestMain(m *testing.M) {
+	if os.Getenv("MODTOOL_WRITE_TO") != "" { // processus fils de TestWriteAtomicReportsFailedWrite
+		os.Exit(m.Run())
+	}
 	kdfTime, kdfMemory, minKDFMemory = 1, 8<<10, 8<<10
 	dir, err := os.MkdirTemp("", "modtool-")
 	if err != nil {
@@ -33,7 +35,7 @@ func TestMain(m *testing.M) {
 	os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n\nfunc main() {}\n"), 0o644)
 	for _, arch := range []string{"amd64", "arm64"} {
 		out := filepath.Join(dir, "demo-"+arch)
-		cmd := exec.Command(filepath.Join(runtime.GOROOT(), "bin", "go"), "build", "-o", out, ".")
+		cmd := exec.Command("go", "build", "-o", out, ".")
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+arch, "GOFLAGS=")
 		if b, err := cmd.CombinedOutput(); err != nil {
