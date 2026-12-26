@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules-protocol.md) · **Français**
 
-> **Spécification en cours de réalisation.** Sont dans le code : les trois requêtes `/w3p/v1/*` du §3 (`internal/extmanage`), les pages et les actions du §4 (`internal/extpage`, `internal/panel/extpages.go`), et du §5 et du §6 (`internal/extmodule/host`) : `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites`, toutes les requêtes sur un site et les tâches, et les routes d'API du §7 (`internal/api/routes/extmodules.go`).
+> **Disponible à partir de la 0.60.0.** Où trouver le code : requêtes `/w3p/v1/*` du §3 dans `internal/extmanage`, pages et actions du §4 dans `internal/extpage` et `internal/panel/extpages.go`, §5 et §6 dans `internal/extmodule/host`, routes d'API du §7 dans `internal/api/routes/extmodules.go`.
 
 Le fonctionnement d'ensemble, le manifeste, les permissions et le cycle de vie sont décrits dans [docs/fr/modules/doc_modules-externes.md](doc_modules-externes.md).
 

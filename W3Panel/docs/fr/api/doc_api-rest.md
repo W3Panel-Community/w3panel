@@ -785,7 +785,7 @@ Fichier : `vhosts.go`. Lecture ouverte aux gestionnaires (`host:read`) ; écritu
 
 ### Modules externes (`/modules/{module}/…`, `/sites/{site}/{module}/…`)
 
-Fichier : `internal/api/routes/extmodules.go`. Ces routes ne sont pas dans la table fixe : `Server.Dynamic` les relit dans les manifestes installés à chaque requête qu'aucune route fixe ne sert, et la spécification est refaite quand les modules changent. L'API contrôle la clé, la portée, le rôle, le site et le corps, puis confie l'appel au panneau par `/run/w3panel/extapi.sock` (`host.Relay`). Codes : 404 `MODULE_DISABLED`, 502 `MODULE_ERROR` (réponse invalide du module), 503 `MODULE_UNAVAILABLE` (panneau ou module arrêté). Détail : `../modules/doc_modules-externes.md` §11.
+Fichier : `internal/api/routes/extmodules.go`. Ces routes ne sont pas dans la table fixe : `Server.Dynamic` les relit dans les manifestes installés à chaque requête qu'aucune route fixe ne sert, et la spécification est refaite quand les modules changent. L'API contrôle la clé, la portée, le rôle, le site et le corps, puis confie l'appel au panneau par `/run/w3panel/extapi.sock` (`host.Relay`). Codes : 404 `MODULE_DISABLED`, 502 `MODULE_ERROR` (réponse invalide du module), 503 `MODULE_UNAVAILABLE` (panneau ou module arrêté). Détail : `../modules/doc_modules-externes.md` §11 ; exemple complet : [`../modules/doc_dolibarr.md`](../modules/doc_dolibarr.md) §5.
 
 ### Module Git (`/sites/{site}/git`)
 

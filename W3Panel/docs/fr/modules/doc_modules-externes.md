@@ -2,7 +2,7 @@
 
 [English](../../en/modules/external-modules.md) · **Français**
 
-> **Spécification en cours de réalisation.** Sont dans le code : la lecture des paquets et du catalogue signé (`internal/extmodule`), les opérations root avec leurs commandes `wpanelctl` de développement (`w3panel-root extmodule`, `internal/rootop/extmodule.go`), l'outil de l'éditeur `w3panel-modtool` (`cmd/w3panel-modtool`, `internal/modtool`), et l'onglet « Modules externes » de la page Modules (`internal/extmanage`, `internal/panel/extmodules.go`), la carte et les pages des modules (`internal/extpage`, `internal/panel/extpages.go`). Le socket des capacités (`internal/extmodule/host`) a les tâches, les secrets, le retour arrière, et toutes les permissions du §8. Les routes d'API des modules (§11) sont servies par `w3panel-api` (`internal/api/routes/extmodules.go`). La page de réglages des modules reste à faire ; aucun module n'est encore publié dans le catalogue officiel. La clé publique de signature est compilée (`extmodule.TrustedKeys`). Les noms prévus pour ces parties peuvent changer, et ce document sera mis à jour en même temps.
+> **Disponible à partir de la 0.60.0.** Où trouver le code : paquets et catalogue signé dans `internal/extmodule`, opérations root dans `internal/rootop/extmodule.go`, onglet « Modules externes » et page Configuration dans `internal/extmanage` et `internal/panel` (`extmodules.go`, `extconfig.go`), pages des modules dans `internal/extpage` et `internal/panel/extpages.go`, socket des capacités dans `internal/extmodule/host`, routes d'API dans `internal/api/routes/extmodules.go`, outil de l'éditeur dans `cmd/w3panel-modtool` et `internal/modtool`. Premier module : [Dolibarr](doc_dolibarr.md).
 
 Le protocole entre le panneau et un module est décrit dans [docs/fr/modules/doc_modules-externes-protocole.md](doc_modules-externes-protocole.md). Les modules compilés dans W3Panel (Git, Console, MCP) sont décrits dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
 
@@ -77,7 +77,7 @@ w3panel-api ── /api/v1/modules/<id>/… ──> /run/w3panel/extapi.sock (pa
 - Le **cœur agit** : il crée le site et la base, télécharge, écrit les fichiers, lance PHP. Il vérifie chaque appel, inscrit au journal d'audit ceux qui changent quelque chose et garde le retour arrière.
 - Le **panneau ne contacte jamais un module au démarrage**. Un module arrêté, en panne ou muet n'empêche aucune page du panneau de s'afficher : sa zone montre « Module unavailable ».
 
-Code prévu dans W3Panel :
+Code dans W3Panel :
 
 | Emplacement | Rôle |
 |---|---|
@@ -357,42 +357,7 @@ Ces commandes servent au développement et au dépannage. Elles passent par le m
 
 ## 13. Premier module : Dolibarr
 
-Le module `dolibarr` crée des sites Dolibarr ERP/CRM par le panneau et par l'API. Dolibarr n'est jamais dans le paquet : l'archive de la version choisie est téléchargée depuis GitHub à la création du site.
-
-Déroulé d'une création :
-
-1. Formulaire : versions publiées sur GitHub (à partir de 22.0.0, liste gardée 1 h, par `net.fetch`), moteur (MariaDB ou PostgreSQL, si disponible), langue, administrateur, société, client et envoi des identifiants (administrateurs seulement, si le SMTP du panneau est réglé).
-2. Validation par le module, puis contrôle des extensions PHP exigées (`server.php.read`).
-3. Ouverture de la tâche.
-4. Site créé avec le modèle de vhost « Dolibarr » du panneau (racine `htdocs/`, `/install/` et `/conf/` refusés).
-5. Base et utilisateur SQL.
-6. Archive téléchargée, empreinte comparée à celle que le module a mémorisée au premier téléchargement de cette version, extraction.
-7. Installation non interactive de Dolibarr (étapes `step1`, `step2`, `step5` par `site.php.run`), avec un fichier de réponses retiré quoi qu'il arrive.
-8. Droits : dossiers en 750, fichiers en 640, `conf.php` en 400 et en mode production, `install.lock` en 440.
-9. Réglages dans la base (société, langue, adresse d'expédition).
-10. Rattachement au client et envoi des identifiants, si c'est demandé.
-11. Fin de la tâche : adresse, identifiant et mot de passe de l'administrateur.
-
-**Versions épinglées** : l'onglet Réglages du module liste les versions publiées. Celles qui sont cochées sont alors les seules proposées, par la page et par l'API, même si elles sortent de la liste de GitHub ; sans aucune case cochée, toutes le sont. Le choix est noté dans l'audit (`EXT_DOLIBARR_VERSIONS_PIN`).
-
-Résultat d'une tâche lancée par l'API (`POST /api/v1/modules/dolibarr/sites`) :
-
-```json
-{
-  "url": "https://erp.exemple.fr/",
-  "login": "admin",
-  "password": "…",
-  "version": "24.0.4",
-  "siteUser": "erpexemple",
-  "database": {"engine": "mysql", "name": "dolidb01"},
-  "client": "dupont",
-  "credentialsSent": true
-}
-```
-
-`password` vaut `null` après la première lecture. Le mot de passe SQL n'est jamais rendu : il est dans `conf.php`.
-
-Les sites Dolibarr continuent de fonctionner si le module est désactivé ou désinstallé.
+Le module `dolibarr` crée des sites Dolibarr ERP & CRM par le panneau et par l'API. Il se sert de presque toutes les permissions du §8 : liste des versions, création du site et de sa base, archive, scripts PHP, fichiers, client, e-mail et audit. Usage, API, contenu d'un site créé, dépannage et limites : [`doc_dolibarr.md`](doc_dolibarr.md).
 
 ## 14. Hors de la première version
 

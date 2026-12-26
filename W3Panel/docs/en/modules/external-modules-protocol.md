@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-externes-protocole.md)
 
-> **Specification being implemented.** Already in the code: the three `/w3p/v1/*` requests of §3 (`internal/extmanage`), the pages and actions of §4 (`internal/extpage`, `internal/panel/extpages.go`), and from §5 and §6 (`internal/extmodule/host`): `server`, `php`, `databases/servers`, `clients`, `fetch`, `audit`, `sites`, all the requests on a site and jobs, and the API routes of §7 (`internal/api/routes/extmodules.go`).
+> **Available from 0.60.0.** Where the code is: `/w3p/v1/*` requests of §3 in `internal/extmanage`, pages and actions of §4 in `internal/extpage` and `internal/panel/extpages.go`, §5 and §6 in `internal/extmodule/host`, API routes of §7 in `internal/api/routes/extmodules.go`.
 
 The overall design, the manifest, the permissions and the life cycle are described in [docs/en/modules/external-modules.md](external-modules.md).
 

@@ -785,7 +785,7 @@ File: `vhosts.go`. Reading open to site managers (`host:read`); writing reserved
 
 ### External modules (`/modules/{module}/…`, `/sites/{site}/{module}/…`)
 
-File: `internal/api/routes/extmodules.go`. These routes are not in the fixed table: `Server.Dynamic` rereads them from the installed manifests on each request that no fixed route serves, and the specification is rebuilt when the modules change. The API checks the key, the scope, the role, the site and the body, then hands the call to the panel through `/run/w3panel/extapi.sock` (`host.Relay`). Codes: 404 `MODULE_DISABLED`, 502 `MODULE_ERROR` (invalid response from the module), 503 `MODULE_UNAVAILABLE` (panel or module stopped). Details: `../modules/external-modules.md` §11.
+File: `internal/api/routes/extmodules.go`. These routes are not in the fixed table: `Server.Dynamic` rereads them from the installed manifests on each request that no fixed route serves, and the specification is rebuilt when the modules change. The API checks the key, the scope, the role, the site and the body, then hands the call to the panel through `/run/w3panel/extapi.sock` (`host.Relay`). Codes: 404 `MODULE_DISABLED`, 502 `MODULE_ERROR` (invalid response from the module), 503 `MODULE_UNAVAILABLE` (panel or module stopped). Details: `../modules/external-modules.md` §11; full example: [`../modules/dolibarr.md`](../modules/dolibarr.md) §5.
 
 ### Git module (`/sites/{site}/git`)
 

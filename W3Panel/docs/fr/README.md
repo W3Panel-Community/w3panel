@@ -39,7 +39,8 @@ Le produit s'appelle W3Panel partout depuis la 0.40.0 (G-430) : module Go, paque
 - [Supervision](modules/doc_supervision.md) — mesures, tableau de bord, seuils, notifications, alertes externes, sonde de disponibilité, quotas.
 - [Sécurité des sites et du serveur](modules/doc_securite-sites.md) — pare-feu applicatif, pare-feu, Login Protection, antivirus, protections par site, administration de l'hôte.
 - [Modules optionnels](modules/doc_modules-optionnels.md) — système de modules, Git, Console, MCP ; écrire un nouveau module.
-- [Modules externes officiels](modules/doc_modules-externes.md) et leur [protocole](modules/doc_modules-externes-protocole.md) — **spécification, pas encore livrée** : modules signés, confinés, installés depuis la page Modules ; Dolibarr en premier.
+- [Modules externes officiels](modules/doc_modules-externes.md) et leur [protocole](modules/doc_modules-externes-protocole.md) — modules signés, confinés, installés depuis la page Modules (0.60.0).
+- [Module Dolibarr](modules/doc_dolibarr.md) — créer des sites Dolibarr depuis le panneau et par l'API, versions épinglées, dépannage, limites.
 - [Utilitaires](modules/doc_utilitaires.md) — dépôts APT, paquets transverses, contrôles de la documentation.
 
 ### Mise en œuvre
