@@ -300,6 +300,50 @@ func (a *Admin) CreateDatabaseCollate(ctx context.Context, name, collation strin
 	return err
 }
 
+// charsetRe : nom de jeu de caractères ou d'interclassement rendu par le serveur.
+var charsetRe = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
+
+// CreateDatabaseLike crée la base avec le jeu de caractères et l'interclassement par défaut de la
+// base like : un dump ne les porte pas, et les tables créées ensuite en dépendent (G-451).
+func (a *Admin) CreateDatabaseLike(ctx context.Context, name, like string) error {
+	if err := checkName(name); err != nil {
+		return err
+	}
+	rows, err := a.DB.QueryContext(ctx, "SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?", like)
+	if err != nil {
+		return err
+	}
+	var charset, collation string
+	if rows.Next() {
+		err = rows.Scan(&charset, &collation)
+	}
+	rows.Close()
+	if err = errors.Join(err, rows.Err()); err != nil {
+		return err
+	}
+	if !charsetRe.MatchString(charset) || !charsetRe.MatchString(collation) {
+		return fmt.Errorf("base %q introuvable ou jeu de caractères illisible", like)
+	}
+	_, err = a.DB.ExecContext(ctx, "CREATE DATABASE IF NOT EXISTS "+quoteIdent(name)+" CHARACTER SET "+charset+" COLLATE "+collation)
+	return err
+}
+
+// DatabaseSize : place prise par les tables et les index de la base, en octets (estimation d'InnoDB).
+func (a *Admin) DatabaseSize(ctx context.Context, name string) (int64, error) {
+	rows, err := a.DB.QueryContext(ctx, "SELECT CAST(COALESCE(SUM(DATA_LENGTH + INDEX_LENGTH), 0) AS SIGNED) FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?", name)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	var n int64
+	if rows.Next() {
+		if err := rows.Scan(&n); err != nil {
+			return 0, err
+		}
+	}
+	return n, rows.Err()
+}
+
 // DropDatabase supprime la base si elle existe.
 func (a *Admin) DropDatabase(ctx context.Context, name string) error {
 	if err := checkName(name); err != nil {

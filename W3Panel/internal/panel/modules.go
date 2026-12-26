@@ -12,10 +12,12 @@ import (
 	"time"
 
 	"w3panel/internal/account"
+	"w3panel/internal/backup"
 	"w3panel/internal/i18n"
 	"w3panel/internal/module"
 	"w3panel/internal/session"
 	"w3panel/internal/site"
+	"w3panel/internal/sitestaging"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
 	"w3panel/internal/web"
@@ -63,10 +65,23 @@ func (p *Panel) registerModulePages(mux *http.ServeMux) {
 		http.Redirect(w, r, modulesPage+"/"+r.PathValue("rest"), http.StatusMovedPermanently)
 	})
 	for _, m := range p.modules().All() {
+		if sm, ok := m.(module.StagingModule); ok { // avant ses pages, qui s'en servent
+			sm.RegisterStaging(p.stagingHost())
+		}
 		if pm, ok := m.(module.PanelModule); ok {
 			pm.RegisterPanel(&moduleHost{p: p, mux: mux, name: m.Name()})
 		}
 	}
+}
+
+// stagingHost : opérations de Staging prêtées au module « staging » (G-451).
+func (p *Panel) stagingHost() module.StagingHost {
+	if p.Staging != nil {
+		return p.Staging
+	}
+	return &sitestaging.Service{DB: p.DB, Run: p.System, Sites: p.creator(), Ops: p.siteOperations(), Databases: p.Databases,
+		Dumps: &backup.Dumps{DB: p.DB, Databases: p.Databases, Run: p.System}, Security: p.security(), Now: p.Now,
+		Background: func(f func(ctx context.Context)) { p.goBackground(context.Background(), f) }}
 }
 
 // moduleHost : module.PanelHost d'un module.

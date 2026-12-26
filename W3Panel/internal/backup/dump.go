@@ -134,6 +134,21 @@ func (d *Dumps) Export(ctx context.Context, t *Target, file string) error {
 // avec un compte temporaire limité à la base (audit AC-2), supprimé à la fin. Fichier
 // illisible : ErrFileNotFound ; instructions en échec : ErrPartialImport.
 func (d *Dumps) Import(ctx context.Context, t *Target, file string) (err error) {
+	return d.importWith(ctx, t, file, func() ([]byte, func(context.Context) error, error) {
+		return d.Databases.ImportAccount(ctx, t.ServerID, t.Database)
+	})
+}
+
+// ImportAsOwner : Import avec l'utilisateur SQL de la base, qui appartient au site siteID
+// (databases.OwnerAccount) : copie vers un Staging (G-451).
+func (d *Dumps) ImportAsOwner(ctx context.Context, siteID int64, t *Target, file string) error {
+	return d.importWith(ctx, t, file, func() ([]byte, func(context.Context) error, error) {
+		return d.Databases.OwnerAccount(ctx, siteID, t.Database)
+	})
+}
+
+// importWith : Import avec le compte SQL rendu par account (connexion et fonction de fin).
+func (d *Dumps) importWith(ctx context.Context, t *Target, file string, account func() ([]byte, func(context.Context) error, error)) (err error) {
 	c, err := system.Readable(file, t.SiteUser)
 	if err != nil {
 		return err
@@ -149,7 +164,7 @@ func (d *Dumps) Import(ctx context.Context, t *Target, file string) (err error) 
 	if err != nil {
 		return err
 	}
-	opts, drop, err := d.Databases.ImportAccount(ctx, t.ServerID, t.Database)
+	opts, drop, err := account()
 	if err != nil {
 		return err
 	}

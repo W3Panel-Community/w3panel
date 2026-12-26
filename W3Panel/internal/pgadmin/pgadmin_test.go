@@ -108,6 +108,9 @@ func TestRealServer(t *testing.T) {
 	if err := a.CreateDatabase(ctx, dbA); err == nil {
 		t.Fatal("base créée deux fois")
 	}
+	if n, err := a.DatabaseSize(ctx, dbA); err != nil || n < 1<<20 { // G-451
+		t.Fatalf("taille : %d %v", n, err)
+	}
 	must(a.CreateUser(ctx, "lp-a-rw", "Rw-Pass-1234", sqlserver.PermReadWrite, dbA))
 	// AM-17 : un rôle qui existe déjà (ici le compte d'administration lui-même, puis un
 	// utilisateur d'une base) n'est ni recréé ni supprimé par la compensation.

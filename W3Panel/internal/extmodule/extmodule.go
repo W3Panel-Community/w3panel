@@ -32,7 +32,7 @@ var idRe = regexp.MustCompile(`^[a-z][a-z0-9]{1,19}$`)
 // adresses /api/v1/modules/<id>, /admin/modules/<id>), et les pages de création du cœur
 // (/site/new/<id>). La liste des modules intégrés enregistrés est ajoutée par l'appelant
 // (ValidID).
-var ReservedIDs = []string{"git", "console", "mcp", "wordpress", "php", "static", "nodejs", "python", "new", "installed", "modules", "external",
+var ReservedIDs = []string{"git", "console", "mcp", "staging", "wordpress", "php", "static", "nodejs", "python", "new", "installed", "modules", "external",
 	// Portées du cœur (« sites:read ») : un module de ce nom ouvrirait ses routes à leurs clés.
 	"admin", "sites", "users", "databases", "jobs", "host", "vhosts", "backups", "events", "snapshots"}
 

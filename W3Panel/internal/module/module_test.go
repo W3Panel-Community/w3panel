@@ -273,3 +273,23 @@ func TestEndpointReservedToClosedList(t *testing.T) {
 		t.Fatalf("liste fermée élargie sans essai : %v", endpointModules)
 	}
 }
+
+type stagingFake struct{ fake }
+
+func (f *stagingFake) RegisterStaging(StagingHost) {}
+
+// G-451 : opérations de Staging (création de sites) prêtées au seul module « staging ».
+func TestStagingReservedToClosedList(t *testing.T) {
+	r := &Registry{}
+	for _, n := range []string{"git", "mcp", "demo", "stagingx"} {
+		if err := r.Add(&stagingFake{fake{name: n}}); err == nil {
+			t.Errorf("opérations de Staging données à %q", n)
+		}
+	}
+	if err := r.Add(&stagingFake{fake{name: "staging"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(stagingModules) != 1 {
+		t.Fatalf("liste fermée élargie sans essai : %v", stagingModules)
+	}
+}

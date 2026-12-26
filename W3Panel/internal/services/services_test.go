@@ -40,7 +40,7 @@ func TestBuildWithSecret(t *testing.T) {
 	if s.Databases == nil || s.Databases.Cipher == nil || s.Backup.Databases != s.Databases || s.Dumps.Databases != s.Databases {
 		t.Fatal("bases sans chiffrement ou non partagées")
 	}
-	if s.ACMEDNS == nil || s.ACMEDNS.Cipher == nil || s.Certs.AutoDNS == nil || len(s.Ops.OnDelete) != 2 {
+	if s.ACMEDNS == nil || s.ACMEDNS.Cipher == nil || s.Certs.AutoDNS == nil || len(s.Ops.OnDelete) != 3 {
 		t.Fatalf("ACME-DNS : %+v, crochets %d", s.ACMEDNS, len(s.Ops.OnDelete))
 	}
 	if s.RemoteBackup.Cipher != s.Databases.Cipher || s.RemoteBackup.LockFile != filepath.Join(filepath.Dir(cfg.Database.Path), "remote-backup.lock") ||
@@ -65,11 +65,11 @@ func TestBuildWithSecret(t *testing.T) {
 }
 
 // Sans secret (wpanelctl lisible par tous ses appelants) : rien de ce qui déchiffre, et rien
-// de relié à un service absent (seul le crochet du cache de pages reste) ; le reste fonctionne. HTTP clair ou sans certificat du domaine
+// de relié à un service absent (restent les crochets du cache de pages et du Staging) ; le reste fonctionne. HTTP clair ou sans certificat du domaine
 // personnalisé : pas de domaine du panneau.
 func TestBuildWithoutSecret(t *testing.T) {
 	s, _ := build(t, nil, func(c *config.Config) { c.Server.PlainHTTP = config.PlainHTTPDev })
-	if s.Databases != nil || s.ACMEDNS != nil || s.Certs.AutoDNS != nil || len(s.Ops.OnDelete) != 1 || s.RemoteBackup.Cipher != nil {
+	if s.Databases != nil || s.ACMEDNS != nil || s.Certs.AutoDNS != nil || len(s.Ops.OnDelete) != 2 || s.RemoteBackup.Cipher != nil {
 		t.Fatal("service de déchiffrement construit sans secret")
 	}
 	if s.Certs == nil || s.Firewall == nil || s.Sites == nil || s.CustomDomain != nil {

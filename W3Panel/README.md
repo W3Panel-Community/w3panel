@@ -34,7 +34,7 @@ Version 0.30.0 (4 déc. 2026) : **fiabilité**, corrections de l'audit du 3 déc
 
 Documentation : `docs/`, en français dans `docs/fr/` (sommaire `docs/fr/README.md`) et en anglais dans `docs/en/` (sommaire `docs/en/README.md`, même contenu) :
 - `docs/fr/architecture/` : vue d'ensemble, composants, flux et cycle de vie ;
-- `docs/fr/modules/` : noyau du panneau, front, système et opérations root, sites, certificats, bases SQL, sauvegardes, supervision, sécurité des sites, modules optionnels (Git, Console, MCP), utilitaires ;
+- `docs/fr/modules/` : noyau du panneau, front, système et opérations root, sites, certificats, bases SQL, sauvegardes, supervision, sécurité des sites, modules optionnels (Git, Console, MCP, Staging), utilitaires ;
 - `docs/fr/installation/`, `docs/fr/configuration/` : installer, mettre à jour, désinstaller ; paramètres ;
 - `docs/fr/api/` : API REST et ligne de commande (`wpanelctl`) ;
 - `docs/fr/donnees/`, `docs/fr/securite/`, `docs/fr/exploitation/`, `docs/fr/developpement/` : modèle de données, sécurité, exploitation et dépannage, développement.
@@ -219,11 +219,15 @@ internal/webaccess/     accès de nginx aux sites par ACL, plafond des droits 64
 internal/cronjobs/      tâches cron des sites
 internal/siteshell/     commandes shell sous le compte d'un site, confinées par systemd-run (commandes Git après la mise à jour G-403, w3panel-root shell run)
 internal/siteaction/    actions personnalisées des sites : boutons de commandes shell du menu et des tuiles d'un site (G-404)
+internal/sitestaging/  Staging d'un site : création, copie de la production, actualisation, retour arrière (G-451), prêtés au module Staging
+internal/stagingfiles/  fichiers d'un Staging : lecture sous le compte de la production, extraction et échange sous celui du Staging (w3panel-restore-files)
+internal/stagingname/  noms d'un Staging et préfixe réservé (staging. et staging-)
 internal/sitesqlite/    bases SQLite3 liées à un site : stockage, contrôle sous le compte du site, Adminer SQLite du site (G-407, G-408, docs/fr/modules/doc_bases-sql.md)
 internal/pagecache/     cache de pages de nginx des sites (réglages, zones, contrôleurs, purges)
 internal/module/        système de modules : contrat, registre, activation, migrations des modules (G-332)
 internal/modules/git/   module Git : onglet Git des sites, tables, historique des opérations (docs/fr/modules/doc_modules-optionnels.md)
 internal/modules/git/gitexec/  partie root du module Git : dossier vérifié sans lien, git durci sous le compte du site (systemd-run)
+internal/modules/staging/   module Staging : onglet, droits, lien entre les deux sites, suivi des copies (G-451)
 internal/modules/console/   module Console : terminal Bash d'un site (onglet, WebSocket, sessions, terminal du panneau ; partie root : bash confiné par systemd-run --pty, sous le compte du site) (docs/fr/modules/doc_modules-optionnels.md)
 internal/siteredis/     Redis propre à chaque site (w3panel-redis@<compte>), limites mémoire
 internal/sitelogs/      journaux des sites

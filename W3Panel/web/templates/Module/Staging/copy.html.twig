@@ -1,0 +1,26 @@
+{#- Module Staging : ce qui ne sera pas copié, et dossiers à exclure au choix (création et
+    actualisation). Attend plan et csrfStaging ; se place dans un formulaire. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if plan.env %}
+<div class="alert alert-warning" role="alert" data-staging-env>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+  <p>{{ t("These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.") }}</p>
+  <ul class="mt-2 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in plan.env %}<li>{{ f }}</li>{% endfor %}</ul>
+  {% if state == 'linked' %}<p class="mt-2">{{ t("Those that already exist on the staging site are kept.") }}</p>{% endif %}
+  <p class="mt-2">{{ t("If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.") }}</p>
+</div></div>
+{% endif %}
+<p class="text-sm text-gray-500 dark:text-gray-400">{{ t("The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.") }}
+  {% if plan.wordpress %}{{ t("WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.") }}{% endif %}</p>
+<fieldset class="space-y-2" data-staging-excludes>
+  <legend class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("Directories to exclude from the copy") }}</legend>
+  {% if plan.folders %}
+  <ul class="max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
+    {% for f in plan.folders %}<li class="px-3 py-1.5{% if f.nested %} pl-8{% endif %}"><label class="flex items-center gap-2"><input type="checkbox" name="exclude[]" value="{{ f.path }}"{% if f.checked %} checked{% endif %}><span class="break-all">{{ f.path }}</span></label></li>{% endfor %}
+  </ul>
+  {% endif %}
+  <div>
+    <label for="staging_exclude_other">{{ t("Other directories, one per line, from the directory of the site") }}</label>
+    <textarea id="staging_exclude_other" name="excludeOther" rows="2" class="font-mono" spellcheck="false" autocomplete="off">{{ plan.other }}</textarea>
+  </div>
+  <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.") }}</p>
+</fieldset>

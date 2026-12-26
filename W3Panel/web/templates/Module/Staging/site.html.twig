@@ -1,0 +1,171 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}Staging{% endblock %}
+{% block siteTab %}staging{% endblock %}
+{% block siteBody %}
+{#- Onglet Staging d'un site (module Staging, G-451) : créer le Staging du site, puis l'actualiser
+    depuis la production. L'état (state) est calculé par le module : running, child, interrupted,
+    denied, none, new, linked. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6" data-staging-state="{{ state }}">
+{% if state == 'running' %}
+<section class="card" data-module-job="running" data-status-url="{{ statusUrl }}" data-page-url="{{ pageUrl }}">
+  <div class="card-header"><h2 class="card-title">{% if job.kind == 'create' %}{{ t("Creating the staging site") }}{% elif job.kind == 'refresh' %}{{ t("Refreshing the staging site") }}{% else %}{{ t("Undoing the interrupted operation") }}{% endif %}</h2></div>
+  <div class="card-body space-y-3" role="status" aria-live="polite">
+    <progress class="h-2 w-full" data-module-job-bar aria-label="{{ t("In progress") }}" max="{{ job.steps }}" value="{{ job.step }}"></progress>
+    <p class="text-sm text-gray-600 dark:text-gray-400" data-module-job-text>{{ job.text }}</p>
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("You can leave this page: the operation continues.") }}</p>
+    <a class="link text-sm" href="{{ pageUrl }}" data-module-job-refresh>{{ t("Refresh") }}</a>
+  </div>
+</section>
+{% elif state == 'child' %}
+<section class="card" data-staging-child>
+  <div class="card-header"><h2 class="card-title">{{ t("Staging") }}</h2></div>
+  <div class="card-body space-y-3">
+    <p class="text-sm text-gray-700 dark:text-gray-300">{{ t("This site is the staging site of another site. It is refreshed from the Staging tab of the production site.") }}</p>
+    {% if production %}<div><a class="btn btn-secondary" href="/site/{{ production }}/staging">{{ icon('sites', 'size-4') }}{{ production }}</a></div>{% endif %}
+  </div>
+</section>
+{% else %}
+
+{% if failure %}
+<div class="alert alert-danger" role="alert" data-staging-failure>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+  <p>{% if failure.interrupted %}{{ t("The last operation was interrupted by a restart of the panel.") }}{% else %}{{ t("The last operation failed: %error%", {'%error%': failure.message}) }}{% endif %}</p>
+  {% if failure.detail %}<p class="mt-2 font-mono text-xs break-all" data-staging-detail>{{ failure.detail }}</p>{% endif %}
+</div></div>
+{% endif %}
+
+{% if state == 'interrupted' %}
+<section class="card" data-staging-interrupted>
+  <div class="card-header"><h2 class="card-title">{{ t("Interrupted operation") }}</h2></div>
+  <div class="card-body space-y-3">
+    <p class="text-sm text-gray-700 dark:text-gray-300">{% if creation %}{{ t("The creation of the staging site did not finish. Remove what was created, then start again.") }}{% else %}{{ t("The refresh did not finish. Put the staging site back in its previous state, then start again.") }}{% endif %} {{ t("The production site was not changed.") }}</p>
+    {% if canRecover %}
+    <form method="post" action="/site/{{ site.domainName }}/staging/recover">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfStaging) }}">
+      <button type="submit" class="btn btn-primary" data-staging-recover>{{ icon('undo', 'size-4') }}{% if creation %}{{ t("Remove the unfinished staging site") }}{% else %}{{ t("Put back the previous state") }}{% endif %}</button>
+    </form>
+    {% else %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Contact your administrator.") }}</p>{% endif %}
+  </div>
+</section>
+{% elif state == 'denied' %}
+<section class="card"><div class="card-header"><h2 class="card-title">{{ t("Staging") }}</h2></div>
+  <div class="card-body"><p class="text-sm text-gray-700 dark:text-gray-300">{{ t("This site has a staging site, but you do not have access to it.") }}</p></div></section>
+{% elif state == 'none' %}
+<section class="card"><div class="card-header"><h2 class="card-title">{{ t("Staging") }}</h2></div>
+  <div class="card-body"><p class="text-sm text-gray-700 dark:text-gray-300">{{ t("This site has no staging site. Ask your administrator to create it; you can then refresh it from here.") }}</p></div></section>
+{% elif state == 'new' %}
+<section class="card" data-staging-new>
+  <div class="card-header"><h2 class="card-title">{{ t("Create a staging site") }}</h2></div>
+  <div class="card-body space-y-4">
+    <p class="text-sm text-gray-700 dark:text-gray-300">{{ t("A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.") }}</p>
+    {% if planError %}
+    <div class="alert alert-danger" role="alert" data-staging-plan-error>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ planError }}</div></div>
+    {% else %}
+    <dl class="grid gap-4 sm:grid-cols-2" data-staging-names>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Domain") }}</dt><dd class="mt-1 break-all font-mono text-sm text-gray-900 dark:text-gray-100">{{ plan.domain }}</dd></div>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Linux account") }}</dt><dd class="mt-1 break-all font-mono text-sm text-gray-900 dark:text-gray-100">{{ plan.user }}</dd></div>
+      {% if plan.socket or plan.port %}<div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Application") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100">{% if plan.socket %}{{ t("Unix socket") }}{% else %}{{ t("Port %port%", {'%port%': plan.port}) }}{% endif %}</dd></div>{% endif %}
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Files to copy") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100">{{ plan.files }} ({{ plan.size }})</dd></div>
+      <div class="sm:col-span-2"><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Databases") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100">{% for d in plan.databases %}<p class="break-all font-mono">{{ d.production }} → {{ d.staging }}</p>{% else %}—{% endfor %}</dd></div>
+    </dl>
+    <form method="post" action="/site/{{ site.domainName }}/staging/create" class="form-modern space-y-4" data-staging-create>
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfStaging) }}">
+      {% include 'Module/Staging/copy.html.twig' %}
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="required" for="staging_auth_user">{{ t("User name to open the staging site") }}</label>
+          <input type="text" id="staging_auth_user" name="authUser" value="{{ authUser }}" class="font-mono" required maxlength="125" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label class="required" for="staging_auth_password">{{ t("Password to open the staging site") }}</label>
+          <input type="text" id="staging_auth_password" name="authPassword" value="{{ authPassword }}" class="font-mono" required maxlength="125" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.") }}</p>
+      <div class="flex justify-end"><button type="submit" class="btn btn-primary">{{ icon('copy', 'size-4') }}{{ t("Create the staging site") }}</button></div>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% else %}
+<section class="card" data-staging-linked>
+  <div class="card-header"><h2 class="card-title">{{ t("Staging site") }}</h2></div>
+  <div class="card-body space-y-4">
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Address") }}</dt><dd class="mt-1 break-all text-sm"><a class="link font-mono" href="https://{{ staging.domain }}/" target="_blank" rel="noopener noreferrer">https://{{ staging.domain }}</a></dd></div>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Last copy") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100" data-staging-copied>{{ staging.copiedAt or '—' }}{% if staging.result %} · {{ t("%files% files (%size%)", {'%files%': staging.result.files, '%size%': staging.result.size}) }}{% endif %}</dd></div>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Linux account") }}</dt><dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100">{{ staging.user }}</dd></div>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Excluded directories") }}</dt><dd class="mt-1 break-all font-mono text-sm text-gray-900 dark:text-gray-100">{{ staging.excludes|join(', ') or '—' }}</dd></div>
+      {% if plan and (plan.socket or plan.port) %}<div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Application") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100" data-staging-app>{% if plan.socket %}{{ t("Unix socket") }}{% else %}{{ t("Port %port%", {'%port%': plan.port}) }}{% endif %} · <a class="link" href="/site/{{ staging.domain }}/settings">{{ t("Settings") }}</a></dd></div>{% endif %}
+    </dl>
+    {% if staging.result %}
+    {% if staging.result.warnings %}<div class="alert alert-warning" role="alert" data-staging-warnings>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{% for w in staging.result.warnings %}<p>{{ w }}</p>{% endfor %}</div></div>{% endif %}
+    {% if staging.result.secret %}<div class="alert alert-warning" role="alert" data-staging-secret>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+      <p>{{ t("These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.") }}</p>
+      <ul class="mt-2 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.secret %}<li>{{ f }}</li>{% endfor %}</ul></div></div>{% endif %}
+    {% if staging.result.unreadable or staging.result.links or staging.result.added or staging.result.kept %}
+    <details data-staging-report><summary class="cursor-pointer text-sm text-gray-700 dark:text-gray-300">{{ t("Report of the last copy") }}</summary>
+      <div class="mt-2 space-y-3 text-sm text-gray-700 dark:text-gray-300">
+        {% if staging.result.kept %}<div><p>{{ t("Kept as they were on the staging site") }}</p><ul class="mt-1 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.kept %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if staging.result.unreadable %}<div><p>{{ t("Not copied: the account of the production site cannot read them") }}</p><ul class="mt-1 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.unreadable %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if staging.result.links %}<div><p>{{ t("Not copied: links that lead outside the site") }}</p><ul class="mt-1 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.links %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if staging.result.added %}<div><p>{{ t("New databases of the production site, now on the staging site too") }}</p><ul class="mt-1 list-inside list-disc font-mono text-xs">{% for f in staging.result.added %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if staging.result.omitted %}<p>{{ t("%count% more names are not listed.", {'%count%': staging.result.omitted}) }}</p>{% endif %}
+      </div></details>
+    {% endif %}
+    {% endif %}
+    <div class="alert alert-info" role="status" data-staging-next>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
+      <p class="font-medium">{{ t("To do on the staging site after its creation") }}</p>
+      <ul class="mt-1 list-inside list-disc">
+        <li>{{ t("Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.", {'%domain%': staging.domain}) }} <a class="link" href="/site/{{ staging.domain }}/certificates">{{ t("SSL/TLS") }}</a></li>
+        {% if staging.type == 'nodejs' %}<li>{{ t("Create the .env file, then start the application. Until then, the site answers with error 502.") }}</li>
+        {% elif staging.type == 'python' %}<li>{{ t("Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.") }}</li>
+        {% elif staging.type == 'php' and not (staging.result and staging.result.wordpress) %}<li>{{ t("Create the .env file or the configuration file of the application, with the database settings below.") }}</li>{% endif %}
+        <li>{{ t("The cron jobs of the production site are not copied.") }}</li>
+      </ul>
+    </div></div>
+  </div>
+</section>
+
+{% if not (staging.result and not staging.result.databases) %}
+<section class="card" data-staging-connections>
+  <div class="card-header"><h2 class="card-title">{{ t("Database settings of the staging site") }}</h2></div>
+  <div class="card-body space-y-4">
+    {% if connections %}
+    {% for c in connections %}
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center gap-2"><span class="badge badge-gray">{{ c.engine }}</span>{% if c.readOnly %}<span class="badge badge-amber">{{ t("Read only") }}</span>{% endif %}
+        <button type="button" class="btn btn-secondary btn-sm group" data-copy="{{ c.text }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button></div>
+      <pre class="overflow-x-auto rounded-lg border border-gray-200 p-3 font-mono text-xs dark:border-gray-800">{{ c.text }}</pre>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Name, user and password to write in the configuration of the application. The passwords are not those of the production site.") }}</p>
+    <form method="post" action="/site/{{ site.domainName }}/staging/connections">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfStaging) }}">
+      <button type="submit" class="btn btn-secondary">{{ icon('database', 'size-4') }}{{ t("Show the settings") }}</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card" data-staging-refresh>
+  <div class="card-header"><h2 class="card-title">{{ t("Refresh from production") }}</h2></div>
+  <div class="card-body space-y-4">
+    <p class="text-sm text-gray-700 dark:text-gray-300">{{ t("The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.") }}</p>
+    {% if planError %}
+    <div class="alert alert-danger" role="alert" data-staging-plan-error>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ planError }}</div></div>
+    {% else %}
+    <form method="post" action="/site/{{ site.domainName }}/staging/refresh" class="form-modern space-y-4">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfStaging) }}">
+      {% include 'Module/Staging/copy.html.twig' %}
+      <div class="flex justify-end"><button type="submit" class="btn btn-primary" data-confirm="{{ t("Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.", {'%domain%': staging.domain}) }}" data-confirm-label="{{ t("Refresh") }}">{{ icon('refresh', 'size-4') }}{{ t("Refresh from production") }}</button></div>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

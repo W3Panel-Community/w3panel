@@ -584,6 +584,9 @@ func (r *Registry) Add(m Module) error {
 	if _, ok := m.(EndpointModule); ok && !endpointModules[name] {
 		return fmt.Errorf("module %s : point d'entrée public non permis", name)
 	}
+	if _, ok := m.(StagingModule); ok && !stagingModules[name] {
+		return fmt.Errorf("module %s : opérations de Staging non permises", name)
+	}
 	for _, mg := range m.Migrations() {
 		if mg.Version < 1 || mg.Name == "" || strings.TrimSpace(mg.SQL) == "" {
 			return fmt.Errorf("module %s : migration %d invalide", name, mg.Version)

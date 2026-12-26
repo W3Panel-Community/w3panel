@@ -36,6 +36,7 @@ import (
 	"w3panel/internal/siteops"
 	"w3panel/internal/sitesecurity"
 	"w3panel/internal/siteusers"
+	"w3panel/internal/stagingname"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
 	"w3panel/internal/validate"
@@ -113,6 +114,9 @@ type Request struct {
 	// Paramètres > SSH / SFTP le permet. Vide : le site est créé, personne ne s'y connecte
 	// tant qu'une clé n'est pas donnée dans la page du site.
 	Login siteusers.LoginInput
+	// staging : site de Staging (CreateStaging, G-451) : nom long et préfixe « staging- » permis,
+	// racine reprise de la production. Champ privé : aucun formulaire ni requête ne le pose.
+	staging *StagingRequest
 }
 
 // VhostTemplate est une ligne de la table vhost_template.
@@ -207,9 +211,17 @@ var siteUserRe = regexp.MustCompile(`(?i)^[a-z][-a-z0-9_]+$`)
 const msgExists = "This value already exists."
 
 // checkSiteUser : compte libre (motif, nom réservé, compte Linux, site ou utilisateur de base de
-// données du même nom : G-219, LP-AUDIT-001). Messages du champ siteUser.
-func (c *Creator) checkSiteUser(ctx context.Context, name string) []string {
-	if msgs := validate.Check(validate.Of(name), validate.NotBlank, validate.Matches(siteUserRe), validate.MinLength(MinAccountName), validate.MaxLength(MaxAccountName)); len(msgs) > 0 {
+// données du même nom : G-219, LP-AUDIT-001). Messages du champ siteUser. staging : compte d'un
+// Staging, seul à pouvoir porter le préfixe réservé et dépasser MaxAccountName (G-451).
+func (c *Creator) checkSiteUser(ctx context.Context, name string, staging bool) []string {
+	limit := MaxAccountName
+	if staging {
+		limit = stagingname.MaxAccount
+	}
+	if stagingname.Reserved(name) != staging {
+		return []string{stagingname.MsgReserved}
+	}
+	if msgs := validate.Check(validate.Of(name), validate.NotBlank, validate.Matches(siteUserRe), validate.MinLength(MinAccountName), validate.MaxLength(limit)); len(msgs) > 0 {
 		return msgs
 	}
 	if c.reservedSiteUser(name) {
@@ -302,7 +314,7 @@ func (c *Creator) Validate(ctx context.Context, r *Request) (Violations, error) 
 		}
 	}
 	// Compte Unix choisi librement, obligatoire, 6 à 12 caractères (G-341, G-357).
-	for _, m := range c.checkSiteUser(ctx, r.SiteUser) {
+	for _, m := range c.checkSiteUser(ctx, r.SiteUser, r.staging != nil) {
 		v.add("siteUser", m)
 	}
 
@@ -335,7 +347,9 @@ func (c *Creator) Validate(ctx context.Context, r *Request) (Violations, error) 
 	case site.TypeNodejs, site.TypePython:
 		field := "nodejsVersion"
 		ok := false
-		if r.Type == site.TypeNodejs {
+		if r.staging != nil && r.Type == site.TypeNodejs {
+			ok = nodeVersionRe.MatchString(r.AppVersion) // version de la production, même plus proposée
+		} else if r.Type == site.TypeNodejs {
 			for _, nv := range site.NodejsVersions {
 				ok = ok || nv[0] == r.AppVersion
 			}
@@ -552,6 +566,9 @@ func (c *Creator) Create(ctx context.Context, r *Request) (int64, error) {
 	root := r.DomainName
 	if r.Type == site.TypePHP && tpl.RootDirectory != "" && !r.RootIsDomain {
 		root = root + "/" + strings.Trim(tpl.RootDirectory, "/")
+	}
+	if r.staging != nil && r.staging.RootSub != "" {
+		root = r.DomainName + "/" + r.staging.RootSub
 	}
 	if _, msg := siteops.NormalizeRootDirectory(root); msg != "" {
 		return 0, fmt.Errorf("racine du modèle %q invalide", tpl.Name)

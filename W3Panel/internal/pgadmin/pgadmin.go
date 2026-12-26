@@ -182,6 +182,13 @@ func (a *Admin) HasDatabase(ctx context.Context, name string) (bool, error) {
 	return ok, err
 }
 
+// DatabaseSize : place prise par la base, en octets.
+func (a *Admin) DatabaseSize(ctx context.Context, name string) (int64, error) {
+	var n int64
+	err := a.conn.QueryRow(ctx, "SELECT pg_database_size($1::name)", name).Scan(&n)
+	return n, err
+}
+
 // selfGrant donne au compte du panneau l'usage complet d'un rôle qu'il vient de créer
 // (PostgreSQL 16 : le créateur n'en a que l'administration).
 func selfGrant(role string) string {

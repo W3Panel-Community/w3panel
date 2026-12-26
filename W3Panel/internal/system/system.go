@@ -37,6 +37,7 @@ type Cmd struct {
 	Args    []string      // arguments séparés, sans interprétation par un shell
 	As      string        // AsPanel, AsRoot ou un utilisateur de site
 	Stdin   []byte        // contenu de l'entrée standard (secrets, fichiers)
+	Input   io.Reader     // entrée standard lue en flux, au lieu de Stdin (copie vers un Staging)
 	Timeout time.Duration // obligatoire
 	// OKCodes : codes de retour considérés comme un succès (défaut : 0). tar : 0 et 1.
 	OKCodes []int
@@ -231,6 +232,8 @@ func (e *Exec) Run(ctx context.Context, c Cmd) (Result, error) {
 	cmd.WaitDelay = 10 * time.Second
 	if c.Stdin != nil {
 		cmd.Stdin = bytes.NewReader(c.Stdin)
+	} else if c.Input != nil {
+		cmd.Stdin = c.Input
 	}
 	limit := MaxOutput
 	if c.MaxOutput > 0 {

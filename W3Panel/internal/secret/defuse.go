@@ -33,9 +33,12 @@ const (
 	ivSize     = 16
 	macSize    = 32
 	keySize    = 32
-	iterations = 100000
 	minSize    = headerSize + saltSize + ivSize + macSize // 84, Core::MINIMUM_CIPHERTEXT_SIZE
 )
+
+// iterations : fixé par le format. Variable et non constante pour les seuls essais qui chiffrent
+// des centaines de mots de passe (internal/sitestaging) ; rien dans le programme ne la change.
+var iterations = 100000
 
 var version = []byte{0xDE, 0xF5, 0x02, 0x00}
 

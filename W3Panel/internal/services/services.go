@@ -28,6 +28,7 @@ import (
 	"w3panel/internal/sitecreate"
 	"w3panel/internal/siteops"
 	"w3panel/internal/sitesecurity"
+	"w3panel/internal/sitestaging"
 	"w3panel/internal/siteusers"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
@@ -106,7 +107,7 @@ func Build(cfg *config.Config, db *store.DB, run system.Runner, secretValue []by
 	s.Dumps = &backup.Dumps{DB: db, Databases: s.Databases, Run: run}
 	// Cache de pages de nginx (todo_cache-nginx.md) : zone retirée avec le site.
 	s.PageCache = &pagecache.Service{Ops: s.Ops, ResourcesDir: cfg.App.ResourcesDir}
-	s.Ops.OnDelete = append(s.Ops.OnDelete, s.PageCache.SiteDeleted)
+	s.Ops.OnDelete = append(s.Ops.OnDelete, s.PageCache.SiteDeleted, sitestaging.SiteDeleted(db)) // note d'un Staging (G-451)
 	s.Cloud = &cloud.Service{DB: db, Now: time.Now, Log: log, Run: run}
 	s.CloudSpecs = cloud.Specs(time.Now)
 	s.AliasCerts = func(ctx context.Context, st *site.Site) {

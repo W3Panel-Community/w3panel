@@ -177,6 +177,8 @@ type Panel struct {
 	// lot M0, G-332). ModuleExecutable : programme requis présent (nil : os.Stat) ; essais.
 	Modules          *module.Registry
 	ModuleExecutable func(path string) bool
+	// Staging : opérations prêtées au module Staging (nil : internal/sitestaging) ; essais.
+	Staging module.StagingHost
 	// ExtModules : modules externes officiels (lot O3) ; nil : onglet absent.
 	ExtModules *extmanage.Manager
 	// ExtFormKey : clé de signature des formulaires des modules externes (extpage.Key ; lot O4) ;

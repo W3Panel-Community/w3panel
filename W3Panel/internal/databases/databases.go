@@ -20,6 +20,7 @@ import (
 	"w3panel/internal/site"
 	"w3panel/internal/sitelock"
 	"w3panel/internal/sqlserver"
+	"w3panel/internal/stagingname"
 	"w3panel/internal/store"
 	"w3panel/internal/validate"
 )
@@ -169,9 +170,17 @@ func (s *Service) exists(ctx context.Context, q string, arg any) (bool, error) {
 // le panneau et, si admin n'est pas nil, sur ce serveur).
 func (s *Service) ValidateDatabaseName(ctx context.Context, admin Admin, name string) ([]string, error) {
 	msgs := validate.Check(validate.Of(name), validate.NotBlank, validate.MinLength(MinNameLength), validate.MaxLength(MaxNameLength), validate.Matches(nameRe))
+	if stagingname.Reserved(name) { // préfixe réservé aux Staging (staging.go, G-451)
+		msgs = []string{stagingname.MsgReserved}
+	}
 	if len(msgs) > 0 {
 		return msgs, nil
 	}
+	return s.databaseNameFree(ctx, admin, name)
+}
+
+// databaseNameFree : nom de base libre dans le panneau et, si admin n'est pas nil, sur ce serveur.
+func (s *Service) databaseNameFree(ctx context.Context, admin Admin, name string) ([]string, error) {
 	if ok, err := s.exists(ctx, `SELECT 1 FROM "database" WHERE name = ?`, name); err != nil || ok {
 		return []string{MsgExists}, err
 	}
@@ -187,9 +196,17 @@ func (s *Service) ValidateDatabaseName(ctx context.Context, admin Admin, name st
 // réservé, unicité sur tous les sites).
 func (s *Service) ValidateUserName(ctx context.Context, name string) ([]string, error) {
 	msgs := validate.Check(validate.Of(name), validate.NotBlank, validate.MinLength(MinNameLength), validate.MaxLength(MaxNameLength), validate.Matches(nameRe))
+	if stagingname.Reserved(name) { // préfixe réservé aux Staging (staging.go, G-451)
+		msgs = []string{stagingname.MsgReserved}
+	}
 	if len(msgs) > 0 {
 		return msgs, nil
 	}
+	return s.userNameFree(ctx, name)
+}
+
+// userNameFree : nom d'utilisateur SQL non réservé et libre (tous les sites et leurs comptes).
+func (s *Service) userNameFree(ctx context.Context, name string) ([]string, error) {
 	if reserved, err := s.ReservedUserName(ctx, name); err != nil || reserved {
 		return []string{MsgReservedUser}, err
 	}

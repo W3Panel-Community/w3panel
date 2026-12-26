@@ -175,6 +175,36 @@ func TestAgainstRealServerOptIn(t *testing.T) {
 	if _, err := ro.DB.ExecContext(ctx, "INSERT INTO `"+db+"`.t VALUES (1)"); err == nil {
 		t.Error("écriture acceptée en lecture seule")
 	}
+	// G-451 : base d'un Staging, comme celle de la production ; taille d'une base.
+	const like = "w3panel-test-like"
+	defer a.DropDatabase(ctx, like)
+	if _, err := a.DB.ExecContext(ctx, "ALTER DATABASE `"+db+"` CHARACTER SET latin1 COLLATE latin1_general_ci"); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.CreateDatabaseLike(ctx, like, db); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := a.DB.QueryContext(ctx, "SELECT DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?", like)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var collation string
+	if rows.Next() {
+		rows.Scan(&collation)
+	}
+	rows.Close()
+	if collation != "latin1_general_ci" {
+		t.Errorf("interclassement %q", collation)
+	}
+	if err := a.CreateDatabaseLike(ctx, "w3panel-test-none", "w3panel-absente"); err == nil {
+		t.Error("base créée d'après une base absente")
+	}
+	if n, err := a.DatabaseSize(ctx, db); err != nil || n < 16384 {
+		t.Errorf("taille : %d %v", n, err)
+	}
+	if n, err := a.DatabaseSize(ctx, like); err != nil || n != 0 {
+		t.Errorf("taille d'une base vide : %d %v", n, err)
+	}
 }
 
 // Interclassement à la création d'une base : liste fermée, jeu de caractères déduit, aucune

@@ -16,6 +16,7 @@ import (
 	"w3panel/internal/site"
 	"w3panel/internal/sitecreate"
 	"w3panel/internal/siteops"
+	"w3panel/internal/sitestaging"
 	"w3panel/internal/validate"
 	"w3panel/internal/web"
 )
@@ -241,7 +242,7 @@ func (p *Panel) siteOperations() *siteops.Ops {
 	ops := &siteops.Ops{DB: p.DB, Run: p.System, VhostDir: p.VhostDir, PHPRoot: p.PHPDir, Now: p.Now,
 		OnDelete: []siteops.DeleteHook{p.acmeDNSService().SiteDeleted}} // G-202
 	// Cache de pages : zone retirée avec le site (todo_cache-nginx.md).
-	ops.OnDelete = append(ops.OnDelete, (&pagecache.Service{Ops: ops}).SiteDeleted)
+	ops.OnDelete = append(ops.OnDelete, (&pagecache.Service{Ops: ops}).SiteDeleted, sitestaging.SiteDeleted(p.DB))
 	return ops
 }
 

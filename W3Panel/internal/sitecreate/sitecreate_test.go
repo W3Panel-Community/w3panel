@@ -16,6 +16,7 @@ import (
 	"w3panel/internal/phpfpm"
 	"w3panel/internal/site"
 	"w3panel/internal/siteops"
+	"w3panel/internal/stagingname"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
 	"w3panel/internal/vhost"
@@ -151,6 +152,7 @@ func TestValidate(t *testing.T) {
 		{"compte absent", Request{Type: site.TypeStatic, DomainName: "a.com"}, "siteUser", "This value should not be blank."},
 		{"compte de 13 caractères", Request{Type: site.TypeStatic, DomainName: "a.com", SiteUser: "abcdefghijklm"}, "siteUser", "This value is too long. It should have 12 characters or less."},
 		{"compte de 5 caractères", Request{Type: site.TypeStatic, DomainName: "a.com", SiteUser: "abcde"}, "siteUser", "This value is too short. It should have 6 characters or more."},
+		{"préfixe réservé aux Staging (G-451)", Request{Type: site.TypeStatic, DomainName: "a.com", SiteUser: "Staging-abc"}, "siteUser", stagingname.MsgReserved},
 		{"groupe de hidepid", Request{Type: site.TypeStatic, DomainName: "a.com", SiteUser: "w3proc"}, "siteUser", MsgReserved},
 		{"compte au nom du groupe des comptes gérés", Request{Type: site.TypeStatic, DomainName: "a.com", SiteUser: "w3panel-sites"}, "siteUser", ""},
 		{"utilisateur système existant", Request{Type: site.TypeStatic, DomainName: "a.com", SiteUser: "Existing"}, "siteUser", "This value already exists."},

@@ -232,6 +232,58 @@ func Extract(r io.Reader, home, user string) (*Report, error) {
 		return nil, err
 	}
 	rep := &Report{}
+	take := func(name string, hdr *tar.Header, r io.Reader) (bool, error) {
+		if name == "." || strings.HasPrefix(prefix, name+"/") {
+			return true, nil // « home/ », « home/<user>/ » : dossiers parents du site
+		}
+		if !strings.HasPrefix(name, prefix) {
+			rep.add(&rep.Ignored, name)
+			return true, nil
+		}
+		top, _, nested := strings.Cut(strings.TrimPrefix(name, prefix), "/")
+		if top == StagingName {
+			rep.add(&rep.Ignored, name)
+			return true, nil
+		}
+		if !nested && hdr.Typeflag == tar.TypeReg && (top == VhostFile || top == SettingsFile) {
+			b, err := io.ReadAll(io.LimitReader(r, maxReportBytes))
+			if err != nil {
+				return false, err
+			}
+			if top == VhostFile {
+				rep.Vhost = string(b)
+			} else {
+				rep.Settings = string(b)
+			}
+			return true, nil
+		}
+		return false, nil
+	}
+	if err := ExtractInto(r, Destination{Dir: files, Prefix: prefix, Home: "/home/" + user, Mask: os.ModePerm, Take: take}, rep); err != nil {
+		return nil, err
+	}
+	if rep.Entries == 0 {
+		return nil, ErrEmpty
+	}
+	return rep, nil
+}
+
+// Destination : où et comment ExtractInto range les membres d'une archive.
+type Destination struct {
+	Dir    string // dossier existant et vide
+	Prefix string // préfixe des membres à extraire, retiré de leur nom ; « / » final
+	Home   string // dossier personnel : une cible de lien absolue y reste
+	// Base : place de Dir dans Home une fois les fichiers en service, d'où partent les cibles
+	// relatives des liens ; vide : Home lui-même.
+	Base string
+	Mask os.FileMode // droits gardés
+	// Take reçoit chaque membre (nom contrôlé) avant l'extraction ; vrai : membre réglé, pas extrait.
+	Take func(name string, hdr *tar.Header, r io.Reader) (bool, error)
+}
+
+// ExtractInto lit l'archive tar r et range ses membres dans d.Dir, selon les règles d'Extract ;
+// membres et liens refusés comptés dans rep. Archive sans marque de fin : ErrTruncated.
+func ExtractInto(r io.Reader, d Destination, rep *Report) error {
 	var dirs []dirMode
 	tail := &trailerReader{r: r}
 	tr := tar.NewReader(tail)
@@ -241,99 +293,80 @@ func Extract(r io.Reader, home, user string) (*Report, error) {
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("read archive: %w", err)
+			return fmt.Errorf("read archive: %w", err)
 		}
 		name, err := memberPath(hdr.Name)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		if name == "." || strings.HasPrefix(prefix, name+"/") {
-			continue // « home/ », « home/<user>/ » : dossiers parents du site
-		}
-		if !strings.HasPrefix(name, prefix) {
-			rep.add(&rep.Ignored, name)
+		if done, err := d.Take(name, hdr, tr); err != nil {
+			return err
+		} else if done {
 			continue
 		}
-		rel := strings.TrimPrefix(name, prefix)
-		top, _, nested := strings.Cut(rel, "/")
-		if top == StagingName {
-			rep.add(&rep.Ignored, name)
-			continue
+		rel := strings.TrimPrefix(name, d.Prefix)
+		if err := prepareParents(d.Dir, rel); err != nil {
+			return err
 		}
-		if !nested && hdr.Typeflag == tar.TypeReg && (top == VhostFile || top == SettingsFile) {
-			b, err := io.ReadAll(io.LimitReader(tr, maxReportBytes))
-			if err != nil {
-				return nil, err
-			}
-			if top == VhostFile {
-				rep.Vhost = string(b)
-			} else {
-				rep.Settings = string(b)
-			}
-			continue
-		}
-		if err := prepareParents(files, rel); err != nil {
-			return nil, err
-		}
-		target := filepath.Join(files, rel)
-		mode := os.FileMode(hdr.Mode) & os.ModePerm
+		target := filepath.Join(d.Dir, rel)
+		mode := os.FileMode(hdr.Mode) & os.ModePerm & d.Mask
 		switch hdr.Typeflag {
 		case tar.TypeDir:
 			fi, err := os.Lstat(target)
 			switch {
 			case errors.Is(err, os.ErrNotExist):
 				if err := os.Mkdir(target, 0o700); err != nil {
-					return nil, err
+					return err
 				}
 			case err != nil:
-				return nil, err
+				return err
 			case !fi.IsDir():
-				return nil, fmt.Errorf("%w: %q is both a directory and another entry", ErrUnsafe, rel)
+				return fmt.Errorf("%w: %q is both a directory and another entry", ErrUnsafe, rel)
 			}
 			dirs = append(dirs, dirMode{target, mode, hdr.ModTime})
 		case tar.TypeReg:
 			if err := clearTarget(target); err != nil {
-				return nil, err
+				return err
 			}
 			if err := writeFile(target, tr, mode, hdr.ModTime); err != nil {
-				return nil, err
+				return err
 			}
 			if dumpRe.MatchString(rel) {
 				rep.add(&rep.Dumps, rel)
 			}
 		case tar.TypeSymlink:
-			if !symlinkInside(rel, hdr.Linkname, "/home/"+user) {
+			if !symlinkInside(path.Join(d.Base, rel), hdr.Linkname, d.Home) {
 				rep.add(&rep.Refused, rel+" -> "+hdr.Linkname)
 				continue
 			}
 			if err := clearTarget(target); err != nil {
-				return nil, err
+				return err
 			}
 			if err := os.Symlink(hdr.Linkname, target); err != nil {
-				return nil, err
+				return err
 			}
 		case tar.TypeLink:
 			src, err := memberPath(hdr.Linkname)
 			if err != nil {
-				return nil, err
+				return err
 			}
-			if !strings.HasPrefix(src, prefix) {
-				return nil, fmt.Errorf("%w: hard link %q points outside the site (%q)", ErrUnsafe, rel, hdr.Linkname)
+			if !strings.HasPrefix(src, d.Prefix) {
+				return fmt.Errorf("%w: hard link %q points outside the site (%q)", ErrUnsafe, rel, hdr.Linkname)
 			}
-			srcRel := strings.TrimPrefix(src, prefix)
-			if err := prepareParents(files, srcRel); err != nil {
-				return nil, err
+			srcRel := strings.TrimPrefix(src, d.Prefix)
+			if err := prepareParents(d.Dir, srcRel); err != nil {
+				return err
 			}
-			srcPath := filepath.Join(files, srcRel)
+			srcPath := filepath.Join(d.Dir, srcRel)
 			fi, err := os.Lstat(srcPath)
 			if err != nil || !fi.Mode().IsRegular() {
-				return nil, fmt.Errorf("%w: hard link %q to a missing or non-regular entry", ErrUnsafe, rel)
+				return fmt.Errorf("%w: hard link %q to a missing or non-regular entry", ErrUnsafe, rel)
 			}
 			if err := clearTarget(target); err != nil {
-				return nil, err
+				return err
 			}
 			if err := os.Link(srcPath, target); err != nil {
-				return nil, err
+				return err
 			}
 		default:
 			rep.add(&rep.Refused, rel+" (special file)")
@@ -342,20 +375,17 @@ func Extract(r io.Reader, home, user string) (*Report, error) {
 		rep.Entries++
 	}
 	if !tail.complete() {
-		return nil, ErrTruncated
-	}
-	if rep.Entries == 0 {
-		return nil, ErrEmpty
+		return ErrTruncated
 	}
 	// Modes des dossiers, des plus profonds aux moins profonds.
 	sort.SliceStable(dirs, func(i, j int) bool { return len(dirs[i].path) > len(dirs[j].path) })
-	for _, d := range dirs {
-		if err := os.Chmod(d.path, d.mode|0o700); err != nil {
-			return nil, err
+	for _, dm := range dirs {
+		if err := os.Chmod(dm.path, dm.mode|0o700); err != nil {
+			return err
 		}
-		_ = os.Chtimes(d.path, d.mtime, d.mtime)
+		_ = os.Chtimes(dm.path, dm.mtime, dm.mtime)
 	}
-	return rep, nil
+	return nil
 }
 
 // writeFile crée un fichier neuf (sans suivre de lien) avec le contenu du membre courant.
