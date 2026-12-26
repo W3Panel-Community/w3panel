@@ -8318,6 +8318,62 @@
                 <source>Only the files tracked by Git go back: the database, uploaded files and files that are not tracked by Git are not changed. A file changed but not committed that would be overwritten: nothing is done.</source>
                 <target>Chỉ các tệp được Git theo dõi mới quay lại: cơ sở dữ liệu, các tệp đã tải lên và các tệp không được Git theo dõi không thay đổi. Nếu một tệp đã thay đổi nhưng chưa commit sẽ bị ghi đè: không có gì được thực hiện.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g448-001">
+                <source>Configuration</source>
+                <target>Cấu hình</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-002">
+                <source>Information</source>
+                <target>Thông tin</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-003">
+                <source>Minimum role</source>
+                <target>Vai trò tối thiểu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-004">
+                <source>Previous version</source>
+                <target>Phiên bản trước</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-005">
+                <source>W3Panel version required</source>
+                <target>Phiên bản W3Panel cần thiết</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-006">
+                <source>Installed on</source>
+                <target>Ngày cài đặt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-007">
+                <source>Updated on</source>
+                <target>Ngày cập nhật</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-008">
+                <source>System account</source>
+                <target>Tài khoản hệ thống</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-009">
+                <source>Data directory</source>
+                <target>Thư mục dữ liệu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-010">
+                <source>Resource limits</source>
+                <target>Giới hạn tài nguyên</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-011">
+                <source>%memory% MB of memory, %cpu%% of a processor, %tasks% processes</source>
+                <target>%memory% MB bộ nhớ, %cpu%% của một bộ xử lý, %tasks% tiến trình</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-012">
+                <source>Vhost templates</source>
+                <target>Mẫu vhost</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-013">
+                <source>The API of the panel is stopped: these addresses do not answer until the w3panel-api service is started.</source>
+                <target>API của bảng điều khiển đang dừng: các địa chỉ này không phản hồi cho đến khi dịch vụ w3panel-api được khởi động.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-014">
+                <source>Each request needs an API key that has the scope shown.</source>
+                <target>Mỗi yêu cầu cần một khóa API có phạm vi được hiển thị.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

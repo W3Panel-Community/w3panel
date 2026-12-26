@@ -732,3 +732,22 @@ func TestFrenchLabelsModuleJobsG442(t *testing.T) {
 		}
 	}
 }
+
+// G-448 : page de configuration d'un module externe, dans toutes les langues du panneau.
+func TestModuleConfigLabelsG448(t *testing.T) {
+	c := cat(t)
+	vars := map[string]string{"%memory%": "128", "%cpu%": "50", "%tasks%": "32"}
+	for _, l := range strings.Fields("ar bg bs cs da de es fa fi fr gr he hu_hu id it ja_JP ka_ge ko lt nl pl pt_BR ro ru sk sr_rs th tr uk vi zh_HANS zh_TW") {
+		for _, s := range []string{"Minimum role", "Previous version", "W3Panel version required", "System account", "Data directory", "Resource limits",
+			"The API of the panel is stopped: these addresses do not answer until the w3panel-api service is started.", "Each request needs an API key that has the scope shown."} {
+			if got := c.Trans(s, "messages", l, nil); got == s || got == "" {
+				t.Errorf("%s : %q non traduit", l, s)
+			}
+		}
+		const limits = "%memory% MB of memory, %cpu%% of a processor, %tasks% processes"
+		got := c.Trans(limits, "messages", l, vars)
+		if got == c.Trans(limits, "messages", "en", vars) || !strings.Contains(got, "128") || !strings.Contains(got, "50") || !strings.Contains(got, "32") || strings.Contains(got, "%cpu%") {
+			t.Errorf("%s : limites : %q", l, got)
+		}
+	}
+}

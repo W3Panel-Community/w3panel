@@ -108,7 +108,7 @@ func TestExternalModulesPage(t *testing.T) {
 		t.Fatal("installation non journalisée")
 	}
 	_, body = e.get(t, extModulesPage)
-	for _, want := range []string{`data-ext-state="enabled"`, `data-ext-health="degraded"`, "Disque plein", "data-ext-purge", "data-ext-disable"} {
+	for _, want := range []string{`data-ext-state="enabled"`, `data-ext-health="degraded"`, "Disque plein", "data-ext-purge", "data-ext-disable", `href="/admin/modules/demo" data-ext-config`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("module installé : %q absent", want)
 		}

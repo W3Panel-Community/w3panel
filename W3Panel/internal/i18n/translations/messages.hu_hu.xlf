@@ -8326,6 +8326,62 @@
                 <source>Only the files tracked by Git go back: the database, uploaded files and files that are not tracked by Git are not changed. A file changed but not committed that would be overwritten: nothing is done.</source>
                 <target>Csak a Git által követett fájlok állnak vissza: az adatbázis, a feltöltött fájlok és a Git által nem követett fájlok nem változnak. Ha egy módosított, de nem commitolt fájl felülíródna: semmi sem történik.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g448-001">
+                <source>Configuration</source>
+                <target>Konfiguráció</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-002">
+                <source>Information</source>
+                <target>Információk</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-003">
+                <source>Minimum role</source>
+                <target>Minimális szerepkör</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-004">
+                <source>Previous version</source>
+                <target>Előző verzió</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-005">
+                <source>W3Panel version required</source>
+                <target>Szükséges W3Panel verzió</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-006">
+                <source>Installed on</source>
+                <target>Telepítve</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-007">
+                <source>Updated on</source>
+                <target>Frissítve</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-008">
+                <source>System account</source>
+                <target>Rendszerfiók</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-009">
+                <source>Data directory</source>
+                <target>Adatkönyvtár</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-010">
+                <source>Resource limits</source>
+                <target>Erőforráskorlátok</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-011">
+                <source>%memory% MB of memory, %cpu%% of a processor, %tasks% processes</source>
+                <target>%memory% MB memória, egy processzor %cpu%%-a, %tasks% folyamat</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-012">
+                <source>Vhost templates</source>
+                <target>Vhost sablonok</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-013">
+                <source>The API of the panel is stopped: these addresses do not answer until the w3panel-api service is started.</source>
+                <target>A panel API-ja le van állítva: ezek a címek nem válaszolnak, amíg a w3panel-api szolgáltatás el nem indul.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-014">
+                <source>Each request needs an API key that has the scope shown.</source>
+                <target>Minden kéréshez olyan API-kulcs szükséges, amely rendelkezik a feltüntetett hatókörrel.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

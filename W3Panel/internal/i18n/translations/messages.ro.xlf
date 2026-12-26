@@ -8322,6 +8322,62 @@
                 <source>Only the files tracked by Git go back: the database, uploaded files and files that are not tracked by Git are not changed. A file changed but not committed that would be overwritten: nothing is done.</source>
                 <target>Doar fișierele urmărite de Git revin la versiunea anterioară: baza de date, fișierele încărcate și fișierele neurmărite de Git nu se schimbă. Un fișier modificat, dar fără commit, care ar fi suprascris: nu se face nimic.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g448-001">
+                <source>Configuration</source>
+                <target>Configurare</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-002">
+                <source>Information</source>
+                <target>Informații</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-003">
+                <source>Minimum role</source>
+                <target>Rol minim</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-004">
+                <source>Previous version</source>
+                <target>Versiunea anterioară</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-005">
+                <source>W3Panel version required</source>
+                <target>Versiunea W3Panel necesară</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-006">
+                <source>Installed on</source>
+                <target>Instalat la</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-007">
+                <source>Updated on</source>
+                <target>Actualizat la</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-008">
+                <source>System account</source>
+                <target>Cont de sistem</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-009">
+                <source>Data directory</source>
+                <target>Director de date</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-010">
+                <source>Resource limits</source>
+                <target>Limite de resurse</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-011">
+                <source>%memory% MB of memory, %cpu%% of a processor, %tasks% processes</source>
+                <target>%memory% MB de memorie, %cpu%% dintr-un procesor, %tasks% procese</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-012">
+                <source>Vhost templates</source>
+                <target>Șabloane vhost</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-013">
+                <source>The API of the panel is stopped: these addresses do not answer until the w3panel-api service is started.</source>
+                <target>API-ul panoului este oprit: aceste adrese nu răspund până când serviciul w3panel-api nu este pornit.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-014">
+                <source>Each request needs an API key that has the scope shown.</source>
+                <target>Fiecare cerere necesită o cheie API cu domeniul de acces indicat.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

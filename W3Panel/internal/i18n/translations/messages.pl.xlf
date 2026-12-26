@@ -8318,6 +8318,62 @@
                 <source>Only the files tracked by Git go back: the database, uploaded files and files that are not tracked by Git are not changed. A file changed but not committed that would be overwritten: nothing is done.</source>
                 <target>Cofane są tylko pliki śledzone przez Git: baza danych, przesłane pliki i pliki nieśledzone przez Git nie są zmieniane. Jeśli plik zmieniony, ale niezacommitowany, zostałby nadpisany: nic nie jest robione.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g448-001">
+                <source>Configuration</source>
+                <target>Konfiguracja</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-002">
+                <source>Information</source>
+                <target>Informacje</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-003">
+                <source>Minimum role</source>
+                <target>Minimalna rola</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-004">
+                <source>Previous version</source>
+                <target>Poprzednia wersja</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-005">
+                <source>W3Panel version required</source>
+                <target>Wymagana wersja W3Panel</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-006">
+                <source>Installed on</source>
+                <target>Zainstalowano</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-007">
+                <source>Updated on</source>
+                <target>Zaktualizowano</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-008">
+                <source>System account</source>
+                <target>Konto systemowe</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-009">
+                <source>Data directory</source>
+                <target>Katalog danych</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-010">
+                <source>Resource limits</source>
+                <target>Limity zasobów</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-011">
+                <source>%memory% MB of memory, %cpu%% of a processor, %tasks% processes</source>
+                <target>%memory% MB pamięci, %cpu%% procesora, procesy: %tasks%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-012">
+                <source>Vhost templates</source>
+                <target>Szablony vhost</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-013">
+                <source>The API of the panel is stopped: these addresses do not answer until the w3panel-api service is started.</source>
+                <target>API panelu jest zatrzymane: te adresy nie odpowiadają, dopóki usługa w3panel-api nie zostanie uruchomiona.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-014">
+                <source>Each request needs an API key that has the scope shown.</source>
+                <target>Każde żądanie wymaga klucza API z podanym zakresem.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

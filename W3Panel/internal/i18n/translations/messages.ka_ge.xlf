@@ -8318,6 +8318,62 @@
                 <source>Only the files tracked by Git go back: the database, uploaded files and files that are not tracked by Git are not changed. A file changed but not committed that would be overwritten: nothing is done.</source>
                 <target>უკან ბრუნდება მხოლოდ Git-ით თვალყურდევნებადი ფაილები: მონაცემთა ბაზა, ატვირთული ფაილები და Git-ით თვალყურდაუდევნებელი ფაილები არ იცვლება. თუ შეცვლილი, მაგრამ დაუკომიტებელი ფაილი გადაიწერებოდა: არაფერი კეთდება.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g448-001">
+                <source>Configuration</source>
+                <target>კონფიგურაცია</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-002">
+                <source>Information</source>
+                <target>ინფორმაცია</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-003">
+                <source>Minimum role</source>
+                <target>მინიმალური როლი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-004">
+                <source>Previous version</source>
+                <target>წინა ვერსია</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-005">
+                <source>W3Panel version required</source>
+                <target>W3Panel-ის საჭირო ვერსია</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-006">
+                <source>Installed on</source>
+                <target>დაინსტალირდა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-007">
+                <source>Updated on</source>
+                <target>განახლდა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-008">
+                <source>System account</source>
+                <target>სისტემური ანგარიში</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-009">
+                <source>Data directory</source>
+                <target>მონაცემების საქაღალდე</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-010">
+                <source>Resource limits</source>
+                <target>რესურსების ლიმიტები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-011">
+                <source>%memory% MB of memory, %cpu%% of a processor, %tasks% processes</source>
+                <target>%memory% მბ მეხსიერება, პროცესორის %cpu%%, %tasks% პროცესი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-012">
+                <source>Vhost templates</source>
+                <target>Vhost შაბლონები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-013">
+                <source>The API of the panel is stopped: these addresses do not answer until the w3panel-api service is started.</source>
+                <target>პანელის API გაჩერებულია: ეს მისამართები არ პასუხობს, სანამ w3panel-api სერვისი არ გაეშვება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-014">
+                <source>Each request needs an API key that has the scope shown.</source>
+                <target>ყოველ მოთხოვნას სჭირდება API გასაღები მითითებული არეალით.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -156,7 +156,8 @@ The manifest is read strictly: **an unknown field makes the package refused**. A
 | `hosts.fetch`, `hosts.archives` | exact host names, HTTPS only; required by `net.fetch` and `site.archive.deploy` |
 | `vhost_templates` | vhost templates `sites.create` may use; they must exist in the panel |
 | `resources` | bounded by the panel (by default 128 MB, 50 % of a processor, 64 tasks) |
-| `hooks` | only `new_site_card` in the first version |
+| `hooks` | `new_site_card` (creation card) and `settings_page` (settings page: only `type` and `route`), at most one of each, on two different pages |
+| `links` | information links shown to the administrator (`label` per language, HTTPS `url` without a port), 10 at most |
 | `api` | API routes (§11) |
 
 Everything the module can do is declared in the manifest, shown to the administrator before installation, and does not change while the module runs. The module cannot widen its surface along the way.
@@ -273,6 +274,13 @@ A long operation (creating a Dolibarr site takes about 35 s) runs in a **job**:
 
 **Creation card** (`new_site_card`): a card in `/site/new`, for administrators and site managers, that opens `/site/new/<id>`. The Client role is refused, as for the core's creation pages.
 
+**Configuration page** ("Configuration" button of each installed module, administrators only): `/admin/modules/<id>`, with four tabs:
+
+- **Settings**, if the manifest declares a `settings_page`: the module page of that name, with the same blocks, the same token and the same signed definition as the others. It is the only tab that contacts the module. The module keeps its settings in its data directory;
+- **API**, if it has routes: method, address, summary, scope and minimum role, a link to Swagger, and a warning when `w3panel-api` is stopped;
+- **Permissions**: what the administrator approved;
+- **Information**: versions, dates, system account, data directory, limits, vhost templates, manifest links (`links`) and log.
+
 **Pages described in JSON**: the module answers with a list of blocks, which the panel draws with its templates. All text is escaped; links only lead to pages of the same module; the panel's CSP does not change.
 
 | Block | Use |
@@ -296,7 +304,7 @@ The addresses are the same as for built-in modules:
 | Use | Address |
 |---|---|
 | API routes | `/api/v1/modules/<id>/…` and `/api/v1/sites/{site}/<id>/…`, scopes `<id>:read` and `<id>:write` |
-| Settings page (not yet: the manifest does not declare it) | `/admin/modules/<id>` |
+| Configuration page | `/admin/modules/<id>` |
 | Site creation | `/site/new/<id>`, then `/site/installed/<id>` |
 
 An API client does not know, and does not need to know, whether a module is built-in or external.
@@ -364,6 +372,8 @@ Steps of a creation:
 9. Settings in the database (company, language, sender address).
 10. Attachment to the client and sending of the credentials, if requested.
 11. End of the job: address, login and password of the administrator.
+
+**Pinned versions**: the Settings tab of the module lists the published versions. The ticked ones are then the only ones offered, by the page and by the API, even once they leave GitHub's list; with no box ticked, all are. The choice is written in the audit log (`EXT_DOLIBARR_VERSIONS_PIN`).
 
 Result of a job started through the API (`POST /api/v1/modules/dolibarr/sites`):
 

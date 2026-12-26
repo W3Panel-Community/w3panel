@@ -12,6 +12,8 @@ import (
 type Card struct {
 	ID, Name, Version string
 	Hook              extmodule.Hook
+	// Settings : page de réglages ; "" : aucune.
+	Settings string
 }
 
 // Card rend la carte d'un module installé : ErrNotInstalled, ErrDisabled, ou nil sans erreur si
@@ -36,7 +38,7 @@ func (m *Manager) card(i *Installed) (*Card, error) {
 	}
 	for _, h := range mf.Hooks {
 		if h.Type == extmodule.HookNewSiteCard {
-			return &Card{ID: i.ID, Name: i.Name, Version: i.Version, Hook: h}, nil
+			return &Card{ID: i.ID, Name: i.Name, Version: i.Version, Hook: h, Settings: mf.SettingsRoute()}, nil
 		}
 	}
 	return nil, nil

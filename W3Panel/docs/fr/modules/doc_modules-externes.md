@@ -156,7 +156,8 @@ Le manifeste est lu strictement : **un champ inconnu fait refuser le paquet**. T
 | `hosts.fetch`, `hosts.archives` | noms d'hôtes exacts, HTTPS seulement ; exigés par `net.fetch` et `site.archive.deploy` |
 | `vhost_templates` | modèles de vhost que `sites.create` peut utiliser ; ils doivent exister dans le panneau |
 | `resources` | bornées par le panneau (par défaut 128 Mo, 50 % d'un processeur, 64 tâches) |
-| `hooks` | `new_site_card` seulement dans la première version |
+| `hooks` | `new_site_card` (carte de création) et `settings_page` (page de réglages : `type` et `route` seulement), un de chaque au plus, sur deux pages différentes |
+| `links` | liens d'information montrés à l'administrateur (`label` par langue, `url` en HTTPS sans port), 10 au plus |
 | `api` | routes d'API (§11) |
 
 Tout ce que le module peut faire est déclaré dans le manifeste, montré à l'administrateur avant l'installation, et ne change pas tant que le module tourne. Le module ne peut pas élargir sa surface en cours de route.
@@ -273,6 +274,13 @@ Une longue opération (la création d'un site Dolibarr prend environ 35 s) se fa
 
 **Carte de création** (`new_site_card`) : une carte dans `/site/new`, pour les administrateurs et les gestionnaires de sites, qui ouvre `/site/new/<id>`. Le rôle Client est refusé, comme pour les pages de création du cœur.
 
+**Page de configuration** (bouton « Configuration » de chaque module installé, administrateurs seulement) : `/admin/modules/<id>`, avec quatre onglets :
+
+- **Réglages**, si le manifeste déclare un `settings_page` : la page du module de ce nom, avec les mêmes blocs, le même jeton et la même définition signée que les autres. C'est le seul onglet qui contacte le module. Le module garde ses réglages dans son dossier de données ;
+- **API**, s'il a des routes : méthode, adresse, résumé, portée et rôle minimal, lien vers Swagger, et un avertissement si `w3panel-api` est arrêté ;
+- **Permissions** : ce que l'administrateur a approuvé ;
+- **Informations** : versions, dates, compte système, dossier de données, limites, modèles de vhost, liens du manifeste (`links`) et journal.
+
 **Pages décrites en JSON** : le module répond par une liste de blocs, que le panneau dessine avec ses gabarits. Tout texte est échappé ; les liens ne mènent qu'aux pages du même module ; la CSP du panneau ne change pas.
 
 | Bloc | Usage |
@@ -296,7 +304,7 @@ Les adresses sont les mêmes que pour les modules intégrés :
 | Usage | Adresse |
 |---|---|
 | Routes d'API | `/api/v1/modules/<id>/…` et `/api/v1/sites/{site}/<id>/…`, portées `<id>:read` et `<id>:write` |
-| Page de réglages (pas encore : le manifeste ne la déclare pas) | `/admin/modules/<id>` |
+| Page de configuration | `/admin/modules/<id>` |
 | Création d'un site | `/site/new/<id>`, puis `/site/installed/<id>` |
 
 Un client de l'API ne sait pas, et n'a pas à savoir, si un module est intégré ou externe.
@@ -364,6 +372,8 @@ Déroulé d'une création :
 9. Réglages dans la base (société, langue, adresse d'expédition).
 10. Rattachement au client et envoi des identifiants, si c'est demandé.
 11. Fin de la tâche : adresse, identifiant et mot de passe de l'administrateur.
+
+**Versions épinglées** : l'onglet Réglages du module liste les versions publiées. Celles qui sont cochées sont alors les seules proposées, par la page et par l'API, même si elles sortent de la liste de GitHub ; sans aucune case cochée, toutes le sont. Le choix est noté dans l'audit (`EXT_DOLIBARR_VERSIONS_PIN`).
 
 Résultat d'une tâche lancée par l'API (`POST /api/v1/modules/dolibarr/sites`) :
 

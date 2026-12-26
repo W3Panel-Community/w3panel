@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -21,8 +22,9 @@ import (
 )
 
 // Pages des modules externes (todo_modules-officiels.md, lot O4) : carte dans /site/new, pages
-// décrites en JSON par le module et dessinées ici, actions signées. Un module a deux adresses :
-// /site/new/<id> (page nommée par sa carte) et /site/installed/<id> (page « installed »).
+// décrites en JSON par le module et dessinées ici, actions signées. Un module a trois adresses :
+// /site/new/<id> (page nommée par sa carte), /site/installed/<id> (page « installed ») et
+// /admin/modules/<id> (page de réglages, extconfig.go).
 
 const (
 	extNewPrefix       = "/site/new/"
@@ -118,66 +120,80 @@ func (p *Panel) extModulePages(next http.Handler) http.Handler {
 			http.Redirect(w, r, "/", http.StatusFound)
 			return
 		}
-		x := &extPageRequest{p: p, card: card, page: card.Hook.Route, path: r.URL.Path, job: r.URL.Query().Get("job")}
+		x := &extPageRequest{p: p, id: id, name: card.Name, newPage: card.Hook.Route, settingsPage: card.Settings, page: card.Hook.Route, path: r.URL.Path}
 		if !isNew {
 			x.page = extInstalledPage
 		}
-		if !extpage.JobRe.MatchString(x.job) {
-			x.job = ""
-		}
-		x.sign = extpage.Signer{Key: p.ExtFormKey, Now: p.Now}
-		x.context = extpage.Context{Module: id, Version: card.Version, Page: x.page, User: u.ID}
-		reqID := make([]byte, 16)
-		if _, err := rand.Read(reqID); err != nil {
-			p.renderInternalError(w, r, err)
-			return
-		}
-		x.caller = extmanage.Caller{RequestID: hex.EncodeToString(reqID), UserID: u.ID, Role: extmanage.RoleOf(u.Role), Locale: Locale(r.Context())}
-		if p.ExtHost != nil {
-			c := requestClient(r)
-			defer p.ExtHost.Begin(x.caller.RequestID, host.Request{Module: id, User: u, Locale: x.caller.Locale, IP: c.IP, UserAgent: c.UserAgent,
-				Action: r.Method == http.MethodPost})()
-		}
-		extendForLongOperation(w) // réponse du module : 30 s, plus que le délai ordinaire
-		switch r.Method {
-		case http.MethodGet, http.MethodHead:
-			x.show(w, r)
-		case http.MethodPost:
-			x.act(w, r)
-		default:
-			w.Header().Set("Allow", "GET, HEAD, POST")
-			http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
-		}
+		x.serve(w, r, card.Version)
 	})
+}
+
+// serve transmet la requête au module, au nom du compte connecté.
+func (x *extPageRequest) serve(w http.ResponseWriter, r *http.Request, version string) {
+	p, u := x.p, CurrentUser(r.Context())
+	x.job = r.URL.Query().Get("job")
+	if !extpage.JobRe.MatchString(x.job) {
+		x.job = ""
+	}
+	x.sign = extpage.Signer{Key: p.ExtFormKey, Now: p.Now}
+	x.context = extpage.Context{Module: x.id, Version: version, Page: x.page, User: u.ID}
+	reqID := make([]byte, 16)
+	if _, err := rand.Read(reqID); err != nil {
+		p.renderInternalError(w, r, err)
+		return
+	}
+	x.caller = extmanage.Caller{RequestID: hex.EncodeToString(reqID), UserID: u.ID, Role: extmanage.RoleOf(u.Role), Locale: Locale(r.Context())}
+	if p.ExtHost != nil {
+		c := requestClient(r)
+		defer p.ExtHost.Begin(x.caller.RequestID, host.Request{Module: x.id, User: u, Locale: x.caller.Locale, IP: c.IP, UserAgent: c.UserAgent,
+			Action: r.Method == http.MethodPost})()
+	}
+	extendForLongOperation(w) // réponse du module : 30 s, plus que le délai ordinaire
+	switch r.Method {
+	case http.MethodGet, http.MethodHead:
+		x.show(w, r)
+	case http.MethodPost:
+		x.act(w, r)
+	default:
+		w.Header().Set("Allow", "GET, HEAD, POST")
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+	}
 }
 
 // extPageRequest : requête en cours sur une page d'un module.
 type extPageRequest struct {
-	p       *Panel
-	card    *extmanage.Card
-	page    string
-	path    string
-	job     string
-	sign    extpage.Signer
-	context extpage.Context
-	caller  extmanage.Caller
+	p        *Panel
+	id, name string
+	// newPage et settingsPage : pages montrées par /site/new/<id> et /admin/modules/<id>.
+	newPage, settingsPage string
+	page                  string
+	path                  string
+	job                   string
+	sign                  extpage.Signer
+	context               extpage.Context
+	caller                extmanage.Caller
+	// config : données de la page de configuration, qui entoure alors celle du module.
+	config map[string]any
 }
 
-func (x *extPageRequest) csrfID() string { return "extmodule_" + x.card.ID }
+func (x *extPageRequest) csrfID() string { return "extmodule_" + x.id }
 
 // address : adresse d'une page du module ; "" si elle n'en a pas.
 func (x *extPageRequest) address(page string) string {
-	switch page {
-	case x.card.Hook.Route:
-		return extNewPrefix + x.card.ID
-	case extInstalledPage:
-		return extInstalledPrefix + x.card.ID
+	switch {
+	case page == "":
+	case page == x.newPage:
+		return extNewPrefix + x.id
+	case page == extInstalledPage && x.newPage != "":
+		return extInstalledPrefix + x.id
+	case page == x.settingsPage && x.caller.Role == extmodule.RoleAdmin:
+		return extConfigPrefix + x.id
 	}
 	return ""
 }
 
 func (x *extPageRequest) fetch(ctx context.Context) (*extpage.Page, error) {
-	b, err := x.p.ExtModules.Pages().Page(ctx, x.card.ID, x.page, x.job, x.caller)
+	b, err := x.p.ExtModules.Pages().Page(ctx, x.id, x.page, x.job, x.caller)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +227,7 @@ func (x *extPageRequest) act(w http.ResponseWriter, r *http.Request) {
 		in, err = def.Read(r.PostForm)
 	}
 	if err != nil {
-		web.LoggerFrom(r.Context()).Warn("action d'un module externe refusée", "module", x.card.ID, "page", x.page, "erreur", err)
+		web.LoggerFrom(r.Context()).Warn("action d'un module externe refusée", "module", x.id, "page", x.page, "erreur", err)
 		s.AddFlash("danger", tr("This page has changed or is too old. Check it and try again."))
 		http.Redirect(w, r, x.self(), http.StatusFound)
 		return
@@ -229,7 +245,7 @@ func (x *extPageRequest) act(w http.ResponseWriter, r *http.Request) {
 		x.render(w, r, page, http.StatusUnprocessableEntity)
 		return
 	}
-	b, err := x.p.ExtModules.Pages().Act(ctx, x.card.ID, x.page, in.Action, in.Values, x.caller)
+	b, err := x.p.ExtModules.Pages().Act(ctx, x.id, x.page, in.Action, in.Values, x.caller)
 	var reply *extpage.Reply
 	if err == nil {
 		reply, err = extpage.ParseReply(b)
@@ -271,9 +287,14 @@ func (x *extPageRequest) self() string {
 
 // unavailable : module muet, en erreur ou réponse indéchiffrable ; le reste du panneau marche.
 func (x *extPageRequest) unavailable(w http.ResponseWriter, r *http.Request, err error) {
-	web.LoggerFrom(r.Context()).Error("page d'un module externe", "module", x.card.ID, "page", x.page, "erreur", err)
+	web.LoggerFrom(r.Context()).Error("page d'un module externe", "module", x.id, "page", x.page, "erreur", err)
+	if x.config != nil {
+		x.config["unavailable"], x.config["actionSent"] = true, r.Method == http.MethodPost
+		x.p.renderWithStatus(w, r, extConfigTemplate, x.config, http.StatusServiceUnavailable)
+		return
+	}
 	x.p.renderWithStatus(w, r, "Frontend/Site/New/module-unavailable.html.twig",
-		map[string]any{"moduleName": x.card.Name, "action": r.Method == http.MethodPost, "isAdmin": CurrentUser(r.Context()).IsAdmin()}, http.StatusServiceUnavailable)
+		map[string]any{"moduleName": x.name, "action": r.Method == http.MethodPost, "isAdmin": CurrentUser(r.Context()).IsAdmin()}, http.StatusServiceUnavailable)
 }
 
 func (x *extPageRequest) render(w http.ResponseWriter, r *http.Request, page *extpage.Page, status int) {
@@ -294,10 +315,17 @@ func (x *extPageRequest) render(w http.ResponseWriter, r *http.Request, page *ex
 		blocks = append(blocks, v)
 	}
 	if len(warnings) > 0 {
-		log.Warn("page d'un module externe : éléments ignorés", "module", x.card.ID, "page", x.page, "éléments", warnings)
+		log.Warn("page d'un module externe : éléments ignorés", "module", x.id, "page", x.page, "éléments", warnings)
 	}
-	x.p.renderWithStatus(w, r, "Frontend/Site/New/module.html.twig", map[string]any{"moduleTitle": page.Title, "moduleId": x.card.ID,
-		"modulePage": x.page, "blocks": blocks, "formAction": x.self(), "csrfId": x.csrfID()}, status)
+	data := map[string]any{"moduleTitle": page.Title, "moduleId": x.id, "modulePage": x.page, "blocks": blocks, "formAction": x.self(),
+		"csrfId": x.csrfID(), "backUrl": "/site/new"}
+	template := "Frontend/Site/New/module.html.twig"
+	if x.config != nil {
+		data["backUrl"] = extModulesPage
+		maps.Copy(x.config, data)
+		template, data = extConfigTemplate, x.config
+	}
+	x.p.renderWithStatus(w, r, template, data, status)
 }
 
 var extTones = map[string]string{"info": "gray", "success": "green", "warning": "amber", "danger": "red"}
@@ -359,7 +387,7 @@ func (x *extPageRequest) block(r *http.Request, b *extpage.Block) (map[string]an
 			return nil, err
 		}
 		v["job"], v["pageUrl"] = extJobView(x.p.translator(r), job), x.self()
-		v["statusUrl"] = "/module-jobs/" + x.card.ID + "/" + b.Job
+		v["statusUrl"] = "/module-jobs/" + x.id + "/" + b.Job
 	case "secret":
 		v["label"], v["secret"], v["state"] = b.Label, "", "gone"
 		job, err := x.lookup(r, b.Job)
@@ -369,7 +397,7 @@ func (x *extPageRequest) block(r *http.Request, b *extpage.Block) (map[string]an
 		if job != nil && job.State == ExtJobRunning {
 			v["state"] = "pending"
 		} else if job != nil && job.State == ExtJobDone && r.Method == http.MethodGet {
-			s, ok, err := x.p.ExtJobs.TakeSecret(r.Context(), x.card.ID, b.Job, b.Name, x.caller.UserID)
+			s, ok, err := x.p.ExtJobs.TakeSecret(r.Context(), x.id, b.Job, b.Name, x.caller.UserID)
 			if err != nil {
 				return nil, err
 			}
@@ -385,7 +413,7 @@ func (x *extPageRequest) lookup(r *http.Request, job string) (*ExtJob, error) {
 	if x.p.ExtJobs == nil {
 		return nil, nil
 	}
-	return x.p.ExtJobs.Job(r.Context(), x.card.ID, job, x.caller.UserID)
+	return x.p.ExtJobs.Job(r.Context(), x.id, job, x.caller.UserID)
 }
 
 // extFieldViews : champs d'un formulaire pour le gabarit. Les libellés viennent du module, déjà

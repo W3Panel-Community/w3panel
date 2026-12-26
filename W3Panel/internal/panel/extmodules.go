@@ -56,6 +56,8 @@ func (p *Panel) registerExtModulePages(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+extModulesPage, p.adminExtModules)
 	mux.HandleFunc("POST "+extModulesPage, p.adminExtModulesAction)
 	mux.HandleFunc("GET "+extModulesPage+"/{id}/logs", p.adminExtModuleLogs)
+	mux.HandleFunc("GET "+extConfigPrefix+"{id}", p.adminExtModuleConfig)
+	mux.HandleFunc("POST "+extConfigPrefix+"{id}", p.adminExtModuleConfig)
 	mux.HandleFunc("GET /module-jobs/{id}/{job}", p.extJobStatus)
 }
 

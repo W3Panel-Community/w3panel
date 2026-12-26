@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -83,8 +84,12 @@ const (
 	RoleClient      = "client"
 )
 
-// HookNewSiteCard : carte de la page /site/new, seul point d'accroche de la première version.
-const HookNewSiteCard = "new_site_card"
+// Points d'accroche : HookNewSiteCard, carte de la page /site/new ; HookSettingsPage, page de
+// réglages montrée aux administrateurs dans /admin/modules/<id>.
+const (
+	HookNewSiteCard  = "new_site_card"
+	HookSettingsPage = "settings_page"
+)
 
 // Manifest : contenu de module.json.
 type Manifest struct {
@@ -104,6 +109,26 @@ type Manifest struct {
 	Resources         Resources         `json:"resources"`
 	Hooks             []Hook            `json:"hooks"`
 	API               []APIRoute        `json:"api"`
+	Links             []Link            `json:"links"`
+}
+
+// Link : lien d'information (documentation, site du logiciel) montré à l'administrateur.
+type Link struct {
+	Label map[string]string `json:"label"`
+	URL   string            `json:"url"`
+}
+
+// installedRoute : page de fin de création, montrée hors des réglages.
+const installedRoute = "installed"
+
+// SettingsRoute : page de réglages du module ; "" s'il n'en a pas.
+func (m *Manifest) SettingsRoute() string {
+	for _, h := range m.Hooks {
+		if h.Type == HookSettingsPage {
+			return h.Route
+		}
+	}
+	return ""
 }
 
 // Range : versions min et max comprises par le module.
@@ -125,7 +150,7 @@ type Resources struct {
 	Tasks      int `json:"tasks"`
 }
 
-// Hook : point d'accroche.
+// Hook : point d'accroche. Une page de réglages n'a que Type et Route.
 type Hook struct {
 	Type  string            `json:"type"`
 	Label map[string]string `json:"label"`
@@ -239,7 +264,30 @@ func (m *Manifest) validate(builtin []string) error {
 	if err := m.validateHooks(); err != nil {
 		return err
 	}
+	if err := m.validateLinks(); err != nil {
+		return err
+	}
 	return m.validateAPI()
+}
+
+func (m *Manifest) validateLinks() error {
+	if len(m.Links) > 10 {
+		return invalid("links : 10 au plus")
+	}
+	for i, l := range m.Links {
+		if err := texts("links label", l.Label, 64); err != nil {
+			return err
+		}
+		if err := plainText("links url", l.URL, 200, true); err != nil {
+			return err
+		}
+		// Host est comparé en entier : ni port, ni identifiants.
+		u, err := url.Parse(l.URL)
+		if err != nil || u.Scheme != "https" || u.User != nil || !hostRe.MatchString(u.Host) {
+			return invalid("links[%d] : adresse https attendue", i)
+		}
+	}
+	return nil
 }
 
 func (m *Manifest) validatePermissions() error {
@@ -309,8 +357,22 @@ func (m *Manifest) validateResources() error {
 }
 
 func (m *Manifest) validateHooks() error {
-	cards := 0
+	cards, settings := 0, 0
+	routes := map[string]bool{}
 	for i, h := range m.Hooks {
+		if !routeRe.MatchString(h.Route) || routes[h.Route] {
+			return invalid("hooks[%d] : route %q invalide ou en double", i, h.Route)
+		}
+		routes[h.Route] = true
+		if h.Type == HookSettingsPage {
+			if settings++; settings > 1 {
+				return invalid("hooks : une seule page de réglages")
+			}
+			if h.Route == installedRoute || len(h.Label)+len(h.Badge)+len(h.Roles) > 0 {
+				return invalid("hooks[%d] : une page de réglages n'a qu'une route, autre que %q", i, installedRoute)
+			}
+			continue
+		}
 		if h.Type != HookNewSiteCard {
 			return invalid("hooks[%d] : type %q inconnu", i, h.Type)
 		}
@@ -326,9 +388,6 @@ func (m *Manifest) validateHooks() error {
 		}
 		if err := plainText("hooks badge", h.Badge, 8, false); err != nil {
 			return err
-		}
-		if !routeRe.MatchString(h.Route) {
-			return invalid("hooks[%d] : route %q invalide", i, h.Route)
 		}
 		if len(h.Roles) == 0 {
 			return invalid("hooks[%d] : roles vide", i)

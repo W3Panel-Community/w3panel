@@ -8318,6 +8318,62 @@
                 <source>Only the files tracked by Git go back: the database, uploaded files and files that are not tracked by Git are not changed. A file changed but not committed that would be overwritten: nothing is done.</source>
                 <target>فقط فایل‌هایی که Git دنبال می‌کند برمی‌گردند: پایگاه داده، فایل‌های آپلودشده و فایل‌هایی که Git دنبال نمی‌کند تغییر نمی‌کنند. اگر فایلی تغییرکرده اما کامیت‌نشده بازنویسی شود: هیچ کاری انجام نمی‌شود.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g448-001">
+                <source>Configuration</source>
+                <target>پیکربندی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-002">
+                <source>Information</source>
+                <target>اطلاعات</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-003">
+                <source>Minimum role</source>
+                <target>حداقل نقش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-004">
+                <source>Previous version</source>
+                <target>نسخه قبلی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-005">
+                <source>W3Panel version required</source>
+                <target>نسخه موردنیاز W3Panel</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-006">
+                <source>Installed on</source>
+                <target>تاریخ نصب</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-007">
+                <source>Updated on</source>
+                <target>تاریخ به‌روزرسانی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-008">
+                <source>System account</source>
+                <target>حساب سیستمی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-009">
+                <source>Data directory</source>
+                <target>پوشه داده‌ها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-010">
+                <source>Resource limits</source>
+                <target>محدودیت منابع</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-011">
+                <source>%memory% MB of memory, %cpu%% of a processor, %tasks% processes</source>
+                <target>%memory% مگابایت حافظه، %cpu%% از یک پردازنده، %tasks% فرایند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-012">
+                <source>Vhost templates</source>
+                <target>قالب‌های vhost</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-013">
+                <source>The API of the panel is stopped: these addresses do not answer until the w3panel-api service is started.</source>
+                <target>API پنل متوقف است: تا زمانی که سرویس w3panel-api راه‌اندازی نشود، این آدرس‌ها پاسخ نمی‌دهند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-014">
+                <source>Each request needs an API key that has the scope shown.</source>
+                <target>هر درخواست به یک کلید API با محدوده نشان‌داده‌شده نیاز دارد.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -69,6 +69,7 @@
     {% if m.state != 'incompatible' %}
     <div class="flex flex-wrap justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
       {% if m.installed %}
+      <a class="btn btn-secondary" href="/admin/modules/{{ m.id }}" data-ext-config>{{ t("Configuration") }}</a>
       <a class="btn btn-secondary" href="/admin/modules/external/{{ m.id }}/logs" target="_blank" rel="noopener" data-ext-logs>{{ t("Logs") }}</a>
       <button type="button" class="btn btn-secondary" data-dialog-open="ext-remove-{{ m.id }}">{{ t("Uninstall") }}</button>
       {% if m.previous and m.state == 'enabled' %}

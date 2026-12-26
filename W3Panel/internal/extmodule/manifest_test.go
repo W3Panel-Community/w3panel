@@ -66,6 +66,28 @@ func TestParseManifest(t *testing.T) {
 	}
 }
 
+func settingsHook(route string) map[string]any {
+	return map[string]any{"type": HookSettingsPage, "route": route}
+}
+
+func link(url string) map[string]any {
+	return map[string]any{"label": map[string]any{"en": "Documentation"}, "url": url}
+}
+
+// G-448 : page de réglages et liens d'information.
+func TestParseManifestSettings(t *testing.T) {
+	m := manifestMap()
+	if got, err := ParseManifest(encode(t, m)); err != nil || got.SettingsRoute() != "" {
+		t.Errorf("sans réglages : %v", err)
+	}
+	m["hooks"] = append(m["hooks"].([]any), settingsHook("config"))
+	m["links"] = []any{link("https://wiki.example.org/index.php?a=b")}
+	got, err := ParseManifest(encode(t, m))
+	if err != nil || got.SettingsRoute() != "config" || len(got.Links) != 1 {
+		t.Errorf("réglages : %v %+v", err, got)
+	}
+}
+
 // O1 : chaque règle du manifeste refuse ce qu'elle doit refuser.
 func TestParseManifestRefusals(t *testing.T) {
 	set := func(k string, v any) func(map[string]any) { return func(m map[string]any) { m[k] = v } }
@@ -136,6 +158,21 @@ func TestParseManifestRefusals(t *testing.T) {
 		"badge trop long":             hook("badge", "ENTERPRISE"),
 		"description avec U+2028":     set("description", map[string]any{"en": "a\u2028b"}),
 		"nom avec espaces en bordure": set("name", " Dolibarr"),
+		"deux pages de réglages": func(m map[string]any) {
+			m["hooks"] = append(m["hooks"].([]any), settingsHook("config"), settingsHook("config2"))
+		},
+		"réglages sur la page de la carte": func(m map[string]any) { m["hooks"] = append(m["hooks"].([]any), settingsHook("new")) },
+		"réglages sur installed":           func(m map[string]any) { m["hooks"] = append(m["hooks"].([]any), settingsHook("installed")) },
+		"réglages avec des rôles": func(m map[string]any) {
+			h := settingsHook("config")
+			h["roles"] = []any{"site_manager"}
+			m["hooks"] = append(m["hooks"].([]any), h)
+		},
+		"lien http":                 set("links", []any{link("http://example.org/")}),
+		"lien javascript":           set("links", []any{link("javascript:alert(1)")}),
+		"lien avec identifiants":    set("links", []any{link("https://a:b@example.org/")}),
+		"lien avec port":            set("links", []any{link("https://example.org:8443/")}),
+		"lien sans libellé anglais": set("links", []any{map[string]any{"label": map[string]any{"fr": "x"}, "url": "https://example.org/"}}),
 	}
 	for name, mutate := range cases {
 		m := manifestMap()

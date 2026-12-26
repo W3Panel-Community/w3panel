@@ -1,0 +1,88 @@
+{#- Blocs d'une page de module externe (internal/panel/extpages.go). Les textes du module sont
+    toujours échappés : ne jamais les passer à t() ni à un filtre qui les rend sûrs. -#}
+{% from 'UI/ui.html.twig' import icon %}
+  {% for b in blocks %}
+  {% if b.type == 'heading' %}
+    {% if b.level == 3 %}<h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ b.text }}</h3>{% else %}<h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ b.text }}</h2>{% endif %}
+  {% elif b.type == 'text' %}
+    <p class="text-sm whitespace-pre-line text-gray-600 dark:text-gray-400">{{ b.text }}</p>
+  {% elif b.type == 'alert' %}
+    <div class="alert alert-{{ b.tone }}" role="status">{{ icon(iif(b.tone == 'success', 'success', iif(b.tone == 'info', 'info', 'warning')), 'mt-0.5 size-5 shrink-0') }}<div class="whitespace-pre-line">{{ b.text }}</div></div>
+  {% elif b.type == 'badge' %}
+    <div><span class="badge badge-{{ b.tone }}">{{ b.text }}</span></div>
+  {% elif b.type == 'code' %}
+    <pre class="overflow-x-auto border border-gray-200 bg-gray-50 p-4 font-mono text-xs text-gray-900 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100">{{ b.text }}</pre>
+  {% elif b.type == 'keyvalue' %}
+    <section class="card"><dl class="card-body grid gap-4 text-sm sm:grid-cols-2">
+      {% for it in b.pairs %}<div class="min-w-0"><dt class="text-gray-500 dark:text-gray-400">{{ it.label }}</dt><dd class="mt-1 font-medium break-words whitespace-pre-line text-gray-900 dark:text-white">{{ it.text }}</dd></div>{% endfor %}
+    </dl></section>
+  {% elif b.type == 'table' %}
+    <section class="card overflow-x-auto"><table class="table-modern">
+      <thead><tr>{% for c in b.columns %}<th scope="col">{{ c }}</th>{% endfor %}{% if b.hasButtons %}<th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for row in b.rows %}<tr>
+          {% for c in row.cells %}<td>{{ c }}</td>{% endfor %}
+          {% if b.hasButtons %}<td><div class="flex flex-wrap justify-end gap-2">{% for a in row.buttons %}
+            <form method="post" action="{{ formAction }}">
+              <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+              <input type="hidden" name="_definition" value="{{ a.definition }}">
+              <button type="submit" class="btn btn-secondary btn-sm"{% if a.confirm %} data-confirm="{{ a.confirm }}"{% endif %}>{{ a.label }}</button>
+            </form>
+          {% endfor %}</div></td>{% endif %}
+        </tr>{% endfor %}
+      </tbody>
+    </table></section>
+  {% elif b.type == 'button' %}
+    <form method="post" action="{{ formAction }}">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+      <input type="hidden" name="_definition" value="{{ b.button.definition }}">
+      <button type="submit" class="btn btn-secondary"{% if b.button.confirm %} data-confirm="{{ b.button.confirm }}"{% endif %}>{{ b.button.label }}</button>
+    </form>
+  {% elif b.type == 'link' %}
+    <div><a class="link text-sm" href="{{ b.href }}">{{ b.label }}</a></div>
+  {% elif b.type == 'progress' %}
+    <section class="card" data-module-job="{{ b.job.state }}" data-status-url="{{ b.statusUrl }}" data-page-url="{{ b.pageUrl }}"><div class="card-body space-y-3" role="status" aria-live="polite">
+      {% if b.job.state == 'running' %}
+        <p class="text-sm font-medium text-gray-900 dark:text-white">{{ t("In progress") }}</p>
+        <progress class="h-2 w-full" data-module-job-bar aria-label="{{ t("In progress") }}"{% if b.job.steps %} max="{{ b.job.steps }}" value="{{ b.job.step }}"{% endif %}></progress>
+        <p class="text-sm text-gray-600 dark:text-gray-400" data-module-job-text>{{ b.job.text }}</p>
+        <a class="link text-sm" href="{{ b.pageUrl }}" data-module-job-refresh>{{ t("Refresh") }}</a>
+      {% elif b.job.state == 'done' %}
+        <div class="alert alert-success">{{ icon('success', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Done") }}{% if b.job.text %} : {{ b.job.text }}{% endif %}</div></div>
+      {% elif b.job.state == 'failed' %}
+        <div class="alert alert-danger">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Failed") }}{% if b.job.text %} : {{ b.job.text }}{% endif %}</div></div>
+      {% else %}
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("This task is no longer available.") }}</p>
+      {% endif %}
+    </div></section>
+  {% elif b.type == 'secret' %}
+    <section class="card" data-module-secret="{{ b.state }}"><div class="card-body space-y-2">
+      {% if b.label %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ b.label }}</p>{% endif %}
+      {% if b.state == 'shown' %}
+        <div class="flex flex-wrap items-center gap-3">
+          <code class="font-mono text-sm break-all text-gray-900 dark:text-white">{{ b.secret }}</code>
+          <button type="button" class="btn btn-secondary btn-sm group" data-copy="{{ b.secret }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
+        </div>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Shown only once: copy it now.") }}</p>
+      {% elif b.state == 'pending' %}
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Shown here once the task is finished.") }}</p>
+      {% else %}
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Already shown, or no longer available.") }}</p>
+      {% endif %}
+    </div></section>
+  {% elif b.type == 'form' %}
+    <form method="post" action="{{ formAction }}" id="module-form-{{ b.id }}">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+      <input type="hidden" name="_definition" value="{{ b.definition }}">
+      <section class="card form-modern">
+        <div class="card-body grid gap-5 sm:grid-cols-2">
+          {% for f in b.fields %}{% include "Frontend/Site/New/Partial/module-field.html.twig" %}{% endfor %}
+        </div>
+        <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+          <a href="{{ backUrl }}" class="btn btn-secondary">{{ t("Back") }}</a>
+          <button type="submit">{{ b.submit }}</button>
+        </div>
+      </section>
+    </form>
+  {% endif %}
+  {% endfor %}

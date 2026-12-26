@@ -8323,6 +8323,62 @@
                 <source>Only the files tracked by Git go back: the database, uploaded files and files that are not tracked by Git are not changed. A file changed but not committed that would be overwritten: nothing is done.</source>
                 <target>Μόνο τα αρχεία που παρακολουθούνται από το Git επανέρχονται: η βάση δεδομένων, τα ανεβασμένα αρχεία και τα αρχεία που δεν παρακολουθούνται από το Git δεν αλλάζουν. Αν ένα αρχείο τροποποιημένο αλλά χωρίς commit θα αντικαθίστατο: δεν γίνεται τίποτα.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g448-001">
+                <source>Configuration</source>
+                <target>Διαμόρφωση</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-002">
+                <source>Information</source>
+                <target>Πληροφορίες</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-003">
+                <source>Minimum role</source>
+                <target>Ελάχιστος ρόλος</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-004">
+                <source>Previous version</source>
+                <target>Προηγούμενη έκδοση</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-005">
+                <source>W3Panel version required</source>
+                <target>Απαιτούμενη έκδοση W3Panel</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-006">
+                <source>Installed on</source>
+                <target>Εγκαταστάθηκε στις</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-007">
+                <source>Updated on</source>
+                <target>Ενημερώθηκε στις</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-008">
+                <source>System account</source>
+                <target>Λογαριασμός συστήματος</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-009">
+                <source>Data directory</source>
+                <target>Φάκελος δεδομένων</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-010">
+                <source>Resource limits</source>
+                <target>Όρια πόρων</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-011">
+                <source>%memory% MB of memory, %cpu%% of a processor, %tasks% processes</source>
+                <target>%memory% MB μνήμης, %cpu%% ενός επεξεργαστή, %tasks% διεργασίες</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-012">
+                <source>Vhost templates</source>
+                <target>Πρότυπα vhost</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-013">
+                <source>The API of the panel is stopped: these addresses do not answer until the w3panel-api service is started.</source>
+                <target>Το API του πίνακα είναι σταματημένο: αυτές οι διευθύνσεις δεν απαντούν μέχρι να ξεκινήσει η υπηρεσία w3panel-api.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g448-014">
+                <source>Each request needs an API key that has the scope shown.</source>
+                <target>Κάθε αίτημα χρειάζεται ένα κλειδί API με το εμφανιζόμενο εύρος.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -1,0 +1,96 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}modules{% endblock %}
+{% block pageTitle %}{{ configName }}{% endblock %}
+{% block breadcrumb %}
+<nav class="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
+  <a class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white" href="/admin/modules">{{ t("Modules") }}</a>
+  <span class="text-gray-300 dark:text-gray-600">/</span>
+  <a class="truncate text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white" href="/admin/modules/external">{{ t("External modules") }}</a>
+</nav>
+{% endblock %}
+{% block body %}
+{#- Configuration d'un module externe (internal/panel/extconfig.go) : réglages dessinés par le
+    module, routes d'API, permissions, informations. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% set methodClass = {'GET': 'badge-green', 'POST': 'badge-primary', 'PUT': 'badge-gray', 'PATCH': 'badge-gray', 'DELETE': 'badge-red'} %}
+<div class="space-y-6" data-ext-config-page="{{ configId }}/{{ configTab }}">
+  {% with title=configName %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  <div class="border-b border-gray-200 dark:border-gray-800">
+    <nav class="flex gap-6 overflow-x-auto whitespace-nowrap" aria-label="Tabs">
+      {% for tab in configTabs %}
+      <a class="tab" href="/admin/modules/{{ configId }}?tab={{ tab }}"{% if tab == configTab %} aria-current="page"{% endif %}>{% if tab == 'settings' %}{{ t("Settings") }}{% elif tab == 'api' %}API{% elif tab == 'permissions' %}{{ t("Permissions") }}{% else %}{{ t("Information") }}{% endif %}</a>
+      {% endfor %}
+    </nav>
+  </div>
+  {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
+
+  {% if configTab == 'settings' %}
+  {% if not enabled %}
+  <div class="alert alert-warning" role="status" data-ext-config-disabled>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Enable the module first.") }}</div></div>
+  {% elif unavailable %}
+  <div class="alert alert-danger" role="alert" data-module-unavailable>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
+    <p class="font-medium">{{ t("Module unavailable") }}</p>
+    <p>{{ t("The module does not answer or its answer could not be read. The rest of the panel keeps working.") }}{% if actionSent %} {{ t("Your request may have been processed: check before sending it again.") }}{% endif %}</p>
+  </div></div>
+  {% else %}
+  {% if moduleTitle %}<h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ moduleTitle }}</h2>{% endif %}
+  {% include "Frontend/Site/New/Partial/module-blocks.html.twig" %}
+  {% endif %}
+
+  {% elif configTab == 'api' %}
+  {% if not apiRunning %}
+  <div class="alert alert-warning" role="status" data-ext-api-stopped>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The API of the panel is stopped: these addresses do not answer until the w3panel-api service is started.") }}</div></div>
+  {% endif %}
+  <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Each request needs an API key that has the scope shown.") }} <a class="link" href="/admin/api-keys">{{ t("API Keys") }}</a>{% if apiDocs %} · <a class="link inline-flex items-center gap-1" href="{{ apiDocs }}" target="_blank" rel="noopener">Swagger UI {{ icon('external', 'size-3.5') }}</a>{% endif %}</p>
+  <section class="card">
+    <ul class="divide-y divide-gray-200 dark:divide-gray-800" data-ext-endpoints>
+      {% for ep in endpoints %}
+      <li class="space-y-2 px-5 py-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="badge {{ methodClass[ep.method] }} w-16 shrink-0 justify-center font-mono">{{ ep.method }}</span>
+          <code class="font-mono text-xs break-all text-gray-900 dark:text-white">{{ apiBase }}{{ ep.path }}</code>
+        </div>
+        {% if ep.summary %}<p class="text-sm text-gray-900 dark:text-gray-100">{{ ep.summary }}</p>{% endif %}
+        <p class="text-xs text-gray-500 dark:text-gray-400">{{ t("Scope") }} : <span class="font-mono">{{ ep.scope }}</span> · {{ t("Minimum role") }} : {{ ep.role }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% elif configTab == 'permissions' %}
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Approved permissions") }}</h2></div>
+    <div class="card-body space-y-3">{% include "Admin/Modules/Partial/request.html.twig" %}</div>
+  </section>
+
+  {% else %}
+  {% if health == 'unavailable' %}
+  <div class="alert alert-danger" role="status" data-ext-health="unavailable">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The module does not answer. See its logs.") }}</div></div>
+  {% elif health == 'degraded' %}
+  <div class="alert alert-warning" role="status" data-ext-health="degraded">{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The module reports a problem:") }} {{ healthText }}</div></div>
+  {% endif %}
+  {% if configDescription %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ configDescription }}</p>{% endif %}
+  <section class="card">
+    <dl class="card-body grid gap-4 text-sm sm:grid-cols-2" data-ext-info>
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Status") }}</dt><dd class="mt-1">{% if enabled %}<span class="badge badge-green">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}</dd></div>
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Installed version") }}</dt><dd class="mt-1 font-mono">{{ info.version }}</dd></div>
+      {% if info.previous %}<div><dt class="text-gray-500 dark:text-gray-400">{{ t("Previous version") }}</dt><dd class="mt-1 font-mono">{{ info.previous }}</dd></div>{% endif %}
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("W3Panel version required") }}</dt><dd class="mt-1 font-mono">{{ info.minPanel }}</dd></div>
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Installed on") }}</dt><dd class="mt-1">{{ info.installedAt|date('M j, Y H:i', user.timezone) }}</dd></div>
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Updated on") }}</dt><dd class="mt-1">{{ info.updatedAt|date('M j, Y H:i', user.timezone) }}</dd></div>
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("System account") }}</dt><dd class="mt-1 font-mono text-xs">{{ info.account }}</dd></div>
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Data directory") }}</dt><dd class="mt-1 font-mono text-xs break-all">{{ info.dataDir }}</dd></div>
+      <div><dt class="text-gray-500 dark:text-gray-400">{{ t("Resource limits") }}</dt><dd class="mt-1">{{ t("%memory% MB of memory, %cpu%% of a processor, %tasks% processes", {'%memory%': info.memory, '%cpu%': info.cpu, '%tasks%': info.tasks}) }}</dd></div>
+      {% if info.templates %}<div><dt class="text-gray-500 dark:text-gray-400">{{ t("Vhost templates") }}</dt><dd class="mt-1">{{ info.templates }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ t("Documentation") }}</h2></div>
+    <ul class="card-body space-y-2 text-sm" data-ext-links>
+      {% for l in info.links %}<li><a class="link inline-flex items-center gap-1" href="{{ l.url }}" target="_blank" rel="noopener noreferrer">{{ l.label }} {{ icon('external', 'size-3.5') }}</a></li>{% endfor %}
+      <li><a class="link inline-flex items-center gap-1" href="/admin/modules/external/{{ configId }}/logs" target="_blank" rel="noopener">{{ t("Logs") }} {{ icon('external', 'size-3.5') }}</a></li>
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
