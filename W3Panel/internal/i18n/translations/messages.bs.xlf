@@ -8378,6 +8378,282 @@
                 <source>Each request needs an API key that has the scope shown.</source>
                 <target>Svaki zahtjev traži API ključ s navedenim opsegom.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g449-001">
+                <source>Built-in modules</source>
+                <target>Ugrađeni moduli</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-002">
+                <source>External modules</source>
+                <target>Vanjski moduli</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-003">
+                <source>No permission requested.</source>
+                <target>Nije zatražena nijedna dozvola.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>Hostovi koje panel kontaktira za modul:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>Hostovi s kojih se preuzimaju arhive:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>Zvanični moduli, potpisani od izdavača W3Panel-a i preuzeti na zahtjev. Svaki radi odvojeno od panela, pod vlastitim računom, samo s dozvolama koje odobrite.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-007">
+                <source>Catalog read on %date%.</source>
+                <target>Katalog pročitan %date%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>Ovaj server čita testni katalog umjesto zvaničnog.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>Katalog modula nije moguće pročitati ili njegov potpis nije moguće provjeriti. Instalirani moduli nastavljaju raditi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-010">
+                <source>No external module is available yet.</source>
+                <target>Još nije dostupan nijedan vanjski modul.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>Modul ne odgovara. Pogledajte njegove logove.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-012">
+                <source>The module reports a problem:</source>
+                <target>Modul prijavljuje problem:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-013">
+                <source>Available version</source>
+                <target>Dostupna verzija</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>Nijedna verzija ovog modula ne radi s ovom verzijom W3Panel-a ili ovom arhitekturom procesora.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-015">
+                <source>Approved permissions</source>
+                <target>Odobrene dozvole</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-016">
+                <source>Requested permissions</source>
+                <target>Zatražene dozvole</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>Vratiti se na verziju %version%? Podaci modula vraćaju se u stanje prije ažuriranja.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>Onemogućiti ovaj modul? Modul se zaustavlja; njegovi podaci i web stranice koje je kreirao se zadržavaju.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>Ažurirati ovaj modul na verziju %version%? Prvo se pravi sigurnosna kopija njegovih podataka.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>Ova verzija traži više od onoga što ste odobrili:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>Ovaj modul traži sljedeće dozvole. Ne može raditi ništa drugo na serveru.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-022">
+                <source>Approve and update</source>
+                <target>Odobri i ažuriraj</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-023">
+                <source>Approve and install</source>
+                <target>Odobri i instaliraj</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-024">
+                <source>Uninstall %name%</source>
+                <target>Deinstaliraj %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>Web stranice koje je modul kreirao nikada se ne diraju. Njegovi podaci se zadržavaju i ponovo su dostupni ako ga opet instalirate, osim ako označite polje.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-026">
+                <source>Delete the data of the module</source>
+                <target>Izbriši podatke modula</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>Čitanje naziva, sistema i verzije W3Panel-a na serveru</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>Čitanje instaliranih PHP verzija i njihovih ekstenzija</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>Čitanje dostupnih sistema baza podataka, bez njihovih lozinki</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>Čitanje imena i e-mail adrese klijenata, na zahtjev administratora</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>Čitanje javnih stranica putem panela na hostovima navedenim ispod</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>Kreiranje web stranica, uz ograničenja običnog kreiranja</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-033">
+                <source>Create databases on the sites it created</source>
+                <target>Kreiranje baza podataka na web stranicama koje je kreirao</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>Izmjena podataka u bazama web stranica koje je kreirao</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>Postavljanje arhiva preuzetih s hostova navedenih ispod na web stranice koje je kreirao</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-036">
+                <source>Read the files of the sites it created</source>
+                <target>Čitanje datoteka web stranica koje je kreirao</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-037">
+                <source>Change the files of the sites it created</source>
+                <target>Izmjena datoteka web stranica koje je kreirao</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>Pokretanje PHP skripti na web stranicama koje je kreirao, pod njihovim računom</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>Dodjela klijentu web stranice koju je kreirao, na zahtjev administratora</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>Slanje e-maila klijentu web stranice koju je kreirao</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-041">
+                <source>Write in the audit log</source>
+                <target>Pisanje u dnevnik revizije</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-042">
+                <source>The module catalog has been read again.</source>
+                <target>Katalog modula je ponovo pročitan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-043">
+                <source>The module has been installed.</source>
+                <target>Modul je instaliran.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-044">
+                <source>The module has been updated.</source>
+                <target>Modul je ažuriran.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-045">
+                <source>The previous version of the module is back.</source>
+                <target>Prethodna verzija modula je vraćena.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>Modul je deinstaliran. Njegovi podaci se zadržavaju.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>Modul je deinstaliran, a njegovi podaci izbrisani.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>Druga operacija nad modulom je u toku. Pokušajte ponovo za koji trenutak.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-049">
+                <source>This module is already installed.</source>
+                <target>Ovaj modul je već instaliran.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-050">
+                <source>This module is not installed.</source>
+                <target>Ovaj modul nije instaliran.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-051">
+                <source>Enable the module first.</source>
+                <target>Prvo omogućite modul.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>Katalog više ne nudi ovu verziju. Ponovo provjerite stranicu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>Dozvole modula moraju biti odobrene. Ponovo ih provjerite.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-054">
+                <source>There is no previous version to go back to.</source>
+                <target>Nema prethodne verzije na koju se može vratiti.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>Modul se nije ispravno pokrenuo: operacija je poništena. Detalji su u logu panela.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-056">
+                <source>Module unavailable</source>
+                <target>Modul nije dostupan</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-057">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>Modul ne odgovara ili njegov odgovor nije moguće pročitati. Ostatak panela nastavlja raditi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-058">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>Vaš zahtjev je možda već obrađen: provjerite prije nego što ga ponovo pošaljete.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-059">
+                <source>This task is no longer available.</source>
+                <target>Ovaj zadatak više nije dostupan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-060">
+                <source>Shown only once: copy it now.</source>
+                <target>Prikazuje se samo jednom: kopirajte odmah.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-061">
+                <source>Shown here once the task is finished.</source>
+                <target>Prikazat će se ovdje kada zadatak završi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-062">
+                <source>Already shown, or no longer available.</source>
+                <target>Već prikazano ili više nije dostupno.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-063">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>Ova stranica je promijenjena ili je prestara. Provjerite je i pokušajte ponovo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-064">
+                <source>The task took more than one hour.</source>
+                <target>Zadatak je trajao duže od jednog sata.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-065">
+                <source>The module stopped during the task.</source>
+                <target>Modul se zaustavio tokom zadatka.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-066">
+                <source>The panel was restarted during the task.</source>
+                <target>Panel je ponovo pokrenut tokom zadatka.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-067">
+                <source>The task failed: what it created is being removed.</source>
+                <target>Zadatak nije uspio: ono što je kreirao se uklanja.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-068">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>Web stranicu koju je zadatak kreirao nije moguće ukloniti: administrator je mora izbrisati.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-069">
+                <source>External module: a site could not be removed</source>
+                <target>Vanjski modul: web stranicu nije moguće ukloniti</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

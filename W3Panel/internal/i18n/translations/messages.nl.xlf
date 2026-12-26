@@ -8374,6 +8374,282 @@
                 <source>Each request needs an API key that has the scope shown.</source>
                 <target>Elk verzoek vereist een API-sleutel met de getoonde scope.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g449-001">
+                <source>Built-in modules</source>
+                <target>Ingebouwde modules</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-002">
+                <source>External modules</source>
+                <target>Externe modules</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-003">
+                <source>No permission requested.</source>
+                <target>Geen rechten gevraagd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>Hosts waarmee het paneel contact opneemt voor de module:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>Hosts waarvan archieven worden gedownload:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>Officiële modules, ondertekend door de uitgever van W3Panel en op verzoek gedownload. Elke module draait los van het paneel, onder een eigen account en met alleen de rechten die u goedkeurt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-007">
+                <source>Catalog read on %date%.</source>
+                <target>Catalogus gelezen op %date%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>Deze server leest de testcatalogus in plaats van de officiële.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>De modulecatalogus kon niet worden gelezen of de handtekening ervan kon niet worden geverifieerd. Geïnstalleerde modules blijven werken.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-010">
+                <source>No external module is available yet.</source>
+                <target>Er is nog geen externe module beschikbaar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>De module antwoordt niet. Raadpleeg de logs ervan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-012">
+                <source>The module reports a problem:</source>
+                <target>De module meldt een probleem:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-013">
+                <source>Available version</source>
+                <target>Beschikbare versie</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>Geen enkele versie van deze module werkt met deze versie van W3Panel of deze processorarchitectuur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-015">
+                <source>Approved permissions</source>
+                <target>Goedgekeurde rechten</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-016">
+                <source>Requested permissions</source>
+                <target>Gevraagde rechten</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>Teruggaan naar versie %version%? De gegevens van de module keren terug naar de toestand van vóór de update.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>Deze module uitschakelen? De module wordt gestopt; de gegevens ervan en de sites die hij heeft aangemaakt, blijven bewaard.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>Deze module bijwerken naar versie %version%? Eerst wordt een back-up van de gegevens gemaakt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>Deze versie vraagt meer dan u hebt goedgekeurd:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>Deze module vraagt de volgende rechten. Iets anders kan de module niet doen op de server.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-022">
+                <source>Approve and update</source>
+                <target>Goedkeuren en bijwerken</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-023">
+                <source>Approve and install</source>
+                <target>Goedkeuren en installeren</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-024">
+                <source>Uninstall %name%</source>
+                <target>%name% verwijderen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>De sites die door de module zijn aangemaakt, blijven altijd ongemoeid. De gegevens van de module blijven bewaard en zijn weer beschikbaar als u hem opnieuw installeert, tenzij u het vakje aanvinkt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-026">
+                <source>Delete the data of the module</source>
+                <target>De gegevens van de module verwijderen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>De naam, het systeem en de W3Panel-versie van de server lezen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>De geïnstalleerde PHP-versies en hun extensies lezen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>De beschikbare database-engines lezen, zonder hun wachtwoorden</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>De naam en het e-mailadres van de gebruikers lezen, op verzoek van een beheerder</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>Het paneel openbare pagina's laten lezen op de hieronder vermelde hosts</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>Sites aanmaken, met de limieten van een gewone aanmaak</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-033">
+                <source>Create databases on the sites it created</source>
+                <target>Databases aanmaken op de sites die de module heeft aangemaakt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>De gegevens wijzigen in de databases van de sites die de module heeft aangemaakt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>Archieven die van de hieronder vermelde hosts zijn gedownload, plaatsen op de sites die de module heeft aangemaakt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-036">
+                <source>Read the files of the sites it created</source>
+                <target>De bestanden lezen van de sites die de module heeft aangemaakt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-037">
+                <source>Change the files of the sites it created</source>
+                <target>De bestanden wijzigen van de sites die de module heeft aangemaakt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>PHP-scripts uitvoeren op de sites die de module heeft aangemaakt, onder hun account</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>Een site die de module heeft aangemaakt aan een gebruiker toewijzen, op verzoek van een beheerder</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>Een e-mail sturen naar de gebruiker van een site die de module heeft aangemaakt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-041">
+                <source>Write in the audit log</source>
+                <target>In het auditlogboek schrijven</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-042">
+                <source>The module catalog has been read again.</source>
+                <target>De modulecatalogus is opnieuw gelezen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-043">
+                <source>The module has been installed.</source>
+                <target>De module is geïnstalleerd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-044">
+                <source>The module has been updated.</source>
+                <target>De module is bijgewerkt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-045">
+                <source>The previous version of the module is back.</source>
+                <target>De vorige versie van de module is hersteld.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>De module is verwijderd. De gegevens ervan blijven bewaard.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>De module en de gegevens ervan zijn verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>Er loopt een andere bewerking op een module. Probeer het zo meteen opnieuw.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-049">
+                <source>This module is already installed.</source>
+                <target>Deze module is al geïnstalleerd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-050">
+                <source>This module is not installed.</source>
+                <target>Deze module is niet geïnstalleerd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-051">
+                <source>Enable the module first.</source>
+                <target>Schakel eerst de module in.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>De catalogus biedt deze versie niet meer aan. Controleer de pagina opnieuw.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>De rechten van de module moeten worden goedgekeurd. Controleer ze opnieuw.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-054">
+                <source>There is no previous version to go back to.</source>
+                <target>Er is geen vorige versie om naar terug te gaan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>De module is niet correct gestart: de bewerking is ongedaan gemaakt. De details staan in het logboek van het paneel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-056">
+                <source>Module unavailable</source>
+                <target>Module niet beschikbaar</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-057">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>De module antwoordt niet of het antwoord kon niet worden gelezen. De rest van het paneel blijft werken.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-058">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>Uw verzoek is mogelijk al verwerkt: controleer dit voordat u het opnieuw verzendt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-059">
+                <source>This task is no longer available.</source>
+                <target>Deze taak is niet meer beschikbaar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-060">
+                <source>Shown only once: copy it now.</source>
+                <target>Wordt maar één keer getoond: kopieer het nu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-061">
+                <source>Shown here once the task is finished.</source>
+                <target>Wordt hier getoond zodra de taak is voltooid.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-062">
+                <source>Already shown, or no longer available.</source>
+                <target>Al getoond of niet meer beschikbaar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-063">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>Deze pagina is gewijzigd of te oud. Controleer de pagina en probeer het opnieuw.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-064">
+                <source>The task took more than one hour.</source>
+                <target>De taak duurde langer dan een uur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-065">
+                <source>The module stopped during the task.</source>
+                <target>De module is tijdens de taak gestopt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-066">
+                <source>The panel was restarted during the task.</source>
+                <target>Het paneel is tijdens de taak opnieuw gestart.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-067">
+                <source>The task failed: what it created is being removed.</source>
+                <target>De taak is mislukt: wat de taak heeft aangemaakt, wordt verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-068">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>Een site die door de taak is aangemaakt, kon niet worden verwijderd: een beheerder moet die verwijderen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-069">
+                <source>External module: a site could not be removed</source>
+                <target>Externe module: een site kon niet worden verwijderd</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -8374,6 +8374,282 @@
                 <source>Each request needs an API key that has the scope shown.</source>
                 <target>每個請求都需要具有所示範圍的 API 金鑰。</target>
             </trans-unit>
+            <trans-unit id="w3panel-g449-001">
+                <source>Built-in modules</source>
+                <target>內建模組</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-002">
+                <source>External modules</source>
+                <target>外部模組</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-003">
+                <source>No permission requested.</source>
+                <target>未要求任何權限。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>面板為此模組連線的主機：</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>封存檔的下載來源主機：</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>官方模組，由 W3Panel 發行者簽署，並依需求下載。每個模組都獨立於面板執行，使用自己的帳號，且僅具有您核准的權限。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-007">
+                <source>Catalog read on %date%.</source>
+                <target>目錄讀取時間：%date%。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>此伺服器讀取的是測試目錄，而非官方目錄。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>無法讀取模組目錄，或無法驗證其簽章。已安裝的模組會繼續運作。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-010">
+                <source>No external module is available yet.</source>
+                <target>目前尚無可用的外部模組。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>模組沒有回應。請查看其記錄。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-012">
+                <source>The module reports a problem:</source>
+                <target>模組回報了一個問題：</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-013">
+                <source>Available version</source>
+                <target>可用版本</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>此模組沒有任何版本適用於此版本的 W3Panel 或此處理器架構。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-015">
+                <source>Approved permissions</source>
+                <target>已核准的權限</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-016">
+                <source>Requested permissions</source>
+                <target>要求的權限</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>要還原至版本 %version% 嗎？模組的資料會回到更新前的狀態。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>要停用此模組嗎？模組會停止；其資料與其建立的網站會保留。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>要將此模組更新至版本 %version% 嗎？會先備份其資料。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>此版本要求的權限超出您已核准的範圍：</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>此模組要求下列權限。它無法在伺服器上執行任何其他操作。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-022">
+                <source>Approve and update</source>
+                <target>核准並更新</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-023">
+                <source>Approve and install</source>
+                <target>核准並安裝</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-024">
+                <source>Uninstall %name%</source>
+                <target>解除安裝 %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>模組建立的網站絕不會被更動。除非您勾選此方塊，否則其資料會保留，並在您重新安裝後找回。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-026">
+                <source>Delete the data of the module</source>
+                <target>刪除模組的資料</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>讀取伺服器的名稱、系統與 W3Panel 版本</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>讀取已安裝的 PHP 版本及其擴充套件</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>讀取可用的資料庫引擎，不含其密碼</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>應管理員要求，讀取使用者的姓名與電子郵件地址</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>讓面板讀取下列主機上的公開頁面</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>建立網站，受一般建立的限制約束</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-033">
+                <source>Create databases on the sites it created</source>
+                <target>在其建立的網站上建立資料庫</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>變更其建立的網站之資料庫中的資料</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>將從下列主機下載的封存檔放到其建立的網站上</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-036">
+                <source>Read the files of the sites it created</source>
+                <target>讀取其建立的網站的檔案</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-037">
+                <source>Change the files of the sites it created</source>
+                <target>變更其建立的網站的檔案</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>在其建立的網站上，以網站本身的帳號執行 PHP 指令碼</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>應管理員要求，將其建立的網站指派給使用者</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>傳送電子郵件給其建立的網站的使用者</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-041">
+                <source>Write in the audit log</source>
+                <target>寫入稽核記錄</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-042">
+                <source>The module catalog has been read again.</source>
+                <target>已重新讀取模組目錄。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-043">
+                <source>The module has been installed.</source>
+                <target>模組安裝完成。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-044">
+                <source>The module has been updated.</source>
+                <target>模組已更新。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-045">
+                <source>The previous version of the module is back.</source>
+                <target>已還原模組的上一版本。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>模組已解除安裝。其資料會保留。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>模組已解除安裝，其資料已刪除。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>另一項模組操作正在進行中。請稍後再試。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-049">
+                <source>This module is already installed.</source>
+                <target>此模組已安裝。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-050">
+                <source>This module is not installed.</source>
+                <target>此模組未安裝。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-051">
+                <source>Enable the module first.</source>
+                <target>請先啟用模組。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>目錄已不再提供此版本。請重新檢查頁面。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>必須核准模組的權限。請重新檢查這些權限。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-054">
+                <source>There is no previous version to go back to.</source>
+                <target>沒有可還原的上一版本。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>模組未正確啟動：操作已復原。詳細資訊請見面板的記錄。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-056">
+                <source>Module unavailable</source>
+                <target>模組無法使用</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-057">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>模組沒有回應，或無法讀取其回應。面板的其餘部分會繼續運作。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-058">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>您的請求可能已處理：請先檢查，再重新傳送。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-059">
+                <source>This task is no longer available.</source>
+                <target>此工作已無法使用。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-060">
+                <source>Shown only once: copy it now.</source>
+                <target>僅顯示一次：請立即複製。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-061">
+                <source>Shown here once the task is finished.</source>
+                <target>工作完成後會顯示於此。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-062">
+                <source>Already shown, or no longer available.</source>
+                <target>已顯示過，或已無法使用。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-063">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>此頁面已變更或過舊。請檢查後再試一次。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-064">
+                <source>The task took more than one hour.</source>
+                <target>工作耗時超過一小時。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-065">
+                <source>The module stopped during the task.</source>
+                <target>模組在工作執行期間停止。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-066">
+                <source>The panel was restarted during the task.</source>
+                <target>面板在工作執行期間重新啟動。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-067">
+                <source>The task failed: what it created is being removed.</source>
+                <target>工作失敗：正在移除其建立的內容。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-068">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>無法移除此工作建立的一個網站：必須由管理員刪除。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-069">
+                <source>External module: a site could not be removed</source>
+                <target>外部模組：無法移除某個網站</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

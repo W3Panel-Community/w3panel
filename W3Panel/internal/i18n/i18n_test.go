@@ -684,7 +684,7 @@ func TestLabelsSinceG367Translated(t *testing.T) {
 }
 
 // G-440 (lot O3) : onglet « Modules externes », en anglais et en français ; les autres langues
-// viendront sur demande de l'utilisateur.
+// sont couvertes par TestExternalModuleLabelsG449.
 func TestFrenchLabelsExternalModulesG440(t *testing.T) {
 	c := cat(t)
 	for _, s := range []string{"Built-in modules", "External modules", "Approve and install", "Requested permissions",
@@ -697,7 +697,7 @@ func TestFrenchLabelsExternalModulesG440(t *testing.T) {
 }
 
 // G-441 (lot O4) : pages des modules externes, en anglais et en français ; les autres langues
-// viendront sur demande de l'utilisateur.
+// sont couvertes par TestExternalModuleLabelsG449.
 func TestFrenchLabelsModulePagesG441(t *testing.T) {
 	c := cat(t)
 	for _, s := range []string{
@@ -748,6 +748,97 @@ func TestModuleConfigLabelsG448(t *testing.T) {
 		got := c.Trans(limits, "messages", l, vars)
 		if got == c.Trans(limits, "messages", "en", vars) || !strings.Contains(got, "128") || !strings.Contains(got, "50") || !strings.Contains(got, "32") || strings.Contains(got, "%cpu%") {
 			t.Errorf("%s : limites : %q", l, got)
+		}
+	}
+}
+
+// G-449 : libellés des modules externes (G-440 à G-442) dans toutes les langues du panneau.
+func TestExternalModuleLabelsG449(t *testing.T) {
+	c := cat(t)
+	sources := []string{
+		"Built-in modules",
+		"External modules",
+		"No permission requested.",
+		"Hosts the panel contacts for the module:",
+		"Hosts archives are downloaded from:",
+		"Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.",
+		"Catalog read on %date%.",
+		"This server reads the test catalog instead of the official one.",
+		"The module catalog could not be read or its signature could not be verified. Installed modules keep working.",
+		"No external module is available yet.",
+		"The module does not answer. See its logs.",
+		"The module reports a problem:",
+		"Available version",
+		"No version of this module works with this version of W3Panel or this processor architecture.",
+		"Approved permissions",
+		"Requested permissions",
+		"Go back to version %version%? The data of the module goes back to its state before the update.",
+		"Disable this module? It is stopped; its data and the sites it created are kept.",
+		"Update this module to version %version%? Its data is saved first.",
+		"This version asks for more than what you approved:",
+		"This module asks for the following permissions. It can do nothing else on the server.",
+		"Approve and update",
+		"Approve and install",
+		"Uninstall %name%",
+		"The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.",
+		"Delete the data of the module",
+		"Read the name, the system and the W3Panel version of the server",
+		"Read the installed PHP versions and their extensions",
+		"Read the available database engines, without their passwords",
+		"Read the name and e-mail address of the customers, at the request of an administrator",
+		"Have the panel read public pages on the hosts listed below",
+		"Create sites, with the limits of an ordinary creation",
+		"Create databases on the sites it created",
+		"Change the data in the databases of the sites it created",
+		"Put archives downloaded from the hosts listed below on the sites it created",
+		"Read the files of the sites it created",
+		"Change the files of the sites it created",
+		"Run PHP scripts on the sites it created, under their account",
+		"Give a site it created to a customer, at the request of an administrator",
+		"Send an e-mail to the customer of a site it created",
+		"Write in the audit log",
+		"The module catalog has been read again.",
+		"The module has been installed.",
+		"The module has been updated.",
+		"The previous version of the module is back.",
+		"The module has been uninstalled. Its data is kept.",
+		"The module has been uninstalled and its data deleted.",
+		"Another operation on a module is in progress. Try again in a moment.",
+		"This module is already installed.",
+		"This module is not installed.",
+		"Enable the module first.",
+		"The catalog no longer offers this version. Check the page again.",
+		"The permissions of the module must be approved. Check them again.",
+		"There is no previous version to go back to.",
+		"The module did not start correctly: the operation was undone. The details are in the log of the panel.",
+		"Module unavailable",
+		"The module does not answer or its answer could not be read. The rest of the panel keeps working.",
+		"Your request may have been processed: check before sending it again.",
+		"This task is no longer available.",
+		"Shown only once: copy it now.",
+		"Shown here once the task is finished.",
+		"Already shown, or no longer available.",
+		"This page has changed or is too old. Check it and try again.",
+		"The task took more than one hour.",
+		"The module stopped during the task.",
+		"The panel was restarted during the task.",
+		"The task failed: what it created is being removed.",
+		"A site it created could not be removed: an administrator must delete it.",
+		"External module: a site could not be removed",
+	}
+	vars := regexp.MustCompile(`%[a-z]+%`)
+	for _, l := range Locales {
+		if l.Code == "en" {
+			continue
+		}
+		for _, s := range sources {
+			got := c.Trans(s, "messages", l.Code, nil)
+			if got == s || got == "" {
+				t.Errorf("%s : %q non traduit", l.Code, s)
+			}
+			if want := vars.FindString(s); want != "" && !strings.Contains(got, want) {
+				t.Errorf("%s : %q sans %s", l.Code, got, want)
+			}
 		}
 	}
 }

@@ -8374,6 +8374,282 @@
                 <source>Each request needs an API key that has the scope shown.</source>
                 <target>Для каждого запроса нужен ключ API с указанной областью доступа.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g449-001">
+                <source>Built-in modules</source>
+                <target>Встроенные модули</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-002">
+                <source>External modules</source>
+                <target>Внешние модули</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-003">
+                <source>No permission requested.</source>
+                <target>Права не запрашиваются.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>Хосты, к которым панель обращается для модуля:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>Хосты, с которых загружаются архивы:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>Официальные модули, подписанные издателем W3Panel и загружаемые по запросу. Каждый работает отдельно от панели, под собственной учётной записью и только с теми правами, которые вы одобрите.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-007">
+                <source>Catalog read on %date%.</source>
+                <target>Каталог прочитан %date%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>Этот сервер читает тестовый каталог вместо официального.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>Не удалось прочитать каталог модулей или проверить его подпись. Установленные модули продолжают работать.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-010">
+                <source>No external module is available yet.</source>
+                <target>Внешних модулей пока нет.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>Модуль не отвечает. Посмотрите его логи.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-012">
+                <source>The module reports a problem:</source>
+                <target>Модуль сообщает о проблеме:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-013">
+                <source>Available version</source>
+                <target>Доступная версия</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>Ни одна версия этого модуля не работает с этой версией W3Panel или с этой архитектурой процессора.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-015">
+                <source>Approved permissions</source>
+                <target>Одобренные права</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-016">
+                <source>Requested permissions</source>
+                <target>Запрашиваемые права</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>Вернуться к версии %version%? Данные модуля вернутся к состоянию до обновления.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>Отключить этот модуль? Он будет остановлен; его данные и созданные им сайты сохранятся.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>Обновить этот модуль до версии %version%? Сначала будет создана резервная копия его данных.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>Эта версия запрашивает больше, чем вы одобрили:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>Этот модуль запрашивает следующие права. Ничего другого на сервере он делать не может.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-022">
+                <source>Approve and update</source>
+                <target>Одобрить и обновить</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-023">
+                <source>Approve and install</source>
+                <target>Одобрить и установить</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-024">
+                <source>Uninstall %name%</source>
+                <target>Удалить %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>Сайты, созданные модулем, никогда не затрагиваются. Его данные сохраняются и снова будут доступны при повторной установке, если вы не установите флажок.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-026">
+                <source>Delete the data of the module</source>
+                <target>Удалить данные модуля</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>Чтение имени, системы и версии W3Panel сервера</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>Чтение установленных версий PHP и их расширений</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>Чтение доступных движков баз данных, без их паролей</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>Чтение имени и адреса электронной почты пользователей по запросу администратора</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>Чтение через панель общедоступных страниц на хостах, перечисленных ниже</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>Создание сайтов с ограничениями обычного создания</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-033">
+                <source>Create databases on the sites it created</source>
+                <target>Создание баз данных на созданных им сайтах</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>Изменение данных в базах данных созданных им сайтов</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>Размещение на созданных им сайтах архивов, загруженных с хостов, перечисленных ниже</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-036">
+                <source>Read the files of the sites it created</source>
+                <target>Чтение файлов созданных им сайтов</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-037">
+                <source>Change the files of the sites it created</source>
+                <target>Изменение файлов созданных им сайтов</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>Запуск PHP-скриптов на созданных им сайтах под их учётной записью</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>Передача созданного им сайта пользователю по запросу администратора</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>Отправка письма пользователю созданного им сайта</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-041">
+                <source>Write in the audit log</source>
+                <target>Запись в журнал аудита</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-042">
+                <source>The module catalog has been read again.</source>
+                <target>Каталог модулей прочитан заново.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-043">
+                <source>The module has been installed.</source>
+                <target>Модуль установлен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-044">
+                <source>The module has been updated.</source>
+                <target>Модуль обновлён.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-045">
+                <source>The previous version of the module is back.</source>
+                <target>Предыдущая версия модуля восстановлена.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>Модуль удалён. Его данные сохранены.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>Модуль и его данные удалены.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>Выполняется другая операция с модулем. Повторите попытку чуть позже.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-049">
+                <source>This module is already installed.</source>
+                <target>Этот модуль уже установлен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-050">
+                <source>This module is not installed.</source>
+                <target>Этот модуль не установлен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-051">
+                <source>Enable the module first.</source>
+                <target>Сначала включите модуль.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>В каталоге больше нет этой версии. Проверьте страницу ещё раз.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>Права модуля должны быть одобрены. Проверьте их ещё раз.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-054">
+                <source>There is no previous version to go back to.</source>
+                <target>Нет предыдущей версии, к которой можно вернуться.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>Модуль не запустился должным образом: операция отменена. Подробности в журнале панели.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-056">
+                <source>Module unavailable</source>
+                <target>Модуль недоступен</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-057">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>Модуль не отвечает, или его ответ не удалось прочитать. Остальная часть панели продолжает работать.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-058">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>Возможно, ваш запрос уже обработан: проверьте это, прежде чем отправлять его снова.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-059">
+                <source>This task is no longer available.</source>
+                <target>Эта задача больше недоступна.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-060">
+                <source>Shown only once: copy it now.</source>
+                <target>Показывается только один раз: скопируйте сейчас.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-061">
+                <source>Shown here once the task is finished.</source>
+                <target>Появится здесь после завершения задачи.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-062">
+                <source>Already shown, or no longer available.</source>
+                <target>Уже показано или больше недоступно.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-063">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>Эта страница изменилась или устарела. Проверьте её и повторите попытку.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-064">
+                <source>The task took more than one hour.</source>
+                <target>Задача заняла больше часа.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-065">
+                <source>The module stopped during the task.</source>
+                <target>Модуль остановился во время выполнения задачи.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-066">
+                <source>The panel was restarted during the task.</source>
+                <target>Панель была перезапущена во время выполнения задачи.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-067">
+                <source>The task failed: what it created is being removed.</source>
+                <target>Задача не выполнена: всё, что она создала, удаляется.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-068">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>Не удалось удалить сайт, созданный задачей: его должен удалить администратор.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-069">
+                <source>External module: a site could not be removed</source>
+                <target>Внешний модуль: не удалось удалить сайт</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

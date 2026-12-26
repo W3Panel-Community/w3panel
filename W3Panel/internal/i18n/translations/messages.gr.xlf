@@ -8379,6 +8379,282 @@
                 <source>Each request needs an API key that has the scope shown.</source>
                 <target>Κάθε αίτημα χρειάζεται ένα κλειδί API με το εμφανιζόμενο εύρος.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g449-001">
+                <source>Built-in modules</source>
+                <target>Ενσωματωμένες μονάδες</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-002">
+                <source>External modules</source>
+                <target>Εξωτερικές μονάδες</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-003">
+                <source>No permission requested.</source>
+                <target>Δεν ζητείται κανένα δικαίωμα.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>Κεντρικοί υπολογιστές με τους οποίους επικοινωνεί ο πίνακας για τη μονάδα:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>Κεντρικοί υπολογιστές από τους οποίους γίνεται λήψη των αρχειοθηκών:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>Επίσημες μονάδες, υπογεγραμμένες από τον εκδότη του W3Panel, που λαμβάνονται κατόπιν αιτήματος. Καθεμία εκτελείται ξεχωριστά από τον πίνακα, με δικό της λογαριασμό και μόνο με τα δικαιώματα που εγκρίνετε.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-007">
+                <source>Catalog read on %date%.</source>
+                <target>Ο κατάλογος διαβάστηκε στις %date%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>Αυτός ο διακομιστής διαβάζει τον δοκιμαστικό κατάλογο αντί για τον επίσημο.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>Δεν ήταν δυνατή η ανάγνωση του καταλόγου μονάδων ή η επαλήθευση της υπογραφής του. Οι εγκατεστημένες μονάδες συνεχίζουν να λειτουργούν.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-010">
+                <source>No external module is available yet.</source>
+                <target>Δεν υπάρχει ακόμη διαθέσιμη εξωτερική μονάδα.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>Η μονάδα δεν απαντά. Δείτε τα αρχεία καταγραφής της.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-012">
+                <source>The module reports a problem:</source>
+                <target>Η μονάδα αναφέρει ένα πρόβλημα:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-013">
+                <source>Available version</source>
+                <target>Διαθέσιμη έκδοση</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>Καμία έκδοση αυτής της μονάδας δεν λειτουργεί με αυτή την έκδοση του W3Panel ή με αυτή την αρχιτεκτονική επεξεργαστή.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-015">
+                <source>Approved permissions</source>
+                <target>Εγκεκριμένα δικαιώματα</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-016">
+                <source>Requested permissions</source>
+                <target>Αιτούμενα δικαιώματα</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>Επιστροφή στην έκδοση %version%; Τα δεδομένα της μονάδας επανέρχονται στην κατάσταση πριν από την ενημέρωση.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>Απενεργοποίηση αυτής της μονάδας; Η μονάδα σταματά· τα δεδομένα της και οι ιστότοποι που δημιούργησε διατηρούνται.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>Ενημέρωση αυτής της μονάδας στην έκδοση %version%; Πρώτα δημιουργείται αντίγραφο ασφαλείας των δεδομένων της.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>Αυτή η έκδοση ζητά περισσότερα από όσα έχετε εγκρίνει:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>Αυτή η μονάδα ζητά τα παρακάτω δικαιώματα. Δεν μπορεί να κάνει τίποτε άλλο στον διακομιστή.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-022">
+                <source>Approve and update</source>
+                <target>Έγκριση και ενημέρωση</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-023">
+                <source>Approve and install</source>
+                <target>Έγκριση και εγκατάσταση</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-024">
+                <source>Uninstall %name%</source>
+                <target>Απεγκατάσταση %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>Οι ιστότοποι που δημιούργησε η μονάδα δεν θίγονται ποτέ. Τα δεδομένα της διατηρούνται και θα τα ξαναβρείτε αν την επανεγκαταστήσετε, εκτός αν επιλέξετε το πλαίσιο.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-026">
+                <source>Delete the data of the module</source>
+                <target>Διαγραφή των δεδομένων της μονάδας</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>Ανάγνωση του ονόματος, του συστήματος και της έκδοσης W3Panel του διακομιστή</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>Ανάγνωση των εγκατεστημένων εκδόσεων PHP και των επεκτάσεών τους</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>Ανάγνωση των διαθέσιμων μηχανών βάσεων δεδομένων, χωρίς τους κωδικούς πρόσβασής τους</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>Ανάγνωση του ονόματος και της διεύθυνσης email των πελατών, κατόπιν αιτήματος διαχειριστή</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>Ανάγνωση, μέσω του πίνακα, δημόσιων σελίδων στους κεντρικούς υπολογιστές που αναφέρονται παρακάτω</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>Δημιουργία ιστοτόπων, με τα όρια μιας συνηθισμένης δημιουργίας</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-033">
+                <source>Create databases on the sites it created</source>
+                <target>Δημιουργία βάσεων δεδομένων στους ιστοτόπους που δημιούργησε</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>Τροποποίηση των δεδομένων στις βάσεις δεδομένων των ιστοτόπων που δημιούργησε</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>Τοποθέτηση, στους ιστοτόπους που δημιούργησε, αρχειοθηκών που λαμβάνονται από τους κεντρικούς υπολογιστές που αναφέρονται παρακάτω</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-036">
+                <source>Read the files of the sites it created</source>
+                <target>Ανάγνωση των αρχείων των ιστοτόπων που δημιούργησε</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-037">
+                <source>Change the files of the sites it created</source>
+                <target>Τροποποίηση των αρχείων των ιστοτόπων που δημιούργησε</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>Εκτέλεση σεναρίων PHP στους ιστοτόπους που δημιούργησε, με τον λογαριασμό τους</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>Εκχώρηση ενός ιστότοπου που δημιούργησε σε πελάτη, κατόπιν αιτήματος διαχειριστή</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>Αποστολή email στον πελάτη ενός ιστότοπου που δημιούργησε</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-041">
+                <source>Write in the audit log</source>
+                <target>Εγγραφή στο αρχείο καταγραφής ελέγχου</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-042">
+                <source>The module catalog has been read again.</source>
+                <target>Ο κατάλογος μονάδων διαβάστηκε ξανά.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-043">
+                <source>The module has been installed.</source>
+                <target>Η μονάδα εγκαταστάθηκε.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-044">
+                <source>The module has been updated.</source>
+                <target>Η μονάδα ενημερώθηκε.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-045">
+                <source>The previous version of the module is back.</source>
+                <target>Η προηγούμενη έκδοση της μονάδας επαναφέρθηκε.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>Η μονάδα απεγκαταστάθηκε. Τα δεδομένα της διατηρούνται.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>Η μονάδα απεγκαταστάθηκε και τα δεδομένα της διαγράφηκαν.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>Μια άλλη λειτουργία σε μονάδα βρίσκεται σε εξέλιξη. Δοκιμάστε ξανά σε λίγο.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-049">
+                <source>This module is already installed.</source>
+                <target>Αυτή η μονάδα είναι ήδη εγκατεστημένη.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-050">
+                <source>This module is not installed.</source>
+                <target>Αυτή η μονάδα δεν είναι εγκατεστημένη.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-051">
+                <source>Enable the module first.</source>
+                <target>Ενεργοποιήστε πρώτα τη μονάδα.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>Ο κατάλογος δεν προσφέρει πλέον αυτή την έκδοση. Ελέγξτε ξανά τη σελίδα.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>Τα δικαιώματα της μονάδας πρέπει να εγκριθούν. Ελέγξτε τα ξανά.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-054">
+                <source>There is no previous version to go back to.</source>
+                <target>Δεν υπάρχει προηγούμενη έκδοση για επαναφορά.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>Η μονάδα δεν ξεκίνησε σωστά: η λειτουργία αναιρέθηκε. Οι λεπτομέρειες βρίσκονται στο αρχείο καταγραφής του πίνακα.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-056">
+                <source>Module unavailable</source>
+                <target>Μη διαθέσιμη μονάδα</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-057">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>Η μονάδα δεν απαντά ή δεν ήταν δυνατή η ανάγνωση της απάντησής της. Ο υπόλοιπος πίνακας συνεχίζει να λειτουργεί.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-058">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>Το αίτημά σας ίσως έχει ήδη υποβληθεί σε επεξεργασία: ελέγξτε πριν το στείλετε ξανά.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-059">
+                <source>This task is no longer available.</source>
+                <target>Αυτή η εργασία δεν είναι πλέον διαθέσιμη.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-060">
+                <source>Shown only once: copy it now.</source>
+                <target>Εμφανίζεται μόνο μία φορά: αντιγράψτε το τώρα.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-061">
+                <source>Shown here once the task is finished.</source>
+                <target>Θα εμφανιστεί εδώ μόλις ολοκληρωθεί η εργασία.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-062">
+                <source>Already shown, or no longer available.</source>
+                <target>Έχει ήδη εμφανιστεί ή δεν είναι πλέον διαθέσιμο.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-063">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>Αυτή η σελίδα έχει αλλάξει ή είναι πολύ παλιά. Ελέγξτε την και δοκιμάστε ξανά.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-064">
+                <source>The task took more than one hour.</source>
+                <target>Η εργασία διήρκεσε περισσότερο από μία ώρα.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-065">
+                <source>The module stopped during the task.</source>
+                <target>Η μονάδα σταμάτησε κατά τη διάρκεια της εργασίας.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-066">
+                <source>The panel was restarted during the task.</source>
+                <target>Ο πίνακας επανεκκινήθηκε κατά τη διάρκεια της εργασίας.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-067">
+                <source>The task failed: what it created is being removed.</source>
+                <target>Η εργασία απέτυχε: ό,τι δημιούργησε αφαιρείται.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-068">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>Δεν ήταν δυνατή η αφαίρεση ενός ιστότοπου που δημιούργησε η εργασία: πρέπει να τον διαγράψει ένας διαχειριστής.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-069">
+                <source>External module: a site could not be removed</source>
+                <target>Εξωτερική μονάδα: δεν ήταν δυνατή η αφαίρεση ενός ιστότοπου</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -8402,6 +8402,282 @@
                 <source>Each request needs an API key that has the scope shown.</source>
                 <target>يحتاج كل طلب إلى مفتاح API يملك النطاق المبيّن.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g449-001">
+                <source>Built-in modules</source>
+                <target>الوحدات المدمجة</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-002">
+                <source>External modules</source>
+                <target>الوحدات الخارجية</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-003">
+                <source>No permission requested.</source>
+                <target>لا توجد صلاحيات مطلوبة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>المضيفون الذين تتصل بهم اللوحة لصالح الوحدة:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>المضيفون الذين تُنزَّل منهم الأرشيفات:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>وحدات رسمية موقّعة من ناشر W3Panel وتُنزَّل عند الطلب. تعمل كل وحدة بمعزل عن اللوحة، تحت حسابها الخاص، وبالصلاحيات التي توافق عليها فقط.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-007">
+                <source>Catalog read on %date%.</source>
+                <target>تمت قراءة الفهرس في %date%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>يقرأ هذا الخادم الفهرس التجريبي بدلًا من الفهرس الرسمي.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>تعذّرت قراءة فهرس الوحدات أو تعذّر التحقق من توقيعه. تستمر الوحدات المثبّتة في العمل.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-010">
+                <source>No external module is available yet.</source>
+                <target>لا تتوفر أي وحدة خارجية حتى الآن.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>الوحدة لا تستجيب. راجع سجلاتها.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-012">
+                <source>The module reports a problem:</source>
+                <target>تُبلغ الوحدة عن مشكلة:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-013">
+                <source>Available version</source>
+                <target>الإصدار المتاح</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>لا يوجد إصدار من هذه الوحدة يعمل مع هذا الإصدار من W3Panel أو مع بنية المعالج هذه.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-015">
+                <source>Approved permissions</source>
+                <target>الصلاحيات الموافق عليها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-016">
+                <source>Requested permissions</source>
+                <target>الصلاحيات المطلوبة</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>الرجوع إلى الإصدار %version%؟ ستعود بيانات الوحدة إلى حالتها قبل التحديث.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>تعطيل هذه الوحدة؟ سيتم إيقافها؛ وتبقى بياناتها والمواقع التي أنشأتها.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>تحديث هذه الوحدة إلى الإصدار %version%؟ تُحفظ نسخة من بياناتها أولًا.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>يطلب هذا الإصدار صلاحيات أكثر مما وافقت عليه:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>تطلب هذه الوحدة الصلاحيات التالية. ولا يمكنها فعل أي شيء آخر على الخادم.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-022">
+                <source>Approve and update</source>
+                <target>الموافقة والتحديث</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-023">
+                <source>Approve and install</source>
+                <target>الموافقة والتثبيت</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-024">
+                <source>Uninstall %name%</source>
+                <target>إلغاء تثبيت %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>لا تُمس أبدًا المواقع التي أنشأتها الوحدة. تبقى بياناتها وتستعيدها إذا أعدت تثبيتها، إلا إذا حددت المربع.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-026">
+                <source>Delete the data of the module</source>
+                <target>حذف بيانات الوحدة</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>قراءة اسم الخادم ونظامه وإصدار W3Panel عليه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>قراءة إصدارات PHP المثبّتة وإضافاتها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>قراءة محركات قواعد البيانات المتاحة، دون كلمات مرورها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>قراءة أسماء العملاء وعناوين بريدهم الإلكتروني، بطلب من مسؤول</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>جعل اللوحة تقرأ صفحات عامة على المضيفين المذكورين أدناه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>إنشاء مواقع، ضمن حدود الإنشاء العادي</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-033">
+                <source>Create databases on the sites it created</source>
+                <target>إنشاء قواعد بيانات على المواقع التي أنشأتها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>تعديل البيانات في قواعد بيانات المواقع التي أنشأتها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>وضع أرشيفات منزَّلة من المضيفين المذكورين أدناه على المواقع التي أنشأتها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-036">
+                <source>Read the files of the sites it created</source>
+                <target>قراءة ملفات المواقع التي أنشأتها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-037">
+                <source>Change the files of the sites it created</source>
+                <target>تعديل ملفات المواقع التي أنشأتها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>تشغيل نصوص PHP البرمجية على المواقع التي أنشأتها، تحت حساب كل موقع</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>إسناد موقع أنشأته إلى عميل، بطلب من مسؤول</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>إرسال بريد إلكتروني إلى عميل موقع أنشأته</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-041">
+                <source>Write in the audit log</source>
+                <target>الكتابة في سجل التدقيق</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-042">
+                <source>The module catalog has been read again.</source>
+                <target>تمت إعادة قراءة فهرس الوحدات.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-043">
+                <source>The module has been installed.</source>
+                <target>تم تثبيت الوحدة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-044">
+                <source>The module has been updated.</source>
+                <target>تم تحديث الوحدة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-045">
+                <source>The previous version of the module is back.</source>
+                <target>تمت استعادة الإصدار السابق من الوحدة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>تم إلغاء تثبيت الوحدة. تبقى بياناتها.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>تم إلغاء تثبيت الوحدة وحذف بياناتها.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>هناك عملية أخرى جارية على إحدى الوحدات. أعد المحاولة بعد لحظات.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-049">
+                <source>This module is already installed.</source>
+                <target>هذه الوحدة مثبّتة بالفعل.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-050">
+                <source>This module is not installed.</source>
+                <target>هذه الوحدة غير مثبّتة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-051">
+                <source>Enable the module first.</source>
+                <target>فعّل الوحدة أولًا.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>لم يعد الفهرس يوفّر هذا الإصدار. راجع الصفحة من جديد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>يجب الموافقة على صلاحيات الوحدة. راجعها من جديد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-054">
+                <source>There is no previous version to go back to.</source>
+                <target>لا يوجد إصدار سابق للرجوع إليه.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>لم تبدأ الوحدة بشكل صحيح: تم التراجع عن العملية. التفاصيل موجودة في سجل اللوحة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-056">
+                <source>Module unavailable</source>
+                <target>الوحدة غير متاحة</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-057">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>الوحدة لا تستجيب أو تعذّرت قراءة استجابتها. تستمر بقية اللوحة في العمل.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-058">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>ربما تمت معالجة طلبك: تحقق قبل إرساله مرة أخرى.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-059">
+                <source>This task is no longer available.</source>
+                <target>لم تعد هذه المهمة متاحة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-060">
+                <source>Shown only once: copy it now.</source>
+                <target>يُعرض مرة واحدة فقط: انسخه الآن.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-061">
+                <source>Shown here once the task is finished.</source>
+                <target>يُعرض هنا عند انتهاء المهمة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-062">
+                <source>Already shown, or no longer available.</source>
+                <target>عُرض من قبل، أو لم يعد متاحًا.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-063">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>تغيّرت هذه الصفحة أو أصبحت قديمة جدًا. تحقق منها وأعد المحاولة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-064">
+                <source>The task took more than one hour.</source>
+                <target>استغرقت المهمة أكثر من ساعة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-065">
+                <source>The module stopped during the task.</source>
+                <target>توقفت الوحدة أثناء المهمة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-066">
+                <source>The panel was restarted during the task.</source>
+                <target>أُعيد تشغيل اللوحة أثناء المهمة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-067">
+                <source>The task failed: what it created is being removed.</source>
+                <target>فشلت المهمة: تجري إزالة ما أنشأته.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-068">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>تعذّرت إزالة موقع أنشأته المهمة: يجب أن يحذفه مسؤول.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-069">
+                <source>External module: a site could not be removed</source>
+                <target>وحدة خارجية: تعذّرت إزالة موقع</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

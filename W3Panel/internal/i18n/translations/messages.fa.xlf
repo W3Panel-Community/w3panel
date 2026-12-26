@@ -8374,6 +8374,282 @@
                 <source>Each request needs an API key that has the scope shown.</source>
                 <target>هر درخواست به یک کلید API با محدوده نشان‌داده‌شده نیاز دارد.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g449-001">
+                <source>Built-in modules</source>
+                <target>ماژول‌های داخلی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-002">
+                <source>External modules</source>
+                <target>ماژول‌های خارجی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-003">
+                <source>No permission requested.</source>
+                <target>هیچ مجوزی درخواست نشده است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>میزبان‌هایی که پنل برای ماژول با آن‌ها ارتباط برقرار می‌کند:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>میزبان‌هایی که آرشیوها از آن‌ها دانلود می‌شوند:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>ماژول‌های رسمی که ناشر W3Panel آن‌ها را امضا کرده و در صورت درخواست دانلود می‌شوند. هر کدام جدا از پنل، با حساب مخصوص خود و فقط با مجوزهایی که شما تأیید می‌کنید اجرا می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-007">
+                <source>Catalog read on %date%.</source>
+                <target>کاتالوگ در %date% خوانده شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>این سرور به‌جای کاتالوگ رسمی، کاتالوگ آزمایشی را می‌خواند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>کاتالوگ ماژول‌ها خوانده نشد یا امضای آن تأیید نشد. ماژول‌های نصب‌شده همچنان کار می‌کنند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-010">
+                <source>No external module is available yet.</source>
+                <target>هنوز هیچ ماژول خارجی در دسترس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>ماژول پاسخ نمی‌دهد. لاگ‌های آن را ببینید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-012">
+                <source>The module reports a problem:</source>
+                <target>ماژول مشکلی را گزارش می‌کند:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-013">
+                <source>Available version</source>
+                <target>نسخهٔ موجود</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>هیچ نسخه‌ای از این ماژول با این نسخهٔ W3Panel یا این معماری پردازنده کار نمی‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-015">
+                <source>Approved permissions</source>
+                <target>مجوزهای تأییدشده</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-016">
+                <source>Requested permissions</source>
+                <target>مجوزهای درخواستی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>به نسخهٔ %version% بازگردانده شود؟ داده‌های ماژول به وضعیت پیش از به‌روزرسانی برمی‌گردند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>این ماژول غیرفعال شود؟ ماژول متوقف می‌شود؛ داده‌های آن و سایت‌هایی که ایجاد کرده حفظ می‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>این ماژول به نسخهٔ %version% به‌روزرسانی شود؟ ابتدا از داده‌های آن نسخهٔ پشتیبان گرفته می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>این نسخه بیش از آنچه تأیید کرده‌اید درخواست می‌کند:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>این ماژول مجوزهای زیر را درخواست می‌کند. هیچ کار دیگری روی سرور نمی‌تواند انجام دهد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-022">
+                <source>Approve and update</source>
+                <target>تأیید و به‌روزرسانی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-023">
+                <source>Approve and install</source>
+                <target>تأیید و نصب</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-024">
+                <source>Uninstall %name%</source>
+                <target>حذف نصب %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>به سایت‌هایی که ماژول ایجاد کرده هرگز دست زده نمی‌شود. داده‌های آن حفظ می‌شوند و در صورت نصب دوباره در دسترس خواهند بود، مگر اینکه کادر را علامت بزنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-026">
+                <source>Delete the data of the module</source>
+                <target>حذف داده‌های ماژول</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>خواندن نام، سیستم و نسخهٔ W3Panel سرور</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>خواندن نسخه‌های نصب‌شدهٔ PHP و افزونه‌های آن‌ها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>خواندن موتورهای پایگاه دادهٔ موجود، بدون رمزهای عبور آن‌ها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>خواندن نام و آدرس ایمیل مشتریان، به درخواست یک مدیر</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>خواندن صفحه‌های عمومی میزبان‌های فهرست‌شده در زیر از طریق پنل</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>ایجاد سایت، با محدودیت‌های یک ایجاد معمولی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-033">
+                <source>Create databases on the sites it created</source>
+                <target>ایجاد پایگاه داده روی سایت‌هایی که خود ایجاد کرده است</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>تغییر داده‌های پایگاه‌های دادهٔ سایت‌هایی که خود ایجاد کرده است</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>قرار دادن آرشیوهای دانلودشده از میزبان‌های فهرست‌شده در زیر روی سایت‌هایی که خود ایجاد کرده است</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-036">
+                <source>Read the files of the sites it created</source>
+                <target>خواندن فایل‌های سایت‌هایی که خود ایجاد کرده است</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-037">
+                <source>Change the files of the sites it created</source>
+                <target>تغییر فایل‌های سایت‌هایی که خود ایجاد کرده است</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>اجرای اسکریپت‌های PHP روی سایت‌هایی که خود ایجاد کرده است، با حساب همان سایت‌ها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>واگذاری سایتی که خود ایجاد کرده است به یک مشتری، به درخواست یک مدیر</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>ارسال ایمیل به مشتری سایتی که خود ایجاد کرده است</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-041">
+                <source>Write in the audit log</source>
+                <target>نوشتن در گزارش ممیزی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-042">
+                <source>The module catalog has been read again.</source>
+                <target>کاتالوگ ماژول‌ها دوباره خوانده شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-043">
+                <source>The module has been installed.</source>
+                <target>ماژول نصب شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-044">
+                <source>The module has been updated.</source>
+                <target>ماژول به‌روزرسانی شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-045">
+                <source>The previous version of the module is back.</source>
+                <target>نسخهٔ قبلی ماژول بازگردانده شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>نصب ماژول حذف شد. داده‌های آن حفظ می‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>نصب ماژول و داده‌های آن حذف شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>عملیات دیگری روی یک ماژول در حال انجام است. چند لحظهٔ دیگر دوباره تلاش کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-049">
+                <source>This module is already installed.</source>
+                <target>این ماژول از قبل نصب شده است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-050">
+                <source>This module is not installed.</source>
+                <target>این ماژول نصب نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-051">
+                <source>Enable the module first.</source>
+                <target>ابتدا ماژول را فعال کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>کاتالوگ دیگر این نسخه را ارائه نمی‌دهد. صفحه را دوباره بررسی کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>مجوزهای ماژول باید تأیید شوند. آن‌ها را دوباره بررسی کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-054">
+                <source>There is no previous version to go back to.</source>
+                <target>نسخهٔ قبلی برای بازگشت وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>ماژول به‌درستی راه‌اندازی نشد: عملیات برگردانده شد. جزئیات در لاگ پنل است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-056">
+                <source>Module unavailable</source>
+                <target>ماژول در دسترس نیست</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-057">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>ماژول پاسخ نمی‌دهد یا پاسخ آن خوانده نشد. بقیهٔ پنل همچنان کار می‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-058">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>ممکن است درخواست شما پردازش شده باشد: پیش از ارسال دوباره بررسی کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-059">
+                <source>This task is no longer available.</source>
+                <target>این وظیفه دیگر در دسترس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-060">
+                <source>Shown only once: copy it now.</source>
+                <target>فقط یک بار نمایش داده می‌شود: همین حالا آن را کپی کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-061">
+                <source>Shown here once the task is finished.</source>
+                <target>پس از پایان وظیفه اینجا نمایش داده می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-062">
+                <source>Already shown, or no longer available.</source>
+                <target>قبلاً نمایش داده شده یا دیگر در دسترس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-063">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>این صفحه تغییر کرده یا خیلی قدیمی است. آن را بررسی کنید و دوباره تلاش کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-064">
+                <source>The task took more than one hour.</source>
+                <target>وظیفه بیش از یک ساعت طول کشید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-065">
+                <source>The module stopped during the task.</source>
+                <target>ماژول در حین انجام وظیفه متوقف شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-066">
+                <source>The panel was restarted during the task.</source>
+                <target>پنل در حین انجام وظیفه دوباره راه‌اندازی شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-067">
+                <source>The task failed: what it created is being removed.</source>
+                <target>وظیفه ناموفق بود: آنچه ایجاد کرده در حال حذف است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-068">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>سایتی که این وظیفه ایجاد کرده بود حذف نشد: یک مدیر باید آن را حذف کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-069">
+                <source>External module: a site could not be removed</source>
+                <target>ماژول خارجی: یک سایت حذف نشد</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

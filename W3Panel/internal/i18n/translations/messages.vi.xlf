@@ -8374,6 +8374,282 @@
                 <source>Each request needs an API key that has the scope shown.</source>
                 <target>Mỗi yêu cầu cần một khóa API có phạm vi được hiển thị.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g449-001">
+                <source>Built-in modules</source>
+                <target>Mô-đun tích hợp sẵn</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-002">
+                <source>External modules</source>
+                <target>Mô-đun bên ngoài</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-003">
+                <source>No permission requested.</source>
+                <target>Không yêu cầu quyền nào.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>Các máy chủ mà bảng điều khiển liên hệ cho mô-đun:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>Các máy chủ mà từ đó các tệp lưu trữ được tải xuống:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>Các mô-đun chính thức, được nhà phát hành W3Panel ký và tải xuống theo yêu cầu. Mỗi mô-đun chạy tách biệt với bảng điều khiển, dưới tài khoản riêng, chỉ với những quyền mà bạn phê duyệt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-007">
+                <source>Catalog read on %date%.</source>
+                <target>Danh mục được đọc vào %date%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>Máy chủ này đọc danh mục thử nghiệm thay vì danh mục chính thức.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>Không thể đọc danh mục mô-đun hoặc không thể xác minh chữ ký của danh mục. Các mô-đun đã cài đặt vẫn tiếp tục hoạt động.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-010">
+                <source>No external module is available yet.</source>
+                <target>Chưa có mô-đun bên ngoài nào.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>Mô-đun không phản hồi. Hãy xem nhật ký của nó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-012">
+                <source>The module reports a problem:</source>
+                <target>Mô-đun báo cáo một sự cố:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-013">
+                <source>Available version</source>
+                <target>Phiên bản có sẵn</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>Không có phiên bản nào của mô-đun này hoạt động với phiên bản W3Panel này hoặc kiến trúc bộ xử lý này.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-015">
+                <source>Approved permissions</source>
+                <target>Quyền đã phê duyệt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-016">
+                <source>Requested permissions</source>
+                <target>Quyền được yêu cầu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>Quay lại phiên bản %version%? Dữ liệu của mô-đun trở về trạng thái trước khi cập nhật.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>Tắt mô-đun này? Mô-đun sẽ dừng; dữ liệu của nó và các trang web nó đã tạo được giữ lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>Cập nhật mô-đun này lên phiên bản %version%? Dữ liệu của nó được sao lưu trước.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>Phiên bản này yêu cầu nhiều hơn những gì bạn đã phê duyệt:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>Mô-đun này yêu cầu các quyền sau. Nó không thể làm gì khác trên máy chủ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-022">
+                <source>Approve and update</source>
+                <target>Phê duyệt và cập nhật</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-023">
+                <source>Approve and install</source>
+                <target>Phê duyệt và cài đặt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-024">
+                <source>Uninstall %name%</source>
+                <target>Gỡ cài đặt %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>Các trang web do mô-đun tạo không bao giờ bị động đến. Dữ liệu của nó được giữ lại và sẽ có lại nếu bạn cài đặt lại mô-đun, trừ khi bạn đánh dấu vào ô.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-026">
+                <source>Delete the data of the module</source>
+                <target>Xóa dữ liệu của mô-đun</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>Đọc tên, hệ thống và phiên bản W3Panel của máy chủ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>Đọc các phiên bản PHP đã cài đặt và phần mở rộng của chúng</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>Đọc các hệ quản trị cơ sở dữ liệu có sẵn, không kèm mật khẩu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>Đọc tên và địa chỉ email của người dùng, theo yêu cầu của quản trị viên</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>Nhờ bảng điều khiển đọc các trang công khai trên các máy chủ liệt kê bên dưới</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>Tạo trang web, với các giới hạn như khi tạo thông thường</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-033">
+                <source>Create databases on the sites it created</source>
+                <target>Tạo cơ sở dữ liệu trên các trang web do mô-đun tạo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>Thay đổi dữ liệu trong cơ sở dữ liệu của các trang web do mô-đun tạo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>Đặt các tệp lưu trữ tải xuống từ các máy chủ liệt kê bên dưới lên các trang web do mô-đun tạo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-036">
+                <source>Read the files of the sites it created</source>
+                <target>Đọc các tệp của các trang web do mô-đun tạo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-037">
+                <source>Change the files of the sites it created</source>
+                <target>Thay đổi các tệp của các trang web do mô-đun tạo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>Chạy script PHP trên các trang web do mô-đun tạo, dưới tài khoản của các trang web đó</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>Giao một trang web do mô-đun tạo cho người dùng, theo yêu cầu của quản trị viên</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>Gửi email cho người dùng của một trang web do mô-đun tạo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-041">
+                <source>Write in the audit log</source>
+                <target>Ghi vào nhật ký kiểm tra</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-042">
+                <source>The module catalog has been read again.</source>
+                <target>Danh mục mô-đun đã được đọc lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-043">
+                <source>The module has been installed.</source>
+                <target>Mô-đun đã được cài đặt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-044">
+                <source>The module has been updated.</source>
+                <target>Mô-đun đã được cập nhật.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-045">
+                <source>The previous version of the module is back.</source>
+                <target>Phiên bản trước của mô-đun đã được khôi phục.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>Mô-đun đã được gỡ cài đặt. Dữ liệu của nó được giữ lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>Mô-đun đã được gỡ cài đặt và dữ liệu của nó đã bị xóa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>Một thao tác khác trên mô-đun đang được thực hiện. Hãy thử lại sau giây lát.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-049">
+                <source>This module is already installed.</source>
+                <target>Mô-đun này đã được cài đặt rồi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-050">
+                <source>This module is not installed.</source>
+                <target>Mô-đun này chưa được cài đặt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-051">
+                <source>Enable the module first.</source>
+                <target>Hãy bật mô-đun trước.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>Danh mục không còn cung cấp phiên bản này. Hãy kiểm tra lại trang.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>Các quyền của mô-đun phải được phê duyệt. Hãy kiểm tra lại chúng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-054">
+                <source>There is no previous version to go back to.</source>
+                <target>Không có phiên bản trước nào để quay lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>Mô-đun không khởi động đúng cách: thao tác đã được hoàn tác. Chi tiết có trong nhật ký của bảng điều khiển.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-056">
+                <source>Module unavailable</source>
+                <target>Mô-đun không khả dụng</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-057">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>Mô-đun không phản hồi hoặc không thể đọc phản hồi của nó. Phần còn lại của bảng điều khiển vẫn tiếp tục hoạt động.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-058">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>Yêu cầu của bạn có thể đã được xử lý: hãy kiểm tra trước khi gửi lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-059">
+                <source>This task is no longer available.</source>
+                <target>Tác vụ này không còn khả dụng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-060">
+                <source>Shown only once: copy it now.</source>
+                <target>Chỉ hiển thị một lần: hãy sao chép ngay.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-061">
+                <source>Shown here once the task is finished.</source>
+                <target>Sẽ hiển thị ở đây khi tác vụ hoàn tất.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-062">
+                <source>Already shown, or no longer available.</source>
+                <target>Đã hiển thị hoặc không còn khả dụng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-063">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>Trang này đã thay đổi hoặc quá cũ. Hãy kiểm tra và thử lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-064">
+                <source>The task took more than one hour.</source>
+                <target>Tác vụ đã kéo dài hơn một giờ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-065">
+                <source>The module stopped during the task.</source>
+                <target>Mô-đun đã dừng trong khi thực hiện tác vụ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-066">
+                <source>The panel was restarted during the task.</source>
+                <target>Bảng điều khiển đã được khởi động lại trong khi thực hiện tác vụ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-067">
+                <source>The task failed: what it created is being removed.</source>
+                <target>Tác vụ thất bại: những gì nó đã tạo đang được gỡ bỏ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-068">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>Không thể gỡ bỏ một trang web do tác vụ tạo: quản trị viên phải xóa trang web đó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-069">
+                <source>External module: a site could not be removed</source>
+                <target>Mô-đun bên ngoài: không thể gỡ bỏ một trang web</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -8374,6 +8374,282 @@
                 <source>Each request needs an API key that has the scope shown.</source>
                 <target>แต่ละคำขอต้องใช้คีย์ API ที่มีขอบเขตตามที่แสดง</target>
             </trans-unit>
+            <trans-unit id="w3panel-g449-001">
+                <source>Built-in modules</source>
+                <target>โมดูลในตัว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-002">
+                <source>External modules</source>
+                <target>โมดูลภายนอก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-003">
+                <source>No permission requested.</source>
+                <target>ไม่มีการขอสิทธิ์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-004">
+                <source>Hosts the panel contacts for the module:</source>
+                <target>โฮสต์ที่แผงควบคุมติดต่อให้โมดูล:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-005">
+                <source>Hosts archives are downloaded from:</source>
+                <target>โฮสต์ที่ใช้ดาวน์โหลดไฟล์เก็บถาวร:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-006">
+                <source>Official modules, signed by the publisher of W3Panel and downloaded on request. Each one runs apart from the panel, under its own account, with only the permissions you approve.</source>
+                <target>โมดูลอย่างเป็นทางการ ลงนามโดยผู้เผยแพร่ W3Panel และดาวน์โหลดเมื่อต้องการ แต่ละโมดูลทำงานแยกจากแผงควบคุมภายใต้บัญชีของตนเอง และมีเฉพาะสิทธิ์ที่คุณอนุมัติเท่านั้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-007">
+                <source>Catalog read on %date%.</source>
+                <target>อ่านแค็ตตาล็อกเมื่อ %date%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-008">
+                <source>This server reads the test catalog instead of the official one.</source>
+                <target>เซิร์ฟเวอร์นี้อ่านแค็ตตาล็อกทดสอบแทนแค็ตตาล็อกอย่างเป็นทางการ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-009">
+                <source>The module catalog could not be read or its signature could not be verified. Installed modules keep working.</source>
+                <target>ไม่สามารถอ่านแค็ตตาล็อกโมดูลหรือตรวจสอบลายเซ็นของแค็ตตาล็อกได้ โมดูลที่ติดตั้งไว้ยังคงทำงานต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-010">
+                <source>No external module is available yet.</source>
+                <target>ยังไม่มีโมดูลภายนอกให้ใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-011">
+                <source>The module does not answer. See its logs.</source>
+                <target>โมดูลไม่ตอบสนอง ดูบันทึกของโมดูล</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-012">
+                <source>The module reports a problem:</source>
+                <target>โมดูลรายงานปัญหา:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-013">
+                <source>Available version</source>
+                <target>เวอร์ชันที่มีให้ใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-014">
+                <source>No version of this module works with this version of W3Panel or this processor architecture.</source>
+                <target>ไม่มีเวอร์ชันใดของโมดูลนี้ที่ใช้ได้กับ W3Panel เวอร์ชันนี้หรือสถาปัตยกรรมโปรเซสเซอร์นี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-015">
+                <source>Approved permissions</source>
+                <target>สิทธิ์ที่อนุมัติแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-016">
+                <source>Requested permissions</source>
+                <target>สิทธิ์ที่ขอ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-017">
+                <source>Go back to version %version%? The data of the module goes back to its state before the update.</source>
+                <target>กลับไปใช้เวอร์ชัน %version% หรือไม่? ข้อมูลของโมดูลจะกลับไปเป็นสถานะก่อนการอัปเดต</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-018">
+                <source>Disable this module? It is stopped; its data and the sites it created are kept.</source>
+                <target>ปิดใช้งานโมดูลนี้หรือไม่? โมดูลจะหยุดทำงาน ข้อมูลของโมดูลและเว็บไซต์ที่โมดูลสร้างจะถูกเก็บไว้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-019">
+                <source>Update this module to version %version%? Its data is saved first.</source>
+                <target>อัปเดตโมดูลนี้เป็นเวอร์ชัน %version% หรือไม่? ข้อมูลของโมดูลจะถูกสำรองไว้ก่อน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-020">
+                <source>This version asks for more than what you approved:</source>
+                <target>เวอร์ชันนี้ขอสิทธิ์มากกว่าที่คุณอนุมัติไว้:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-021">
+                <source>This module asks for the following permissions. It can do nothing else on the server.</source>
+                <target>โมดูลนี้ขอสิทธิ์ต่อไปนี้ และไม่สามารถทำสิ่งอื่นใดบนเซิร์ฟเวอร์ได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-022">
+                <source>Approve and update</source>
+                <target>อนุมัติและอัปเดต</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-023">
+                <source>Approve and install</source>
+                <target>อนุมัติและติดตั้ง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-024">
+                <source>Uninstall %name%</source>
+                <target>ถอนการติดตั้ง %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-025">
+                <source>The sites created by the module are never touched. Its data is kept, and found again if you reinstall it, unless you check the box.</source>
+                <target>เว็บไซต์ที่โมดูลสร้างจะไม่ถูกแตะต้อง ข้อมูลของโมดูลจะถูกเก็บไว้และกลับมาใช้ได้อีกหากคุณติดตั้งใหม่ เว้นแต่คุณจะเลือกช่องนี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-026">
+                <source>Delete the data of the module</source>
+                <target>ลบข้อมูลของโมดูล</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-027">
+                <source>Read the name, the system and the W3Panel version of the server</source>
+                <target>อ่านชื่อ ระบบ และเวอร์ชัน W3Panel ของเซิร์ฟเวอร์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-028">
+                <source>Read the installed PHP versions and their extensions</source>
+                <target>อ่านเวอร์ชัน PHP ที่ติดตั้งและส่วนขยายของแต่ละเวอร์ชัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-029">
+                <source>Read the available database engines, without their passwords</source>
+                <target>อ่านรายการระบบฐานข้อมูลที่มี โดยไม่รวมรหัสผ่าน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-030">
+                <source>Read the name and e-mail address of the customers, at the request of an administrator</source>
+                <target>อ่านชื่อและที่อยู่อีเมลของผู้ใช้ ตามคำขอของผู้ดูแลระบบ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-031">
+                <source>Have the panel read public pages on the hosts listed below</source>
+                <target>ให้แผงควบคุมอ่านหน้าสาธารณะบนโฮสต์ที่ระบุด้านล่าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-032">
+                <source>Create sites, with the limits of an ordinary creation</source>
+                <target>สร้างเว็บไซต์ ภายใต้ขีดจำกัดเดียวกับการสร้างตามปกติ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-033">
+                <source>Create databases on the sites it created</source>
+                <target>สร้างฐานข้อมูลบนเว็บไซต์ที่โมดูลสร้าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-034">
+                <source>Change the data in the databases of the sites it created</source>
+                <target>แก้ไขข้อมูลในฐานข้อมูลของเว็บไซต์ที่โมดูลสร้าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-035">
+                <source>Put archives downloaded from the hosts listed below on the sites it created</source>
+                <target>วางไฟล์เก็บถาวรที่ดาวน์โหลดจากโฮสต์ที่ระบุด้านล่างลงในเว็บไซต์ที่โมดูลสร้าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-036">
+                <source>Read the files of the sites it created</source>
+                <target>อ่านไฟล์ของเว็บไซต์ที่โมดูลสร้าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-037">
+                <source>Change the files of the sites it created</source>
+                <target>แก้ไขไฟล์ของเว็บไซต์ที่โมดูลสร้าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-038">
+                <source>Run PHP scripts on the sites it created, under their account</source>
+                <target>เรียกใช้สคริปต์ PHP บนเว็บไซต์ที่โมดูลสร้าง ภายใต้บัญชีของเว็บไซต์นั้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-039">
+                <source>Give a site it created to a customer, at the request of an administrator</source>
+                <target>มอบเว็บไซต์ที่โมดูลสร้างให้ผู้ใช้ ตามคำขอของผู้ดูแลระบบ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-040">
+                <source>Send an e-mail to the customer of a site it created</source>
+                <target>ส่งอีเมลถึงผู้ใช้ของเว็บไซต์ที่โมดูลสร้าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-041">
+                <source>Write in the audit log</source>
+                <target>เขียนลงในบันทึกการตรวจสอบ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-042">
+                <source>The module catalog has been read again.</source>
+                <target>อ่านแค็ตตาล็อกโมดูลใหม่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-043">
+                <source>The module has been installed.</source>
+                <target>ติดตั้งโมดูลแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-044">
+                <source>The module has been updated.</source>
+                <target>อัปเดตโมดูลแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-045">
+                <source>The previous version of the module is back.</source>
+                <target>กู้คืนเวอร์ชันก่อนหน้าของโมดูลแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-046">
+                <source>The module has been uninstalled. Its data is kept.</source>
+                <target>ถอนการติดตั้งโมดูลแล้ว ข้อมูลของโมดูลยังคงอยู่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-047">
+                <source>The module has been uninstalled and its data deleted.</source>
+                <target>ถอนการติดตั้งโมดูลและลบข้อมูลของโมดูลแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-048">
+                <source>Another operation on a module is in progress. Try again in a moment.</source>
+                <target>มีการดำเนินการอื่นกับโมดูลกำลังทำงานอยู่ ลองอีกครั้งในอีกสักครู่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-049">
+                <source>This module is already installed.</source>
+                <target>โมดูลนี้ติดตั้งอยู่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-050">
+                <source>This module is not installed.</source>
+                <target>ยังไม่ได้ติดตั้งโมดูลนี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-051">
+                <source>Enable the module first.</source>
+                <target>เปิดใช้งานโมดูลก่อน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-052">
+                <source>The catalog no longer offers this version. Check the page again.</source>
+                <target>แค็ตตาล็อกไม่มีเวอร์ชันนี้แล้ว ตรวจสอบหน้านี้อีกครั้ง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-053">
+                <source>The permissions of the module must be approved. Check them again.</source>
+                <target>ต้องอนุมัติสิทธิ์ของโมดูลก่อน ตรวจสอบสิทธิ์อีกครั้ง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-054">
+                <source>There is no previous version to go back to.</source>
+                <target>ไม่มีเวอร์ชันก่อนหน้าให้ย้อนกลับไปใช้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-055">
+                <source>The module did not start correctly: the operation was undone. The details are in the log of the panel.</source>
+                <target>โมดูลเริ่มทำงานไม่ถูกต้อง: การดำเนินการถูกยกเลิกและคืนสู่สภาพเดิมแล้ว ดูรายละเอียดได้ในบันทึกของแผงควบคุม</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-056">
+                <source>Module unavailable</source>
+                <target>โมดูลไม่พร้อมใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-057">
+                <source>The module does not answer or its answer could not be read. The rest of the panel keeps working.</source>
+                <target>โมดูลไม่ตอบสนองหรือไม่สามารถอ่านคำตอบของโมดูลได้ ส่วนอื่นของแผงควบคุมยังคงทำงานต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-058">
+                <source>Your request may have been processed: check before sending it again.</source>
+                <target>คำขอของคุณอาจได้รับการดำเนินการแล้ว: ตรวจสอบก่อนส่งอีกครั้ง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-059">
+                <source>This task is no longer available.</source>
+                <target>งานนี้ไม่มีให้ดูแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-060">
+                <source>Shown only once: copy it now.</source>
+                <target>แสดงเพียงครั้งเดียว: คัดลอกตอนนี้เลย</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-061">
+                <source>Shown here once the task is finished.</source>
+                <target>จะแสดงที่นี่เมื่องานเสร็จสิ้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-062">
+                <source>Already shown, or no longer available.</source>
+                <target>แสดงไปแล้ว หรือไม่มีให้ดูอีกต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-063">
+                <source>This page has changed or is too old. Check it and try again.</source>
+                <target>หน้านี้มีการเปลี่ยนแปลงหรือเก่าเกินไป ตรวจสอบแล้วลองอีกครั้ง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-064">
+                <source>The task took more than one hour.</source>
+                <target>งานใช้เวลานานกว่าหนึ่งชั่วโมง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-065">
+                <source>The module stopped during the task.</source>
+                <target>โมดูลหยุดทำงานระหว่างดำเนินงาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-066">
+                <source>The panel was restarted during the task.</source>
+                <target>แผงควบคุมถูกรีสตาร์ทระหว่างดำเนินงาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-067">
+                <source>The task failed: what it created is being removed.</source>
+                <target>งานล้มเหลว: กำลังลบสิ่งที่งานนี้สร้างขึ้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-068">
+                <source>A site it created could not be removed: an administrator must delete it.</source>
+                <target>ไม่สามารถลบเว็บไซต์ที่งานนี้สร้างขึ้นได้: ผู้ดูแลระบบต้องลบเว็บไซต์นั้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g449-069">
+                <source>External module: a site could not be removed</source>
+                <target>โมดูลภายนอก: ไม่สามารถลบเว็บไซต์ได้</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
