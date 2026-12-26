@@ -40,7 +40,7 @@ Tous sont compilés en statique (`CGO_ENABLED=0 go build -trimpath`) par `packag
 | `w3paneld` | `/usr/bin/w3paneld` | `w3paneld.service` (`wpanel`) | mesures du serveur et des sites chaque minute (`--once` : une mesure) | `config`, `metrics`, `store` |
 | `w3panel-root` | `/usr/lib/w3panel/libexec/w3panel-root` | `sudo -n` depuis `wpanel` (root) | opérations root contrôlées : domaines `account`, `service`, `unit`, `nginx`, `cache`, `sshd`, `proftpd`, `firewall`, `timezone`, `file`, `apps`, `antivirus`, `quota`, `proc`, `shell`, `module` ; code 2 = refus | `module`, `rootop`, `siteshell` ; modules `git`, `console` |
 | `w3panel-chown-tree` | `/usr/lib/w3panel/libexec/` | `sudo -n` (root) | change le propriétaire d'un arbre sous `/home/<compte>` sans suivre les liens | `chowntree`, `rootop` |
-| `w3panel-restore-files` | `/usr/lib/w3panel/libexec/` | `sudo -u <site>` (panneau) ou `runuser` (`w3panel-rclone fetch`) ; refuse root | `extract`, `swap`, `rollback` des fichiers restaurés | `restorefiles` |
+| `w3panel-restore-files` | `/usr/lib/w3panel/libexec/` | `sudo -u <site>` (panneau) ou `runuser` (`w3panel-rclone fetch`) ; refuse root | `extract`, `swap`, `rollback` des fichiers restaurés ; `staging-*` : fichiers d'un Staging | `restorefiles`, `stagingfiles` |
 | `w3panel-acmedns` | `/usr/lib/w3panel/libexec/` | `w3panel-acmedns.service` (`w3panel-acmedns`) | serveur DNS de la zone déléguée et API sur `/run/w3panel-acmedns/api.sock` | `acmedns` |
 
 Les scripts shell de `packaging/libexec/` (`w3panel-db-export`, `-db-import`, `-pg-export`, `-pg-import`,
@@ -58,6 +58,7 @@ Chaque module s'enregistre dans son `init()` (`module.Register`). Un binaire l'i
 | `git` | `w3panel_nogit` | oui | oui | oui |
 | `console` | `w3panel_noconsole` | oui | non | oui |
 | `mcp` | `w3panel_nomcp` | oui | non | non |
+| `staging` | `w3panel_nostaging` | oui | non | non |
 
 ```sh
 go build -tags w3panel_nomcp,w3panel_noconsole ./cmd/w3panel   # panneau sans MCP ni Console
@@ -253,13 +254,6 @@ ignoré par Git), omis ici.
 
 | Paquet | Imports internes |
 |---|---|
-| `cmd/w3panel` | `app`, `appproxy`, `clamrelay`, `config`, `modules/console`, `modules/git`, `modules/mcp`, `repos`, `tlsconf` |
-| `cmd/w3panel-acmedns` | `acmedns` |
-| `cmd/w3panel-api` | `account`, `api/apikey`, `api/jobs`, `app`, `config`, `modules/git`, `sitesecurity`, `store` |
-| `cmd/w3panel-chown-tree` | `chowntree`, `rootop` |
-| `cmd/w3panel-restore-files` | `restorefiles` |
-| `cmd/w3panel-root` | `module`, `modules/console`, `modules/git`, `rootop`, `siteshell` |
-| `cmd/w3paneld` | `config`, `metrics`, `store` |
 | `account` | `auth`, `store`, `validate` |
 | `acmedns` | `certs`, `secret`, `site`, `store` |
 | `adminer` | `fastcgi`, `sqlserver` |
@@ -281,11 +275,18 @@ ignoré par Git), omis ici.
 | `clamrelay` | — |
 | `cli` | `account`, `acmedns`, `alerts`, `antivirus`, `api/apikey`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `databases`, `diskquota`, `hostadmin`, `hostrebuild`, `i18n`, `leftovers`, `loginprotection`, `module`, `monitor`, `notify`, `pagecache`, `remotebackup`, `secret`, `session`, `site`, `sitecreate`, `sitedomain`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `validate`, `vhosttpl`, `waf`, `webaccess` |
 | `cloud` | `instance`, `notify`, `secret`, `store`, `system`, `taskstate` |
+| `cmd/w3panel` | `app`, `appproxy`, `clamrelay`, `config`, `modules/console`, `modules/git`, `modules/mcp`, `modules/staging`, `repos`, `tlsconf` |
+| `cmd/w3panel-acmedns` | `acmedns` |
+| `cmd/w3panel-api` | `account`, `api/apikey`, `api/jobs`, `app`, `config`, `modules/git`, `sitesecurity`, `store` |
+| `cmd/w3panel-chown-tree` | `chowntree`, `rootop` |
+| `cmd/w3panel-restore-files` | `restorefiles`, `stagingfiles` |
+| `cmd/w3panel-root` | `module`, `modules/console`, `modules/git`, `rootop`, `siteshell` |
+| `cmd/w3paneld` | `config`, `metrics`, `store` |
 | `config` | — |
 | `cronjobs` | `site`, `sitelock`, `store`, `system`, `validate` |
 | `customdomain` | `acmedns`, `certs`, `notify`, `psl`, `sitedomain`, `store`, `system`, `tlsconf`, `validate` |
 | `dashboard` | `store` |
-| `databases` | `mysqladmin`, `pgadmin`, `secret`, `site`, `sitelock`, `sqlserver`, `store`, `validate` |
+| `databases` | `mysqladmin`, `pgadmin`, `secret`, `site`, `sitelock`, `sqlserver`, `stagingname`, `store`, `validate` |
 | `diskquota` | `notify`, `sitemetrics`, `store`, `system` |
 | `doccheck` | — (tests seuls) |
 | `fastcgi` | — |
@@ -310,11 +311,13 @@ ignoré par Git), omis ici.
 | `modules/git/keys` | — |
 | `modules/git/provider` | — |
 | `modules/mcp` | `module`, `store` |
+| `modules/staging` | `module`, `sitelock`, `store` |
 | `monitor` | `notify`, `store` |
 | `mysqladmin` | `sqlserver` |
 | `notify` | `store` |
+| `packaging/systemd` | — |
 | `pagecache` | `psl`, `rootop`, `site`, `siteops`, `store`, `system`, `validate` |
-| `panel` | `account`, `acmedns`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
+| `panel` | `account`, `acmedns`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
 | `pgadmin` | `sqlserver` |
 | `pginstall` | `phpversions`, `site`, `sqlserver`, `store`, `system` |
 | `phpfpm` | `resources` |
@@ -324,15 +327,16 @@ ignoré par Git), omis ici.
 | `qrcode` | — |
 | `remotebackup` | `backupexcludes`, `notify`, `phpjson`, `restorefiles`, `rootop`, `secret`, `site`, `sitelock`, `store`, `system`, `taskstate`, `validate`, `waf`, `webaccess` |
 | `repos` | — |
+| `resources` | — |
 | `restorefiles` | — |
 | `rootop` | `appupgrade`, `module`, `phpfpm`, `packaging/systemd` |
 | `routes` | — |
 | `secret` | — |
-| `services` | `acmedns`, `backup`, `certs`, `cloud`, `config`, `cronjobs`, `customdomain`, `databases`, `firewall`, `hostadmin`, `pagecache`, `remotebackup`, `secret`, `site`, `sitecreate`, `siteops`, `sitesecurity`, `siteusers`, `store`, `system`, `waf` |
+| `services` | `acmedns`, `backup`, `certs`, `cloud`, `config`, `cronjobs`, `customdomain`, `databases`, `firewall`, `hostadmin`, `pagecache`, `remotebackup`, `secret`, `site`, `sitecreate`, `siteops`, `sitesecurity`, `sitestaging`, `siteusers`, `store`, `system`, `waf` |
 | `session` | `store` |
 | `site` | `account`, `sitelock`, `store` |
 | `siteaction` | `siteshell`, `store` |
-| `sitecreate` | `databases`, `pagecache`, `phpfpm`, `phpversions`, `psl`, `rootop`, `site`, `sitedomain`, `sitelock`, `siteops`, `sitesecurity`, `siteusers`, `store`, `system`, `validate`, `vhost`, `waf`, `webaccess` |
+| `sitecreate` | `databases`, `pagecache`, `phpfpm`, `phpversions`, `psl`, `rootop`, `site`, `sitedomain`, `sitelock`, `siteops`, `sitesecurity`, `siteusers`, `stagingname`, `store`, `system`, `validate`, `vhost`, `waf`, `webaccess` |
 | `sitedomain` | `psl` |
 | `sitelock` | — |
 | `sitelogs` | `system` |
@@ -343,8 +347,11 @@ ignoré par Git), omis ici.
 | `sitesecurity` | `htpasswd`, `site`, `siteops`, `store`, `system`, `validate`, `vhost` |
 | `siteshell` | `module` |
 | `sitesqlite` | `adminer`, `filemanager`, `store`, `system` |
+| `sitestaging` | `account`, `backup`, `databases`, `module`, `mysqladmin`, `site`, `sitecreate`, `sitedomain`, `sitelock`, `siteops`, `sitesecurity`, `sqlserver`, `stagingfiles`, `stagingname`, `store`, `system`, `webaccess` |
 | `siteusers` | `rootop`, `site`, `sitelock`, `store`, `system`, `validate` |
 | `sqlserver` | — |
+| `stagingfiles` | `restorefiles` |
+| `stagingname` | `psl` |
 | `store` | — |
 | `system` | — |
 | `taskstate` | `notify`, `store` |
@@ -359,8 +366,6 @@ ignoré par Git), omis ici.
 | `waf` | `account`, `site`, `siteops`, `store`, `system` |
 | `web` | `frontend` |
 | `webaccess` | `site`, `sitelock`, `store`, `system` |
-| `resources` | — |
-| `packaging/systemd` | — |
 
 ## Règles de dépendance observées
 

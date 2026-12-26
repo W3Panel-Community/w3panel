@@ -195,6 +195,7 @@ Optional modules (`internal/module`, `internal/modules/*`, see [../modules/optio
 |---|---|
 | `git` (`internal/modules/git/migrations/`) | 1 `git`, 2 `known_hosts`, 3 `commands`, 4 `publication` |
 | `mcp` (`internal/modules/mcp/migrations/`) | 1 `tokens`, 2 `log`, 3 `read_only` |
+| `staging` (`internal/modules/staging/migrations/`) | 1 `staging` |
 | `console` | none (settings in `config`, `module.console.*` keys) |
 
 Module tables are tied to the site (and to the account for MCP) by `ON DELETE CASCADE`: deleting a site erases their rows even when the module is disabled.
@@ -377,6 +378,8 @@ Created by the module migrations (§5), only once the module has been enabled at
 | `w3panel_git_identity` | git | author of commits made from the panel | `site_id` PK → site (cascade); `name` VARCHAR(100) NN; `email` VARCHAR(254) NN; `updated_by` VARCHAR(180) NN; `updated_at` | — |
 | `w3panel_mcp_token` | mcp | access tokens of MCP clients | `site_id` → site (cascade); `user_id` → user (cascade); `public_id` VARCHAR(16) NN UNIQUE; `secret_hash` VARCHAR(64) NN (SHA-256); `name` VARCHAR(64) NN; `created_at`, `expires_at` DATETIME NN; `last_used_at`, `revoked_at` DATETIME; `revoked_by` VARCHAR(180) NN DEFAULT ''; `read_only` INTEGER NN DEFAULT 0 | UNIQUE `public_id`; index `site_id`, `user_id` |
 | `w3panel_mcp_log` | mcp | tool calls (90 days) | `site_id` → site (cascade); `token_public_id` VARCHAR(16) NN; `token_name` VARCHAR(64) NN; `user_name` VARCHAR(180) NN; `tool` VARCHAR(64) NN; `path` VARCHAR(4096) NN DEFAULT ''; `result` VARCHAR(64) NN; `ip` VARCHAR(45) NN DEFAULT ''; `created_at` | index (`site_id`, `created_at`) |
+| `w3panel_staging` | staging | staging site of a site (one per production) | `production_id` PK → site (cascade); `staging_id` NN → site (cascade); `excludes` TEXT NN DEFAULT '[]' (excluded directories, JSON); `result` TEXT NN DEFAULT '' (report of the last copy, JSON, no password); `created_by` VARCHAR(180) NN; `created_at` DATETIME NN; `copied_at` DATETIME | UNIQUE `staging_id` |
+| `w3panel_staging_operation` | staging | last operation of each production site | `production_id` PK → site (cascade); `kind`, `status` VARCHAR(16) NN; `error`, `detail` TEXT NN DEFAULT ''; `user_name` VARCHAR(180) NN; `started_at` DATETIME NN; `finished_at` DATETIME | — |
 
 Revoking an MCP token (state on disk, G-428): `mcp.Store.Revoke` deletes the row; the log keeps the public ID and the name. Details: [../modules/optional-modules.md](../modules/optional-modules.md), [../modules/optional-modules.md](../modules/optional-modules.md).
 

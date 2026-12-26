@@ -909,6 +909,21 @@ curl -sS -X POST "$API/sites/www.example.com/restores?confirm=www.example.com" -
   -H 'Content-Type: application/json' -d '{"backup":"2026-12-07T02.00"}'
 ```
 
+Update a site connected to a Git repository, for example at the end of a continuous integration run. The `{}` body is required:
+
+```sh
+curl -sS -X POST "$API/sites/www.example.com/git/update" -H "$AUTH" \
+  -H 'Content-Type: application/json' -d '{}'
+```
+
+```json
+{"data":{"id":"4c97ed80dea96946","kind":"git.update","target":"www.example.com","status":"pending","keyName":"deploy-ci","createdAt":"2026-12-26T20:35:26Z"},"meta":{"message":"tâche lancée : suivre GET /api/v1/jobs/4c97ed80dea96946"}}
+```
+
+- Recommended key: a customer account that has only this site, and the `git:write` scope alone. Add `jobs:read` to follow the job. A 202 response means that the job was started, not that it succeeded.
+- A key requires allowed addresses: the call suits a server with a fixed address, not the runners hosted by GitHub, whose addresses change.
+- The Git module must be enabled and allowed for the site. An SSH key protected by a passphrase does not suit an automatic call: the passphrase would have to be written in the body.
+
 Monitoring (code 200 or 503):
 
 ```sh

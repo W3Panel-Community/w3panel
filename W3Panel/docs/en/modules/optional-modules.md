@@ -2,9 +2,9 @@
 
 **English** · [Français](../../fr/modules/doc_modules-optionnels.md)
 
-A module is a Go package compiled into the W3Panel binaries. It is disabled by default and talks to the core only through a contract (`internal/module`). Three modules exist: Git (`internal/modules/git`), Console (`internal/modules/console`) and MCP (`internal/modules/mcp`).
+A module is a Go package compiled into the W3Panel binaries. It is disabled by default and talks to the core only through a contract (`internal/module`). Four modules exist: Git (`internal/modules/git`), Console (`internal/modules/console`), MCP (`internal/modules/mcp`) and Staging (`internal/modules/staging`, described in [staging.md](staging.md)).
 
-This document describes the contract, how the core implements it, how to write a new module, then the internal architecture of the three modules. Administrator-side usage is described in [docs/en/modules/optional-modules.md](optional-modules.md), [docs/en/modules/optional-modules.md](optional-modules.md) and [docs/en/modules/optional-modules.md](optional-modules.md).
+This document describes the contract, how the core implements it, how to write a new module, then the internal architecture of the Git, Console and MCP modules. Administrator-side usage is described in [docs/en/modules/optional-modules.md](optional-modules.md), [docs/en/modules/optional-modules.md](optional-modules.md) and [docs/en/modules/optional-modules.md](optional-modules.md).
 
 ## Contents
 
@@ -66,6 +66,7 @@ The core detects each capability with a type assertion.
 | `CLIModule` | `Commands() []Command` | `wpanelctl` commands |
 | `RootModule` | `RootOps() map[string]RootOp` | operations of `w3panel-root module <name> <op>` |
 | `EndpointModule` | `Endpoint(h EndpointHost) http.Handler` | public address `/<name>` outside the session; reserved for names in the closed list `endpointModules` (today `mcp` only) |
+| `StagingModule` | `RegisterStaging(h StagingHost)` | receives the staging operations of the core, before `RegisterPanel`; reserved for names in the closed list `stagingModules` (`staging` only) |
 
 ### What the core lends to the module
 
@@ -76,6 +77,7 @@ The core detects each capability with a type assertion.
 | `CLIRequest` | wpanelctl command | `Out`, `Err`, `In`, `Caller` (SUDO_USER), `DB`, `Now`, `Opt`, `Has`, `IsTTY`, `Site`, `Audit`, `Root`, `Encrypt`, `Decrypt` |
 | `RootHost` | root operation | `SiteAccount(name)`: a site's account reread by root from `/etc/passwd` and `/etc/group` (group `w3panel-sites`, never a system account); implemented by `rootop.Host.SiteAccount` (`internal/rootop/account.go`) |
 | `EndpointHost` | public entry point | `DB`, `Access` (account, site, access, activation reread on each call), `Audit`, `ClientIP`, `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `Settings` |
+| `StagingHost` | Staging module (`internal/module/staging.go`, implemented by `internal/sitestaging`) | `Plan`, `Create`, `Refresh`, `Interrupted`, `Recover`, `Access`, `Go`, `Connections`, `NewPassword` |
 
 Exchange types: `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Typed errors: `Error` (API: `Status`, `Code`, `Message`), `ActionError` and `FileError` (entry point, `Action…` and `File…` codes). The interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` and `SiteSettings` are implemented by the panel in `internal/panel/modulefiles.go`, `modulesite.go` and `modulesettings.go`. Useful constant: `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, the `IPAddressDeny=` value for units started under a site account.
 
@@ -142,7 +144,7 @@ wpanelctl module:site:disable --name=console --domainName=www.example.com
 
 | Binary | Files | Modules |
 |---|---|---|
-| `cmd/w3panel` (panel and wpanelctl) | `modules_git.go`, `modules_console.go`, `modules_mcp.go` | git, console, mcp |
+| `cmd/w3panel` (panel and wpanelctl) | `modules_git.go`, `modules_console.go`, `modules_mcp.go`, `modules_staging.go` | git, console, mcp, staging |
 | `cmd/w3panel-api` | `modules_git.go` | git |
 | `cmd/w3panel-root` | `modules_git.go`, `modules_console.go` | git, console |
 
@@ -156,7 +158,7 @@ package main
 import _ "w3panel/internal/modules/git"
 ```
 
-Tags: `w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`. Example: `go build -tags w3panel_noconsole ./cmd/w3panel`.
+Tags: `w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`, `w3panel_nostaging`. Example: `go build -tags w3panel_noconsole ./cmd/w3panel`.
 
 ## 4. Writing a new module
 

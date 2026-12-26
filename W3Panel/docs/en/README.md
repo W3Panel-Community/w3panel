@@ -40,6 +40,7 @@ The product has been called W3Panel everywhere since 0.40.0 (G-430): Go module, 
 - [Site and server security](modules/site-security.md) — web application firewall, firewall, Login Protection, antivirus, per-site protections, host administration.
 - [Optional modules](modules/optional-modules.md) — module system, Git, Console, MCP; writing a new module.
 - [Official external modules](modules/external-modules.md) and their [protocol](modules/external-modules-protocol.md) — signed, confined modules installed from the Modules page (0.60.0).
+- [Staging module](modules/staging.md) — isolated copy of a site, refreshed from production; exclusions, permissions, recovery, limits.
 - [Dolibarr module](modules/dolibarr.md) — create Dolibarr sites from the panel and through the API, pinned versions, troubleshooting, limits.
 - [Utilities](modules/utilities.md) — APT repositories, cross-cutting packages, documentation checks.
 

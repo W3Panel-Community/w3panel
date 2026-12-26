@@ -195,6 +195,7 @@ Les modules optionnels (`internal/module`, `internal/modules/*`, voir [../module
 |---|---|
 | `git` (`internal/modules/git/migrations/`) | 1 `git`, 2 `known_hosts`, 3 `commands`, 4 `publication` |
 | `mcp` (`internal/modules/mcp/migrations/`) | 1 `tokens`, 2 `log`, 3 `read_only` |
+| `staging` (`internal/modules/staging/migrations/`) | 1 `staging` |
 | `console` | aucune (réglages dans `config`, clés `module.console.*`) |
 
 Les tables de modules sont rattachées au site (et au compte pour MCP) par `ON DELETE CASCADE` : supprimer un site efface leurs lignes même quand le module est désactivé.
@@ -377,6 +378,8 @@ Créées par les migrations des modules (§5), seulement quand le module a été
 | `w3panel_git_identity` | git | auteur des commits faits depuis le panneau | `site_id` PK → site (cascade) ; `name` VARCHAR(100) NN ; `email` VARCHAR(254) NN ; `updated_by` VARCHAR(180) NN ; `updated_at` | — |
 | `w3panel_mcp_token` | mcp | jetons d'accès des clients MCP | `site_id` → site (cascade) ; `user_id` → user (cascade) ; `public_id` VARCHAR(16) NN UNIQUE ; `secret_hash` VARCHAR(64) NN (SHA-256) ; `name` VARCHAR(64) NN ; `created_at`, `expires_at` DATETIME NN ; `last_used_at`, `revoked_at` DATETIME ; `revoked_by` VARCHAR(180) NN DEFAULT '' ; `read_only` INTEGER NN DEFAULT 0 | UNIQUE `public_id` ; index `site_id`, `user_id` |
 | `w3panel_mcp_log` | mcp | appels d'outils (90 jours) | `site_id` → site (cascade) ; `token_public_id` VARCHAR(16) NN ; `token_name` VARCHAR(64) NN ; `user_name` VARCHAR(180) NN ; `tool` VARCHAR(64) NN ; `path` VARCHAR(4096) NN DEFAULT '' ; `result` VARCHAR(64) NN ; `ip` VARCHAR(45) NN DEFAULT '' ; `created_at` | index (`site_id`, `created_at`) |
+| `w3panel_staging` | staging | Staging d'un site (un par production) | `production_id` PK → site (cascade) ; `staging_id` NN → site (cascade) ; `excludes` TEXT NN DEFAULT '[]' (dossiers exclus, JSON) ; `result` TEXT NN DEFAULT '' (compte rendu de la dernière copie, JSON, sans mot de passe) ; `created_by` VARCHAR(180) NN ; `created_at` DATETIME NN ; `copied_at` DATETIME | UNIQUE `staging_id` |
+| `w3panel_staging_operation` | staging | dernière opération de chaque production | `production_id` PK → site (cascade) ; `kind`, `status` VARCHAR(16) NN ; `error`, `detail` TEXT NN DEFAULT '' ; `user_name` VARCHAR(180) NN ; `started_at` DATETIME NN ; `finished_at` DATETIME | — |
 
 Révocation d'un jeton MCP (état du disque, G-428) : `mcp.Store.Revoke` efface la ligne ; le journal garde l'identifiant public et le nom. Détail : [../modules/doc_modules-optionnels.md](../modules/doc_modules-optionnels.md), [../modules/doc_modules-optionnels.md](../modules/doc_modules-optionnels.md).
 

@@ -73,7 +73,7 @@ Project rules (`README.md`, "Conventions du code", `docs/en/architecture/overvie
   ([`../modules/root-system.md`](../modules/root-system.md)).
 - **Modules**: the core never imports `internal/modules/…`; a module imports only the contract
   `internal/module`, its own packages and a few leaf packages (`TestImportBoundaries`). Each module
-  can be excluded by a build tag (`w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`,
+  can be excluded by a build tag (`w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`, `w3panel_nostaging`,
   files `cmd/<binary>/modules_<name>.go`). See [`../modules/optional-modules.md`](../modules/optional-modules.md).
 - **Migrations**: numbered files `internal/store/sql/NNNN_name.sql`, additions only, never a rewrite
   of a released migration ([`../data/data-model.md`](../data/data-model.md)).
@@ -132,7 +132,7 @@ Things to know:
   run `make front` again before `go test` after any change to `web/`.
 - **Front-end loop**: `cd web && npm run dev` runs `vite build --watch`; since the Go binary embeds the front end,
   it must be rebuilt after each rebuild of the front end.
-- **Without a module**: `go build -tags w3panel_nogit ./...` (likewise `w3panel_noconsole`, `w3panel_nomcp`).
+- **Without a module**: `go build -tags w3panel_nogit ./...` (likewise `w3panel_noconsole`, `w3panel_nomcp`, `w3panel_nostaging`).
 
 ## 5. Running the panel locally
 

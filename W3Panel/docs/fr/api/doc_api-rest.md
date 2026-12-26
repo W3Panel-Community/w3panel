@@ -909,6 +909,21 @@ curl -sS -X POST "$API/sites/www.example.com/restores?confirm=www.example.com" -
   -H 'Content-Type: application/json' -d '{"backup":"2026-12-07T02.00"}'
 ```
 
+Mettre à jour un site relié à un dépôt Git, par exemple à la fin d'une intégration continue. Le corps `{}` est obligatoire :
+
+```sh
+curl -sS -X POST "$API/sites/www.example.com/git/update" -H "$AUTH" \
+  -H 'Content-Type: application/json' -d '{}'
+```
+
+```json
+{"data":{"id":"4c97ed80dea96946","kind":"git.update","target":"www.example.com","status":"pending","keyName":"deploy-ci","createdAt":"2026-12-26T20:35:26Z"},"meta":{"message":"tâche lancée : suivre GET /api/v1/jobs/4c97ed80dea96946"}}
+```
+
+- Clé conseillée : un compte client qui n'a que ce site, et la seule portée `git:write`. Ajouter `jobs:read` pour suivre la tâche. Une réponse 202 dit que la tâche est lancée, pas qu'elle a réussi.
+- Une clé exige des adresses autorisées : l'appel convient à un serveur d'adresse fixe, mal aux exécuteurs hébergés de GitHub, dont les adresses changent.
+- Le module Git doit être activé et permis pour le site. Une clé SSH protégée par une passphrase ne convient pas à un appel automatique : il faudrait écrire la passphrase dans le corps.
+
 Surveillance (code 200 ou 503) :
 
 ```sh

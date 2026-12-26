@@ -355,6 +355,8 @@ w3panel-restore-files swap <account> [exclusion...]  # run by the panel (sudo -u
 w3panel-restore-files rollback <account>             # run by the panel (sudo -u <account>)
 ```
 
+The `staging-*` subcommands of the same program copy the files of a staging site: [staging.md](staging.md).
+
 | Function | Role |
 |---|---|
 | `restorefiles.Extract(r, home, user)` | extracts the `home/<user>/…` members into `~/.w3panel-restore/files` (recreated empty). Refuses the whole archive (`ErrUnsafe`) for an absolute path, `..`, a member under a link or an outgoing hard link; does not create symbolic links pointing outside the folder nor special files (`Refused`); ignores members outside the site (`Ignored`); reads `site-settings.json` and `site-vhost` without extracting them; strips setuid, setgid and sticky. `ErrTruncated` without an end marker, `ErrEmpty` without any site file. Lists limited to 200 names (`Omitted`) |

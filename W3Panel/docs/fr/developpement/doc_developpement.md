@@ -73,7 +73,7 @@ Règles du projet (`README.md`, « Conventions du code », `docs/fr/architecture
   ([`../modules/doc_systeme-root.md`](../modules/doc_systeme-root.md)).
 - **Modules** : le cœur n'importe jamais `internal/modules/…` ; un module n'importe que le contrat
   `internal/module`, ses propres paquets et quelques paquets feuilles (`TestImportBoundaries`). Chaque module
-  s'exclut par une étiquette de construction (`w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`,
+  s'exclut par une étiquette de construction (`w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`, `w3panel_nostaging`,
   fichiers `cmd/<binaire>/modules_<nom>.go`). Voir [`../modules/doc_modules-optionnels.md`](../modules/doc_modules-optionnels.md).
 - **Migrations** : fichiers numérotés `internal/store/sql/NNNN_nom.sql`, ajouts seulement, jamais de réécriture
   d'une migration publiée ([`../donnees/doc_modele-donnees.md`](../donnees/doc_modele-donnees.md)).
@@ -132,7 +132,7 @@ Points à connaître :
   relancer `make front` avant `go test` après toute modification de `web/`.
 - **Boucle sur le front** : `cd web && npm run dev` lance `vite build --watch` ; le binaire Go embarquant le front,
   il faut le recompiler après chaque reconstruction.
-- **Sans un module** : `go build -tags w3panel_nogit ./...` (de même `w3panel_noconsole`, `w3panel_nomcp`).
+- **Sans un module** : `go build -tags w3panel_nogit ./...` (de même `w3panel_noconsole`, `w3panel_nomcp`, `w3panel_nostaging`).
 
 ## 5. Lancer le panneau en local
 

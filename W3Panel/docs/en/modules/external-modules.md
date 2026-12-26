@@ -27,7 +27,7 @@ The protocol between the panel and a module is described in [docs/en/modules/ext
 
 | | Built-in modules | Official external modules |
 |---|---|---|
-| Examples | Git, Console, MCP | Dolibarr |
+| Examples | Git, Console, MCP, Staging | Dolibarr |
 | Form | Go packages compiled into the W3Panel binaries | Go programs compiled separately, one process per module |
 | Delivery | in the W3Panel `.deb` package | downloaded from the W3Panel distribution site |
 | Signature | that of the W3Panel package | ed25519-signed catalog, public key compiled into W3Panel |
@@ -269,7 +269,7 @@ A long operation (creating a Dolibarr site takes about 35 s) runs in a **job**:
 
 **Modules page** (administrators):
 
-- **"Built-in modules"** tab: the current page (Git, Console, MCP, per-site access);
+- **"Built-in modules"** tab: the current page (Git, Console, MCP, Staging, per-site access);
 - **"External modules"** tab: the signed catalog. For each module: description, available version, installed version, permissions and hosts. Actions: Install (permission approval window), Update, Disable, Enable, Uninstall, Logs.
 
 **Creation card** (`new_site_card`): a card in `/site/new`, for administrators and site managers, that opens `/site/new/<id>`. The Client role is refused, as for the core's creation pages.
