@@ -344,8 +344,9 @@ mkd $DATA/.config 0700
 install -d -m 0755 "$R/var/log/w3panel" "$R/var/log/w3panel/nginx"
 # Défis Let's Encrypt du domaine personnalisé du panneau (G-088) : servis par nginx sur le port
 # 80 (vhost w3panel-panel-domain.conf), écrits en root par le panneau ; hors du dossier de wpanel,
-# illisible par nginx (cause de l'échec de G-079).
-install -d -m 0755 "$R/var/lib/w3panel" "$R/var/lib/w3panel/acme"
+# illisible par nginx (cause de l'échec de G-079). « .well-known » compris : créé par le panneau
+# d'une version précédente, il était en 0750, que nginx ne traverse pas ; mode remis ici.
+install -d -m 0755 "$R/var/lib/w3panel" "$R/var/lib/w3panel/acme" "$R/var/lib/w3panel/acme/.well-known"
 # Verrou de la configuration de nginx (AM-22) : pris par le panneau, l'API et wpanelctl (compte
 # wpanel) et par w3panel-nginx-modules (root) autour de chaque « écrire, nginx -t, recharger ».
 # Dans un dossier de root : wpanel ne peut que l'ouvrir, pas le remplacer.

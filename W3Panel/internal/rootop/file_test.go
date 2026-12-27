@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"w3panel/internal/phpfpm"
@@ -183,6 +184,30 @@ func TestFileModes(t *testing.T) {
 		if err != nil || st.Mode().Perm() != want.mode || owners[dir] != (owner{0, want.gid}) {
 			t.Errorf("%s : %v %v %+v", dir, st.Mode().Perm(), err, owners[dir])
 		}
+	}
+}
+
+// Les dossiers parents créés avec un dossier géré sont en 0755 même sous le masque du service du
+// panneau (UMask=0027) : en 0750, nginx ne traversait pas « .well-known » et les défis Let's
+// Encrypt du domaine du panneau répondaient 404. Un parent déjà présent garde son mode.
+func TestMkdirParentsIgnoreUmask(t *testing.T) {
+	h, _ := fileHost(t)
+	kept := h.fs("/var/lib/w3panel")
+	if err := os.Chmod(kept, 0o711); err != nil {
+		t.Fatal(err)
+	}
+	old := syscall.Umask(0o027)
+	defer syscall.Umask(old)
+	if code, err := file(h, "", "mkdir", acmeDir); code != 0 || err != nil {
+		t.Fatal(code, err)
+	}
+	for dir := h.fs(acmeDir); dir != kept; dir = filepath.Dir(dir) {
+		if st, err := os.Stat(dir); err != nil || st.Mode().Perm() != 0o755 {
+			t.Errorf("%s : %v %v, attendu 0755", dir, st, err)
+		}
+	}
+	if st, err := os.Stat(kept); err != nil || st.Mode().Perm() != 0o711 {
+		t.Errorf("dossier déjà présent : mode changé (%v %v)", st, err)
 	}
 }
 

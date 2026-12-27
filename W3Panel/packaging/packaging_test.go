@@ -179,6 +179,23 @@ func (e *env) run(t *testing.T, more ...string) (string, string) {
 	return string(log), errb.String()
 }
 
+// Un « .well-known » laissé en 0750 par une version précédente (illisible par nginx : défis du
+// domaine du panneau en 404) est remis en 0755 à la mise à jour.
+func TestSetupRepairsChallengeDir(t *testing.T) {
+	e := newEnv(t)
+	dir := filepath.Join(e.root, "var/lib/w3panel/acme/.well-known")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	e.run(t)
+	if st, err := os.Stat(dir); err != nil || st.Mode().Perm() != 0o755 {
+		t.Errorf("dossier .well-known : %v %v", st, err)
+	}
+}
+
 func TestSetupFreshVM(t *testing.T) {
 	e := newEnv(t)
 	log, _ := e.run(t)

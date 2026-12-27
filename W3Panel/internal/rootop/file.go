@@ -570,7 +570,7 @@ func (h *Host) makeDir(a *accounts, t *target) error {
 	}
 	dir := h.fs(t.path)
 	if t.parents {
-		if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		if err := makeParents(filepath.Dir(dir)); err != nil {
 			return err
 		}
 	}
@@ -584,6 +584,31 @@ func (h *Host) makeDir(a *accounts, t *target) error {
 		return err
 	}
 	return h.chown(dir, gid)
+}
+
+// makeParents crée les dossiers manquants jusqu'à dir, en 0755 quel que soit le masque du
+// processus : lancé par le panneau (UMask=0027), MkdirAll seul les laissait en 0750, et nginx ne
+// traversait pas « .well-known » (défis du domaine du panneau en 404). Un dossier déjà présent
+// garde son mode.
+func makeParents(dir string) error {
+	var missing []string
+	for d := dir; ; d = filepath.Dir(d) {
+		if _, err := os.Lstat(d); err == nil {
+			break
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		missing = append(missing, d)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for _, d := range missing {
+		if err := os.Chmod(d, 0o755); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // wafAuditRenameRe : journal d'audit du pare-feu applicatif au nom d'un domaine, renommé au nom du
