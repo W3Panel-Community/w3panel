@@ -8650,6 +8650,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>ماژول خارجی: یک سایت حذف نشد</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>در حال ایجاد سایت Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>در حال به‌روزرسانی سایت Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>در حال برگرداندن عملیات ناتمام</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>می‌توانید این صفحه را ترک کنید: عملیات ادامه می‌یابد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>این سایت، سایت Staging یک سایت دیگر است. به‌روزرسانی آن از زبانهٔ Staging در سایت اصلی انجام می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>آخرین عملیات با راه‌اندازی مجدد پنل قطع شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>آخرین عملیات ناموفق بود: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>عملیات ناتمام</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>ایجاد سایت Staging به پایان نرسید. آنچه ایجاد شده است را حذف کنید، سپس دوباره شروع کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>به‌روزرسانی به پایان نرسید. سایت Staging را به وضعیت قبلی برگردانید، سپس دوباره شروع کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>سایت اصلی تغییری نکرده است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>حذف سایت Staging ناتمام</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>بازگرداندن وضعیت قبلی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>با مدیر خود تماس بگیرید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>این سایت یک سایت Staging دارد، اما شما به آن دسترسی ندارید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>این سایت، سایت Staging ندارد. از مدیر خود بخواهید آن را ایجاد کند؛ سپس می‌توانید آن را از همین‌جا به‌روزرسانی کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>ایجاد یک سایت Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>سایت Staging نسخه‌ای جدا از این سایت برای آزمایش تغییرات است و دامنه، حساب Linux و پایگاه‌های دادهٔ خودش را دارد. سایت اصلی فقط خوانده می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>حساب Linux</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>سوکت Unix</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>پورت %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>فایل‌هایی که کپی می‌شوند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>نام کاربری برای باز کردن سایت Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>کلمه عبور برای باز کردن سایت Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>مرورگر این نام کاربری و کلمه عبور را می‌خواهد. کلمه عبور را همین حالا یادداشت کنید: دوباره نمایش داده نمی‌شود. می‌توانید آن را در زبانهٔ «حفاظت» سایت Staging تغییر دهید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>ایجاد سایت Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>سایت Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>آخرین کپی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% فایل (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>پوشه‌های مستثناشده</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>این فایل‌ها کپی نشدند: کلمه عبور یکی از پایگاه‌های دادهٔ سایت اصلی در آن‌هاست. آن‌ها را در سایت Staging با تنظیمات خود آن ایجاد کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>گزارش آخرین کپی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>در سایت Staging به همان شکل حفظ شد</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>کپی نشد: حساب سایت اصلی نمی‌تواند آن‌ها را بخواند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>کپی نشد: پیوندهایی که به بیرون از سایت می‌روند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>پایگاه‌های دادهٔ جدید سایت اصلی که اکنون در سایت Staging هم هستند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>%count% نام دیگر فهرست نشده است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>کارهایی که پس از ایجاد سایت Staging باید در آن انجام دهید</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>DNS دامنهٔ %domain% را به این سرور تنظیم کنید، سپس گواهی Let's Encrypt آن را درخواست کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>فایل .env را ایجاد کنید، سپس برنامه را اجرا کنید. تا آن زمان، سایت با خطای 502 پاسخ می‌دهد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>فایل .env و محیط مجازی را ایجاد کنید، وابستگی‌ها را نصب کنید، سپس برنامه را اجرا کنید. تا آن زمان، سایت با خطای 502 پاسخ می‌دهد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>فایل .env یا فایل پیکربندی برنامه را با تنظیمات پایگاه دادهٔ زیر ایجاد کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>کرون‌جاب‌های سایت اصلی کپی نمی‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>تنظیمات پایگاه دادهٔ سایت Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>نام، کاربر و کلمه عبوری که باید در پیکربندی برنامه بنویسید. این کلمه‌های عبور با کلمه‌های عبور سایت اصلی فرق دارند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>نمایش تنظیمات</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>به‌روزرسانی از سایت اصلی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>فایل‌ها و پایگاه‌های دادهٔ سایت Staging با فایل‌ها و پایگاه‌های دادهٔ سایت اصلی جایگزین می‌شوند. تغییرات انجام‌شده در سایت Staging از بین می‌رود، به‌جز در فایل‌هایی که کپی نمی‌شوند. سایت اصلی فقط خوانده می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>فایل‌ها و پایگاه‌های دادهٔ %domain% با فایل‌ها و پایگاه‌های دادهٔ سایت اصلی جایگزین شوند؟ تغییرات انجام‌شده در سایت Staging از بین می‌رود، به‌جز در فایل‌هایی که کپی نمی‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>این فایل‌ها کپی نمی‌شوند: اطلاعات ورود سایت اصلی (پایگاه داده، ایمیل، پرداخت) در آن‌هاست. آن‌ها را در سایت Staging با پایگاه داده و نشانی خود آن و کلیدهای آزمایشی ایجاد کنید. بدون آن‌ها ممکن است برنامه اجرا نشود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>فایل‌هایی که از قبل در سایت Staging هستند حفظ می‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>اگر برنامه داده‌های پایگاه دادهٔ خود را رمزگذاری می‌کند (APP_KEY در Laravel)، فقط همان کلید را دوباره به کار ببرید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>فایل‌های .env و پوشه‌های .git و .claude هرگز کپی نمی‌شوند؛ همچنین هیچ فایلی که کلمه عبور پایگاه دادهٔ سایت اصلی را در خود دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: فایل wp-config.php کپی نمی‌شود؛ سایت Staging فایل خودش را با پایگاه دادهٔ خودش دریافت می‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>پوشه‌هایی که نباید کپی شوند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>پوشه‌های دیگر، هر کدام در یک خط، نسبت به پوشهٔ سایت</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>فقط چیزی را مستثنا کنید که سایت بدون آن کار می‌کند: بدون vendor یا node_modules، برنامه تا نصب وابستگی‌هایش اجرا نمی‌شود؛ بدون تصویرها، صفحه‌ها آن‌ها را گم‌شده نشان می‌دهند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>در حال برگرداندن عملیات قبلی که قطع شده بود</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>در حال خواندن پایگاه‌های دادهٔ سایت اصلی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>در حال کپی فایل‌ها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>در حال قرار دادن فایل‌ها در جای خود</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>در حال وارد کردن پایگاه‌های داده</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>در حال تغییر نشانی WordPress</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>کپی ناموفق بود: در حال بازگرداندن وضعیت قبلی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>در حال بررسی سایت</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>عملیات دیگری روی یکی از این دو سایت در حال انجام است: پس از پایان آن دوباره تلاش کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>عملیاتی برای این سایت در حال انجام است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>تنظیمات پایگاه داده خوانده نشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>سایت Staging ایجاد نشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>سایت Staging به‌روزرسانی نشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>عملیات ناتمام برگردانده نشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>فایل‌های سایت اصلی بررسی نشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>یک سایت را در یک سایت Staging جدا با دامنه، حساب و پایگاه‌های دادهٔ خودش کپی کنید، سپس آن را از سایت اصلی به‌روزرسانی کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>نام %name% بیش از حد طولانی است: حداکثر %limit% نویسه.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>نام %name% را پایگاه داده یا کاربر پایگاه دادهٔ دیگری استفاده می‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% یک سایت Staging است: نمی‌تواند خودش سایت Staging داشته باشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>سایتی از این نوع چیزی برای کپی به سایت Staging ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>پوشهٔ ریشهٔ %domain% یکی از پوشه‌های htdocs نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>دامنهٔ %domain% در دسترس نیست: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>کاربر سایت %user% در دسترس نیست: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>نسخهٔ %type% که %domain% استفاده می‌کند در این سرور موجود نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>حداکثر %limit% پوشه را می‌توان مستثنا کرد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>این پوشه را نمی‌توان مستثنا کرد: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>فضای دیسک کافی نیست: کپی به %need% مگابایت فضای خالی نیاز دارد و %free% مگابایت موجود است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>سهمیهٔ دیسک سایت Staging (%quota% مگابایت) کم است: کپی به %need% مگابایت نیاز دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>برای احراز هویت HTTP سایت Staging، نام کاربری و کلمه عبور لازم است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>نام کاربری یا کلمه عبور احراز هویت HTTP معتبر نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>سایت Staging مربوط به %domain% دیگر وجود ندارد. دوباره آن را ایجاد کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>پوشهٔ کاری %folder% سایت Staging حذف نشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress از پایگاه دادهٔ %database% استفاده می‌کند که در W3Panel پایگاه دادهٔ این سایت نیست: فایل wp-config.php را خودتان بنویسید و نشانی سایت را تغییر دهید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>پایگاه دادهٔ %database% کاربری با دسترسی خواندن و نوشتن ندارد: فایل wp-config.php را خودتان بنویسید و نشانی سایت را تغییر دهید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>فایل wp-config.php سایت Staging به‌جای %database% از پایگاه دادهٔ %other% استفاده می‌کند: نشانی سایت تغییر نکرد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>نام‌هایی که با "staging-" شروع می‌شوند برای سایت‌های Staging رزرو شده‌اند.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

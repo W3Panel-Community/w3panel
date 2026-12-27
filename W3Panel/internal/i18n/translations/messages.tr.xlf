@@ -8650,6 +8650,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>Harici modül: bir site kaldırılamadı</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>Staging sitesi oluşturuluyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>Staging sitesi yenileniyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>Yarıda kalan işlem geri alınıyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>Bu sayfadan ayrılabilirsiniz: işlem devam eder.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>Bu site, başka bir sitenin Staging sitesidir. Canlı sitenin Staging sekmesinden yenilenir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>Son işlem, panelin yeniden başlatılmasıyla yarıda kaldı.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>Son işlem başarısız oldu: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>Yarıda kalan işlem</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>Staging sitesinin oluşturulması tamamlanmadı. Oluşturulanları kaldırın, ardından yeniden başlayın.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>Yenileme tamamlanmadı. Staging sitesini önceki durumuna döndürün, ardından yeniden başlayın.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>Canlı site değiştirilmedi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>Tamamlanmamış Staging sitesini kaldır</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>Önceki duruma döndür</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>Yöneticinizle iletişime geçin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>Bu sitenin bir Staging sitesi var, ancak ona erişiminiz yok.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>Bu sitenin Staging sitesi yok. Yöneticinizden oluşturmasını isteyin; ardından buradan yenileyebilirsiniz.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>Staging sitesi oluştur</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>Staging sitesi, değişiklikleri denemek için bu sitenin ayrı bir kopyasıdır. Kendi alan adı, Linux hesabı ve veritabanları vardır. Canlı site yalnızca okunur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>Linux hesabı</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>Unix soketi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>Port %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>Kopyalanacak dosyalar</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>Staging sitesini açmak için kullanıcı adı</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>Staging sitesini açmak için parola</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>Tarayıcı bu kullanıcı adını ve parolayı sorar. Parolayı şimdi not edin: bir daha gösterilmez. Staging sitesinin Koruma sekmesinden değiştirilebilir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>Staging sitesini oluştur</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>Staging sitesi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>Son kopyalama</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% dosya (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>Hariç tutulan dizinler</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>Bu dosyalar kopyalanmadı: canlı sitenin bir veritabanı parolasını içeriyorlar. Onları Staging sitesinde kendi ayarlarıyla oluşturun.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>Son kopyalamanın raporu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>Staging sitesinde olduğu gibi korunanlar</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>Kopyalanmadı: canlı sitenin hesabı bunları okuyamıyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>Kopyalanmadı: sitenin dışına çıkan bağlantılar</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>Canlı sitenin yeni veritabanları, artık Staging sitesinde de var</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>%count% ad daha listelenmedi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>Staging sitesi oluşturulduktan sonra yapılacaklar</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>%domain% alan adının DNS kaydını bu sunucuya yönlendirin, ardından Let's Encrypt sertifikasını isteyin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>.env dosyasını oluşturun, ardından uygulamayı başlatın. O zamana kadar site 502 hatasıyla yanıt verir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>.env dosyasını ve sanal ortamı oluşturun, bağımlılıkları kurun, ardından uygulamayı başlatın. O zamana kadar site 502 hatasıyla yanıt verir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>.env dosyasını veya uygulamanın yapılandırma dosyasını aşağıdaki veritabanı ayarlarıyla oluşturun.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>Canlı sitenin zamanlanmış görevleri kopyalanmaz.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>Staging sitesinin veritabanı ayarları</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>Uygulamanın yapılandırmasına yazılacak ad, kullanıcı ve parola. Parolalar canlı sitenin parolaları değildir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>Ayarları göster</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>Canlı siteden yenile</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>Staging sitesinin dosyaları ve veritabanları, canlı sitenin dosyaları ve veritabanlarıyla değiştirilir. Kopyalanmayan dosyalar dışında, Staging sitesinde yapılan değişiklikler kaybolur. Canlı site yalnızca okunur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>%domain% sitesinin dosyaları ve veritabanları, canlı sitenin dosyaları ve veritabanlarıyla değiştirilsin mi? Kopyalanmayan dosyalar dışında, Staging sitesinde yapılan değişiklikler kaybolur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>Bu dosyalar kopyalanmayacak: canlı sitenin kimlik bilgilerini içeriyorlar (veritabanı, e-posta, ödeme). Onları Staging sitesinde kendi veritabanı, kendi adresi ve test anahtarlarıyla oluşturun. Bunlar olmadan uygulama başlamayabilir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>Staging sitesinde zaten bulunanlar korunur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>Uygulama, veritabanındaki verileri şifreliyorsa (Laravel'de APP_KEY), yalnızca bu anahtarı yeniden kullanın.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>.env dosyaları ile .git ve .claude dizinleri asla kopyalanmaz; canlı sitenin veritabanı parolasını içeren dosyalar da kopyalanmaz.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: wp-config.php dosyası kopyalanmaz; Staging sitesi, kendi veritabanıyla birlikte kendi dosyasını alır.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>Kopyalamanın dışında tutulacak dizinler</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>Diğer dizinler, her satıra bir tane, site dizinine göre</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>Yalnızca sitenin onsuz çalışabileceği öğeleri hariç tutun: vendor veya node_modules olmadan uygulama, bağımlılıkları kurulana kadar başlamaz; görseller olmadan sayfalarda eksik görünürler.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>Yarıda kalan önceki işlem geri alınıyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>Canlı sitenin veritabanları okunuyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>Dosyalar kopyalanıyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>Dosyalar yerlerine yerleştiriliyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>Veritabanları içe aktarılıyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>WordPress adresi değiştiriliyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>Kopyalama başarısız oldu: önceki duruma dönülüyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>Site denetleniyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>İki siteden birinde başka bir işlem çalışıyor: tamamlandığında yeniden deneyin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>Bu site için zaten bir işlem çalışıyor.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>Veritabanı ayarları okunamadı.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>Staging sitesi oluşturulamadı.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>Staging sitesi yenilenemedi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>Yarıda kalan işlem geri alınamadı.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>Canlı sitenin dosyaları incelenemedi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>Bir siteyi, kendi alan adı, hesabı ve veritabanları olan ayrı bir Staging sitesine kopyalayın, ardından canlı siteden yenileyin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>%name% adı çok uzun: en fazla %limit% karakter.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>%name% adı başka bir veritabanı veya veritabanı kullanıcısı tarafından zaten kullanılıyor.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% bir Staging sitesidir: kendi Staging sitesi olamaz.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>Bu türdeki bir sitenin Staging sitesine kopyalanacak bir şeyi yoktur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>%domain% sitesinin kök dizini htdocs içindeki bir klasör değil.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>%domain% alan adı kullanılamıyor: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>%user% site kullanıcısı kullanılamıyor: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>%domain% sitesinin kullandığı %type% sürümü bu sunucuda yok.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>En fazla %limit% dizin hariç tutulabilir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>Bu dizin hariç tutulamaz: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>Yeterli disk alanı yok: kopyalama için %need% MB boş alan gerekiyor, %free% MB var.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>Staging sitesinin disk kotası (%quota% MB) çok küçük: kopyalama için %need% MB gerekiyor.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>Staging sitesinin HTTP kimlik doğrulaması için kullanıcı adı ve parola gereklidir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>HTTP kimlik doğrulamasının kullanıcı adı veya parolası geçerli değil.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>%domain% sitesinin Staging sitesi artık yok. Yeniden oluşturun.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>Staging sitesinin %folder% çalışma klasörü kaldırılamadı.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress, W3Panel'de bu siteye ait olmayan %database% veritabanını kullanıyor: wp-config.php dosyasını kendiniz yazın ve site adresini kendiniz değiştirin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>%database% veritabanının okuma ve yazma yetkili kullanıcısı yok: wp-config.php dosyasını kendiniz yazın ve site adresini kendiniz değiştirin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>Staging sitesinin wp-config.php dosyası %database% yerine %other% veritabanını kullanıyor: site adresi değiştirilmedi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>"staging-" ile başlayan adlar Staging siteleri için ayrılmıştır.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

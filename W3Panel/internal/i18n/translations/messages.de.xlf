@@ -8655,6 +8655,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>Externes Modul: Eine Site konnte nicht entfernt werden</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>Staging-Site wird erstellt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>Staging-Site wird aktualisiert</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>Unterbrochener Vorgang wird rückgängig gemacht</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>Sie können diese Seite verlassen: Der Vorgang läuft weiter.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>Diese Site ist die Staging-Site einer anderen Site. Sie wird über den Tab Staging der Produktions-Site aktualisiert.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>Der letzte Vorgang wurde durch einen Neustart des Panels unterbrochen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>Der letzte Vorgang ist fehlgeschlagen: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>Unterbrochener Vorgang</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>Das Erstellen der Staging-Site wurde nicht abgeschlossen. Entfernen Sie, was erstellt wurde, und beginnen Sie dann erneut.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>Die Aktualisierung wurde nicht abgeschlossen. Versetzen Sie die Staging-Site in ihren vorherigen Zustand zurück und beginnen Sie dann erneut.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>Die Produktions-Site wurde nicht verändert.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>Unfertige Staging-Site entfernen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>Vorherigen Zustand wiederherstellen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>Wenden Sie sich an Ihren Administrator.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>Diese Site hat eine Staging-Site, aber Sie haben keinen Zugriff darauf.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>Diese Site hat keine Staging-Site. Bitten Sie Ihren Administrator, sie zu erstellen; danach können Sie sie von hier aus aktualisieren.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>Eine Staging-Site erstellen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>Eine Staging-Site ist eine getrennte Kopie dieser Site, um Änderungen zu testen. Sie hat eine eigene Domain, ein eigenes Linux-Konto und eigene Datenbanken. Die Produktions-Site wird nur gelesen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>Linux-Konto</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>Unix-Socket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>Port %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>Zu kopierende Dateien</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>Benutzername zum Öffnen der Staging-Site</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>Passwort zum Öffnen der Staging-Site</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>Der Browser fragt nach diesem Benutzernamen und Passwort. Notieren Sie das Passwort jetzt: Es wird nicht noch einmal angezeigt. Es kann im Tab Schutz der Staging-Site geändert werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>Staging-Site erstellen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>Staging-Site</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>Letzte Kopie</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% Dateien (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>Ausgeschlossene Verzeichnisse</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>Diese Dateien wurden nicht kopiert: Sie enthalten ein Datenbankpasswort der Produktions-Site. Erstellen Sie sie auf der Staging-Site mit deren eigenen Einstellungen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>Bericht der letzten Kopie</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>Auf der Staging-Site unverändert beibehalten</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>Nicht kopiert: Das Konto der Produktions-Site kann sie nicht lesen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>Nicht kopiert: Links, die aus der Site herausführen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>Neue Datenbanken der Produktions-Site, jetzt auch auf der Staging-Site</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>%count% weitere Namen werden nicht aufgeführt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>Nach dem Erstellen auf der Staging-Site zu tun</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>Richten Sie das DNS von %domain% auf diesen Server und fordern Sie dann das Let's-Encrypt-Zertifikat an.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>Erstellen Sie die Datei .env und starten Sie dann die Anwendung. Bis dahin antwortet die Site mit Fehler 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>Erstellen Sie die Datei .env und die virtuelle Umgebung, installieren Sie die Abhängigkeiten und starten Sie dann die Anwendung. Bis dahin antwortet die Site mit Fehler 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>Erstellen Sie die Datei .env oder die Konfigurationsdatei der Anwendung mit den Datenbankeinstellungen unten.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>Die Cron Jobs der Produktions-Site werden nicht kopiert.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>Datenbankeinstellungen der Staging-Site</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>Name, Benutzer und Passwort für die Konfiguration der Anwendung. Die Passwörter sind nicht die der Produktions-Site.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>Einstellungen anzeigen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>Aus der Produktion aktualisieren</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>Die Dateien und Datenbanken der Staging-Site werden durch die der Produktions-Site ersetzt. Änderungen auf der Staging-Site gehen verloren, außer in den Dateien, die nicht kopiert werden. Die Produktions-Site wird nur gelesen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>Die Dateien und Datenbanken von %domain% durch die der Produktions-Site ersetzen? Änderungen auf der Staging-Site gehen verloren, außer in den Dateien, die nicht kopiert werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>Diese Dateien werden nicht kopiert: Sie enthalten die Zugangsdaten der Produktions-Site (Datenbank, E-Mails, Zahlungen). Erstellen Sie sie auf der Staging-Site mit deren eigener Datenbank, eigener Adresse und Testschlüsseln. Ohne sie startet die Anwendung möglicherweise nicht.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>Die auf der Staging-Site bereits vorhandenen bleiben erhalten.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>Wenn die Anwendung Daten in ihrer Datenbank verschlüsselt (APP_KEY in Laravel), übernehmen Sie nur diesen Schlüssel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>Die .env-Dateien und die Verzeichnisse .git und .claude werden nie kopiert, ebenso wenig Dateien, die ein Datenbankpasswort der Produktions-Site enthalten.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: Die Datei wp-config.php wird nicht kopiert; die Staging-Site erhält eine eigene, mit eigener Datenbank.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>Von der Kopie auszuschließende Verzeichnisse</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>Weitere Verzeichnisse, eines pro Zeile, ausgehend vom Verzeichnis der Site</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>Schließen Sie nur aus, worauf die Site verzichten kann: Ohne vendor oder node_modules startet die Anwendung erst, wenn ihre Abhängigkeiten installiert sind; ohne die Bilder fehlen diese auf den Seiten.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>Der vorherige, unterbrochene Vorgang wird rückgängig gemacht</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>Datenbanken der Produktions-Site werden gelesen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>Dateien werden kopiert</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>Dateien werden an ihren Platz gebracht</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>Datenbanken werden importiert</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>Adresse von WordPress wird geändert</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>Die Kopie ist fehlgeschlagen: Der vorherige Zustand wird wiederhergestellt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>Site wird überprüft</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>Auf einer der beiden Sites läuft gerade ein anderer Vorgang: Versuchen Sie es erneut, wenn er beendet ist.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>Für diese Site läuft bereits ein Vorgang.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>Die Datenbankeinstellungen konnten nicht gelesen werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>Die Staging-Site konnte nicht erstellt werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>Die Staging-Site konnte nicht aktualisiert werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>Der unterbrochene Vorgang konnte nicht rückgängig gemacht werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>Die Dateien der Produktions-Site konnten nicht untersucht werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>Kopieren Sie eine Site auf eine getrennte Staging-Site mit eigener Domain, eigenem Konto und eigenen Datenbanken und aktualisieren Sie sie dann aus der Produktion.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>Der Name %name% ist zu lang: höchstens %limit% Zeichen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>Der Name %name% wird bereits von einer anderen Datenbank oder einem anderen Datenbankbenutzer verwendet.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% ist eine Staging-Site: Sie kann keine eigene Staging-Site haben.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>Eine Site dieses Typs hat nichts, was auf eine Staging-Site kopiert werden könnte.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>Das Stammverzeichnis von %domain% ist kein Ordner in htdocs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>Die Domain %domain% ist nicht verfügbar: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>Der Website-Benutzer %user% ist nicht verfügbar: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>Die von %domain% verwendete Version von %type% ist auf diesem Server nicht verfügbar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>Es können höchstens %limit% Verzeichnisse ausgeschlossen werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>Dieses Verzeichnis kann nicht ausgeschlossen werden: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>Nicht genug Speicherplatz: Die Kopie benötigt %need% MB freien Platz, verfügbar sind %free% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>Das Speicherkontingent der Staging-Site (%quota% MB) ist zu klein: Die Kopie benötigt %need% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>Für die HTTP-Authentifizierung der Staging-Site sind ein Benutzername und ein Passwort erforderlich.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>Der Benutzername oder das Passwort der HTTP-Authentifizierung ist nicht gültig.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>Die Staging-Site von %domain% existiert nicht mehr. Erstellen Sie sie erneut.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>Der Arbeitsordner %folder% der Staging-Site konnte nicht entfernt werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress verwendet die Datenbank %database%, die in W3Panel keine Datenbank dieser Site ist: Schreiben Sie wp-config.php selbst und ändern Sie die Adresse der Site selbst.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>Die Datenbank %database% hat keinen Benutzer mit Lese- und Schreibrechten: Schreiben Sie wp-config.php selbst und ändern Sie die Adresse der Site selbst.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>Die wp-config.php der Staging-Site verwendet die Datenbank %other% statt %database%: Die Adresse der Site wurde nicht geändert.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>Namen, die mit "staging-" beginnen, sind für Staging-Sites reserviert.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

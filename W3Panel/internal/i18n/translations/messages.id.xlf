@@ -8654,6 +8654,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>Modul eksternal: sebuah situs tidak dapat dihapus</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>Membuat situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>Memperbarui situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>Membatalkan operasi yang terputus</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>Anda dapat meninggalkan halaman ini: operasi tetap berjalan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>Situs ini adalah situs Staging dari situs lain. Situs ini diperbarui dari tab Staging di situs produksi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>Operasi terakhir terputus karena panel dimulai ulang.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>Operasi terakhir gagal: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>Operasi yang terputus</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>Pembuatan situs Staging belum selesai. Hapus yang sudah dibuat, lalu mulai lagi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>Pembaruan belum selesai. Kembalikan situs Staging ke keadaan sebelumnya, lalu mulai lagi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>Situs produksi tidak diubah.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>Hapus situs Staging yang belum selesai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>Kembalikan keadaan sebelumnya</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>Hubungi administrator Anda.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>Situs ini memiliki situs Staging, tetapi Anda tidak memiliki akses ke sana.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>Situs ini tidak memiliki situs Staging. Minta administrator Anda membuatnya; setelah itu Anda dapat memperbaruinya dari sini.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>Buat situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>Situs Staging adalah salinan terpisah dari situs ini untuk menguji perubahan. Situs tersebut memiliki domain, akun Linux, dan database sendiri. Situs produksi hanya dibaca.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>Akun Linux</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>Socket Unix</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>Port: %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>File yang akan disalin</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>Nama pengguna untuk membuka situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>Kata sandi untuk membuka situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>Browser meminta nama pengguna dan kata sandi ini. Catat kata sandinya sekarang: tidak akan ditampilkan lagi. Kata sandi dapat diubah di tab Perlindungan pada situs Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>Buat situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>Situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>Penyalinan terakhir</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% file (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>Direktori yang dikecualikan</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>File ini tidak disalin: file ini berisi kata sandi database situs produksi. Buat file ini di situs Staging dengan pengaturannya sendiri.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>Laporan penyalinan terakhir</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>Dibiarkan apa adanya di situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>Tidak disalin: akun situs produksi tidak dapat membacanya</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>Tidak disalin: tautan yang mengarah ke luar situs</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>Database baru situs produksi, sekarang juga ada di situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>%count% nama lainnya tidak ditampilkan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>Yang perlu dilakukan di situs Staging setelah dibuat</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>Arahkan DNS %domain% ke server ini, lalu minta sertifikat Let's Encrypt-nya.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>Buat file .env, lalu jalankan aplikasi. Sebelum itu, situs menjawab dengan kesalahan 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>Buat file .env dan lingkungan virtual, instal dependensi, lalu jalankan aplikasi. Sebelum itu, situs menjawab dengan kesalahan 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>Buat file .env atau file konfigurasi aplikasi dengan pengaturan database di bawah ini.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>Tugas cron situs produksi tidak disalin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>Pengaturan database situs Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>Nama, pengguna, dan kata sandi untuk ditulis di konfigurasi aplikasi. Kata sandi ini bukan kata sandi situs produksi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>Tampilkan pengaturan</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>Perbarui dari produksi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>File dan database situs Staging diganti dengan milik situs produksi. Perubahan yang dibuat di situs Staging hilang, kecuali pada file yang tidak disalin. Situs produksi hanya dibaca.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>Ganti file dan database %domain% dengan milik situs produksi? Perubahan yang dibuat di situs Staging akan hilang, kecuali pada file yang tidak disalin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>File ini tidak akan disalin: file ini berisi kredensial situs produksi (database, email, pembayaran). Buat file ini di situs Staging dengan database sendiri, alamat sendiri, dan kunci uji. Tanpa file ini, aplikasi mungkin tidak dapat berjalan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>File yang sudah ada di situs Staging dipertahankan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>Jika aplikasi mengenkripsi data di databasenya (APP_KEY di Laravel), gunakan kembali kunci itu saja.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>File .env serta direktori .git dan .claude tidak pernah disalin, begitu pula file yang berisi kata sandi database situs produksi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: file wp-config.php tidak disalin; situs Staging mendapat file sendiri, dengan database sendiri.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>Direktori yang dikecualikan dari penyalinan</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>Direktori lain, satu per baris, dihitung dari direktori situs</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>Kecualikan hanya yang tidak dibutuhkan situs: tanpa vendor atau node_modules, aplikasi tidak berjalan sampai dependensinya diinstal; tanpa gambar, halaman menampilkannya sebagai gambar yang hilang.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>Membatalkan operasi sebelumnya yang terputus</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>Membaca database situs produksi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>Menyalin file</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>Menempatkan file di lokasinya</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>Mengimpor database</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>Mengubah alamat WordPress</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>Penyalinan gagal: mengembalikan keadaan sebelumnya</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>Memeriksa situs</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>Operasi lain sedang berjalan di salah satu dari kedua situs: coba lagi setelah selesai.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>Sebuah operasi sudah berjalan untuk situs ini.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>Pengaturan database tidak dapat dibaca.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>Situs Staging tidak dapat dibuat.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>Situs Staging tidak dapat diperbarui.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>Operasi yang terputus tidak dapat dibatalkan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>File situs produksi tidak dapat diperiksa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>Salin situs ke situs Staging terpisah, dengan domain, akun, dan database sendiri, lalu perbarui dari produksi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>Nama %name% terlalu panjang: maksimal %limit% karakter.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>Nama %name% sudah digunakan oleh database atau pengguna database lain.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% adalah situs Staging: situs ini tidak dapat memiliki situs Staging sendiri.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>Situs jenis ini tidak memiliki apa pun untuk disalin ke situs Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>Direktori root %domain% bukan folder di dalam htdocs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>Domain %domain% tidak tersedia: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>Pengguna situs %user% tidak tersedia: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>Versi %type% yang digunakan oleh %domain% tidak tersedia di server ini.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>Maksimal %limit% direktori dapat dikecualikan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>Direktori ini tidak dapat dikecualikan: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>Ruang disk tidak cukup: penyalinan membutuhkan %need% MB kosong, tersedia %free% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>Kuota disk situs Staging (%quota% MB) terlalu kecil: penyalinan membutuhkan %need% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>Nama pengguna dan kata sandi wajib diisi untuk autentikasi HTTP situs Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>Nama pengguna atau kata sandi autentikasi HTTP tidak valid.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>Situs Staging dari %domain% sudah tidak ada. Buat lagi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>Folder kerja %folder% di situs Staging tidak dapat dihapus.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress menggunakan database %database%, yang bukan database situs ini di W3Panel: tulis sendiri wp-config.php dan ubah alamat situsnya.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>Database %database% tidak memiliki pengguna dengan hak baca dan tulis: tulis sendiri wp-config.php dan ubah alamat situsnya.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>File wp-config.php situs Staging menggunakan database %other%, bukan %database%: alamat situs tidak diubah.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>Nama yang diawali "staging-" dicadangkan untuk situs Staging.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

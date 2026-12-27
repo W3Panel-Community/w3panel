@@ -8650,6 +8650,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>Внешний модуль: не удалось удалить сайт</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>Создание сайта Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>Обновление сайта Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>Отмена прерванной операции</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>Можно покинуть эту страницу: операция продолжается.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>Это сайт Staging другого сайта. Он обновляется на вкладке Staging рабочего сайта.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>Последняя операция была прервана перезапуском панели.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>Последняя операция не удалась: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>Прерванная операция</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>Создание сайта Staging не завершено. Удалите то, что было создано, затем начните заново.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>Обновление не завершено. Верните сайт Staging в прежнее состояние, затем начните заново.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>Рабочий сайт не изменён.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>Удалить незавершённый сайт Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>Вернуть прежнее состояние</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>Обратитесь к администратору.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>У этого сайта есть сайт Staging, но у вас нет к нему доступа.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>У этого сайта нет сайта Staging. Попросите администратора создать его; после этого вы сможете обновлять его здесь.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>Создать сайт Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>Сайт Staging — это отдельная копия этого сайта для проверки изменений. У него свой домен, своя учётная запись Linux и свои базы данных. Рабочий сайт только читается.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>Учётная запись Linux</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>Unix-сокет</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>Порт %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>Файлы для копирования</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>Имя пользователя для открытия сайта Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>Пароль для открытия сайта Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>Браузер запрашивает эти имя пользователя и пароль. Запишите пароль сейчас: он больше не будет показан. Его можно изменить на вкладке «Защита» сайта Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>Создать сайт Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>Сайт Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>Последнее копирование</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>Файлов: %files% (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>Исключённые каталоги</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>Эти файлы не скопированы: они содержат пароль базы данных рабочего сайта. Создайте их на сайте Staging с его собственными настройками.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>Отчёт о последнем копировании</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>Сохранены без изменений на сайте Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>Не скопированы: учётная запись рабочего сайта не может их прочитать</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>Не скопированы: ссылки, ведущие за пределы сайта</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>Новые базы данных рабочего сайта, теперь есть и на сайте Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>Ещё не показано имён: %count%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>Что сделать на сайте Staging после его создания</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>Направьте DNS домена %domain% на этот сервер, затем запросите для него сертификат Let's Encrypt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>Создайте файл .env, затем запустите приложение. До этого сайт отвечает ошибкой 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>Создайте файл .env и виртуальное окружение, установите зависимости, затем запустите приложение. До этого сайт отвечает ошибкой 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>Создайте файл .env или файл конфигурации приложения с приведёнными ниже настройками базы данных.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>Задачи Cron рабочего сайта не копируются.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>Настройки базы данных сайта Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>Имя базы, пользователь и пароль для записи в конфигурацию приложения. Пароли отличаются от паролей рабочего сайта.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>Показать настройки</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>Обновить с рабочего сайта</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>Файлы и базы данных сайта Staging заменяются файлами и базами рабочего сайта. Изменения, сделанные на сайте Staging, теряются, кроме файлов, которые не копируются. Рабочий сайт только читается.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>Заменить файлы и базы данных сайта %domain% файлами и базами рабочего сайта? Изменения, сделанные на сайте Staging, будут потеряны, кроме файлов, которые не копируются.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>Эти файлы не будут скопированы: они содержат учётные данные рабочего сайта (база данных, почта, платежи). Создайте их на сайте Staging с его собственной базой данных, его собственным адресом и тестовыми ключами. Без них приложение может не запуститься.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>Те, что уже есть на сайте Staging, сохраняются.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>Если приложение шифрует данные в своей базе (APP_KEY в Laravel), используйте повторно только этот ключ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>Файлы .env и каталоги .git и .claude никогда не копируются, как и любой файл, содержащий пароль базы данных рабочего сайта.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: файл wp-config.php не копируется; сайт Staging получает свой, со своей базой данных.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>Каталоги, исключаемые из копирования</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>Другие каталоги, по одному в строке, относительно каталога сайта</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>Исключайте только то, без чего сайт может обойтись: без vendor или node_modules приложение не запустится, пока не установлены его зависимости; без изображений на страницах будет видно, что их нет.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>Отмена предыдущей операции, которая была прервана</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>Чтение баз данных рабочего сайта</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>Копирование файлов</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>Размещение файлов на месте</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>Импорт баз данных</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>Изменение адреса WordPress</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>Копирование не удалось: возврат прежнего состояния</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>Проверка сайта</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>На одном из двух сайтов выполняется другая операция: повторите попытку, когда она завершится.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>Для этого сайта уже выполняется операция.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>Не удалось прочитать настройки базы данных.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>Не удалось создать сайт Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>Не удалось обновить сайт Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>Не удалось отменить прерванную операцию.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>Не удалось проверить файлы рабочего сайта.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>Копируйте сайт на отдельный сайт Staging со своим доменом, учётной записью и базами данных, затем обновляйте его с рабочего сайта.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>Имя %name% слишком длинное: допустимое число символов — не более %limit%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>Имя %name% уже используется другой базой данных или другим пользователем базы данных.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% — это сайт Staging: у него не может быть своего сайта Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>У сайта этого типа нечего копировать на сайт Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>Корневой каталог сайта %domain% не является папкой в htdocs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>Домен %domain% недоступен: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>Пользователь сайта %user% недоступен: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>Версия %type%, которую использует %domain%, недоступна на этом сервере.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>Можно исключить не более %limit% каталогов.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>Этот каталог нельзя исключить: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>Недостаточно места на диске: для копирования нужно %need% МБ, свободно %free% МБ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>Дисковая квота сайта Staging (%quota% МБ) слишком мала: для копирования нужно %need% МБ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>Для HTTP-аутентификации сайта Staging нужны имя пользователя и пароль.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>Имя пользователя или пароль HTTP-аутентификации недействительны.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>Сайт Staging для %domain% больше не существует. Создайте его снова.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>Не удалось удалить рабочую папку %folder% сайта Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress использует базу данных %database%, которая не является базой этого сайта в W3Panel: создайте wp-config.php и измените адрес сайта самостоятельно.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>У базы данных %database% нет пользователя с правами чтения и записи: создайте wp-config.php и измените адрес сайта самостоятельно.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>Файл wp-config.php сайта Staging использует базу данных %other% вместо %database%: адрес сайта не изменён.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>Имена, начинающиеся с "staging-", зарезервированы для сайтов Staging.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

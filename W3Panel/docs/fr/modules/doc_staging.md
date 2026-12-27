@@ -61,7 +61,7 @@ La création se fait en arrière-plan ; la page suit son avancement et peut êtr
 
 W3Panel ne démarre pas les applications Node.js et Python, en production non plus. Avant leur démarrage, le Staging répond 502. L'onglet indique le port ou la socket à utiliser : ils sont différents de ceux de la production.
 
-**Show the settings** affiche les réglages SQL du Staging, prêts à coller (noms de variables de Laravel) :
+**Afficher les réglages** affiche les réglages SQL du Staging, prêts à coller (noms de variables de Laravel) :
 
 ```
 DB_HOST=127.0.0.1
@@ -119,8 +119,8 @@ Les droits sont revérifiés à chaque demande. Événements d'audit : `STAGING_
 
 | Message | Que faire |
 |---|---|
-| « Not enough disk space » | libérer de la place : une copie demande la taille des fichiers, trois fois celle des bases et 1 Go de marge |
-| « Another operation is running on one of the two sites » | attendre la fin de la sauvegarde ou du déploiement en cours |
+| « Espace disque insuffisant » | libérer de la place : une copie demande la taille des fichiers, trois fois celle des bases et 1 Go de marge |
+| « Une autre opération est en cours sur l'un des deux sites » | attendre la fin de la sauvegarde ou du déploiement en cours |
 | erreur 502 | l'application Node.js ou Python du Staging n'est pas démarrée, ou écoute ailleurs |
 | erreur 401 | nom et mot de passe HTTP du Staging, dans son onglet Protection |
 
@@ -129,7 +129,7 @@ Les droits sont revérifiés à chaque demande. Événements d'audit : `STAGING_
 | Partie | Rôle |
 |---|---|
 | `internal/modules/staging` | onglet, droits, lien entre les deux sites, suivi, audit |
-| `internal/module/staging.go` | contrat `StagingHost` : opérations prêtées par le cœur au seul module `staging` (liste fermée `stagingModules`) |
+| `internal/module/staging.go` | contrat `StagingHost` : opérations prêtées par le cœur au seul module `staging` (liste fermée `stagingModules`) ; un refus ou un avertissement (`StagingMessage`) garde ses valeurs à part, pour que son texte se traduise |
 | `internal/sitestaging` | création, copie, actualisation, retour arrière, reprise |
 | `internal/stagingfiles` | fichiers, exécuté par `w3panel-restore-files staging-*` sous le compte de chaque site |
 | `internal/stagingname` | noms et préfixe réservé : `staging-` est refusé pour un compte, une base ou un utilisateur SQL ordinaires |

@@ -160,7 +160,7 @@
     <form method="post" action="/site/{{ site.domainName }}/staging/refresh" class="form-modern space-y-4">
       <input type="hidden" name="_token" value="{{ csrf_token(csrfStaging) }}">
       {% include 'Module/Staging/copy.html.twig' %}
-      <div class="flex justify-end"><button type="submit" class="btn btn-primary" data-confirm="{{ t("Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.", {'%domain%': staging.domain}) }}" data-confirm-label="{{ t("Refresh") }}">{{ icon('refresh', 'size-4') }}{{ t("Refresh from production") }}</button></div>
+      <div class="flex justify-end"><button type="submit" class="btn btn-primary" data-confirm="{{ t("Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.", {'%domain%': staging.domain}) }}" data-confirm-label="{{ t("Refresh from production") }}">{{ icon('refresh', 'size-4') }}{{ t("Refresh from production") }}</button></div>
     </form>
     {% endif %}
   </div>

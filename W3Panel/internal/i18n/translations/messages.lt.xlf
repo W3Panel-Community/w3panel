@@ -8651,6 +8651,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>Išorinis modulis: nepavyko pašalinti svetainės</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>Kuriama Staging svetainė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>Atnaujinama Staging svetainė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>Atšaukiama nutraukta operacija</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>Galite išeiti iš šio puslapio: operacija tęsiama.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>Ši svetainė yra kitos svetainės Staging svetainė. Ji atnaujinama gamybinės svetainės skirtuke „Staging“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>Paskutinę operaciją nutraukė skydelio paleidimas iš naujo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>Paskutinė operacija nepavyko: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>Nutraukta operacija</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>Staging svetainės kūrimas nebuvo baigtas. Pašalinkite, kas buvo sukurta, ir pradėkite iš naujo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>Atnaujinimas nebuvo baigtas. Grąžinkite Staging svetainės ankstesnę būseną ir pradėkite iš naujo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>Gamybinė svetainė nebuvo pakeista.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>Pašalinti nebaigtą Staging svetainę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>Grąžinti ankstesnę būseną</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>Kreipkitės į administratorių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>Ši svetainė turi Staging svetainę, bet jūs neturite prieigos prie jos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>Ši svetainė neturi Staging svetainės. Paprašykite administratoriaus ją sukurti; tada galėsite ją atnaujinti čia.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>Sukurti Staging svetainę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>Staging svetainė yra atskira šios svetainės kopija pakeitimams išbandyti. Ji turi savo domeną, Linux paskyrą ir duomenų bazes. Gamybinė svetainė tik skaitoma.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>Linux paskyra</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>Unix lizdas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>Prievadas %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>Kopijuojami failai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>Vartotojo vardas Staging svetainei atidaryti</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>Slaptažodis Staging svetainei atidaryti</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>Naršyklė paprašys šio vartotojo vardo ir slaptažodžio. Užsirašykite slaptažodį dabar: jis daugiau nebus rodomas. Jį galima pakeisti Staging svetainės skirtuke „Apsauga“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>Sukurti Staging svetainę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>Staging svetainė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>Paskutinis kopijavimas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>Failų: %files% (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>Neįtraukti katalogai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>Šie failai nenukopijuoti: juose yra gamybinės svetainės duomenų bazės slaptažodis. Sukurkite juos Staging svetainėje su jos pačios nustatymais.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>Paskutinio kopijavimo ataskaita</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>Staging svetainėje palikta, kaip buvo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>Nenukopijuota: gamybinės svetainės paskyra negali jų perskaityti</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>Nenukopijuota: nuorodos, vedančios už svetainės ribų</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>Naujos gamybinės svetainės duomenų bazės, dabar esančios ir Staging svetainėje</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>Sąraše nerodomų pavadinimų: %count%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>Ką atlikti Staging svetainėje ją sukūrus</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>Nukreipkite domeno %domain% DNS į šį serverį, tada užsakykite jo Let's Encrypt sertifikatą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>Sukurkite .env failą, tada paleiskite aplikaciją. Iki tol svetainė atsakys klaida 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>Sukurkite .env failą ir virtualią aplinką, įdiekite priklausomybes, tada paleiskite aplikaciją. Iki tol svetainė atsakys klaida 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>Sukurkite .env failą arba aplikacijos konfigūracijos failą su žemiau pateiktais duomenų bazės nustatymais.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>Gamybinės svetainės cron užduotys nekopijuojamos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>Staging svetainės duomenų bazių nustatymai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>Pavadinimas, vartotojas ir slaptažodis, kuriuos reikia įrašyti į aplikacijos konfigūraciją. Slaptažodžiai skiriasi nuo gamybinės svetainės slaptažodžių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>Rodyti nustatymus</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>Atnaujinti iš gamybinės svetainės</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>Staging svetainės failai ir duomenų bazės pakeičiami gamybinės svetainės failais ir duomenų bazėmis. Staging svetainėje atlikti pakeitimai prarandami, išskyrus nekopijuojamuose failuose. Gamybinė svetainė tik skaitoma.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>Pakeisti svetainės %domain% failus ir duomenų bazes gamybinės svetainės failais ir duomenų bazėmis? Staging svetainėje atlikti pakeitimai bus prarasti, išskyrus nekopijuojamuose failuose.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>Šie failai nebus kopijuojami: juose yra gamybinės svetainės prisijungimo duomenys (duomenų bazės, el. pašto, mokėjimų). Sukurkite juos Staging svetainėje su jos pačios duomenų baze, jos pačios adresu ir bandomaisiais raktais. Be jų aplikacija gali nepasileisti.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>Tie, kurie Staging svetainėje jau yra, paliekami.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>Jei aplikacija šifruoja duomenis savo duomenų bazėje (Laravel atveju – APP_KEY), pakartotinai naudokite tik šį raktą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>.env failai ir .git bei .claude katalogai niekada nekopijuojami, taip pat nekopijuojami failai, kuriuose yra gamybinės svetainės duomenų bazės slaptažodis.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: failas wp-config.php nekopijuojamas; Staging svetainė gauna savo failą ir savo duomenų bazę.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>Katalogai, kurių nekopijuoti</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>Kiti katalogai, po vieną eilutėje, nurodant nuo svetainės katalogo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>Neįtraukite tik to, be ko svetainė gali apsieiti: be vendor arba node_modules aplikacija nepasileis, kol nebus įdiegtos jos priklausomybės; be paveikslėlių puslapiuose matysis, kad jų trūksta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>Atšaukiama ankstesnė nutraukta operacija</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>Skaitomos gamybinės svetainės duomenų bazės</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>Kopijuojami failai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>Failai perkeliami į vietą</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>Importuojamos duomenų bazės</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>Keičiamas WordPress adresas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>Kopijavimas nepavyko: grąžinama ankstesnė būsena</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>Tikrinama svetainė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>Vienoje iš dviejų svetainių vykdoma kita operacija: bandykite dar kartą, kai ji bus baigta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>Šiai svetainei jau vykdoma operacija.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>Nepavyko perskaityti duomenų bazių nustatymų.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>Nepavyko sukurti Staging svetainės.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>Nepavyko atnaujinti Staging svetainės.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>Nepavyko atšaukti nutrauktos operacijos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>Nepavyko patikrinti gamybinės svetainės failų.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>Nukopijuokite svetainę į atskirą Staging svetainę su savo domenu, paskyra ir duomenų bazėmis, tada atnaujinkite ją iš gamybinės svetainės.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>Pavadinimas %name% per ilgas: daugiausia simbolių – %limit%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>Pavadinimą %name% jau naudoja kita duomenų bazė arba duomenų bazės vartotojas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% yra Staging svetainė: ji negali turėti savo Staging svetainės.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>Šio tipo svetainė neturi ko kopijuoti į Staging svetainę.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>Svetainės %domain% šakninis katalogas nėra htdocs aplankas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>Domenas %domain% negalimas: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>Svetainės vartotojas %user% negalimas: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>Svetainės %domain% naudojamos %type% versijos šiame serveryje nėra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>Daugiausia galima neįtraukti katalogų: %limit%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>Šio katalogo negalima neįtraukti: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>Nepakanka vietos diske: kopijavimui reikia %need% MB laisvos vietos, o yra %free% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>Staging svetainės disko kvota (%quota% MB) per maža: kopijavimui reikia %need% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>Staging svetainės HTTP autentifikavimui būtini vartotojo vardas ir slaptažodis.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>HTTP autentifikavimo vartotojo vardas arba slaptažodis netinkamas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>Svetainės %domain% Staging svetainės nebėra. Sukurkite ją iš naujo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>Nepavyko pašalinti Staging svetainės darbinio aplanko %folder%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress naudoja duomenų bazę %database%, kuri W3Panel nėra šios svetainės duomenų bazė: patys parašykite wp-config.php ir pakeiskite svetainės adresą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>Duomenų bazė %database% neturi vartotojo su skaitymo ir rašymo teisėmis: patys parašykite wp-config.php ir pakeiskite svetainės adresą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>Staging svetainės wp-config.php naudoja duomenų bazę %other%, o ne %database%: svetainės adresas nepakeistas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>Pavadinimai, prasidedantys "staging-", skirti tik Staging svetainėms.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

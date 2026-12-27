@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"w3panel/internal/databases"
+	"w3panel/internal/module"
 	"w3panel/internal/site"
 	"w3panel/internal/sitecreate"
 	"w3panel/internal/sitedomain"
@@ -60,21 +61,21 @@ func (s *Service) wpGet(ctx context.Context, st *site.Site, name, kind string) (
 
 // adaptWordPress écrit le wp-config.php du Staging s'il manque, puis remplace l'adresse de la
 // production dans sa base. Rend ce qui reste à faire à la main.
-func (s *Service) adaptWordPress(ctx context.Context, src *source, st *site.Site, dbs []databases.StagingDatabase) ([]string, error) {
+func (s *Service) adaptWordPress(ctx context.Context, src *source, st *site.Site, dbs []databases.StagingDatabase) ([]module.StagingMessage, error) {
 	source, err := s.wpGet(ctx, src.Site, "DB_NAME", "constant")
 	if err != nil {
 		return nil, err
 	}
 	i := slices.IndexFunc(dbs, func(d databases.StagingDatabase) bool { return d.Source == source })
 	if i < 0 {
-		return []string{fmt.Sprintf("WordPress uses the database %q, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.", source)}, nil
+		return []module.StagingMessage{message("WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.", "%database%", source)}, nil
 	}
 	conn, err := s.ownerOf(ctx, st.ID, dbs[i].Name)
 	if err != nil {
 		return nil, err
 	}
 	if conn == nil {
-		return []string{fmt.Sprintf("The database %s has no read and write user: write wp-config.php and change the site address yourself.", dbs[i].Name)}, nil
+		return []module.StagingMessage{message("The database %database% has no read and write user: write wp-config.php and change the site address yourself.", "%database%", dbs[i].Name)}, nil
 	}
 	network := "" // domaine du réseau de sites, en base
 	if v, err := s.wpGet(ctx, src.Site, "MULTISITE", "constant"); err != nil {
@@ -109,7 +110,7 @@ func (s *Service) adaptWordPress(ctx context.Context, src *source, st *site.Site
 	} else if name != conn.Database {
 		// wp-config.php changé à la main : le remplacement écrirait dans une autre base, peut-être
 		// celle de la production.
-		return []string{fmt.Sprintf("The wp-config.php of the staging site uses the database %q instead of %s: the site address was not changed.", name, conn.Database)}, nil
+		return []module.StagingMessage{message("The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.", "%other%", name, "%database%", conn.Database)}, nil
 	}
 	return nil, s.replaceAddress(ctx, src, st, network)
 }

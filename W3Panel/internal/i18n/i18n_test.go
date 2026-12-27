@@ -6,9 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
+
+	"w3panel/internal/stagingname"
 )
 
 func cat(t *testing.T) *Catalog {
@@ -838,6 +841,67 @@ func TestExternalModuleLabelsG449(t *testing.T) {
 			}
 			if want := vars.FindString(s); want != "" && !strings.Contains(got, want) {
 				t.Errorf("%s : %q sans %s", l.Code, got, want)
+			}
+		}
+	}
+}
+
+// G-454 : tous les textes du module Staging, dans toutes les langues du panneau. Ils sont lus à la
+// source (gabarits, module, cœur) : un texte ajouté ou changé sans traduction fait échouer l'essai.
+func TestStagingLabelsG454(t *testing.T) {
+	c := cat(t)
+	sources := map[string]bool{"Staging": true}
+	for _, x := range []struct {
+		glob string
+		text *regexp.Regexp
+		min  int
+	}{
+		{"web/templates/Module/Staging/*.twig", regexp.MustCompile(`\bt\("([^"]+)"`), 50},
+		{"internal/modules/staging/panel.go", regexp.MustCompile(`"([A-Z][a-z]+ [^"]+)"`), 15},
+		{"internal/modules/staging/module.go", regexp.MustCompile(`return "(Copy [^"]+)"`), 1},
+		{"internal/sitestaging/*.go", regexp.MustCompile(`(?:refuse|message)\("([^"]+)"`), 15},
+	} {
+		files, err := filepath.Glob(filepath.Join("..", "..", filepath.FromSlash(x.glob)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		for _, f := range files {
+			if strings.HasSuffix(f, "_test.go") {
+				continue
+			}
+			b, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, m := range x.text.FindAllStringSubmatch(string(b), -1) {
+				sources[m[1]] = true
+				n++
+			}
+		}
+		if n < x.min {
+			t.Errorf("%s : %d textes trouvés", x.glob, n)
+		}
+	}
+	sources[stagingname.MsgReserved] = true
+	delete(sources, "The CSRF token is invalid.") // réponse 403 brute, comme partout dans le panneau
+	// Textes courts que certaines langues écrivent comme l'anglais.
+	same := map[string]bool{"Staging": true, "SSL/TLS": true, "Application": true, "Domain": true, "Port %port%": true, "Unix socket": true}
+	vars := regexp.MustCompile(`%[a-z]+%`)
+	for _, l := range Locales {
+		if l.Code == "en" {
+			continue
+		}
+		for s := range sources {
+			got := c.Trans(s, "messages", l.Code, nil)
+			if got == "" || got == s && !same[s] && (l.Code != "nl" || s != "Databases") { // même mot en néerlandais
+				t.Errorf("%s : %q non traduit", l.Code, s)
+			}
+			want, have := vars.FindAllString(s, -1), vars.FindAllString(got, -1)
+			slices.Sort(want)
+			slices.Sort(have)
+			if !slices.Equal(want, have) {
+				t.Errorf("%s : %q : valeurs %v, attendu %v", l.Code, got, have, want)
 			}
 		}
 	}

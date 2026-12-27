@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -49,10 +50,38 @@ type Service struct {
 
 var _ module.StagingHost = (*Service)(nil)
 
-// refuse : refus montré tel quel à l'utilisateur.
-func refuse(format string, args ...any) error {
-	return &module.StagingError{Message: fmt.Sprintf(format, args...)}
+// message : texte pour l'utilisateur et ses valeurs, données par paires (« %domain% », valeur).
+func message(text string, pairs ...string) module.StagingMessage {
+	m := module.StagingMessage{Message: text}
+	for i := 0; i+1 < len(pairs); i += 2 {
+		if m.Values == nil {
+			m.Values = map[string]string{}
+		}
+		m.Values[pairs[i]] = pairs[i+1]
+	}
+	return m
 }
+
+// refuse : refus montré à l'utilisateur.
+func refuse(text string, pairs ...string) error {
+	return &module.StagingError{StagingMessage: message(text, pairs...)}
+}
+
+// refuseName : nom du Staging trop long ou déjà pris, montré à l'utilisateur ; err tel quel sinon.
+func refuseName(err error) error {
+	var long *stagingname.TooLongError
+	var taken *databases.NameTakenError
+	switch {
+	case errors.As(err, &long):
+		return refuse("The name %name% is too long: %limit% characters at most.", "%name%", long.Name, "%limit%", strconv.Itoa(long.Limit))
+	case errors.As(err, &taken):
+		return refuse("The name %name% is already used by another database or database user.", "%name%", taken.Name)
+	}
+	return err
+}
+
+// typeNames : langage d'un site, tel qu'il est montré.
+var typeNames = map[string]string{site.TypePHP: "PHP", site.TypeNodejs: "Node.js", site.TypePython: "Python"}
 
 // source : production, telle que la copie la voit.
 type source struct {
@@ -75,7 +104,7 @@ func (s *Service) production(ctx context.Context, id int64) (*source, error) {
 		return nil, sitelock.ErrGone
 	}
 	if stagingname.Reserved(st.User) {
-		return nil, refuse("%s is a staging site: it cannot have a staging site of its own.", st.DomainName)
+		return nil, refuse("%domain% is a staging site: it cannot have a staging site of its own.", "%domain%", st.DomainName)
 	}
 	src := &source{Site: st}
 	switch st.Type {
@@ -95,7 +124,7 @@ func (s *Service) production(ctx context.Context, id int64) (*source, error) {
 	}
 	src.folder, src.rootSub, _ = strings.Cut(strings.Trim(st.RootDirectory, "/"), "/")
 	if !stagingfiles.ValidFolder(src.folder) {
-		return nil, refuse("The root directory of %s is not a folder of htdocs.", st.DomainName)
+		return nil, refuse("The root directory of %domain% is not a folder of htdocs.", "%domain%", st.DomainName)
 	}
 	return src, nil
 }
@@ -121,11 +150,11 @@ type draft struct {
 func (s *Service) draft(ctx context.Context, src *source) (*draft, error) {
 	domain, err := stagingname.Domain(src.DomainName)
 	if err != nil {
-		return nil, refuse("The staging site cannot be created: %v.", err)
+		return nil, refuseName(err)
 	}
 	user, err := stagingname.Account(src.User)
 	if err != nil {
-		return nil, refuse("The staging site cannot be created: %v.", err)
+		return nil, refuseName(err)
 	}
 	r := &sitecreate.StagingRequest{RootSub: src.rootSub, Request: sitecreate.Request{Type: src.Type, DomainName: domain, SiteUser: user, PHPVersion: src.php}}
 	if src.Type == site.TypePHP {
@@ -152,11 +181,11 @@ func (s *Service) draft(ctx context.Context, src *source) (*draft, error) {
 	}
 	switch {
 	case len(v["domainName"]) > 0:
-		return nil, refuse("The domain %s is not available: %s", domain, v["domainName"][0])
+		return nil, refuse("The domain %domain% is not available: %reason%", "%domain%", domain, module.StagingReason, v["domainName"][0])
 	case len(v["siteUser"]) > 0:
-		return nil, refuse("The site user %s is not available: %s", user, v["siteUser"][0])
+		return nil, refuse("The site user %user% is not available: %reason%", "%user%", user, module.StagingReason, v["siteUser"][0])
 	case len(v["phpVersion"])+len(v["nodejsVersion"])+len(v["pythonVersion"]) > 0:
-		return nil, refuse("The version of %s used by %s is not available on this server.", src.Type, src.DomainName)
+		return nil, refuse("The version of %type% used by %domain% is not available on this server.", "%type%", typeNames[src.Type], "%domain%", src.DomainName)
 	case len(v) > 0:
 		return nil, fmt.Errorf("site de Staging refusé : %v", v)
 	}
@@ -173,10 +202,7 @@ func (s *Service) databasesOf(ctx context.Context, productionID, stagingID int64
 		return nil, errors.New("APP_SECRET unreadable: database passwords cannot be decrypted.")
 	}
 	dbs, err := s.Databases.StagingDatabases(ctx, productionID, stagingID)
-	if errors.Is(err, databases.ErrNameTaken) || errors.Is(err, stagingname.ErrTooLong) {
-		return nil, refuse("The databases cannot be copied: %v.", err)
-	}
-	return dbs, err
+	return dbs, refuseName(err)
 }
 
 // describe : bases au format du contrat.
@@ -233,10 +259,14 @@ func (s *Service) run(ctx context.Context) func(system.Cmd, error) error {
 // cleanExcludes contrôle les dossiers à exclure.
 func cleanExcludes(list []string) ([]string, error) {
 	out, err := stagingfiles.CleanExcludes(list)
-	if err != nil {
-		return nil, refuse("%v.", err)
+	var bad *stagingfiles.ExcludeError
+	switch {
+	case errors.As(err, &bad) && bad.Folder == "":
+		return nil, refuse("At most %limit% directories can be excluded.", "%limit%", strconv.Itoa(stagingfiles.MaxExcludes))
+	case errors.As(err, &bad):
+		return nil, refuse("This directory cannot be excluded: %name%", "%name%", bad.Folder)
 	}
-	return out, nil
+	return out, err
 }
 
 // Plan : module.StagingHost.
@@ -302,14 +332,14 @@ func (s *Service) checkSpace(ctx context.Context, src *source, files int64, limi
 		return err
 	}
 	if need := uint64(files) + 3*uint64(size) + spaceMargin; have < need {
-		return refuse("Not enough disk space: the copy needs %d MB free, %d MB are available.", need>>20, have>>20)
+		return refuse("Not enough disk space: the copy needs %need% MB free, %free% MB are available.", "%need%", strconv.FormatUint(need>>20, 10), "%free%", strconv.FormatUint(have>>20, 10))
 	}
 	held := files
 	if refresh {
 		held *= 2
 	}
 	if limits.DiskMiB > 0 && held>>20 >= int64(limits.DiskMiB) {
-		return refuse("The disk quota of the staging site (%d MB) is too small: the copy needs %d MB.", limits.DiskMiB, held>>20+1)
+		return refuse("The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.", "%quota%", strconv.Itoa(limits.DiskMiB), "%need%", strconv.FormatInt(held>>20+1, 10))
 	}
 	return nil
 }
@@ -346,7 +376,7 @@ func (s *Service) Create(ctx context.Context, r module.StagingCreate) (*module.S
 	}
 	user, err := stagingname.Account(src.User)
 	if err != nil {
-		return nil, refuse("The staging site cannot be created: %v.", err)
+		return nil, refuseName(err)
 	}
 	// Verrou du Staging pour toute l'opération, avant même que le site existe : deux créations ne
 	// se croisent pas, et la reprise ci-dessous ne défait jamais une création en cours.
@@ -440,14 +470,14 @@ func (s *Service) client(ctx context.Context, siteID int64) (int64, error) {
 func (s *Service) stagingOf(ctx context.Context, src *source, id int64) (*site.Site, error) {
 	user, err := stagingname.Account(src.User)
 	if err != nil {
-		return nil, refuse("The staging site cannot be refreshed: %v.", err)
+		return nil, refuseName(err)
 	}
 	st, err := s.repo().ByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	if st == nil || st.User != user || st.Type != src.Type {
-		return nil, refuse("The staging site of %s no longer exists. Create it again.", src.DomainName)
+		return nil, refuse("The staging site of %domain% no longer exists. Create it again.", "%domain%", src.DomainName)
 	}
 	return st, nil
 }
@@ -465,7 +495,7 @@ func (s *Service) Refresh(ctx context.Context, r module.StagingRefresh) (*module
 	}
 	user, err := stagingname.Account(src.User)
 	if err != nil {
-		return nil, refuse("The staging site cannot be refreshed: %v.", err)
+		return nil, refuseName(err)
 	}
 	ctx, unlock, err := sitelock.LockCtx(ctx, user, sitelock.Wait)
 	if err != nil {

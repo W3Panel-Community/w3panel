@@ -105,7 +105,8 @@ func message(h module.PanelHost, r *http.Request, err error, fallback string) (m
 	var e *module.StagingError
 	switch {
 	case errors.As(err, &e):
-		if msg = e.Message; msg != err.Error() {
+		msg = e.Text(func(s string) string { return h.Translate(r, s) })
+		if e.Error() != err.Error() {
 			detail = err.Error()
 		}
 	case errors.Is(err, sitelock.ErrBusy):
@@ -363,7 +364,7 @@ func (m *Module) view(h module.PanelHost, r *http.Request, s module.SiteRef) (ma
 	stagingID, excluded := int64(0), []string(nil)
 	if l != nil {
 		stagingID, excluded = l.StagingID, l.Excludes
-		data["staging"] = linkView(l, st)
+		data["staging"] = linkView(l, st, func(s string) string { return h.Translate(r, s) })
 	}
 	plan, err := m.host.Plan(ctx, s.ID, stagingID, nil)
 	if err != nil {
@@ -395,14 +396,18 @@ func planView(p *module.StagingPlan, excluded []string) map[string]any {
 		"socket": p.AppSocket, "port": p.AppPort, "env": list(p.EnvFiles), "folders": folders, "other": strings.Join(other, "\n"), "files": p.Files, "size": size(p.Bytes)}
 }
 
-func linkView(l *Link, st module.SiteRef) map[string]any {
+func linkView(l *Link, st module.SiteRef, tr func(string) string) map[string]any {
 	v := map[string]any{"domain": st.Domain, "user": st.User, "type": st.Type, "copiedAt": "", "excludes": list(l.Excludes), "result": nil}
 	if l.Result != nil {
 		res := l.Result
+		warnings := []any{}
+		for _, w := range res.Warnings {
+			warnings = append(warnings, w.Text(tr))
+		}
 		v["copiedAt"] = l.CopiedAt.UTC().Format("2006-01-02 15:04 UTC")
 		v["result"] = map[string]any{"files": res.Files, "size": size(res.Bytes), "wordpress": res.WordPress, "databases": databasesView(res.Databases),
 			"added": list(res.Added), "secret": list(res.SecretFiles), "unreadable": list(res.Unreadable), "links": list(res.Links), "kept": list(res.Kept),
-			"omitted": res.Omitted, "warnings": list(res.Warnings)}
+			"omitted": res.Omitted, "warnings": warnings}
 	}
 	return v
 }

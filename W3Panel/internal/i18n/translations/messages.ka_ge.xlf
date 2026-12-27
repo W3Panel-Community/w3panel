@@ -8650,6 +8650,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>გარე მოდული: საიტის წაშლა ვერ მოხერხდა</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>Staging საიტი იქმნება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>Staging საიტი ახლდება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>შეწყვეტილი ოპერაცია უქმდება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>შეგიძლიათ დატოვოთ ეს გვერდი: ოპერაცია გაგრძელდება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>ეს საიტი სხვა საიტის Staging საიტია. ის ახლდება ძირითადი საიტის Staging ჩანართიდან.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>ბოლო ოპერაცია პანელის გადატვირთვამ შეწყვიტა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>ბოლო ოპერაცია ვერ შესრულდა: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>შეწყვეტილი ოპერაცია</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>Staging საიტის შექმნა არ დასრულებულა. წაშალეთ ის, რაც შეიქმნა, შემდეგ დაიწყეთ თავიდან.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>განახლება არ დასრულებულა. დააბრუნეთ Staging საიტი წინა მდგომარეობაში, შემდეგ დაიწყეთ თავიდან.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>ძირითადი საიტი არ შეცვლილა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>დაუმთავრებელი Staging საიტის წაშლა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>წინა მდგომარეობის აღდგენა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>მიმართეთ თქვენს ადმინისტრატორს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>ამ საიტს აქვს Staging საიტი, მაგრამ თქვენ მასზე წვდომა არ გაქვთ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>ამ საიტს არ აქვს Staging საიტი. სთხოვეთ ადმინისტრატორს მისი შექმნა; ამის შემდეგ მის განახლებას აქედან შეძლებთ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>Staging საიტის შექმნა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>Staging საიტი არის ამ საიტის ცალკე ასლი ცვლილებების გამოსაცდელად. მას აქვს საკუთარი დომენი, Linux ანგარიში და მონაცემთა ბაზები. ძირითადი საიტიდან მონაცემები მხოლოდ იკითხება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>Linux ანგარიში</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>Unix სოკეტი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>პორტი %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>დასაკოპირებელი ფაილები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>მომხმარებლის სახელი Staging საიტის გასახსნელად</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>პაროლი Staging საიტის გასახსნელად</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>ბრაუზერი მოითხოვს ამ მომხმარებლის სახელსა და პაროლს. ჩაინიშნეთ პაროლი ახლავე: ის აღარ გამოჩნდება. მისი შეცვლა შესაძლებელია Staging საიტის ჩანართში „დაცვა“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>Staging საიტის შექმნა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>Staging საიტი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>ბოლო კოპირება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% ფაილი (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>გამორიცხული დირექტორიები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>ეს ფაილები არ დაკოპირდა: ისინი შეიცავს ძირითადი საიტის მონაცემთა ბაზის პაროლს. შექმენით ისინი Staging საიტზე მისივე პარამეტრებით.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>ბოლო კოპირების ანგარიში</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>Staging საიტზე უცვლელად დარჩა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>არ დაკოპირდა: ძირითადი საიტის ანგარიშს მათი წაკითხვა არ შეუძლია</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>არ დაკოპირდა: ბმულები, რომლებიც საიტის გარეთ მიდის</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>ძირითადი საიტის ახალი მონაცემთა ბაზები, უკვე Staging საიტზეც</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>კიდევ %count% სახელი სიაში არ ჩანს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>რა უნდა გაკეთდეს Staging საიტზე მისი შექმნის შემდეგ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>მიმართეთ დომენის %domain% DNS ამ სერვერზე, შემდეგ მოითხოვეთ მისი Let's Encrypt სერტიფიკატი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>შექმენით .env ფაილი, შემდეგ გაუშვით აპლიკაცია. მანამდე საიტი პასუხობს შეცდომით 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>შექმენით .env ფაილი და ვირტუალური გარემო, დააინსტალირეთ დამოკიდებულებები, შემდეგ გაუშვით აპლიკაცია. მანამდე საიტი პასუხობს შეცდომით 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>შექმენით .env ფაილი ან აპლიკაციის კონფიგურაციის ფაილი მონაცემთა ბაზის ქვემოთ მოცემული პარამეტრებით.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>ძირითადი საიტის cron დავალებები არ კოპირდება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>Staging საიტის მონაცემთა ბაზის პარამეტრები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>სახელი, მომხმარებელი და პაროლი, რომლებიც აპლიკაციის კონფიგურაციაში უნდა ჩაიწეროს. ეს პაროლები ძირითადი საიტის პაროლები არ არის.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>პარამეტრების ჩვენება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>განახლება ძირითადი საიტიდან</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>Staging საიტის ფაილებსა და მონაცემთა ბაზებს ჩაანაცვლებს ძირითადი საიტის ფაილები და ბაზები. Staging საიტზე შეტანილი ცვლილებები დაიკარგება, გარდა იმ ფაილებისა, რომლებიც არ კოპირდება. ძირითადი საიტიდან მონაცემები მხოლოდ იკითხება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>ჩანაცვლდეს საიტის %domain% ფაილები და მონაცემთა ბაზები ძირითადი საიტის ფაილებითა და ბაზებით? Staging საიტზე შეტანილი ცვლილებები დაიკარგება, გარდა იმ ფაილებისა, რომლებიც არ კოპირდება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>ეს ფაილები არ დაკოპირდება: ისინი შეიცავს ძირითადი საიტის წვდომის მონაცემებს (მონაცემთა ბაზა, ელფოსტა, გადახდები). შექმენით ისინი Staging საიტზე მისივე მონაცემთა ბაზით, მისივე მისამართითა და სატესტო გასაღებებით. მათ გარეშე აპლიკაცია შეიძლება არ გაეშვას.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>ის ფაილები, რომლებიც Staging საიტზე უკვე არსებობს, შენარჩუნდება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>თუ აპლიკაცია თავის მონაცემთა ბაზაში მონაცემებს შიფრავს (APP_KEY Laravel-ში), ხელახლა გამოიყენეთ მხოლოდ ეს გასაღები.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>.env ფაილები და .git და .claude დირექტორიები არასოდეს კოპირდება, ისევე როგორც ფაილები, რომლებიც ძირითადი საიტის მონაცემთა ბაზის პაროლს შეიცავს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: ფაილი wp-config.php არ კოპირდება; Staging საიტი იღებს საკუთარს, საკუთარი მონაცემთა ბაზით.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>კოპირებიდან გამოსარიცხი დირექტორიები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>სხვა დირექტორიები, თითო სტრიქონზე ერთი, საიტის დირექტორიიდან</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>გამორიცხეთ მხოლოდ ის, რის გარეშეც საიტს მუშაობა შეუძლია: vendor-ის ან node_modules-ის გარეშე აპლიკაცია არ გაეშვება, სანამ მისი დამოკიდებულებები არ დაინსტალირდება; სურათების გარეშე გვერდებზე გამოჩნდება, რომ ისინი აკლია.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>წინა, შეწყვეტილი ოპერაცია უქმდება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>იკითხება ძირითადი საიტის მონაცემთა ბაზები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>ფაილები კოპირდება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>ფაილები თავის ადგილზე თავსდება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>მონაცემთა ბაზების იმპორტი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>WordPress-ის მისამართი იცვლება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>კოპირება ვერ შესრულდა: აღდგება წინა მდგომარეობა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>საიტი მოწმდება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>ორი საიტიდან ერთ-ერთზე სხვა ოპერაცია მიმდინარეობს: სცადეთ ხელახლა, როცა ის დასრულდება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>ამ საიტისთვის ოპერაცია უკვე მიმდინარეობს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>მონაცემთა ბაზის პარამეტრების წაკითხვა ვერ მოხერხდა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>Staging საიტის შექმნა ვერ მოხერხდა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>Staging საიტის განახლება ვერ მოხერხდა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>შეწყვეტილი ოპერაციის გაუქმება ვერ მოხერხდა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>ძირითადი საიტის ფაილების შემოწმება ვერ მოხერხდა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>დააკოპირეთ საიტი ცალკე Staging საიტზე, რომელსაც საკუთარი დომენი, ანგარიში და მონაცემთა ბაზები აქვს, შემდეგ განაახლეთ ის ძირითადი საიტიდან.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>სახელი %name% ძალიან გრძელია: მაქსიმუმ %limit% სიმბოლო.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>სახელს %name% უკვე იყენებს სხვა მონაცემთა ბაზა ან მონაცემთა ბაზის მომხმარებელი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% Staging საიტია: მას საკუთარი Staging საიტი ვერ ექნება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>ამ ტიპის საიტს Staging საიტზე დასაკოპირებელი არაფერი აქვს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>საიტის %domain% ძირეული დირექტორია htdocs-ის საქაღალდე არ არის.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>დომენი %domain% მიუწვდომელია: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>საიტის მომხმარებელი %user% მიუწვდომელია: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>%type% ვერსია, რომელსაც %domain% იყენებს, ამ სერვერზე არ არის.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>შესაძლებელია მაქსიმუმ %limit% დირექტორიის გამორიცხვა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>ამ დირექტორიის გამორიცხვა შეუძლებელია: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>დისკზე საკმარისი ადგილი არ არის: კოპირებას სჭირდება %need% მბ თავისუფალი ადგილი, ხელმისაწვდომია %free% მბ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>Staging საიტის დისკის კვოტა (%quota% მბ) ძალიან მცირეა: კოპირებას სჭირდება %need% მბ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>Staging საიტის HTTP ავთენტიფიკაციისთვის საჭიროა მომხმარებლის სახელი და პაროლი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>HTTP ავთენტიფიკაციის მომხმარებლის სახელი ან პაროლი არასწორია.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>საიტის %domain% Staging საიტი აღარ არსებობს. შექმენით ის ხელახლა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>Staging საიტის სამუშაო საქაღალდის %folder% წაშლა ვერ მოხერხდა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress იყენებს მონაცემთა ბაზას %database%, რომელიც W3Panel-ში ამ საიტის ბაზა არ არის: თავად დაწერეთ wp-config.php და შეცვალეთ საიტის მისამართი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>მონაცემთა ბაზას %database% არ ჰყავს წაკითხვისა და ჩაწერის უფლების მქონე მომხმარებელი: თავად დაწერეთ wp-config.php და შეცვალეთ საიტის მისამართი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>Staging საიტის wp-config.php იყენებს მონაცემთა ბაზას %other% და არა %database%: საიტის მისამართი არ შეცვლილა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>სახელები, რომლებიც იწყება "staging-"-ით, დაცულია Staging საიტებისთვის.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -8650,6 +8650,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>Mô-đun bên ngoài: không thể gỡ bỏ một trang web</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>Đang tạo trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>Đang làm mới trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>Đang hoàn tác thao tác bị gián đoạn</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>Bạn có thể rời trang này: thao tác vẫn tiếp tục.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>Trang web này là trang web Staging của một trang web khác. Nó được làm mới từ thẻ Staging của trang web chính thức.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>Thao tác gần nhất bị gián đoạn do bảng điều khiển khởi động lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>Thao tác gần nhất thất bại: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>Thao tác bị gián đoạn</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>Việc tạo trang web Staging chưa hoàn tất. Hãy xóa những gì đã tạo, rồi bắt đầu lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>Việc làm mới chưa hoàn tất. Hãy đưa trang web Staging về trạng thái trước đó, rồi bắt đầu lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>Trang web chính thức không bị thay đổi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>Xóa trang web Staging chưa hoàn tất</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>Khôi phục trạng thái trước đó</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>Hãy liên hệ với quản trị viên của bạn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>Trang web này có một trang web Staging, nhưng bạn không có quyền truy cập vào đó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>Trang web này không có trang web Staging. Hãy nhờ quản trị viên tạo; sau đó bạn có thể làm mới nó từ đây.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>Tạo trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>Trang web Staging là một bản sao riêng của trang web này, dùng để thử các thay đổi. Nó có tên miền, tài khoản Linux và cơ sở dữ liệu riêng. Trang web chính thức chỉ được đọc.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>Tài khoản Linux</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>Socket Unix</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>Cổng %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>Tệp cần sao chép</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>Tên người dùng để mở trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>Mật khẩu để mở trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>Trình duyệt sẽ hỏi tên người dùng và mật khẩu này. Hãy ghi lại mật khẩu ngay: nó sẽ không được hiển thị lại. Có thể đổi mật khẩu trong thẻ Bảo vệ của trang web Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>Tạo trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>Trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>Lần sao chép gần nhất</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% tệp (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>Thư mục bị loại trừ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>Các tệp này không được sao chép: chúng chứa mật khẩu cơ sở dữ liệu của trang web chính thức. Hãy tạo chúng trên trang web Staging với cài đặt riêng của nó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>Báo cáo của lần sao chép gần nhất</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>Được giữ nguyên trên trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>Không được sao chép: tài khoản của trang web chính thức không đọc được</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>Không được sao chép: liên kết dẫn ra ngoài trang web</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>Cơ sở dữ liệu mới của trang web chính thức, giờ cũng có trên trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>Còn %count% tên khác không được liệt kê.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>Việc cần làm trên trang web Staging sau khi tạo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>Trỏ DNS của %domain% về máy chủ này, rồi yêu cầu chứng chỉ Let's Encrypt cho tên miền đó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>Tạo tệp .env, rồi khởi động ứng dụng. Cho đến lúc đó, trang web trả về lỗi 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>Tạo tệp .env và môi trường ảo, cài đặt các gói phụ thuộc, rồi khởi động ứng dụng. Cho đến lúc đó, trang web trả về lỗi 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>Tạo tệp .env hoặc tệp cấu hình của ứng dụng, với các cài đặt cơ sở dữ liệu bên dưới.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>Các tác vụ cron của trang web chính thức không được sao chép.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>Cài đặt cơ sở dữ liệu của trang web Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>Tên, người dùng và mật khẩu cần ghi vào cấu hình của ứng dụng. Các mật khẩu này không phải là mật khẩu của trang web chính thức.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>Hiển thị cài đặt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>Làm mới từ trang web chính thức</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>Tệp và cơ sở dữ liệu của trang web Staging được thay bằng tệp và cơ sở dữ liệu của trang web chính thức. Các thay đổi trên trang web Staging sẽ mất, trừ trong các tệp không được sao chép. Trang web chính thức chỉ được đọc.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>Thay tệp và cơ sở dữ liệu của %domain% bằng tệp và cơ sở dữ liệu của trang web chính thức? Các thay đổi trên trang web Staging sẽ mất, trừ trong các tệp không được sao chép.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>Các tệp này sẽ không được sao chép: chúng chứa thông tin đăng nhập của trang web chính thức (cơ sở dữ liệu, email, thanh toán). Hãy tạo chúng trên trang web Staging, với cơ sở dữ liệu riêng, địa chỉ riêng và khóa thử nghiệm. Nếu thiếu chúng, ứng dụng có thể không khởi động được.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>Những tệp đã có trên trang web Staging được giữ lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>Nếu ứng dụng mã hóa dữ liệu trong cơ sở dữ liệu của nó (APP_KEY trong Laravel), chỉ dùng lại khóa đó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>Các tệp .env và các thư mục .git, .claude không bao giờ được sao chép, kể cả mọi tệp chứa mật khẩu cơ sở dữ liệu của trang web chính thức.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: tệp wp-config.php không được sao chép; trang web Staging có tệp riêng, với cơ sở dữ liệu riêng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>Thư mục cần loại trừ khỏi việc sao chép</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>Các thư mục khác, mỗi dòng một thư mục, tính từ thư mục của trang web</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>Chỉ loại trừ những gì trang web không cần đến: thiếu vendor hoặc node_modules, ứng dụng không khởi động cho đến khi cài đặt các gói phụ thuộc; thiếu hình ảnh, các trang sẽ hiển thị là bị thiếu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>Đang hoàn tác thao tác trước đó đã bị gián đoạn</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>Đang đọc cơ sở dữ liệu của trang web chính thức</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>Đang sao chép tệp</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>Đang đưa tệp vào vị trí</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>Đang nhập cơ sở dữ liệu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>Đang đổi địa chỉ của WordPress</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>Sao chép thất bại: đang khôi phục trạng thái trước đó</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>Đang kiểm tra trang web</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>Một thao tác khác đang chạy trên một trong hai trang web: hãy thử lại khi thao tác đó kết thúc.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>Một thao tác đang chạy cho trang web này.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>Không thể đọc cài đặt cơ sở dữ liệu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>Không thể tạo trang web Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>Không thể làm mới trang web Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>Không thể hoàn tác thao tác bị gián đoạn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>Không thể kiểm tra các tệp của trang web chính thức.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>Sao chép một trang web sang trang web Staging riêng, có tên miền, tài khoản và cơ sở dữ liệu riêng, rồi làm mới nó từ trang web chính thức.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>Tên %name% quá dài: tối đa %limit% ký tự.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>Tên %name% đã được một cơ sở dữ liệu hoặc người dùng cơ sở dữ liệu khác sử dụng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% là trang web Staging: nó không thể có trang web Staging riêng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>Trang web loại này không có gì để sao chép sang trang web Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>Thư mục gốc của %domain% không phải là thư mục trong htdocs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>Tên miền %domain% không khả dụng: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>Người dùng trang web %user% không khả dụng: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>Phiên bản %type% mà %domain% sử dụng không có trên máy chủ này.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>Có thể loại trừ tối đa %limit% thư mục.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>Không thể loại trừ thư mục này: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>Không đủ dung lượng đĩa: việc sao chép cần %need% MB trống, hiện có %free% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>Hạn mức đĩa của trang web Staging (%quota% MB) quá nhỏ: việc sao chép cần %need% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>Cần có tên người dùng và mật khẩu cho xác thực HTTP của trang web Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>Tên người dùng hoặc mật khẩu của xác thực HTTP không hợp lệ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>Trang web Staging của %domain% không còn tồn tại. Hãy tạo lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>Không thể xóa thư mục làm việc %folder% của trang web Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress dùng cơ sở dữ liệu %database%, vốn không phải là cơ sở dữ liệu của trang web này trong W3Panel: hãy tự viết wp-config.php và tự đổi địa chỉ trang web.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>Cơ sở dữ liệu %database% không có người dùng có quyền đọc và ghi: hãy tự viết wp-config.php và tự đổi địa chỉ trang web.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>Tệp wp-config.php của trang web Staging dùng cơ sở dữ liệu %other% thay vì %database%: địa chỉ trang web không được thay đổi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>Các tên bắt đầu bằng "staging-" được dành riêng cho trang web Staging.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -8650,6 +8650,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>โมดูลภายนอก: ไม่สามารถลบเว็บไซต์ได้</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>กำลังสร้างเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>กำลังรีเฟรชเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>กำลังย้อนการดำเนินการที่ถูกขัดจังหวะ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>คุณออกจากหน้านี้ได้: การดำเนินการจะทำงานต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>เว็บไซต์นี้เป็นเว็บไซต์ Staging ของเว็บไซต์อื่น การรีเฟรชทำได้จากแท็บ Staging ของเว็บไซต์ที่ใช้งานจริง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>การดำเนินการล่าสุดถูกขัดจังหวะเนื่องจากแผงควบคุมรีสตาร์ท</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>การดำเนินการล่าสุดล้มเหลว: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>การดำเนินการที่ถูกขัดจังหวะ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>การสร้างเว็บไซต์ Staging ไม่เสร็จสมบูรณ์ ลบสิ่งที่สร้างไว้แล้วเริ่มใหม่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>การรีเฟรชไม่เสร็จสมบูรณ์ คืนเว็บไซต์ Staging กลับสู่สถานะก่อนหน้าแล้วเริ่มใหม่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>เว็บไซต์ที่ใช้งานจริงไม่มีการเปลี่ยนแปลง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>ลบเว็บไซต์ Staging ที่สร้างไม่เสร็จ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>คืนสถานะก่อนหน้า</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>ติดต่อผู้ดูแลระบบของคุณ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>เว็บไซต์นี้มีเว็บไซต์ Staging แต่คุณไม่มีสิทธิ์เข้าถึง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>เว็บไซต์นี้ไม่มีเว็บไซต์ Staging ขอให้ผู้ดูแลระบบสร้างให้ จากนั้นคุณจะรีเฟรชได้จากที่นี่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>สร้างเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>เว็บไซต์ Staging คือสำเนาแยกต่างหากของเว็บไซต์นี้สำหรับทดสอบการเปลี่ยนแปลง โดยมีโดเมน บัญชี Linux และฐานข้อมูลของตัวเอง ส่วนเว็บไซต์ที่ใช้งานจริงจะถูกอ่านเท่านั้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>บัญชี Linux</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>ซ็อกเก็ต Unix</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>พอร์ต %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>ไฟล์ที่จะคัดลอก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>ชื่อผู้ใช้สำหรับเปิดเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>รหัสผ่านสำหรับเปิดเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>เบราว์เซอร์จะถามชื่อผู้ใช้และรหัสผ่านนี้ จดรหัสผ่านไว้ตอนนี้ เพราะจะไม่แสดงอีก คุณเปลี่ยนรหัสผ่านได้ในแท็บ การป้องกัน ของเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>สร้างเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>เว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>การคัดลอกล่าสุด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% ไฟล์ (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>ไดเรกทอรีที่ยกเว้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>ไฟล์เหล่านี้ไม่ได้ถูกคัดลอก เพราะมีรหัสผ่านฐานข้อมูลของเว็บไซต์ที่ใช้งานจริง สร้างไฟล์เหล่านี้บนเว็บไซต์ Staging ด้วยการตั้งค่าของเว็บไซต์นั้นเอง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>รายงานการคัดลอกล่าสุด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>คงไว้ตามเดิมบนเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>ไม่ได้คัดลอก: บัญชีของเว็บไซต์ที่ใช้งานจริงอ่านไม่ได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>ไม่ได้คัดลอก: ลิงก์ที่ชี้ออกนอกเว็บไซต์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>ฐานข้อมูลใหม่ของเว็บไซต์ที่ใช้งานจริง ซึ่งตอนนี้มีบนเว็บไซต์ Staging แล้วเช่นกัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>มีอีก %count% ชื่อที่ไม่ได้แสดง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>สิ่งที่ต้องทำบนเว็บไซต์ Staging หลังสร้างเสร็จ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>ชี้ DNS ของ %domain% มายังเซิร์ฟเวอร์นี้ แล้วขอใบรับรอง Let's Encrypt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>สร้างไฟล์ .env แล้วเริ่มแอปพลิเคชัน ก่อนหน้านั้นเว็บไซต์จะตอบกลับด้วยข้อผิดพลาด 502</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>สร้างไฟล์ .env และสภาพแวดล้อมเสมือน ติดตั้งไลบรารีที่จำเป็น แล้วเริ่มแอปพลิเคชัน ก่อนหน้านั้นเว็บไซต์จะตอบกลับด้วยข้อผิดพลาด 502</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>สร้างไฟล์ .env หรือไฟล์กำหนดค่าของแอปพลิเคชัน โดยใช้การตั้งค่าฐานข้อมูลด้านล่าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>งาน Cron ของเว็บไซต์ที่ใช้งานจริงจะไม่ถูกคัดลอก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>การตั้งค่าฐานข้อมูลของเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>ชื่อ ผู้ใช้ และรหัสผ่านที่ต้องใส่ในการกำหนดค่าของแอปพลิเคชัน รหัสผ่านเหล่านี้ไม่ใช่รหัสผ่านของเว็บไซต์ที่ใช้งานจริง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>แสดงการตั้งค่า</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>รีเฟรชจากเว็บไซต์ที่ใช้งานจริง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>ไฟล์และฐานข้อมูลของเว็บไซต์ Staging จะถูกแทนที่ด้วยของเว็บไซต์ที่ใช้งานจริง การเปลี่ยนแปลงที่ทำบนเว็บไซต์ Staging จะหายไป ยกเว้นในไฟล์ที่ไม่ถูกคัดลอก ส่วนเว็บไซต์ที่ใช้งานจริงจะถูกอ่านเท่านั้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>แทนที่ไฟล์และฐานข้อมูลของ %domain% ด้วยของเว็บไซต์ที่ใช้งานจริงหรือไม่? การเปลี่ยนแปลงที่ทำบนเว็บไซต์ Staging จะหายไป ยกเว้นในไฟล์ที่ไม่ถูกคัดลอก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>ไฟล์เหล่านี้จะไม่ถูกคัดลอก เพราะมีข้อมูลรับรองของเว็บไซต์ที่ใช้งานจริง (ฐานข้อมูล อีเมล การชำระเงิน) สร้างไฟล์เหล่านี้บนเว็บไซต์ Staging โดยใช้ฐานข้อมูลและที่อยู่ของเว็บไซต์นั้นเอง พร้อมคีย์ทดสอบ หากไม่มีไฟล์เหล่านี้ แอปพลิเคชันอาจไม่เริ่มทำงาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>ไฟล์ที่มีอยู่แล้วบนเว็บไซต์ Staging จะถูกเก็บไว้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>หากแอปพลิเคชันเข้ารหัสข้อมูลในฐานข้อมูล (APP_KEY ใน Laravel) ให้นำเฉพาะคีย์นั้นมาใช้ซ้ำ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>ไฟล์ .env และไดเรกทอรี .git กับ .claude จะไม่ถูกคัดลอกเด็ดขาด รวมถึงไฟล์ใดๆ ที่มีรหัสผ่านฐานข้อมูลของเว็บไซต์ที่ใช้งานจริง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: ไฟล์ wp-config.php จะไม่ถูกคัดลอก เว็บไซต์ Staging จะได้ไฟล์ของตัวเอง พร้อมฐานข้อมูลของตัวเอง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>ไดเรกทอรีที่จะยกเว้นจากการคัดลอก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>ไดเรกทอรีอื่นๆ บรรทัดละหนึ่งรายการ โดยเริ่มจากไดเรกทอรีของเว็บไซต์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>ยกเว้นเฉพาะสิ่งที่เว็บไซต์ทำงานได้โดยไม่ต้องมี: หากไม่มี vendor หรือ node_modules แอปพลิเคชันจะไม่เริ่มทำงานจนกว่าจะติดตั้งไลบรารีที่จำเป็น หากไม่มีรูปภาพ หน้าเว็บจะแสดงว่ารูปภาพหายไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>กำลังย้อนการดำเนินการก่อนหน้าที่ถูกขัดจังหวะ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>กำลังอ่านฐานข้อมูลของเว็บไซต์ที่ใช้งานจริง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>กำลังคัดลอกไฟล์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>กำลังวางไฟล์เข้าที่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>กำลังนำเข้าฐานข้อมูล</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>กำลังเปลี่ยนที่อยู่ของ WordPress</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>การคัดลอกล้มเหลว: กำลังคืนสถานะก่อนหน้า</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>กำลังตรวจสอบเว็บไซต์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>มีการดำเนินการอื่นกำลังทำงานอยู่บนเว็บไซต์หนึ่งในสองแห่งนี้: ลองอีกครั้งเมื่อเสร็จสิ้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>มีการดำเนินการกำลังทำงานอยู่แล้วสำหรับเว็บไซต์นี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>ไม่สามารถอ่านการตั้งค่าฐานข้อมูลได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>ไม่สามารถสร้างเว็บไซต์ Staging ได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>ไม่สามารถรีเฟรชเว็บไซต์ Staging ได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>ไม่สามารถย้อนการดำเนินการที่ถูกขัดจังหวะได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>ไม่สามารถตรวจสอบไฟล์ของเว็บไซต์ที่ใช้งานจริงได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>คัดลอกเว็บไซต์ไปยังเว็บไซต์ Staging แยกต่างหาก ที่มีโดเมน บัญชี และฐานข้อมูลของตัวเอง แล้วรีเฟรชจากเว็บไซต์ที่ใช้งานจริง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>ชื่อ %name% ยาวเกินไป: ไม่เกิน %limit% อักขระ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>ชื่อ %name% ถูกใช้โดยฐานข้อมูลหรือผู้ใช้ฐานข้อมูลอื่นแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% เป็นเว็บไซต์ Staging: ไม่สามารถมีเว็บไซต์ Staging ของตัวเองได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>เว็บไซต์ประเภทนี้ไม่มีอะไรให้คัดลอกไปยังเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>ไดเรกทอรีรากของ %domain% ไม่ใช่โฟลเดอร์ใน htdocs</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>โดเมน %domain% ใช้ไม่ได้: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>ผู้ใช้เว็บไซต์ %user% ใช้ไม่ได้: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>เวอร์ชันของ %type% ที่ %domain% ใช้ไม่มีบนเซิร์ฟเวอร์นี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>ยกเว้นได้ไม่เกิน %limit% ไดเรกทอรี</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>ไม่สามารถยกเว้นไดเรกทอรีนี้ได้: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>พื้นที่ดิสก์ไม่เพียงพอ: การคัดลอกต้องการพื้นที่ว่าง %need% MB แต่มีเพียง %free% MB</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>โควตาดิสก์ของเว็บไซต์ Staging (%quota% MB) น้อยเกินไป: การคัดลอกต้องการ %need% MB</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>ต้องระบุชื่อผู้ใช้และรหัสผ่านสำหรับการยืนยันตัวตน HTTP ของเว็บไซต์ Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>ชื่อผู้ใช้หรือรหัสผ่านของการยืนยันตัวตน HTTP ไม่ถูกต้อง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>เว็บไซต์ Staging ของ %domain% ไม่มีอยู่แล้ว สร้างใหม่อีกครั้ง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>ไม่สามารถลบโฟลเดอร์ทำงาน %folder% ของเว็บไซต์ Staging ได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress ใช้ฐานข้อมูล %database% ซึ่งไม่ใช่ฐานข้อมูลของเว็บไซต์นี้ใน W3Panel: เขียน wp-config.php และเปลี่ยนที่อยู่เว็บไซต์ด้วยตนเอง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>ฐานข้อมูล %database% ไม่มีผู้ใช้ที่อ่านและเขียนได้: เขียน wp-config.php และเปลี่ยนที่อยู่เว็บไซต์ด้วยตนเอง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>wp-config.php ของเว็บไซต์ Staging ใช้ฐานข้อมูล %other% แทน %database%: ที่อยู่เว็บไซต์ไม่ได้ถูกเปลี่ยน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>ชื่อที่ขึ้นต้นด้วย "staging-" สงวนไว้สำหรับเว็บไซต์ Staging</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -97,7 +97,7 @@ func (s *Service) copy(ctx context.Context, src *source, st *site.Site, dbs []da
 		}
 	}
 	if err := s.removeWork(context.WithoutCancel(ctx), st.User); err != nil {
-		warnings = append(warnings, "The working folder ~/"+stagingfiles.WorkName+" of the staging site could not be removed.")
+		warnings = append(warnings, message("The working folder %folder% of the staging site could not be removed.", "%folder%", "~/"+stagingfiles.WorkName))
 	}
 	return &module.StagingResult{StagingID: st.ID, Domain: st.DomainName, At: s.Now().UTC(), Files: rep.Files, Bytes: rep.Bytes,
 		WordPress: swap.wordpress, Databases: describe(dbs), Added: added, EnvFiles: rep.Env, SecretFiles: first(rep.Secrets, &rep.Omitted),
@@ -196,7 +196,7 @@ type swapResult struct {
 }
 
 // install met la copie en service : fichiers, accès de nginx, bases, WordPress.
-func (s *Service) install(ctx context.Context, src *source, st *site.Site, dbs []databases.StagingDatabase, folder, rootSub string, undo *pending, step func(string)) (*swapResult, []string, error) {
+func (s *Service) install(ctx context.Context, src *source, st *site.Site, dbs []databases.StagingDatabase, folder, rootSub string, undo *pending, step func(string)) (*swapResult, []module.StagingMessage, error) {
 	step(module.StagingStepSwap)
 	out := &swapResult{}
 	if err := s.report(ctx, &out.SwapReport)(system.StagingSwap(st.User, folder, rootSub)); err != nil {

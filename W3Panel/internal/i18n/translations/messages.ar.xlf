@@ -8678,6 +8678,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>وحدة خارجية: تعذّرت إزالة موقع</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>جارٍ إنشاء موقع Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>جارٍ تحديث موقع Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>جارٍ التراجع عن العملية المقطوعة</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>يمكنك مغادرة هذه الصفحة: ستستمر العملية.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>هذا الموقع هو موقع Staging لموقع آخر. يتم تحديثه من علامة التبويب Staging في موقع الإنتاج.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>انقطعت العملية الأخيرة بسبب إعادة تشغيل اللوحة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>فشلت العملية الأخيرة: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>عملية مقطوعة</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>لم يكتمل إنشاء موقع Staging. أزل ما تم إنشاؤه، ثم ابدأ من جديد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>لم يكتمل التحديث. أعد موقع Staging إلى حالته السابقة، ثم ابدأ من جديد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>لم يتغير موقع الإنتاج.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>إزالة موقع Staging غير المكتمل</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>استعادة الحالة السابقة</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>تواصل مع المسؤول.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>لهذا الموقع موقع Staging، لكن ليس لديك صلاحية الوصول إليه.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>ليس لهذا الموقع موقع Staging. اطلب من المسؤول إنشاءه، وبعدها يمكنك تحديثه من هنا.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>إنشاء موقع Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>موقع Staging نسخة منفصلة من هذا الموقع لاختبار التغييرات. له نطاقه وحساب Linux وقواعد البيانات الخاصة به. لا يُجرى على موقع الإنتاج سوى القراءة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>حساب Linux</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>مقبس Unix</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>المنفذ %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>الملفات المراد نسخها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>اسم المستخدم لفتح موقع Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>كلمة المرور لفتح موقع Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>يطلب المتصفح اسم المستخدم وكلمة المرور هذين. دوّن كلمة المرور الآن: لن تظهر مرة أخرى. يمكن تغييرها من علامة التبويب «الحماية» في موقع Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>إنشاء موقع Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>موقع Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>آخر نسخ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% ملفات (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>المجلدات المستبعدة</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>لم تُنسخ هذه الملفات: فهي تحتوي على كلمة مرور قاعدة بيانات لموقع الإنتاج. أنشئها على موقع Staging بإعداداته الخاصة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>تقرير آخر نسخ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>أُبقيت كما كانت على موقع Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>لم تُنسخ: لا يستطيع حساب موقع الإنتاج قراءتها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>لم تُنسخ: روابط تؤدي إلى خارج الموقع</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>قواعد بيانات جديدة في موقع الإنتاج، أصبحت الآن على موقع Staging أيضًا</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>%count% من الأسماء الأخرى غير معروضة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>ما يجب فعله على موقع Staging بعد إنشائه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>وجّه DNS الخاص بـ %domain% إلى هذا الخادم، ثم اطلب شهادة Let's Encrypt له.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>أنشئ ملف .env، ثم شغّل التطبيق. حتى ذلك الحين، يستجيب الموقع بالخطأ 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>أنشئ ملف .env والبيئة الافتراضية، وثبّت الاعتماديات، ثم شغّل التطبيق. حتى ذلك الحين، يستجيب الموقع بالخطأ 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>أنشئ ملف .env أو ملف إعدادات التطبيق، باستخدام إعدادات قاعدة البيانات أدناه.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>لا تُنسخ مهام Cron الخاصة بموقع الإنتاج.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>إعدادات قاعدة البيانات لموقع Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>الاسم والمستخدم وكلمة المرور المطلوب كتابتها في إعدادات التطبيق. كلمات المرور ليست كلمات مرور موقع الإنتاج.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>عرض الإعدادات</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>التحديث من موقع الإنتاج</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>تُستبدل ملفات موقع Staging وقواعد بياناته بملفات موقع الإنتاج وقواعد بياناته. تُفقد التغييرات التي أُجريت على موقع Staging، باستثناء الملفات التي لا تُنسخ. لا يُجرى على موقع الإنتاج سوى القراءة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>هل تريد استبدال ملفات %domain% وقواعد بياناته بملفات موقع الإنتاج وقواعد بياناته؟ تُفقد التغييرات التي أُجريت على موقع Staging، باستثناء الملفات التي لا تُنسخ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>لن تُنسخ هذه الملفات: فهي تحتوي على بيانات اعتماد موقع الإنتاج (قاعدة البيانات والبريد الإلكتروني والمدفوعات). أنشئها على موقع Staging بقاعدة بياناته وعنوانه الخاصين وبمفاتيح اختبار. من دونها قد لا يعمل التطبيق.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>يُحتفظ بالملفات الموجودة بالفعل على موقع Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>إذا كان التطبيق يشفّر بيانات في قاعدة بياناته (APP_KEY في Laravel)، فأعد استخدام ذلك المفتاح فقط.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>لا تُنسخ أبدًا ملفات .env ولا المجلدان .git و.claude، ولا أي ملف يحتوي على كلمة مرور قاعدة بيانات لموقع الإنتاج.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: لا يُنسخ ملف wp-config.php؛ يحصل موقع Staging على ملف خاص به، بقاعدة بياناته الخاصة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>المجلدات المراد استبعادها من النسخ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>مجلدات أخرى، واحد في كل سطر، انطلاقًا من مجلد الموقع</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>لا تستبعد إلا ما يمكن للموقع الاستغناء عنه: من دون vendor أو node_modules لا يعمل التطبيق حتى تُثبَّت اعتمادياته؛ ومن دون الصور تظهر في الصفحات على أنها مفقودة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>جارٍ التراجع عن العملية السابقة التي انقطعت</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>جارٍ قراءة قواعد بيانات موقع الإنتاج</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>جارٍ نسخ الملفات</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>جارٍ وضع الملفات في مكانها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>جارٍ استيراد قواعد البيانات</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>جارٍ تغيير عنوان WordPress</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>فشل النسخ: جارٍ استعادة الحالة السابقة</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>جارٍ فحص الموقع</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>هناك عملية أخرى جارية على أحد الموقعين: أعد المحاولة بعد انتهائها.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>هناك عملية جارية بالفعل لهذا الموقع.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>تعذّرت قراءة إعدادات قاعدة البيانات.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>تعذّر إنشاء موقع Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>تعذّر تحديث موقع Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>تعذّر التراجع عن العملية المقطوعة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>تعذّر فحص ملفات موقع الإنتاج.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>انسخ موقعًا إلى موقع Staging منفصل، له نطاقه وحسابه وقواعد بياناته، ثم حدّثه من موقع الإنتاج.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>الاسم %name% طويل جدًا: %limit% حرفًا كحد أقصى.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>الاسم %name% مستخدم بالفعل من قاعدة بيانات أخرى أو مستخدم قاعدة بيانات آخر.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% موقع Staging: لا يمكن أن يكون له موقع Staging خاص به.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>ليس في موقع من هذا النوع ما يُنسخ إلى موقع Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>المجلد الجذر لـ %domain% ليس مجلدًا داخل htdocs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>النطاق %domain% غير متاح: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>مستخدم الموقع %user% غير متاح: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>إصدار %type% الذي يستخدمه %domain% غير متاح على هذا الخادم.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>يمكن استبعاد %limit% مجلدًا كحد أقصى.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>لا يمكن استبعاد هذا المجلد: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>مساحة القرص غير كافية: يحتاج النسخ إلى %need% ميغابايت خالية، والمتاح %free% ميغابايت.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>حصة القرص لموقع Staging (%quota% ميغابايت) صغيرة جدًا: يحتاج النسخ إلى %need% ميغابايت.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>يلزم اسم مستخدم وكلمة مرور لمصادقة HTTP لموقع Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>اسم المستخدم أو كلمة المرور لمصادقة HTTP غير صالح.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>لم يعد موقع Staging الخاص بـ %domain% موجودًا. أنشئه من جديد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>تعذّرت إزالة مجلد العمل %folder% في موقع Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>يستخدم WordPress قاعدة البيانات %database%، وهي ليست قاعدة بيانات لهذا الموقع في W3Panel: اكتب ملف wp-config.php وغيّر عنوان الموقع بنفسك.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>ليس لقاعدة البيانات %database% مستخدم له صلاحية القراءة والكتابة: اكتب ملف wp-config.php وغيّر عنوان الموقع بنفسك.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>يستخدم ملف wp-config.php في موقع Staging قاعدة البيانات %other% بدلًا من %database%: لم يُغيَّر عنوان الموقع.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>الأسماء التي تبدأ بـ "staging-" محجوزة لمواقع Staging.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

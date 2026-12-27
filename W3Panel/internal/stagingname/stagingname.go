@@ -32,6 +32,18 @@ const (
 // ErrTooLong : nom trop long une fois préfixé. Jamais raccourci en silence.
 var ErrTooLong = errors.New("name too long once prefixed")
 
+// TooLongError : ErrTooLong, avec le nom refusé et la longueur permise.
+type TooLongError struct {
+	Name  string
+	Limit int
+}
+
+func (e *TooLongError) Error() string {
+	return fmt.Sprintf("%s: %v (%d characters at most)", e.Name, ErrTooLong, e.Limit)
+}
+
+func (e *TooLongError) Is(target error) bool { return target == ErrTooLong }
+
 // MsgReserved : message des formulaires pour un nom réservé.
 const MsgReserved = "Names starting with \"staging-\" are reserved for staging sites."
 
@@ -54,28 +66,28 @@ func Domain(production string) (string, error) {
 	}
 	d := DomainPrefix + base
 	if len(d) > maxDomain {
-		return "", fmt.Errorf("domain %s: %w (%d characters at most)", d, ErrTooLong, maxDomain)
+		return "", &TooLongError{Name: d, Limit: maxDomain}
 	}
 	return d, nil
 }
 
 // Account : compte Unix du Staging.
-func Account(production string) (string, error) { return prefixed("site user", production, MaxAccount) }
+func Account(production string) (string, error) { return prefixed(production, MaxAccount) }
 
 // Database : base du Staging.
 func Database(production string) (string, error) {
-	return prefixed("database", production, MaxDatabase)
+	return prefixed(production, MaxDatabase)
 }
 
 // SQLUser : utilisateur SQL du Staging.
 func SQLUser(production string) (string, error) {
-	return prefixed("database user", production, MaxSQLUser)
+	return prefixed(production, MaxSQLUser)
 }
 
-func prefixed(what, name string, limit int) (string, error) {
+func prefixed(name string, limit int) (string, error) {
 	n := Prefix + name
 	if len(n) > limit {
-		return "", fmt.Errorf("%s %s: %w (%d characters at most)", what, n, ErrTooLong, limit)
+		return "", &TooLongError{Name: n, Limit: limit}
 	}
 	return n, nil
 }

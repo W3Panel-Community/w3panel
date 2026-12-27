@@ -32,6 +32,13 @@ type StagingDatabase struct {
 // ErrNameTaken : nom calculé déjà pris par une autre base ou un autre utilisateur SQL.
 var ErrNameTaken = errors.New("name already in use")
 
+// NameTakenError : ErrNameTaken, avec le nom de la base ou de l'utilisateur.
+type NameTakenError struct{ Name string }
+
+func (e *NameTakenError) Error() string { return e.Name + ": " + ErrNameTaken.Error() }
+
+func (e *NameTakenError) Is(target error) bool { return target == ErrNameTaken }
+
 // StagingDatabases : bases que doit avoir le Staging de la production productionID, noms
 // contrôlés. stagingID : son site, 0 s'il n'est pas encore créé.
 func (s *Service) StagingDatabases(ctx context.Context, productionID, stagingID int64) ([]StagingDatabase, error) {
@@ -104,14 +111,14 @@ func (s *Service) stagingNamesFree(ctx context.Context, d StagingDatabase) error
 		return err
 	}
 	if len(msgs) > 0 {
-		return fmt.Errorf("database %s: %w", d.Name, ErrNameTaken)
+		return &NameTakenError{Name: d.Name}
 	}
 	for _, u := range d.Users {
 		if msgs, err = s.userNameFree(ctx, u.Name); err != nil {
 			return err
 		}
 		if len(msgs) > 0 {
-			return fmt.Errorf("database user %s: %w", u.Name, ErrNameTaken)
+			return &NameTakenError{Name: u.Name}
 		}
 	}
 	return nil

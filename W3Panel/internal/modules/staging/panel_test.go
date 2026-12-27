@@ -540,11 +540,18 @@ func TestFailures(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	admin, client := e.login("admin"), e.login("client")
-	e.host.err = &module.StagingError{Message: "Not enough disk space."}
+	e.host.err = &module.StagingError{StagingMessage: module.StagingMessage{Message: "Not enough disk space."}}
 	if l := e.create(admin); l != nil {
 		t.Fatalf("lien gardé : %+v", l)
 	}
 	e.want(admin, "new", "Not enough disk space.")
+	// Refus avec des valeurs : rien de technique en plus (le texte dit tout).
+	e.host.err = &module.StagingError{StagingMessage: module.StagingMessage{Message: "The domain %domain% is not available: %reason%",
+		Values: map[string]string{"%domain%": "staging.x.com", module.StagingReason: "This value already exists."}}}
+	e.create(admin)
+	if page := e.want(admin, "new", "The domain staging.x.com is not available: This value already exists."); strings.Contains(page, "data-staging-detail") {
+		t.Error("détail technique en double du refus")
+	}
 	e.host.err = nil
 	l := e.create(admin)
 	e.grant(l.StagingID)

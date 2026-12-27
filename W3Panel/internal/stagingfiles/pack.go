@@ -86,6 +86,18 @@ type Request struct {
 // ErrExclude : dossier à exclure refusé.
 var ErrExclude = errors.New("invalid folder to exclude")
 
+// ExcludeError : ErrExclude, avec le dossier refusé (vide : plus de MaxExcludes dossiers).
+type ExcludeError struct{ Folder string }
+
+func (e *ExcludeError) Error() string {
+	if e.Folder == "" {
+		return fmt.Sprintf("%v: %d folders at most", ErrExclude, MaxExcludes)
+	}
+	return fmt.Sprintf("%v: %q", ErrExclude, e.Folder)
+}
+
+func (e *ExcludeError) Is(target error) bool { return target == ErrExclude }
+
 // ErrVenv : le dossier du site est lui-même un environnement virtuel Python.
 var ErrVenv = errors.New("the site folder is itself a Python virtual environment (pyvenv.cfg): nothing can be copied")
 
@@ -106,15 +118,15 @@ func CleanExcludes(list []string) ([]string, error) {
 		switch {
 		case len(p) > maxExcludeLen, !utf8.ValidString(p), strings.HasPrefix(p, "/"),
 			strings.ContainsAny(p, "*?[]\\"), strings.ContainsFunc(p, unicode.IsControl):
-			return nil, fmt.Errorf("%w: %q", ErrExclude, raw)
+			return nil, &ExcludeError{Folder: p}
 		}
 		for _, seg := range strings.Split(p, "/") {
 			if seg == ".." {
-				return nil, fmt.Errorf("%w: %q", ErrExclude, raw)
+				return nil, &ExcludeError{Folder: p}
 			}
 		}
 		if p = path.Clean(p); p == "." {
-			return nil, fmt.Errorf("%w: %q is the whole site folder", ErrExclude, raw)
+			return nil, &ExcludeError{Folder: p}
 		}
 		if !seen[p] {
 			seen[p] = true
@@ -122,7 +134,7 @@ func CleanExcludes(list []string) ([]string, error) {
 		}
 	}
 	if len(out) > MaxExcludes {
-		return nil, fmt.Errorf("%w: %d folders at most", ErrExclude, MaxExcludes)
+		return nil, &ExcludeError{}
 	}
 	return out, nil
 }

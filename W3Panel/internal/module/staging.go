@@ -2,6 +2,7 @@ package module
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -57,10 +58,36 @@ const (
 	StagingStepRollback  = "rollback"  // échec : état précédent remis
 )
 
-// StagingError : refus ou échec à montrer tel quel à l'utilisateur.
-type StagingError struct{ Message string }
+// StagingMessage : texte pour l'utilisateur, en anglais, clé du catalogue de traductions. Les valeurs
+// (%domain%, %name%…) restent à part : un texte déjà composé ne se traduirait pas. La valeur de
+// StagingReason est elle-même un texte à traduire.
+type StagingMessage struct {
+	Message string            `json:"message"`
+	Values  map[string]string `json:"values,omitempty"`
+}
 
-func (e *StagingError) Error() string { return e.Message }
+// StagingReason : valeur traduite à son tour.
+const StagingReason = "%reason%"
+
+// Text rend le texte, traduit par tr (nil : en anglais).
+func (m StagingMessage) Text(tr func(string) string) string {
+	if tr == nil {
+		tr = func(s string) string { return s }
+	}
+	pairs := make([]string, 0, 2*len(m.Values))
+	for k, v := range m.Values {
+		if k == StagingReason {
+			v = tr(v)
+		}
+		pairs = append(pairs, k, v)
+	}
+	return strings.NewReplacer(pairs...).Replace(tr(m.Message))
+}
+
+// StagingError : refus ou échec à montrer à l'utilisateur.
+type StagingError struct{ StagingMessage }
+
+func (e *StagingError) Error() string { return e.Text(nil) }
 
 // StagingCreate : création demandée.
 type StagingCreate struct {
@@ -126,8 +153,8 @@ type StagingResult struct {
 	// Kept : entrées du Staging gardées.
 	Kept []string `json:"kept,omitempty"`
 	// Omitted : noms non listés, au-delà des 200 premiers de chaque liste.
-	Omitted  int      `json:"omitted,omitempty"`
-	Warnings []string `json:"warnings,omitempty"`
+	Omitted  int              `json:"omitted,omitempty"`
+	Warnings []StagingMessage `json:"warnings,omitempty"`
 }
 
 // StagingInterrupted : opération coupée avant sa fin.

@@ -30,7 +30,7 @@ func phpSite(f fixture) int64 {
 func refused(t *testing.T, err error, words string) {
 	t.Helper()
 	var e *module.StagingError
-	if !errors.As(err, &e) || !strings.Contains(e.Message, words) {
+	if !errors.As(err, &e) || !strings.Contains(e.Error(), words) {
 		t.Errorf("refus attendu (%s) : %v", words, err)
 	}
 }
@@ -242,13 +242,13 @@ func TestRefusals(t *testing.T) {
 			t.Fatalf("%s : changé malgré le refus : %s", words, d)
 		}
 	}
-	try("invalid folder", func(r *module.StagingCreate) { r.Excludes = []string{"../x"} }, "", "")
+	try("cannot be excluded: ../x", func(r *module.StagingCreate) { r.Excludes = []string{"../x"} }, "", "")
 	try("password are required", func(r *module.StagingCreate) { r.AuthPassword = "" }, "", "")
 	try("nothing to copy", nil, `UPDATE site SET type = 'reverse-proxy'`, `UPDATE site SET type = 'php'`)
 	try("is a staging site", nil, `UPDATE site SET user = 'staging-abc'`, `UPDATE site SET user = 'example'`)
 	try("too long", nil, `UPDATE site SET user = 'averyveryverylongaccountname'`, `UPDATE site SET user = 'example'`)
 	try("too long", nil, `UPDATE database_user SET user_name = 'averyveryverylongusername1' WHERE id = 1`, `UPDATE database_user SET user_name = 'shopus' WHERE id = 1`)
-	try("database staging-shopdb", nil, `UPDATE "database" SET name = 'staging-shopdb' WHERE id = 2`, `UPDATE "database" SET name = 'statdb' WHERE id = 2`)
+	try("name staging-shopdb is already used", nil, `UPDATE "database" SET name = 'staging-shopdb' WHERE id = 2`, `UPDATE "database" SET name = 'statdb' WHERE id = 2`)
 	try("staging.example.com is not available", nil, `INSERT INTO w3panel_site_domain (site_id, name, created_at) VALUES (1, 'staging.example.com', '2026-01-01 00:00:00')`, `DELETE FROM w3panel_site_domain`)
 	f.FreeSpace = func(string) (uint64, error) { return 1 << 20, nil }
 	try("Not enough disk space", nil, "", "")

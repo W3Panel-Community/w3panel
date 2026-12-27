@@ -8650,6 +8650,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>מודול חיצוני: לא ניתן היה להסיר אתר</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>אתר ה-Staging נוצר</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>אתר ה-Staging מתרענן</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>הפעולה שנקטעה מבוטלת</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>אפשר לעזוב את הדף הזה: הפעולה ממשיכה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>אתר זה הוא אתר ה-Staging של אתר אחר. הרענון שלו נעשה מהלשונית Staging של אתר הייצור.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>הפעולה האחרונה נקטעה עקב הפעלה מחדש של הפאנל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>הפעולה האחרונה נכשלה: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>פעולה שנקטעה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>יצירת אתר ה-Staging לא הסתיימה. יש להסיר את מה שנוצר ולהתחיל מחדש.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>הרענון לא הסתיים. יש להחזיר את אתר ה-Staging למצבו הקודם ולהתחיל מחדש.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>אתר הייצור לא השתנה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>הסרת אתר ה-Staging שלא הושלם</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>החזרת המצב הקודם</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>יש לפנות למנהל המערכת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>לאתר זה יש אתר Staging, אך אין לך גישה אליו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>לאתר זה אין אתר Staging. יש לבקש ממנהל המערכת ליצור אותו; לאחר מכן אפשר יהיה לרענן אותו מכאן.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>יצירת אתר Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>אתר Staging הוא עותק נפרד של אתר זה, לבדיקת שינויים. יש לו דומיין, חשבון Linux ומסדי נתונים משלו. אתר הייצור נקרא בלבד.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>חשבון Linux</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>שקע Unix</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>פורט %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>קבצים להעתקה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>שם משתמש לפתיחת אתר ה-Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>סיסמה לפתיחת אתר ה-Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>הדפדפן מבקש את שם המשתמש והסיסמה האלה. יש לרשום את הסיסמה עכשיו: היא לא תוצג שוב. אפשר לשנות אותה בלשונית הגנה של אתר ה-Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>יצירת אתר ה-Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>אתר Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>העתקה אחרונה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% קבצים (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>תיקיות שהוחרגו</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>קבצים אלה לא הועתקו: הם מכילים סיסמה של מסד נתונים של אתר הייצור. יש ליצור אותם באתר ה-Staging עם ההגדרות שלו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>דוח ההעתקה האחרונה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>נשמרו כפי שהיו באתר ה-Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>לא הועתקו: חשבון אתר הייצור אינו יכול לקרוא אותם</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>לא הועתקו: קישורים המובילים אל מחוץ לאתר</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>מסדי נתונים חדשים של אתר הייצור, שנמצאים כעת גם באתר ה-Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>%count% שמות נוספים אינם מוצגים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>מה לעשות באתר ה-Staging לאחר יצירתו</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>יש להפנות את ה-DNS של %domain% לשרת זה, ולאחר מכן לבקש עבורו תעודת Let's Encrypt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>יש ליצור את הקובץ .env ולאחר מכן להפעיל את האפליקציה. עד אז האתר משיב בשגיאה 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>יש ליצור את הקובץ .env ואת הסביבה הווירטואלית, להתקין את התלויות ולאחר מכן להפעיל את האפליקציה. עד אז האתר משיב בשגיאה 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>יש ליצור את הקובץ .env או את קובץ התצורה של האפליקציה, עם הגדרות מסד הנתונים שלהלן.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>המשימות המתוזמנות (cron) של אתר הייצור אינן מועתקות.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>הגדרות מסד הנתונים של אתר ה-Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>שם, משתמש וסיסמה שיש לכתוב בתצורת האפליקציה. הסיסמאות אינן אלה של אתר הייצור.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>הצגת ההגדרות</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>רענון מאתר הייצור</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>הקבצים ומסדי הנתונים של אתר ה-Staging מוחלפים באלה של אתר הייצור. שינויים שנעשו באתר ה-Staging יאבדו, למעט בקבצים שאינם מועתקים. אתר הייצור נקרא בלבד.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>להחליף את הקבצים ומסדי הנתונים של %domain% באלה של אתר הייצור? שינויים שנעשו באתר ה-Staging יאבדו, למעט בקבצים שאינם מועתקים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>קבצים אלה לא יועתקו: הם מכילים את פרטי הגישה של אתר הייצור (מסד נתונים, דואר אלקטרוני, תשלומים). יש ליצור אותם באתר ה-Staging עם מסד נתונים וכתובת משלו ועם מפתחות בדיקה. בלעדיהם ייתכן שהאפליקציה לא תופעל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>קבצים שכבר קיימים באתר ה-Staging נשמרים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>אם האפליקציה מצפינה נתונים במסד הנתונים שלה (APP_KEY ב-Laravel), יש להשתמש שוב במפתח הזה בלבד.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>קובצי .env והתיקיות .git ו-.claude לעולם אינם מועתקים, וכך גם כל קובץ המכיל סיסמה של מסד נתונים של אתר הייצור.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: הקובץ wp-config.php אינו מועתק; אתר ה-Staging מקבל קובץ משלו, עם מסד נתונים משלו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>תיקיות להחרגה מההעתקה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>תיקיות אחרות, אחת בכל שורה, החל מתיקיית האתר</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>יש להחריג רק מה שהאתר יכול להסתדר בלעדיו: ללא vendor או node_modules, האפליקציה לא תופעל עד להתקנת התלויות שלה; ללא התמונות, הן יופיעו בדפים כחסרות.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>הפעולה הקודמת, שנקטעה, מבוטלת</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>מסדי הנתונים של אתר הייצור נקראים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>הקבצים מועתקים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>הקבצים מוצבים במקומם</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>מסדי הנתונים מיובאים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>הכתובת של WordPress משתנה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>ההעתקה נכשלה: המצב הקודם מוחזר</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>האתר נבדק</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>פעולה אחרת מתבצעת באחד משני האתרים: יש לנסות שוב לאחר שתסתיים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>כבר מתבצעת פעולה עבור אתר זה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>לא ניתן היה לקרוא את הגדרות מסד הנתונים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>לא ניתן היה ליצור את אתר ה-Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>לא ניתן היה לרענן את אתר ה-Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>לא ניתן היה לבטל את הפעולה שנקטעה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>לא ניתן היה לבדוק את הקבצים של אתר הייצור.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>העתקת אתר לאתר Staging נפרד, עם דומיין, חשבון ומסדי נתונים משלו, ולאחר מכן רענונו מאתר הייצור.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>השם %name% ארוך מדי: %limit% תווים לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>השם %name% כבר נמצא בשימוש של מסד נתונים אחר או של משתמש מסד נתונים אחר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>%domain% הוא אתר Staging: לא יכול להיות לו אתר Staging משלו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>לאתר מסוג זה אין מה להעתיק לאתר Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>תיקיית השורש של %domain% אינה תיקייה ב-htdocs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>הדומיין %domain% אינו זמין: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>משתמש האתר %user% אינו זמין: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>גרסת %type% שבשימוש %domain% אינה זמינה בשרת זה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>אפשר להחריג %limit% תיקיות לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>לא ניתן להחריג תיקייה זו: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>אין מספיק מקום בדיסק: ההעתקה דורשת %need% MB פנויים, וזמינים %free% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>מכסת הדיסק של אתר ה-Staging (%quota% MB) קטנה מדי: ההעתקה דורשת %need% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>נדרשים שם משתמש וסיסמה לאימות HTTP של אתר ה-Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>שם המשתמש או הסיסמה של אימות ה-HTTP אינם תקינים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>אתר ה-Staging של %domain% אינו קיים עוד. יש ליצור אותו מחדש.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>לא ניתן היה להסיר את תיקיית העבודה %folder% של אתר ה-Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>WordPress משתמש במסד הנתונים %database%, שאינו מסד נתונים של אתר זה ב-W3Panel: יש לכתוב את wp-config.php ולשנות את כתובת האתר ידנית.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>למסד הנתונים %database% אין משתמש עם הרשאות קריאה וכתיבה: יש לכתוב את wp-config.php ולשנות את כתובת האתר ידנית.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>הקובץ wp-config.php של אתר ה-Staging משתמש במסד הנתונים %other% במקום %database%: כתובת האתר לא השתנתה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>שמות המתחילים ב-"staging-" שמורים לאתרי Staging.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

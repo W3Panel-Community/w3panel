@@ -8655,6 +8655,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>Εξωτερική μονάδα: δεν ήταν δυνατή η αφαίρεση ενός ιστότοπου</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>Δημιουργία του ιστότοπου Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>Ανανέωση του ιστότοπου Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>Αναίρεση της λειτουργίας που διακόπηκε</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>Μπορείτε να φύγετε από αυτή τη σελίδα: η λειτουργία συνεχίζεται.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>Αυτός ο ιστότοπος είναι ο ιστότοπος Staging ενός άλλου ιστότοπου. Ανανεώνεται από την καρτέλα Staging του ιστότοπου παραγωγής.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>Η τελευταία λειτουργία διακόπηκε από επανεκκίνηση του πίνακα.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>Η τελευταία λειτουργία απέτυχε: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>Λειτουργία που διακόπηκε</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>Η δημιουργία του ιστότοπου Staging δεν ολοκληρώθηκε. Αφαιρέστε ό,τι δημιουργήθηκε και ξεκινήστε ξανά.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>Η ανανέωση δεν ολοκληρώθηκε. Επαναφέρετε τον ιστότοπο Staging στην προηγούμενη κατάστασή του και ξεκινήστε ξανά.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>Ο ιστότοπος παραγωγής δεν άλλαξε.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>Αφαίρεση του ημιτελούς ιστότοπου Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>Επαναφορά της προηγούμενης κατάστασης</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>Επικοινωνήστε με τον διαχειριστή σας.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>Αυτός ο ιστότοπος έχει ιστότοπο Staging, αλλά δεν έχετε πρόσβαση σε αυτόν.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>Αυτός ο ιστότοπος δεν έχει ιστότοπο Staging. Ζητήστε από τον διαχειριστή σας να τον δημιουργήσει· μετά θα μπορείτε να τον ανανεώνετε από εδώ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>Δημιουργία ιστότοπου Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>Ο ιστότοπος Staging είναι ένα ξεχωριστό αντίγραφο αυτού του ιστότοπου, για τη δοκιμή αλλαγών. Έχει δικό του τομέα, δικό του λογαριασμό Linux και δικές του βάσεις δεδομένων. Από τον ιστότοπο παραγωγής γίνεται μόνο ανάγνωση.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>Λογαριασμός Linux</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>Unix socket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>Θύρα %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>Αρχεία προς αντιγραφή</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>Όνομα χρήστη για το άνοιγμα του ιστότοπου Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>Κωδικός πρόσβασης για το άνοιγμα του ιστότοπου Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>Το πρόγραμμα περιήγησης ζητά αυτό το όνομα χρήστη και αυτόν τον κωδικό πρόσβασης. Σημειώστε τον κωδικό τώρα: δεν θα εμφανιστεί ξανά. Μπορεί να αλλάξει στην καρτέλα Προστασία του ιστότοπου Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>Δημιουργία του ιστότοπου Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>Ιστότοπος Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>Τελευταία αντιγραφή</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% αρχεία (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>Εξαιρούμενοι κατάλογοι</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>Αυτά τα αρχεία δεν αντιγράφηκαν: περιέχουν κωδικό πρόσβασης βάσης δεδομένων του ιστότοπου παραγωγής. Δημιουργήστε τα στον ιστότοπο Staging με τις δικές του ρυθμίσεις.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>Αναφορά της τελευταίας αντιγραφής</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>Διατηρήθηκαν ως είχαν στον ιστότοπο Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>Δεν αντιγράφηκαν: ο λογαριασμός του ιστότοπου παραγωγής δεν μπορεί να τα διαβάσει</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>Δεν αντιγράφηκαν: σύνδεσμοι που οδηγούν έξω από τον ιστότοπο</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>Νέες βάσεις δεδομένων του ιστότοπου παραγωγής, τώρα και στον ιστότοπο Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>%count% ακόμη ονόματα δεν εμφανίζονται.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>Τι πρέπει να γίνει στον ιστότοπο Staging μετά τη δημιουργία του</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>Στρέψτε το DNS του %domain% σε αυτόν τον διακομιστή και μετά ζητήστε το πιστοποιητικό Let's Encrypt του.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>Δημιουργήστε το αρχείο .env και μετά ξεκινήστε την εφαρμογή. Μέχρι τότε, ο ιστότοπος απαντά με σφάλμα 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>Δημιουργήστε το αρχείο .env και το εικονικό περιβάλλον, εγκαταστήστε τις εξαρτήσεις και μετά ξεκινήστε την εφαρμογή. Μέχρι τότε, ο ιστότοπος απαντά με σφάλμα 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>Δημιουργήστε το αρχείο .env ή το αρχείο ρυθμίσεων της εφαρμογής, με τις παρακάτω ρυθμίσεις βάσης δεδομένων.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>Οι εργασίες cron του ιστότοπου παραγωγής δεν αντιγράφονται.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>Ρυθμίσεις βάσεων δεδομένων του ιστότοπου Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>Όνομα, χρήστης και κωδικός πρόσβασης για τις ρυθμίσεις της εφαρμογής. Οι κωδικοί δεν είναι εκείνοι του ιστότοπου παραγωγής.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>Εμφάνιση των ρυθμίσεων</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>Ανανέωση από την παραγωγή</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>Τα αρχεία και οι βάσεις δεδομένων του ιστότοπου Staging αντικαθίστανται από εκείνα του ιστότοπου παραγωγής. Οι αλλαγές που έγιναν στον ιστότοπο Staging χάνονται, εκτός από τα αρχεία που δεν αντιγράφονται. Από τον ιστότοπο παραγωγής γίνεται μόνο ανάγνωση.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>Να αντικατασταθούν τα αρχεία και οι βάσεις δεδομένων του %domain% με εκείνα του ιστότοπου παραγωγής; Οι αλλαγές που έγιναν στον ιστότοπο Staging χάνονται, εκτός από τα αρχεία που δεν αντιγράφονται.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>Αυτά τα αρχεία δεν θα αντιγραφούν: περιέχουν τα διαπιστευτήρια του ιστότοπου παραγωγής (βάση δεδομένων, e-mail, πληρωμές). Δημιουργήστε τα στον ιστότοπο Staging, με δική του βάση δεδομένων, δική του διεύθυνση και δοκιμαστικά κλειδιά. Χωρίς αυτά, η εφαρμογή ενδέχεται να μην ξεκινά.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>Όσα υπάρχουν ήδη στον ιστότοπο Staging διατηρούνται.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>Αν η εφαρμογή κρυπτογραφεί δεδομένα στη βάση δεδομένων της (APP_KEY στο Laravel), χρησιμοποιήστε ξανά μόνο αυτό το κλειδί.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>Τα αρχεία .env και οι κατάλογοι .git και .claude δεν αντιγράφονται ποτέ, ούτε κανένα αρχείο που περιέχει κωδικό πρόσβασης βάσης δεδομένων του ιστότοπου παραγωγής.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: το αρχείο wp-config.php δεν αντιγράφεται· ο ιστότοπος Staging αποκτά δικό του, με δική του βάση δεδομένων.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>Κατάλογοι που θα εξαιρεθούν από την αντιγραφή</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>Άλλοι κατάλογοι, ένας ανά γραμμή, με αφετηρία τον κατάλογο του ιστότοπου</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>Εξαιρέστε μόνο όσα δεν χρειάζεται ο ιστότοπος: χωρίς τον vendor ή τον node_modules, η εφαρμογή δεν ξεκινά μέχρι να εγκατασταθούν οι εξαρτήσεις της· χωρίς τις εικόνες, οι σελίδες τις εμφανίζουν ως ελλείπουσες.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>Αναίρεση της προηγούμενης λειτουργίας, που διακόπηκε</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>Ανάγνωση των βάσεων δεδομένων του ιστότοπου παραγωγής</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>Αντιγραφή των αρχείων</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>Τοποθέτηση των αρχείων στη θέση τους</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>Εισαγωγή των βάσεων δεδομένων</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>Αλλαγή της διεύθυνσης του WordPress</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>Η αντιγραφή απέτυχε: επαναφορά της προηγούμενης κατάστασης</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>Έλεγχος του ιστότοπου</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>Εκτελείται άλλη λειτουργία σε έναν από τους δύο ιστότοπους: δοκιμάστε ξανά όταν ολοκληρωθεί.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>Εκτελείται ήδη μια λειτουργία για αυτόν τον ιστότοπο.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεων βάσης δεδομένων.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>Δεν ήταν δυνατή η δημιουργία του ιστότοπου Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>Δεν ήταν δυνατή η ανανέωση του ιστότοπου Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>Δεν ήταν δυνατή η αναίρεση της λειτουργίας που διακόπηκε.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>Δεν ήταν δυνατή η εξέταση των αρχείων του ιστότοπου παραγωγής.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>Αντιγράψτε έναν ιστότοπο σε ξεχωριστό ιστότοπο Staging, με δικό του τομέα, λογαριασμό και βάσεις δεδομένων, και μετά ανανεώστε τον από την παραγωγή.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>Το όνομα %name% είναι πολύ μεγάλο: έως %limit% χαρακτήρες.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>Το όνομα %name% χρησιμοποιείται ήδη από άλλη βάση δεδομένων ή άλλον χρήστη βάσης δεδομένων.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>Το %domain% είναι ιστότοπος Staging: δεν μπορεί να έχει δικό του ιστότοπο Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>Ένας ιστότοπος αυτού του τύπου δεν έχει τίποτα προς αντιγραφή σε ιστότοπο Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>Ο ριζικός κατάλογος του %domain% δεν είναι φάκελος του htdocs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>Ο τομέας %domain% δεν είναι διαθέσιμος: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>Ο χρήστης ιστότοπου %user% δεν είναι διαθέσιμος: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>Η έκδοση %type% που χρησιμοποιεί το %domain% δεν είναι διαθέσιμη σε αυτόν τον διακομιστή.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>Μπορούν να εξαιρεθούν έως %limit% κατάλογοι.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>Αυτός ο κατάλογος δεν μπορεί να εξαιρεθεί: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>Δεν υπάρχει αρκετός χώρος στον δίσκο: η αντιγραφή χρειάζεται %need% MB ελεύθερα, διαθέσιμα είναι %free% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>Το όριο δίσκου του ιστότοπου Staging (%quota% MB) είναι πολύ μικρό: η αντιγραφή χρειάζεται %need% MB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>Απαιτούνται όνομα χρήστη και κωδικός πρόσβασης για τον έλεγχο ταυτότητας HTTP του ιστότοπου Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>Το όνομα χρήστη ή ο κωδικός πρόσβασης του ελέγχου ταυτότητας HTTP δεν είναι έγκυρα.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>Ο ιστότοπος Staging του %domain% δεν υπάρχει πλέον. Δημιουργήστε τον ξανά.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>Δεν ήταν δυνατή η αφαίρεση του φακέλου εργασίας %folder% του ιστότοπου Staging.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>Το WordPress χρησιμοποιεί τη βάση δεδομένων %database%, η οποία δεν ανήκει σε αυτόν τον ιστότοπο στο W3Panel: γράψτε το wp-config.php και αλλάξτε τη διεύθυνση του ιστότοπου μόνοι σας.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>Η βάση δεδομένων %database% δεν έχει χρήστη με δικαιώματα ανάγνωσης και εγγραφής: γράψτε το wp-config.php και αλλάξτε τη διεύθυνση του ιστότοπου μόνοι σας.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>Το wp-config.php του ιστότοπου Staging χρησιμοποιεί τη βάση δεδομένων %other% αντί για την %database%: η διεύθυνση του ιστότοπου δεν άλλαξε.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>Τα ονόματα που αρχίζουν με "staging-" προορίζονται για ιστότοπους Staging.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

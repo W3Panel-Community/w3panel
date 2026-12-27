@@ -129,7 +129,7 @@ Permissions are checked again on every request. Audit events: `STAGING_CREATE`, 
 | Part | Role |
 |---|---|
 | `internal/modules/staging` | tab, permissions, link between the two sites, progress, audit |
-| `internal/module/staging.go` | `StagingHost` contract: operations lent by the core to the `staging` module only (closed list `stagingModules`) |
+| `internal/module/staging.go` | `StagingHost` contract: operations lent by the core to the `staging` module only (closed list `stagingModules`); a refusal or a warning (`StagingMessage`) keeps its values apart, so that its text can be translated |
 | `internal/sitestaging` | creation, copy, refresh, rollback, recovery |
 | `internal/stagingfiles` | files, run by `w3panel-restore-files staging-*` under the account of each site |
 | `internal/stagingname` | names and reserved prefix: `staging-` is refused for ordinary accounts, databases and SQL users |

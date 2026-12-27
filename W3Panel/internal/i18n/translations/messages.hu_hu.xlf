@@ -8658,6 +8658,382 @@
                 <source>External module: a site could not be removed</source>
                 <target>Külső modul: egy webhelyet nem sikerült eltávolítani</target>
             </trans-unit>
+            <trans-unit id="w3panel-g454-001">
+                <source>Creating the staging site</source>
+                <target>A Staging webhely létrehozása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-002">
+                <source>Refreshing the staging site</source>
+                <target>A Staging webhely frissítése</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-003">
+                <source>Undoing the interrupted operation</source>
+                <target>A megszakadt művelet visszavonása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-004">
+                <source>You can leave this page: the operation continues.</source>
+                <target>Elhagyhatja ezt az oldalt: a művelet folytatódik.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-005">
+                <source>Staging</source>
+                <target>Staging</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-006">
+                <source>This site is the staging site of another site. It is refreshed from the Staging tab of the production site.</source>
+                <target>Ez a webhely egy másik webhely Staging webhelye. Az éles webhely Staging lapján frissíthető.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-007">
+                <source>The last operation was interrupted by a restart of the panel.</source>
+                <target>A legutóbbi műveletet a panel újraindítása megszakította.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-008">
+                <source>The last operation failed: %error%</source>
+                <target>A legutóbbi művelet sikertelen: %error%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-009">
+                <source>Interrupted operation</source>
+                <target>Megszakadt művelet</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-010">
+                <source>The creation of the staging site did not finish. Remove what was created, then start again.</source>
+                <target>A Staging webhely létrehozása nem fejeződött be. Távolítsa el, ami létrejött, majd kezdje újra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-011">
+                <source>The refresh did not finish. Put the staging site back in its previous state, then start again.</source>
+                <target>A frissítés nem fejeződött be. Állítsa vissza a Staging webhely előző állapotát, majd kezdje újra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-012">
+                <source>The production site was not changed.</source>
+                <target>Az éles webhely nem változott.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-013">
+                <source>Remove the unfinished staging site</source>
+                <target>A befejezetlen Staging webhely eltávolítása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-014">
+                <source>Put back the previous state</source>
+                <target>Az előző állapot visszaállítása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-015">
+                <source>Contact your administrator.</source>
+                <target>Forduljon a rendszergazdához.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-016">
+                <source>This site has a staging site, but you do not have access to it.</source>
+                <target>Ennek a webhelynek van Staging webhelye, de Önnek nincs hozzáférése.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-017">
+                <source>This site has no staging site. Ask your administrator to create it; you can then refresh it from here.</source>
+                <target>Ennek a webhelynek nincs Staging webhelye. Kérje meg a rendszergazdát, hogy hozza létre; ezután innen frissítheti.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-018">
+                <source>Create a staging site</source>
+                <target>Staging webhely létrehozása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-019">
+                <source>A staging site is a separate copy of this site, to test changes. It has its own domain, Linux account and databases. The production site is only read.</source>
+                <target>A Staging webhely ennek a webhelynek a különálló másolata, a változtatások kipróbálásához. Saját domainje, Linux-fiókja és adatbázisai vannak. Az éles webhelyet a rendszer csak olvassa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-020">
+                <source>Linux account</source>
+                <target>Linux-fiók</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-021">
+                <source>Unix socket</source>
+                <target>Unix socket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-022">
+                <source>Port %port%</source>
+                <target>Port: %port%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-023">
+                <source>Files to copy</source>
+                <target>Másolandó fájlok</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-024">
+                <source>User name to open the staging site</source>
+                <target>Felhasználónév a Staging webhely megnyitásához</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-025">
+                <source>Password to open the staging site</source>
+                <target>Jelszó a Staging webhely megnyitásához</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-026">
+                <source>The browser asks for this user name and password. Note the password now: it is not shown again. It can be changed in the Protection tab of the staging site.</source>
+                <target>A böngésző ezt a felhasználónevet és jelszót kéri. Jegyezze fel most a jelszót: többé nem jelenik meg. A Staging webhely Védelem lapján módosítható.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-027">
+                <source>Create the staging site</source>
+                <target>A Staging webhely létrehozása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-028">
+                <source>Staging site</source>
+                <target>Staging webhely</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-029">
+                <source>Last copy</source>
+                <target>Legutóbbi másolás</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-030">
+                <source>%files% files (%size%)</source>
+                <target>%files% fájl (%size%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-031">
+                <source>Excluded directories</source>
+                <target>Kihagyott könyvtárak</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-032">
+                <source>These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.</source>
+                <target>Ezek a fájlok nem lettek átmásolva: az éles webhely egyik adatbázisjelszavát tartalmazzák. Hozza létre őket a Staging webhelyen, annak saját beállításaival.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-033">
+                <source>Report of the last copy</source>
+                <target>A legutóbbi másolás jelentése</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-034">
+                <source>Kept as they were on the staging site</source>
+                <target>Változatlanul megőrizve a Staging webhelyen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-035">
+                <source>Not copied: the account of the production site cannot read them</source>
+                <target>Nincs átmásolva: az éles webhely fiókja nem tudja olvasni</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-036">
+                <source>Not copied: links that lead outside the site</source>
+                <target>Nincs átmásolva: a webhelyen kívülre mutató hivatkozások</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-037">
+                <source>New databases of the production site, now on the staging site too</source>
+                <target>Az éles webhely új adatbázisai, mostantól a Staging webhelyen is</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-038">
+                <source>%count% more names are not listed.</source>
+                <target>További %count% név nem szerepel a listában.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-039">
+                <source>To do on the staging site after its creation</source>
+                <target>Teendők a Staging webhelyen a létrehozása után</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-040">
+                <source>Point the DNS of %domain% to this server, then request its Let's Encrypt certificate.</source>
+                <target>Irányítsa a következő domain DNS-ét erre a kiszolgálóra: %domain%, majd igényeljen hozzá Let's Encrypt tanúsítványt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-041">
+                <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
+                <target>Hozza létre az .env fájlt, majd indítsa el az alkalmazást. Addig a webhely 502-es hibával válaszol.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-042">
+                <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
+                <target>Hozza létre az .env fájlt és a virtuális környezetet, telepítse a függőségeket, majd indítsa el az alkalmazást. Addig a webhely 502-es hibával válaszol.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-043">
+                <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
+                <target>Hozza létre az .env fájlt vagy az alkalmazás konfigurációs fájlját az alábbi adatbázis-beállításokkal.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-044">
+                <source>The cron jobs of the production site are not copied.</source>
+                <target>Az éles webhely cron feladatai nem másolódnak át.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-045">
+                <source>Database settings of the staging site</source>
+                <target>A Staging webhely adatbázis-beállításai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-046">
+                <source>Name, user and password to write in the configuration of the application. The passwords are not those of the production site.</source>
+                <target>Az alkalmazás konfigurációjába írandó név, felhasználó és jelszó. A jelszavak nem az éles webhely jelszavai.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-047">
+                <source>Show the settings</source>
+                <target>Beállítások megjelenítése</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-048">
+                <source>Refresh from production</source>
+                <target>Frissítés az éles webhelyről</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-049">
+                <source>The files and databases of the staging site are replaced by those of the production site. Changes made on the staging site are lost, except in the files that are not copied. The production site is only read.</source>
+                <target>A Staging webhely fájljait és adatbázisait az éles webhely fájljai és adatbázisai váltják fel. A Staging webhelyen végzett módosítások elvesznek, kivéve a nem másolt fájlokban. Az éles webhelyet a rendszer csak olvassa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-050">
+                <source>Replace the files and databases of %domain% with those of the production site? Changes made on the staging site are lost, except in the files that are not copied.</source>
+                <target>Lecseréli a(z) %domain% webhely fájljait és adatbázisait az éles webhely fájljaira és adatbázisaira? A Staging webhelyen végzett módosítások elvesznek, kivéve a nem másolt fájlokban.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-051">
+                <source>These files will not be copied: they hold the credentials of the production site (database, e-mails, payments). Create them on the staging site, with its own database, its own address and test keys. Without them, the application may not start.</source>
+                <target>Ezek a fájlok nem másolódnak át: az éles webhely hozzáférési adatait tartalmazzák (adatbázis, e-mail, fizetés). Hozza létre őket a Staging webhelyen, annak saját adatbázisával, saját címével és tesztkulcsokkal. Nélkülük előfordulhat, hogy az alkalmazás nem indul el.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-052">
+                <source>Those that already exist on the staging site are kept.</source>
+                <target>A Staging webhelyen már meglévők megmaradnak.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-053">
+                <source>If the application encrypts data in its database (APP_KEY in Laravel), reuse that key only.</source>
+                <target>Ha az alkalmazás titkosítja az adatokat az adatbázisában (Laravelben az APP_KEY kulccsal), csak ezt a kulcsot használja fel újra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-054">
+                <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
+                <target>Az .env fájlok, valamint a .git és .claude könyvtárak soha nem másolódnak át, ahogy az éles webhely adatbázisjelszavát tartalmazó fájlok sem.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-055">
+                <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>
+                <target>WordPress: a wp-config.php fájl nem másolódik át; a Staging webhely sajátot kap, saját adatbázissal.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-056">
+                <source>Directories to exclude from the copy</source>
+                <target>A másolásból kihagyandó könyvtárak</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-057">
+                <source>Other directories, one per line, from the directory of the site</source>
+                <target>További könyvtárak, soronként egy, a webhely könyvtárától számítva</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-058">
+                <source>Exclude only what the site can do without: without vendor or node_modules, the application does not start until its dependencies are installed; without the images, the pages show them as missing.</source>
+                <target>Csak azt hagyja ki, ami nélkül a webhely működni tud: vendor vagy node_modules nélkül az alkalmazás nem indul el, amíg a függőségeit nem telepítik; a képek nélkül az oldalakon hiányzó képek látszanak.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-059">
+                <source>Undoing the previous operation, which was interrupted</source>
+                <target>Az előző, megszakadt művelet visszavonása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-060">
+                <source>Reading the databases of the production site</source>
+                <target>Az éles webhely adatbázisainak olvasása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-061">
+                <source>Copying the files</source>
+                <target>Fájlok másolása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-062">
+                <source>Putting the files in place</source>
+                <target>Fájlok a helyükre helyezése</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-063">
+                <source>Importing the databases</source>
+                <target>Adatbázisok importálása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-064">
+                <source>Changing the address of WordPress</source>
+                <target>A WordPress címének módosítása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-065">
+                <source>The copy failed: putting back the previous state</source>
+                <target>A másolás sikertelen: az előző állapot visszaállítása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-066">
+                <source>Checking the site</source>
+                <target>A webhely ellenőrzése</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-067">
+                <source>Another operation is running on one of the two sites: try again when it has finished.</source>
+                <target>A két webhely egyikén másik művelet fut: próbálja újra, ha befejeződött.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-068">
+                <source>An operation is already running for this site.</source>
+                <target>Ezen a webhelyen már fut egy művelet.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-069">
+                <source>The database settings could not be read.</source>
+                <target>Az adatbázis-beállítások nem olvashatók.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-070">
+                <source>The staging site could not be created.</source>
+                <target>A Staging webhelyet nem sikerült létrehozni.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-071">
+                <source>The staging site could not be refreshed.</source>
+                <target>A Staging webhelyet nem sikerült frissíteni.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-072">
+                <source>The interrupted operation could not be undone.</source>
+                <target>A megszakadt műveletet nem sikerült visszavonni.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-073">
+                <source>The files of the production site could not be examined.</source>
+                <target>Az éles webhely fájljait nem sikerült megvizsgálni.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-074">
+                <source>Copy a site to a separate staging site, with its own domain, account and databases, then refresh it from production.</source>
+                <target>Webhely másolása különálló Staging webhelyre, saját domainnel, fiókkal és adatbázisokkal, majd frissítése az éles webhelyről.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-075">
+                <source>The name %name% is too long: %limit% characters at most.</source>
+                <target>A név túl hosszú: %name% (legfeljebb %limit% karakter).</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-076">
+                <source>The name %name% is already used by another database or database user.</source>
+                <target>Ezt a nevet már másik adatbázis vagy adatbázis-felhasználó használja: %name%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-077">
+                <source>%domain% is a staging site: it cannot have a staging site of its own.</source>
+                <target>A(z) %domain% egy Staging webhely: nem lehet saját Staging webhelye.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-078">
+                <source>A site of this type has nothing to copy to a staging site.</source>
+                <target>Az ilyen típusú webhelynek nincs mit másolnia Staging webhelyre.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-079">
+                <source>The root directory of %domain% is not a folder of htdocs.</source>
+                <target>A(z) %domain% webhely gyökérkönyvtára nem a htdocs egyik mappája.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-080">
+                <source>The domain %domain% is not available: %reason%</source>
+                <target>A(z) %domain% domain nem használható: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-081">
+                <source>The site user %user% is not available: %reason%</source>
+                <target>A(z) %user% webhely-felhasználó nem használható: %reason%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-082">
+                <source>The version of %type% used by %domain% is not available on this server.</source>
+                <target>A(z) %domain% webhely által használt %type% verzió nem érhető el ezen a kiszolgálón.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-083">
+                <source>At most %limit% directories can be excluded.</source>
+                <target>Legfeljebb %limit% könyvtár hagyható ki.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-084">
+                <source>This directory cannot be excluded: %name%</source>
+                <target>Ez a könyvtár nem hagyható ki: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-085">
+                <source>Not enough disk space: the copy needs %need% MB free, %free% MB are available.</source>
+                <target>Nincs elég lemezterület: a másoláshoz %need% MB szabad hely kell, %free% MB áll rendelkezésre.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-086">
+                <source>The disk quota of the staging site (%quota% MB) is too small: the copy needs %need% MB.</source>
+                <target>A Staging webhely lemezkvótája (%quota% MB) túl kicsi: a másoláshoz %need% MB szükséges.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-087">
+                <source>A user name and a password are required for the HTTP authentication of the staging site.</source>
+                <target>A Staging webhely HTTP-hitelesítéséhez felhasználónév és jelszó szükséges.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-088">
+                <source>The user name or the password of the HTTP authentication is not valid.</source>
+                <target>A HTTP-hitelesítés felhasználóneve vagy jelszava érvénytelen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-089">
+                <source>The staging site of %domain% no longer exists. Create it again.</source>
+                <target>A(z) %domain% webhely Staging webhelye már nem létezik. Hozza létre újra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-090">
+                <source>The working folder %folder% of the staging site could not be removed.</source>
+                <target>A Staging webhely munkamappáját nem sikerült eltávolítani: %folder%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-091">
+                <source>WordPress uses the database %database%, which is not a database of this site in W3Panel: write wp-config.php and change the site address yourself.</source>
+                <target>A WordPress a(z) %database% adatbázist használja, amely a W3Panelben nem ennek a webhelynek az adatbázisa: írja meg Ön a wp-config.php fájlt, és módosítsa a webhely címét.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-092">
+                <source>The database %database% has no read and write user: write wp-config.php and change the site address yourself.</source>
+                <target>A(z) %database% adatbázisnak nincs olvasási és írási jogú felhasználója: írja meg Ön a wp-config.php fájlt, és módosítsa a webhely címét.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-093">
+                <source>The wp-config.php of the staging site uses the database %other% instead of %database%: the site address was not changed.</source>
+                <target>A Staging webhely wp-config.php fájlja a(z) %other% adatbázist használja a(z) %database% helyett: a webhely címe nem változott.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g454-094">
+                <source>Names starting with "staging-" are reserved for staging sites.</source>
+                <target>A "staging-" kezdetű nevek a Staging webhelyeknek vannak fenntartva.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
