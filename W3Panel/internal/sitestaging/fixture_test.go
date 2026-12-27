@@ -49,7 +49,8 @@ type server struct {
 	sql   map[string]string // base → contenu
 	users map[string]string // utilisateur SQL → base
 	wp    map[string]string // « compte nom » → valeur de wp-config.php
-	// hook est appelé avant chaque commande, hors verrou ; une erreur la fait échouer.
+	// hook est appelé avant chaque commande, hors verrou ; une erreur la fait échouer. Il se change
+	// par setHook : après un arrêt simulé, la lecture de la production peut encore tourner.
 	hook func(system.Cmd) error
 	// real : vrai effet d'une commande de base ou de wp-cli (real_test.go), au lieu de l'effet simulé.
 	real func(c system.Cmd, out io.Writer) (int, error)
@@ -57,9 +58,18 @@ type server struct {
 
 func (m *server) path(p string) string { return filepath.Join(m.root, p) }
 
+func (m *server) setHook(hook func(system.Cmd) error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.hook = hook
+}
+
 func (m *server) Run(ctx context.Context, c system.Cmd) (system.Result, error) {
-	if m.hook != nil {
-		if err := m.hook(c); err != nil {
+	m.mu.Lock()
+	hook := m.hook
+	m.mu.Unlock()
+	if hook != nil {
+		if err := hook(c); err != nil {
 			return system.Result{}, err
 		}
 	}

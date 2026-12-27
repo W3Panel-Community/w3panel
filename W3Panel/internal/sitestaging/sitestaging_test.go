@@ -388,13 +388,13 @@ func TestConcurrentOperations(t *testing.T) {
 	f := setup(t)
 	id := phpSite(f)
 	var second error
-	f.m.hook = func(c system.Cmd) error {
+	f.m.setHook(func(c system.Cmd) error {
 		if c.Name == "staging-swap" {
-			f.m.hook = nil
+			f.m.setHook(nil)
 			_, second = f.Create(ctx, createRequest(id))
 		}
 		return nil
-	}
+	})
 	if _, err := f.Create(ctx, createRequest(id)); err != nil {
 		t.Fatal(err)
 	}

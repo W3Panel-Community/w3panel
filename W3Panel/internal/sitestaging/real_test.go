@@ -228,13 +228,13 @@ func TestRealDatabases(t *testing.T) {
 			// Import en échec : le Staging revient comme avant, vue et déclencheur compris.
 			r := module.StagingRefresh{ProductionID: id, StagingID: res.StagingID}
 			fail := true
-			f.m.hook = func(c system.Cmd) error {
+			f.m.setHook(func(c system.Cmd) error {
 				if fail && (c.Program == system.ProgDBImport || c.Program == system.ProgPGImport) {
 					fail = false
 					return fmt.Errorf("import coupé")
 				}
 				return nil
-			}
+			})
 			if _, err := f.Refresh(ctx, r); err == nil || !strings.Contains(err.Error(), "import coupé") || strings.Contains(err.Error(), "put back") {
 				t.Fatalf("%v", err)
 			}

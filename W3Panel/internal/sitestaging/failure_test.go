@@ -24,7 +24,7 @@ type crash struct{}
 // par reached. Après un arrêt, plus aucune commande ne passe.
 func (f fixture) failAt(n int, kill bool) (reached func() bool) {
 	seen, hit := 0, false
-	f.m.hook = func(c system.Cmd) error {
+	f.m.setHook(func(c system.Cmd) error {
 		if c.Name == "staging-pack" { // tourne à côté de l'extraction : essayée à part
 			return nil
 		}
@@ -37,7 +37,7 @@ func (f fixture) failAt(n int, kill bool) (reached func() bool) {
 			panic(crash{})
 		}
 		return fmt.Errorf("échec simulé de %s", c.Name)
-	}
+	})
 	return func() bool { return hit }
 }
 
@@ -90,7 +90,7 @@ func TestCreateFailsAtEachStep(t *testing.T) {
 				before := f.state()
 				reached := f.failAt(n, kill)
 				err := run(func() error { _, err := f.Create(ctx, createRequest(id)); return err })
-				f.m.hook = nil
+				f.m.setHook(nil)
 				if !reached() {
 					if err != nil {
 						t.Errorf("sans échec : %v", err)
@@ -150,7 +150,7 @@ func TestRefreshFailsAtEachStep(t *testing.T) {
 				r := module.StagingRefresh{ProductionID: id, StagingID: res.StagingID}
 				reached := f.failAt(n, kill)
 				err = run(func() error { _, err := f.Refresh(ctx, r); return err })
-				f.m.hook = nil
+				f.m.setHook(nil)
 				if !reached() {
 					if err != nil {
 						t.Errorf("sans échec : %v", err)
@@ -207,12 +207,12 @@ func TestPackFailure(t *testing.T) {
 	f := setup(t)
 	id := wordPressSite(f)
 	before := f.state()
-	f.m.hook = func(c system.Cmd) error {
+	f.m.setHook(func(c system.Cmd) error {
 		if c.Name == "staging-pack" {
 			return errors.New("lecture coupée")
 		}
 		return nil
-	}
+	})
 	_, err := f.Create(ctx, createRequest(id))
 	if err == nil || !strings.Contains(err.Error(), "lecture coupée") {
 		t.Fatalf("%v", err)
@@ -235,19 +235,19 @@ func TestRollbackIsRetried(t *testing.T) {
 	f.m.sql["staging-wpdb01"] = "essais"
 	before := f.state()
 	r := module.StagingRefresh{ProductionID: id, StagingID: res.StagingID}
-	f.m.hook = func(c system.Cmd) error {
+	f.m.setHook(func(c system.Cmd) error {
 		if slices.Contains([]string{system.ProgPGImport, system.ProgDBImport}, c.Program) || c.Name == "staging-rollback" {
 			return errors.New("serveur SQL arrêté")
 		}
 		return nil
-	}
+	})
 	if _, err := f.Refresh(ctx, r); err == nil || !strings.Contains(err.Error(), "the next operation will try again") {
 		t.Fatalf("%v", err)
 	}
 	if in, err := f.Interrupted(ctx, id); err != nil || in == nil || in.Creation {
 		t.Fatalf("%+v %v", in, err)
 	}
-	f.m.hook = nil
+	f.m.setHook(nil)
 	for range 2 { // la seconde fois, il n'y a plus rien à défaire
 		if err := f.Recover(ctx, id); err != nil {
 			t.Fatal(err)
