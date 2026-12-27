@@ -20,6 +20,8 @@ const (
 	blockFor       = 15 * time.Minute
 	// sweepEvery : entrées périmées retirées au plus une fois par cet intervalle.
 	sweepEvery = time.Minute
+	// maxFailedAddrs : adresses suivies au plus.
+	maxFailedAddrs = 50000
 )
 
 type window struct {
@@ -55,6 +57,24 @@ func (l *limiter) sweep(now time.Time) {
 		if now.Sub(f.start) >= failuresWindow && !now.Before(f.blockedUntil) {
 			delete(l.fails, k)
 		}
+	}
+}
+
+// trimFails borne la table des adresses (verrou tenu) : au-delà de maxFailedAddrs, seules restent
+// l'adresse en cours et celles qui sont bloquées ; si les bloquées remplissent encore plus de la
+// moitié de la table, elle repart de zéro (la parcourir à chaque refus coûterait plus que ce que la
+// limite protège). La table des jetons est bornée par le nombre de jetons valides.
+func (l *limiter) trimFails(f *failures, key string, now time.Time) {
+	if len(l.fails) <= maxFailedAddrs {
+		return
+	}
+	for k, v := range l.fails {
+		if k != key && !now.Before(v.blockedUntil) {
+			delete(l.fails, k)
+		}
+	}
+	if len(l.fails) > maxFailedAddrs/2 {
+		l.fails = map[string]*failures{key: f}
 	}
 }
 
@@ -102,6 +122,7 @@ func (l *limiter) fail(ip string, now time.Time) bool {
 	if f == nil || now.Sub(f.start) >= failuresWindow {
 		f = &failures{start: now}
 		l.fails[key] = f
+		l.trimFails(f, key, now)
 	}
 	f.count++
 	if f.count >= failuresMax {

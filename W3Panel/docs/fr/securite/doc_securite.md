@@ -104,6 +104,10 @@ d'audit, les journaux du service, la reconnaissance de la boucle locale et les e
 l'adresse réelle. Une exception pour une seule adresse IPv6 n'exempte donc pas ses voisines, et reste valable quand
 son /64 est bloqué. La page Adresses bloquées montre le /64 ; « Débloquer et ajouter aux exceptions » y ajoute ce /64.
 
+Chaque table de limiteur est plafonnée : 50 000 clés pour `auth.Limiter` et `/mcp`, 100 000 pour l'API. Pleine, celle de `auth.Limiter`
+retire un dixième de ses clés : les expirées, puis celles qui ont le moins d'échecs, les plus anciennes avant, et les
+clés bloquées en dernier. La remplir n'efface donc pas les blocages en cours tant qu'il reste d'autres clés.
+
 ### 2.3 Double authentification (TOTP)
 
 `internal/auth/totp.go` : HMAC-SHA1, pas de 30 s, 6 chiffres, secret base32 de 16 caractères, tolérance ±2 pas.

@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"cmp"
+	"slices"
 	"sync"
 	"time"
 )
@@ -68,6 +70,7 @@ func (l *Limiter) Reserve(now time.Time, keys ...Key) bool {
 	if l.sweeps%256 == 0 {
 		l.sweep(now)
 	}
+	l.trim(now)
 	return true
 }
 
@@ -107,6 +110,7 @@ func (l *Limiter) Fail(now time.Time, keys ...string) {
 	if l.sweeps%256 == 0 {
 		l.sweep(now)
 	}
+	l.trim(now)
 }
 
 // Succeed remet à zéro les compteurs des clés (connexion réussie).
@@ -124,6 +128,49 @@ func (l *Limiter) sweep(now time.Time) {
 		if now.After(e.blockedUntil) && (len(e.failures) == 0 || now.Sub(e.failures[len(e.failures)-1]) > l.Window) {
 			delete(l.entries, k)
 		}
+	}
+}
+
+// maxLimiterKeys : clés suivies au plus par un limiteur (environ 12 Mio ; un panneau en suit
+// d'ordinaire quelques dizaines).
+const maxLimiterKeys = 50000
+
+// trim ramène la table aux neuf dixièmes de maxLimiterKeys dès qu'elle le dépasse (verrou tenu) :
+// des essais venus de très nombreuses adresses, ou sur des noms toujours différents, la faisaient
+// grossir sans borne pendant une fenêtre. Partent d'abord les clés expirées, puis celles qui ont le
+// moins d'échecs, les plus anciennes avant ; les clés bloquées en dernier, celles dont le blocage
+// finit le plus tôt avant. Remplir la table n'efface donc ni un blocage ni un compte déjà visé tant
+// qu'il reste des clés de moindre poids. Retirer un dixième d'un coup évite un tri à chaque essai.
+func (l *Limiter) trim(now time.Time) {
+	if len(l.entries) <= maxLimiterKeys {
+		return
+	}
+	l.sweep(now)
+	const keep = maxLimiterKeys * 9 / 10
+	if len(l.entries) <= keep {
+		return
+	}
+	type candidate struct {
+		key      string
+		blocked  int // 1 : bloquée
+		failures int
+		at       time.Time // fin du blocage, sinon dernier échec
+	}
+	all := make([]candidate, 0, len(l.entries))
+	for k, e := range l.entries {
+		c := candidate{key: k, failures: len(e.failures)}
+		if now.Before(e.blockedUntil) {
+			c.blocked, c.at = 1, e.blockedUntil
+		} else if c.failures > 0 {
+			c.at = e.failures[c.failures-1]
+		}
+		all = append(all, c)
+	}
+	slices.SortFunc(all, func(a, b candidate) int {
+		return cmp.Or(cmp.Compare(a.blocked, b.blocked), cmp.Compare(a.failures, b.failures), a.at.Compare(b.at))
+	})
+	for _, c := range all[:len(all)-keep] {
+		delete(l.entries, c.key)
 	}
 }
 

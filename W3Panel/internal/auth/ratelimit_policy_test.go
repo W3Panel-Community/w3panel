@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -8,6 +9,58 @@ import (
 
 // Seuils changés à chaud (G-397) : nouveau seuil et nouvelle durée appliqués aux échecs
 // suivants ; liste des blocages (début, fin) ; effacement sélectif.
+// La table d'un limiteur est plafonnée sans perdre ce qui protège : un blocage en cours et un
+// compte déjà visé par plusieurs échecs survivent à une table remplie par des essais isolés.
+func TestLimiterTableIsCapped(t *testing.T) {
+	l := NewLimiter()
+	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+	for range l.Max {
+		l.Fail(now, "bloquee")
+	}
+	l.Reserve(now, Key{Name: "compte", Max: 50})
+	l.Reserve(now, Key{Name: "compte", Max: 50})
+	largest := 0
+	for i := range maxLimiterKeys + 20 {
+		now = now.Add(time.Millisecond)
+		if i%2 == 0 {
+			l.Fail(now, fmt.Sprint("essai-", i))
+		} else {
+			l.Reserve(now, Key{Name: fmt.Sprint("essai-", i)})
+		}
+		largest = max(largest, len(l.entries))
+	}
+	if largest > maxLimiterKeys {
+		t.Fatalf("table de %d clés, plafond %d", largest, maxLimiterKeys)
+	}
+	if !l.Blocked(now, "bloquee") {
+		t.Error("blocage perdu en remplissant la table")
+	}
+	if e := l.entries["compte"]; e == nil || len(e.failures) != 2 {
+		t.Errorf("échecs du compte visé perdus : %+v", e)
+	}
+	if l.entries["essai-0"] != nil || l.entries[fmt.Sprint("essai-", maxLimiterKeys+19)] == nil {
+		t.Error("les essais isolés les plus anciens doivent partir d'abord")
+	}
+}
+
+// Table remplie de clés toutes bloquées : le plafond tient, et les blocages qui finissent le plus
+// tard restent.
+func TestLimiterTableCappedWhenAllBlocked(t *testing.T) {
+	l := NewLimiter()
+	l.Max = 1
+	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+	for i := range maxLimiterKeys + 1 {
+		now = now.Add(time.Millisecond)
+		l.Fail(now, fmt.Sprint("b-", i))
+	}
+	if n := len(l.entries); n != maxLimiterKeys*9/10 {
+		t.Fatalf("%d clés", n)
+	}
+	if l.Blocked(now, "b-0") || !l.Blocked(now, fmt.Sprint("b-", maxLimiterKeys)) {
+		t.Error("les blocages les plus récents doivent rester")
+	}
+}
+
 func TestLimiterPolicyBlocksClear(t *testing.T) {
 	l := NewLimiter()
 	now := time.Unix(1_800_000_000, 0)

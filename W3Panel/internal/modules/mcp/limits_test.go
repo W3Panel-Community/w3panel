@@ -27,3 +27,32 @@ func TestFailuresPerIPv6Network(t *testing.T) {
 		t.Error("autre /64 bloqué")
 	}
 }
+
+// La table des adresses refusées est plafonnée, et une adresse bloquée le reste quand d'autres la
+// remplissent.
+func TestFailedAddressesAreCapped(t *testing.T) {
+	l := &limiter{}
+	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+	for range failuresMax {
+		l.fail("192.0.2.1", now)
+	}
+	largest := 0
+	for i := range maxFailedAddrs + 20 {
+		l.fail(fmt.Sprintf("10.%d.%d.%d", i>>16, i>>8&255, i&255), now)
+		largest = max(largest, len(l.fails))
+	}
+	if largest > maxFailedAddrs {
+		t.Fatalf("table de %d adresses, plafond %d", largest, maxFailedAddrs)
+	}
+	if ok, _ := l.blocked("192.0.2.1", now); !ok {
+		t.Error("blocage perdu en remplissant la table")
+	}
+	// Table remplie d'adresses toutes bloquées : elle repart de zéro, l'adresse en cours comprise.
+	for i := range maxFailedAddrs {
+		l.fails[fmt.Sprint(i)] = &failures{start: now, blockedUntil: now.Add(blockFor)}
+	}
+	l.fail("198.51.100.7", now)
+	if len(l.fails) != 1 || l.fails["198.51.100.7"] == nil {
+		t.Errorf("%d adresses après une table de blocages pleine", len(l.fails))
+	}
+}

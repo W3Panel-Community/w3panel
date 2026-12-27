@@ -378,7 +378,7 @@ Give an MCP client (Claude Code, Cursor, VS Code…) access to a single site thr
 | `tools.go` | file tools, through `EndpointHost.Files` |
 | `sitetools.go` | databases, logs, vhost (`Databases`, `Logs`, `Vhost`) |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
-| `limits.go` | 120 calls per minute per token; 20 refusals from one address (IPv6: its /64) within 10 min block it for 15 min; in-memory state |
+| `limits.go` | 120 calls per minute per token; 20 refusals from one address (IPv6: its /64) within 10 min block it for 15 min; at most 50,000 tracked addresses; in-memory state |
 | `journal.go` | `Journal`: call history (`w3panel_mcp_log`) |
 | `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke` |
 | `sitedata.go` | `SitesWithData`: sites that have non-revoked tokens |

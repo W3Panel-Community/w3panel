@@ -104,6 +104,10 @@ the detection of loopback and the Login Protection exceptions keep the real addr
 address therefore does not exempt its neighbours, and stays valid while its /64 is blocked. The Blocked Addresses page
 shows the /64; "Unblock and add to the exceptions" adds that /64.
 
+Each limiter table is capped: 50,000 keys for `auth.Limiter` and `/mcp`, 100,000 for the API. When full, the one of `auth.Limiter`
+drops a tenth of its keys: expired ones, then those with the fewest failures, oldest first, and blocked keys last.
+Filling it therefore does not clear current blocks as long as other keys remain.
+
 ### 2.3 Two-factor authentication (TOTP)
 
 `internal/auth/totp.go`: HMAC-SHA1, 30 s step, 6 digits, 16-character base32 secret, ±2 step tolerance.

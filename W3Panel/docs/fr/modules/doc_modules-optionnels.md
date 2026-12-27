@@ -378,7 +378,7 @@ Donner à un client MCP (Claude Code, Cursor, VS Code…) l'accès à un seul si
 | `tools.go` | outils de fichiers, par `EndpointHost.Files` |
 | `sitetools.go` | bases, journaux, vhost (`Databases`, `Logs`, `Vhost`) |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
-| `limits.go` | 120 appels par minute et par jeton ; 20 refus depuis une adresse (IPv6 : son /64) en 10 min la bloquent 15 min ; état en mémoire |
+| `limits.go` | 120 appels par minute et par jeton ; 20 refus depuis une adresse (IPv6 : son /64) en 10 min la bloquent 15 min ; 50 000 adresses suivies au plus ; état en mémoire |
 | `journal.go` | `Journal` : historique des appels (`w3panel_mcp_log`) |
 | `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke` |
 | `sitedata.go` | `SitesWithData` : sites qui ont des jetons non révoqués |
