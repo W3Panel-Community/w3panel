@@ -2,6 +2,7 @@ package i18n
 
 import (
 	"encoding/xml"
+	"html"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -903,6 +904,29 @@ func TestStagingLabelsG454(t *testing.T) {
 			if !slices.Equal(want, have) {
 				t.Errorf("%s : %q : valeurs %v, attendu %v", l.Code, got, have, want)
 			}
+		}
+	}
+}
+
+// En arabe, persan et hébreu, « .env » s'affiche « env. » si une marque gauche-droite (U+200E) ne
+// précède pas le point (G-456).
+func TestEnvFileRightToLeftG456(t *testing.T) {
+	bare := regexp.MustCompile(`(^|[^A-Za-z0-9_/\x{200E}])\.env\b`)
+	for _, l := range []string{"ar", "fa", "he"} {
+		b, err := os.ReadFile(filepath.Join("translations", "messages."+l+".xlf"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		for _, m := range regexp.MustCompile(`<target>(.*)</target>`).FindAllStringSubmatch(string(b), -1) {
+			text := html.UnescapeString(m[1])
+			n += strings.Count(text, ".env")
+			if bare.MatchString(text) {
+				t.Errorf("%s : %s", l, text)
+			}
+		}
+		if n < 6 {
+			t.Errorf("%s : %d textes avec .env", l, n)
 		}
 	}
 }

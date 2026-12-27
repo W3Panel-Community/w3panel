@@ -2728,7 +2728,7 @@
             </trans-unit>
             <trans-unit id="w3panel-usual-values-644-for-files-755-for-folders-640-or-600-for">
                 <source>Usual values: 644 for files, 755 for folders, 640 or 600 for files that contain passwords (wp-config.php, .env).</source>
-                <target>ערכים מקובלים: 644 לקבצים, 755 לתיקיות, 640 או 600 לקבצים שמכילים סיסמאות (wp-config.php, .env).</target>
+                <target>ערכים מקובלים: 644 לקבצים, 755 לתיקיות, 640 או 600 לקבצים שמכילים סיסמאות (wp-config.php, &#x200E;.env).</target>
             </trans-unit>
             <trans-unit id="w3panel-valid-until">
                 <source>Valid until</source>
@@ -5200,7 +5200,7 @@
             </trans-unit>
             <trans-unit id="w3panel-i18n-he-0606">
                 <source>At most 640 for files and 750 for folders: wider permissions are lowered right away (644 becomes 640, 755 becomes 750). Stricter ones are kept: 600 or 400 for files that contain passwords (wp-config.php, .env), 700 for private folders. Only in ~/.nvm, node_modules and bin folders may the owner keep execution (740 at most).</source>
-                <target>לכל היותר 640 לקבצים ו-750 לתיקיות: הרשאות רחבות יותר מופחתות מיד (644 הופך ל-640, 755 הופך ל-750). הרשאות מחמירות יותר נשמרות: 600 או 400 לקבצים שמכילים סיסמאות (wp-config.php, .env), 700 לתיקיות פרטיות. רק בתיקיות ~/.nvm, node_modules ו-bin רשאי הבעלים לשמור על הרשאת הרצה (740 לכל היותר).</target>
+                <target>לכל היותר 640 לקבצים ו-750 לתיקיות: הרשאות רחבות יותר מופחתות מיד (644 הופך ל-640, 755 הופך ל-750). הרשאות מחמירות יותר נשמרות: 600 או 400 לקבצים שמכילים סיסמאות (wp-config.php, &#x200E;.env), 700 לתיקיות פרטיות. רק בתיקיות ~/.nvm, node_modules ו-bin רשאי הבעלים לשמור על הרשאת הרצה (740 לכל היותר).</target>
             </trans-unit>
             <trans-unit id="w3panel-i18n-he-0607">
                 <source>Extensions</source>
@@ -8812,15 +8812,15 @@
             </trans-unit>
             <trans-unit id="w3panel-g454-041">
                 <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
-                <target>יש ליצור את הקובץ .env ולאחר מכן להפעיל את האפליקציה. עד אז האתר משיב בשגיאה 502.</target>
+                <target>יש ליצור את הקובץ &#x200E;.env ולאחר מכן להפעיל את האפליקציה. עד אז האתר משיב בשגיאה 502.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-042">
                 <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
-                <target>יש ליצור את הקובץ .env ואת הסביבה הווירטואלית, להתקין את התלויות ולאחר מכן להפעיל את האפליקציה. עד אז האתר משיב בשגיאה 502.</target>
+                <target>יש ליצור את הקובץ &#x200E;.env ואת הסביבה הווירטואלית, להתקין את התלויות ולאחר מכן להפעיל את האפליקציה. עד אז האתר משיב בשגיאה 502.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-043">
                 <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
-                <target>יש ליצור את הקובץ .env או את קובץ התצורה של האפליקציה, עם הגדרות מסד הנתונים שלהלן.</target>
+                <target>יש ליצור את הקובץ &#x200E;.env או את קובץ התצורה של האפליקציה, עם הגדרות מסד הנתונים שלהלן.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-044">
                 <source>The cron jobs of the production site are not copied.</source>
@@ -8864,7 +8864,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g454-054">
                 <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
-                <target>קובצי .env והתיקיות .git ו-.claude לעולם אינם מועתקים, וכך גם כל קובץ המכיל סיסמה של מסד נתונים של אתר הייצור.</target>
+                <target>קובצי &#x200E;.env והתיקיות &#x200E;.git ו-&#x200E;.claude לעולם אינם מועתקים, וכך גם כל קובץ המכיל סיסמה של מסד נתונים של אתר הייצור.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-055">
                 <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>

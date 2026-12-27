@@ -4,7 +4,8 @@
 {% block siteBody %}
 {#- Onglet Staging d'un site (module Staging, G-451) : créer le Staging du site, puis l'actualiser
     depuis la production. L'état (state) est calculé par le module : running, child, interrupted,
-    denied, none, new, linked. -#}
+    denied, none, new, linked. Noms de fichiers en dir="ltr" : sinon « .env » s'affiche « env. »
+    en arabe, persan et hébreu (G-456). -#}
 {% from 'UI/ui.html.twig' import icon %}
 <div class="space-y-6" data-staging-state="{{ state }}">
 {% if state == 'running' %}
@@ -95,21 +96,21 @@
       <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Address") }}</dt><dd class="mt-1 break-all text-sm"><a class="link font-mono" href="https://{{ staging.domain }}/" target="_blank" rel="noopener noreferrer">https://{{ staging.domain }}</a></dd></div>
       <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Last copy") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100" data-staging-copied>{{ staging.copiedAt or '—' }}{% if staging.result %} · {{ t("%files% files (%size%)", {'%files%': staging.result.files, '%size%': staging.result.size}) }}{% endif %}</dd></div>
       <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Linux account") }}</dt><dd class="mt-1 font-mono text-sm text-gray-900 dark:text-gray-100">{{ staging.user }}</dd></div>
-      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Excluded directories") }}</dt><dd class="mt-1 break-all font-mono text-sm text-gray-900 dark:text-gray-100">{{ staging.excludes|join(', ') or '—' }}</dd></div>
+      <div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Excluded directories") }}</dt><dd class="mt-1 break-all font-mono text-sm text-gray-900 dark:text-gray-100"><bdi dir="ltr">{{ staging.excludes|join(', ') or '—' }}</bdi></dd></div>
       {% if plan and (plan.socket or plan.port) %}<div><dt class="text-sm text-gray-500 dark:text-gray-400">{{ t("Application") }}</dt><dd class="mt-1 text-sm text-gray-900 dark:text-gray-100" data-staging-app>{% if plan.socket %}{{ t("Unix socket") }}{% else %}{{ t("Port %port%", {'%port%': plan.port}) }}{% endif %} · <a class="link" href="/site/{{ staging.domain }}/settings">{{ t("Settings") }}</a></dd></div>{% endif %}
     </dl>
     {% if staging.result %}
     {% if staging.result.warnings %}<div class="alert alert-warning" role="alert" data-staging-warnings>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{% for w in staging.result.warnings %}<p>{{ w }}</p>{% endfor %}</div></div>{% endif %}
     {% if staging.result.secret %}<div class="alert alert-warning" role="alert" data-staging-secret>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
       <p>{{ t("These files were not copied: they contain a database password of the production site. Create them on the staging site with its own settings.") }}</p>
-      <ul class="mt-2 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.secret %}<li>{{ f }}</li>{% endfor %}</ul></div></div>{% endif %}
+      <ul class="mt-2 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.secret %}<li><bdi dir="ltr">{{ f }}</bdi></li>{% endfor %}</ul></div></div>{% endif %}
     {% if staging.result.unreadable or staging.result.links or staging.result.added or staging.result.kept %}
     <details data-staging-report><summary class="cursor-pointer text-sm text-gray-700 dark:text-gray-300">{{ t("Report of the last copy") }}</summary>
       <div class="mt-2 space-y-3 text-sm text-gray-700 dark:text-gray-300">
-        {% if staging.result.kept %}<div><p>{{ t("Kept as they were on the staging site") }}</p><ul class="mt-1 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.kept %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
-        {% if staging.result.unreadable %}<div><p>{{ t("Not copied: the account of the production site cannot read them") }}</p><ul class="mt-1 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.unreadable %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
-        {% if staging.result.links %}<div><p>{{ t("Not copied: links that lead outside the site") }}</p><ul class="mt-1 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.links %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
-        {% if staging.result.added %}<div><p>{{ t("New databases of the production site, now on the staging site too") }}</p><ul class="mt-1 list-inside list-disc font-mono text-xs">{% for f in staging.result.added %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if staging.result.kept %}<div><p>{{ t("Kept as they were on the staging site") }}</p><ul class="mt-1 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.kept %}<li><bdi dir="ltr">{{ f }}</bdi></li>{% endfor %}</ul></div>{% endif %}
+        {% if staging.result.unreadable %}<div><p>{{ t("Not copied: the account of the production site cannot read them") }}</p><ul class="mt-1 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.unreadable %}<li><bdi dir="ltr">{{ f }}</bdi></li>{% endfor %}</ul></div>{% endif %}
+        {% if staging.result.links %}<div><p>{{ t("Not copied: links that lead outside the site") }}</p><ul class="mt-1 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in staging.result.links %}<li><bdi dir="ltr">{{ f }}</bdi></li>{% endfor %}</ul></div>{% endif %}
+        {% if staging.result.added %}<div><p>{{ t("New databases of the production site, now on the staging site too") }}</p><ul class="mt-1 list-inside list-disc font-mono text-xs">{% for f in staging.result.added %}<li><bdi dir="ltr">{{ f }}</bdi></li>{% endfor %}</ul></div>{% endif %}
         {% if staging.result.omitted %}<p>{{ t("%count% more names are not listed.", {'%count%': staging.result.omitted}) }}</p>{% endif %}
       </div></details>
     {% endif %}
@@ -136,7 +137,7 @@
     <div class="space-y-2">
       <div class="flex flex-wrap items-center gap-2"><span class="badge badge-gray">{{ c.engine }}</span>{% if c.readOnly %}<span class="badge badge-amber">{{ t("Read only") }}</span>{% endif %}
         <button type="button" class="btn btn-secondary btn-sm group" data-copy="{{ c.text }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button></div>
-      <pre class="overflow-x-auto rounded-lg border border-gray-200 p-3 font-mono text-xs dark:border-gray-800">{{ c.text }}</pre>
+      <pre dir="ltr" class="overflow-x-auto rounded-lg border border-gray-200 p-3 font-mono text-xs dark:border-gray-800">{{ c.text }}</pre>
     </div>
     {% endfor %}
     {% else %}

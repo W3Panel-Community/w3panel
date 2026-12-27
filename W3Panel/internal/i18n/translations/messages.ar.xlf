@@ -2748,7 +2748,7 @@
             </trans-unit>
             <trans-unit id="w3panel-usual-values-644-for-files-755-for-folders-640-or-600-for">
                 <source>Usual values: 644 for files, 755 for folders, 640 or 600 for files that contain passwords (wp-config.php, .env).</source>
-                <target>القيم المعتادة: 644 للملفات، 755 للمجلدات، 640 أو 600 للملفات التي تحتوي على كلمات مرور (wp-config.php، .env).</target>
+                <target>القيم المعتادة: 644 للملفات، 755 للمجلدات، 640 أو 600 للملفات التي تحتوي على كلمات مرور (wp-config.php، &#x200E;.env).</target>
             </trans-unit>
             <trans-unit id="w3panel-valid-until">
                 <source>Valid until</source>
@@ -5228,7 +5228,7 @@
             </trans-unit>
             <trans-unit id="w3panel-i18n-ar-0608">
                 <source>At most 640 for files and 750 for folders: wider permissions are lowered right away (644 becomes 640, 755 becomes 750). Stricter ones are kept: 600 or 400 for files that contain passwords (wp-config.php, .env), 700 for private folders. Only in ~/.nvm, node_modules and bin folders may the owner keep execution (740 at most).</source>
-                <target>640 على الأكثر للملفات و 750 للمجلدات: تُخفَّض الصلاحيات الأوسع فورًا (يصبح 644 هو 640، ويصبح 755 هو 750). تبقى الأكثر تشددًا: 600 أو 400 للملفات التي تحتوي على كلمات مرور (wp-config.php، .env)، و 700 للمجلدات الخاصة. فقط في المجلدات ~/.nvm و node_modules و bin يمكن للمالك الاحتفاظ بصلاحية التنفيذ (740 على الأكثر).</target>
+                <target>640 على الأكثر للملفات و 750 للمجلدات: تُخفَّض الصلاحيات الأوسع فورًا (يصبح 644 هو 640، ويصبح 755 هو 750). تبقى الأكثر تشددًا: 600 أو 400 للملفات التي تحتوي على كلمات مرور (wp-config.php، &#x200E;.env)، و 700 للمجلدات الخاصة. فقط في المجلدات ~/.nvm و node_modules و bin يمكن للمالك الاحتفاظ بصلاحية التنفيذ (740 على الأكثر).</target>
             </trans-unit>
             <trans-unit id="w3panel-i18n-ar-0609">
                 <source>Extensions</source>
@@ -8840,15 +8840,15 @@
             </trans-unit>
             <trans-unit id="w3panel-g454-041">
                 <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
-                <target>أنشئ ملف .env، ثم شغّل التطبيق. حتى ذلك الحين، يستجيب الموقع بالخطأ 502.</target>
+                <target>أنشئ ملف &#x200E;.env، ثم شغّل التطبيق. حتى ذلك الحين، يستجيب الموقع بالخطأ 502.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-042">
                 <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
-                <target>أنشئ ملف .env والبيئة الافتراضية، وثبّت الاعتماديات، ثم شغّل التطبيق. حتى ذلك الحين، يستجيب الموقع بالخطأ 502.</target>
+                <target>أنشئ ملف &#x200E;.env والبيئة الافتراضية، وثبّت الاعتماديات، ثم شغّل التطبيق. حتى ذلك الحين، يستجيب الموقع بالخطأ 502.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-043">
                 <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
-                <target>أنشئ ملف .env أو ملف إعدادات التطبيق، باستخدام إعدادات قاعدة البيانات أدناه.</target>
+                <target>أنشئ ملف &#x200E;.env أو ملف إعدادات التطبيق، باستخدام إعدادات قاعدة البيانات أدناه.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-044">
                 <source>The cron jobs of the production site are not copied.</source>
@@ -8892,7 +8892,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g454-054">
                 <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
-                <target>لا تُنسخ أبدًا ملفات .env ولا المجلدان .git و.claude، ولا أي ملف يحتوي على كلمة مرور قاعدة بيانات لموقع الإنتاج.</target>
+                <target>لا تُنسخ أبدًا ملفات &#x200E;.env ولا المجلدان &#x200E;.git و&#x200E;.claude، ولا أي ملف يحتوي على كلمة مرور قاعدة بيانات لموقع الإنتاج.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-055">
                 <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>

@@ -2728,7 +2728,7 @@
             </trans-unit>
             <trans-unit id="w3panel-usual-values-644-for-files-755-for-folders-640-or-600-for">
                 <source>Usual values: 644 for files, 755 for folders, 640 or 600 for files that contain passwords (wp-config.php, .env).</source>
-                <target>مقادیر رایج: 644 برای فایل‌ها، 755 برای پوشه‌ها، 640 یا 600 برای فایل‌های حاوی کلمه عبور (wp-config.php، .env).</target>
+                <target>مقادیر رایج: 644 برای فایل‌ها، 755 برای پوشه‌ها، 640 یا 600 برای فایل‌های حاوی کلمه عبور (wp-config.php، &#x200E;.env).</target>
             </trans-unit>
             <trans-unit id="w3panel-valid-until">
                 <source>Valid until</source>
@@ -5200,7 +5200,7 @@
             </trans-unit>
             <trans-unit id="w3panel-i18n-fa-0606">
                 <source>At most 640 for files and 750 for folders: wider permissions are lowered right away (644 becomes 640, 755 becomes 750). Stricter ones are kept: 600 or 400 for files that contain passwords (wp-config.php, .env), 700 for private folders. Only in ~/.nvm, node_modules and bin folders may the owner keep execution (740 at most).</source>
-                <target>حداکثر 640 برای فایل‌ها و 750 برای پوشه‌ها: مجوزهای گسترده‌تر بلافاصله کاهش می‌یابند (644 به 640 و 755 به 750 تبدیل می‌شود). مجوزهای سخت‌گیرانه‌تر حفظ می‌شوند: 600 یا 400 برای فایل‌هایی که کلمه عبور دارند (wp-config.php، .env)، 700 برای پوشه‌های خصوصی. فقط در پوشه‌های ~/.nvm، node_modules و bin مالک می‌تواند اجرا را نگه دارد (حداکثر 740).</target>
+                <target>حداکثر 640 برای فایل‌ها و 750 برای پوشه‌ها: مجوزهای گسترده‌تر بلافاصله کاهش می‌یابند (644 به 640 و 755 به 750 تبدیل می‌شود). مجوزهای سخت‌گیرانه‌تر حفظ می‌شوند: 600 یا 400 برای فایل‌هایی که کلمه عبور دارند (wp-config.php، &#x200E;.env)، 700 برای پوشه‌های خصوصی. فقط در پوشه‌های ~/.nvm، node_modules و bin مالک می‌تواند اجرا را نگه دارد (حداکثر 740).</target>
             </trans-unit>
             <trans-unit id="w3panel-i18n-fa-0607">
                 <source>Extensions</source>
@@ -8812,15 +8812,15 @@
             </trans-unit>
             <trans-unit id="w3panel-g454-041">
                 <source>Create the .env file, then start the application. Until then, the site answers with error 502.</source>
-                <target>فایل .env را ایجاد کنید، سپس برنامه را اجرا کنید. تا آن زمان، سایت با خطای 502 پاسخ می‌دهد.</target>
+                <target>فایل &#x200E;.env را ایجاد کنید، سپس برنامه را اجرا کنید. تا آن زمان، سایت با خطای 502 پاسخ می‌دهد.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-042">
                 <source>Create the .env file and the virtual environment, install the dependencies, then start the application. Until then, the site answers with error 502.</source>
-                <target>فایل .env و محیط مجازی را ایجاد کنید، وابستگی‌ها را نصب کنید، سپس برنامه را اجرا کنید. تا آن زمان، سایت با خطای 502 پاسخ می‌دهد.</target>
+                <target>فایل &#x200E;.env و محیط مجازی را ایجاد کنید، وابستگی‌ها را نصب کنید، سپس برنامه را اجرا کنید. تا آن زمان، سایت با خطای 502 پاسخ می‌دهد.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-043">
                 <source>Create the .env file or the configuration file of the application, with the database settings below.</source>
-                <target>فایل .env یا فایل پیکربندی برنامه را با تنظیمات پایگاه دادهٔ زیر ایجاد کنید.</target>
+                <target>فایل &#x200E;.env یا فایل پیکربندی برنامه را با تنظیمات پایگاه دادهٔ زیر ایجاد کنید.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-044">
                 <source>The cron jobs of the production site are not copied.</source>
@@ -8864,7 +8864,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g454-054">
                 <source>The .env files and the .git and .claude directories are never copied, nor any file that contains a database password of the production site.</source>
-                <target>فایل‌های .env و پوشه‌های .git و .claude هرگز کپی نمی‌شوند؛ همچنین هیچ فایلی که کلمه عبور پایگاه دادهٔ سایت اصلی را در خود دارد.</target>
+                <target>فایل‌های &#x200E;.env و پوشه‌های &#x200E;.git و &#x200E;.claude هرگز کپی نمی‌شوند؛ همچنین هیچ فایلی که کلمه عبور پایگاه دادهٔ سایت اصلی را در خود دارد.</target>
             </trans-unit>
             <trans-unit id="w3panel-g454-055">
                 <source>WordPress: the wp-config.php file is not copied; the staging site gets its own, with its own database.</source>

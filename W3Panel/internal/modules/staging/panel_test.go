@@ -366,8 +366,8 @@ func TestCreate(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	c := e.login("manager")
-	page := e.want(c, "new", stag, "staging-example", "exdb01 → staging-exdb01", "Generated-Http-7", "<li>.env</li>", "<li>api/.env.local</li>", "APP_KEY")
-	if n := strings.Count(page, "<li>.env</li>") + strings.Count(page, "/.env"); n != 2 {
+	page := e.want(c, "new", stag, "staging-example", "exdb01 → staging-exdb01", "Generated-Http-7", `<li><bdi dir="ltr">.env</bdi></li>`, `<li><bdi dir="ltr">api/.env.local</bdi></li>`, "APP_KEY")
+	if n := strings.Count(page, `<bdi dir="ltr">.env</bdi>`) + strings.Count(page, "/.env"); n != 2 {
 		t.Errorf("%d fichiers .env listés", n)
 	}
 	if strings.Contains(page, " checked>") {
