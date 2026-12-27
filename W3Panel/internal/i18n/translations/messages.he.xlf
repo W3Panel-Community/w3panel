@@ -5420,7 +5420,7 @@
             </trans-unit>
             <trans-unit id="w3panel-i18n-he-0661">
                 <source>Disconnect the repository? Its directory, the .git directory and the files of the site are not changed; the SSH key is kept.</source>
-                <target>לנתק את המאגר? התיקייה שלו, התיקייה .git וקבצי האתר אינם משתנים; מפתח ה-SSH נשמר.</target>
+                <target>לנתק את המאגר? התיקייה שלו, התיקייה &#x200E;.git וקבצי האתר אינם משתנים; מפתח ה-SSH נשמר.</target>
             </trans-unit>
             <trans-unit id="w3panel-i18n-he-0662">
                 <source>Duration</source>
@@ -5808,7 +5808,7 @@
             </trans-unit>
             <trans-unit id="w3panel-i18n-he-0758">
                 <source>The directory contains a .git file pointing elsewhere: it cannot be used.</source>
-                <target>התיקייה מכילה קובץ .git שמצביע למקום אחר: לא ניתן להשתמש בה.</target>
+                <target>התיקייה מכילה קובץ &#x200E;.git שמצביע למקום אחר: לא ניתן להשתמש בה.</target>
             </trans-unit>
             <trans-unit id="w3panel-i18n-he-0759">
                 <source>The directory does not exist: say that the repository is not on the server yet, to clone it.</source>
@@ -7996,7 +7996,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-010">
                 <source>%count% file(s) or directories excluded by the .gitignore are not listed and are never added.</source>
-                <target>%count% קבצים או תיקיות שמוחרגים על ידי ה-.gitignore אינם מוצגים ולעולם אינם נוספים.</target>
+                <target>%count% קבצים או תיקיות שמוחרגים על ידי ה-&#x200E;.gitignore אינם מוצגים ולעולם אינם נוספים.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-011">
                 <source>Create a local repository</source>
@@ -8016,7 +8016,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-015">
                 <source>Excluded by the .gitignore</source>
-                <target>מוחרגים על ידי ה-.gitignore</target>
+                <target>מוחרגים על ידי ה-&#x200E;.gitignore</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-016">
                 <source>Files kept</source>
@@ -8024,7 +8024,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-017">
                 <source>Files of more than 100 MB, or more than 1 GB in all, cannot be committed: exclude them in the .gitignore, or remove them.</source>
-                <target>קבצים של יותר מ-100 MB, או יותר מ-1 GB בסך הכול, אינם ניתנים לקומיט: יש להחריג אותם ב-.gitignore, או להסיר אותם.</target>
+                <target>קבצים של יותר מ-100 MB, או יותר מ-1 GB בסך הכול, אינם ניתנים לקומיט: יש להחריג אותם ב-&#x200E;.gitignore, או להסיר אותם.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-018">
                 <source>Git identity</source>
@@ -8096,11 +8096,11 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-035">
                 <source>The .gitignore of the site is kept as it is: edit it in the files of the site to change the files that are excluded.</source>
-                <target>קובץ ה-.gitignore של האתר נשמר כפי שהוא: יש לערוך אותו בקבצים של האתר כדי לשנות את הקבצים המוחרגים.</target>
+                <target>קובץ ה-&#x200E;.gitignore של האתר נשמר כפי שהוא: יש לערוך אותו בקבצים של האתר כדי לשנות את הקבצים המוחרגים.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-036">
                 <source>The repository is created in the directory of the site (.git, not served by the web server), and the files kept below are committed. Nothing is sent anywhere: a remote repository can be connected later. Sensitive files (configuration with passwords, keys, database dumps, backups) must stay excluded by the .gitignore.</source>
-                <target>המאגר נוצר בתיקיית האתר (.git, לעולם אינו מוגש על ידי שרת האינטרנט), והקבצים שנכללים להלן נכנסים לקומיט. דבר אינו נשלח: אפשר לחבר מאגר מרוחק מאוחר יותר. קבצים רגישים (תצורה עם סיסמאות, מפתחות, גיבויי מסדי נתונים, גיבויים) חייבים להישאר מוחרגים על ידי ה-.gitignore.</target>
+                <target>המאגר נוצר בתיקיית האתר (&#x200E;.git, לעולם אינו מוגש על ידי שרת האינטרנט), והקבצים שנכללים להלן נכנסים לקומיט. דבר אינו נשלח: אפשר לחבר מאגר מרוחק מאוחר יותר. קבצים רגישים (תצורה עם סיסמאות, מפתחות, גיבויי מסדי נתונים, גיבויים) חייבים להישאר מוחרגים על ידי ה-&#x200E;.gitignore.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-037">
                 <source>The repository is in the directory of the site. Its commits stay on the server until the site is connected to a remote repository.</source>
@@ -8108,11 +8108,11 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-038">
                 <source>These directories are Git repositories of their own: exclude them in the .gitignore (Git would add them as submodules without their files).</source>
-                <target>תיקיות אלו הן מאגרי Git בפני עצמם: יש להחריג אותן ב-.gitignore (Git היה מוסיף אותן כ-submodules, ללא הקבצים שלהן).</target>
+                <target>תיקיות אלו הן מאגרי Git בפני עצמם: יש להחריג אותן ב-&#x200E;.gitignore (Git היה מוסיף אותן כ-submodules, ללא הקבצים שלהן).</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-039">
                 <source>These files are tracked by Git although the .gitignore excludes them: they stay in the repository and are sent with it. The .gitignore never removes a file that is already tracked.</source>
-                <target>קבצים אלו נמצאים במעקב של Git אף שה-.gitignore מחריג אותם: הם נשארים במאגר ונשלחים יחד איתו. ה-.gitignore לעולם אינו מסיר קובץ שכבר נמצא במעקב.</target>
+                <target>קבצים אלו נמצאים במעקב של Git אף שה-&#x200E;.gitignore מחריג אותם: הם נשארים במאגר ונשלחים יחד איתו. ה-&#x200E;.gitignore לעולם אינו מסיר קובץ שכבר נמצא במעקב.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-040">
                 <source>Unstage all</source>
@@ -8128,7 +8128,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g422-002">
                 <source>Also send the tracked files that the .gitignore excludes</source>
-                <target>לשלוח גם את הקבצים שבמעקב שה-.gitignore מחריג</target>
+                <target>לשלוח גם את הקבצים שבמעקב שה-&#x200E;.gitignore מחריג</target>
             </trans-unit>
             <trans-unit id="w3panel-g422-003">
                 <source>Connect the local repository to this remote repository?</source>
@@ -8220,7 +8220,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g422-027">
                 <source>The remote repository was created with a README, a licence or a .gitignore: Pull first, then Push.</source>
-                <target>המאגר המרוחק נוצר עם README, רישיון או .gitignore: יש לבצע קודם Pull, ואז Push.</target>
+                <target>המאגר המרוחק נוצר עם README, רישיון או &#x200E;.gitignore: יש לבצע קודם Pull, ואז Push.</target>
             </trans-unit>
             <trans-unit id="w3panel-g422-028">
                 <source>The site and the remote repository both have new commits: Pull first (the commits of the site are placed on top), then Push.</source>

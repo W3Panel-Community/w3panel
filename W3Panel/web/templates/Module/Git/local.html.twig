@@ -24,24 +24,24 @@
       {% if preview.tooLarge or preview.totalTooLarge %}
       <div class="alert alert-danger" role="alert" data-git-too-large>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
         <p>{{ t("Files of more than 100 MB, or more than 1 GB in all, cannot be committed: exclude them in the .gitignore, or remove them.") }}</p>
-        {% if preview.tooLarge %}<ul class="mt-2 list-inside list-disc font-mono text-xs">{% for f in preview.tooLarge %}<li>{{ f.path }} ({{ f.size }})</li>{% endfor %}</ul>{% endif %}
+        {% if preview.tooLarge %}<ul class="mt-2 list-inside list-disc font-mono text-xs">{% for f in preview.tooLarge %}<li><bdi dir="ltr">{{ f.path }}</bdi> ({{ f.size }})</li>{% endfor %}</ul>{% endif %}
       </div></div>
       {% endif %}
       {% if preview.nested %}
       <div class="alert alert-danger" role="alert" data-git-nested>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
         <p>{{ t("These directories are Git repositories of their own: exclude them in the .gitignore (Git would add them as submodules without their files).") }}</p>
-        <ul class="mt-2 list-inside list-disc font-mono text-xs">{% for d in preview.nested %}<li>{{ d }}</li>{% endfor %}</ul>
+        <ul class="mt-2 list-inside list-disc font-mono text-xs">{% for d in preview.nested %}<li><bdi dir="ltr">{{ d }}</bdi></li>{% endfor %}</ul>
       </div></div>
       {% endif %}
       {% if preview.files == 0 %}
       <div class="alert alert-danger" role="alert" data-git-no-file>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("No file would be committed.") }}</div></div>
       {% endif %}
       <div>
-        <label for="git_gitignore">.gitignore</label>
+        <label for="git_gitignore"><bdi dir="ltr">.gitignore</bdi></label>
         {% if preview.gitignoreKept %}
         <p class="text-sm text-gray-500 dark:text-gray-400" data-git-gitignore-kept>{{ t("The .gitignore of the site is kept as it is: edit it in the files of the site to change the files that are excluded.") }}</p>
         {% else %}
-        <textarea id="git_gitignore" name="gitignore" rows="14" class="font-mono" maxlength="{{ gitignoreMax }}" spellcheck="false" autocomplete="off" data-git-gitignore>{{ preview.gitignore }}</textarea>
+        <textarea dir="ltr" id="git_gitignore" name="gitignore" rows="14" class="font-mono" maxlength="{{ gitignoreMax }}" spellcheck="false" autocomplete="off" data-git-gitignore>{{ preview.gitignore }}</textarea>
         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("Proposed for the detected application; it is written in the directory of the site when the repository is created. After a change, preview again.") }}</p>
         {% endif %}
       </div>
@@ -49,7 +49,7 @@
       <details data-git-largest>
         <summary class="cursor-pointer text-sm text-gray-700 dark:text-gray-300">{{ t("Largest files") }}</summary>
         <ul class="mt-2 max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
-          {% for f in preview.largest %}<li class="flex items-center justify-between gap-3 px-3 py-1.5"><span class="break-all">{{ f.path }}</span><span class="shrink-0 tabular-nums">{{ f.size }}</span></li>{% endfor %}
+          {% for f in preview.largest %}<li class="flex items-center justify-between gap-3 px-3 py-1.5"><bdi dir="ltr" class="break-all">{{ f.path }}</bdi><span class="shrink-0 tabular-nums">{{ f.size }}</span></li>{% endfor %}
         </ul>
       </details>
       {% endif %}
@@ -57,7 +57,7 @@
       <details data-git-excluded>
         <summary class="cursor-pointer text-sm text-gray-700 dark:text-gray-300">{{ t("Excluded by the .gitignore") }} ({{ preview.excludedCount }})</summary>
         <ul class="mt-2 max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
-          {% for f in preview.excluded %}<li class="px-3 py-1.5 break-all">{{ f }}</li>{% endfor %}
+          {% for f in preview.excluded %}<li class="px-3 py-1.5 break-all"><bdi dir="ltr">{{ f }}</bdi></li>{% endfor %}
           {% if preview.excludedMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
         </ul>
       </details>

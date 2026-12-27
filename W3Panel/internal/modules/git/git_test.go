@@ -244,10 +244,10 @@ func TestGitTab(t *testing.T) {
 	}
 	r, body = e.get(t, "/site/www.example.test/git")
 	for _, want := range []string{`data-git-state="connected"`, `data-git-path>/home/example/htdocs/www.example.test<`, `data-git-active-branch>release<`, "Mise en ligne",
-		"data-git-dirty", "<li>index.php</li>", `data-git-operation="pull"`, "Your local changes[31m would be overwritten",
+		"data-git-dirty", `<li><bdi dir="ltr">index.php</bdi></li>`, `data-git-operation="pull"`, "Your local changes[31m would be overwritten",
 		// Fenêtre du commit actuel : message complet échappé, auteur, fichiers du commit.
 		`data-dialog-open="git-commit-dialog"`, `<dialog id="git-commit-dialog"`, `data-git-commit-author>t &lt;t@t&gt;<`,
-		"data-git-commit-body>Détail &lt;b&gt;gras&lt;/b&gt;\nseconde ligne<", `data-git-commit-count>1<`, `<span class="break-all">index.php</span>`} {
+		"data-git-commit-body>Détail &lt;b&gt;gras&lt;/b&gt;\nseconde ligne<", `data-git-commit-count>1<`, `<bdi dir="ltr" class="break-all">index.php</bdi>`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("absent : %q", want)
 		}

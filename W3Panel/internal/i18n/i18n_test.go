@@ -909,9 +909,26 @@ func TestStagingLabelsG454(t *testing.T) {
 }
 
 // En arabe, persan et hébreu, « .env » s'affiche « env. » si une marque gauche-droite (U+200E) ne
-// précède pas le point (G-456).
-func TestEnvFileRightToLeftG456(t *testing.T) {
-	bare := regexp.MustCompile(`(^|[^A-Za-z0-9_/\x{200E}])\.env\b`)
+// précède pas le point (G-456) ; de même « .git », « .gitignore » et « .claude » (G-457).
+func TestDotFilesRightToLeftG456(t *testing.T) {
+	// Nom écrit en dur dans un gabarit : <bdi dir="ltr">.
+	hard := regexp.MustCompile(`<[a-z]+[^>]*>\.[a-z]+<`)
+	files, err := filepath.Glob(filepath.Join("..", "..", "web", "templates", "Module", "*", "*.twig"))
+	if err != nil || len(files) < 10 {
+		t.Fatalf("%d gabarits, %v", len(files), err)
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range hard.FindAllString(string(b), -1) {
+			if !strings.HasPrefix(m, `<bdi dir="ltr"`) {
+				t.Errorf("%s : %s", f, m)
+			}
+		}
+	}
+	bare := regexp.MustCompile(`(^|[^A-Za-z0-9_/\x{200E}])\.(env|git|gitignore|claude)\b`)
 	for _, l := range []string{"ar", "fa", "he"} {
 		b, err := os.ReadFile(filepath.Join("translations", "messages."+l+".xlf"))
 		if err != nil {
@@ -920,13 +937,13 @@ func TestEnvFileRightToLeftG456(t *testing.T) {
 		n := 0
 		for _, m := range regexp.MustCompile(`<target>(.*)</target>`).FindAllStringSubmatch(string(b), -1) {
 			text := html.UnescapeString(m[1])
-			n += strings.Count(text, ".env")
+			n += strings.Count(text, "\u200e.")
 			if bare.MatchString(text) {
 				t.Errorf("%s : %s", l, text)
 			}
 		}
-		if n < 6 {
-			t.Errorf("%s : %d textes avec .env", l, n)
+		if n < 20 {
+			t.Errorf("%s : %d noms de fichiers marqués", l, n)
 		}
 	}
 }

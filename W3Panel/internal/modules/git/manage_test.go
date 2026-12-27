@@ -98,7 +98,7 @@ func TestUpdateAndRollbackPanel(t *testing.T) {
 
 	// Roll back : confirmation (versions, commits retirés, fichiers), rien n'est changé avant.
 	_, body = w.get(t, "/site/www.example.test/git/rollback")
-	for _, want := range []string{`data-git-rollback-confirm="` + v1 + `"`, v1[:12], v2[:12], "1 commit(s) of the branch production will be removed", "<li>index.php</li>"} {
+	for _, want := range []string{`data-git-rollback-confirm="` + v1 + `"`, v1[:12], v2[:12], "1 commit(s) of the branch production will be removed", `<li><bdi dir="ltr">index.php</bdi></li>`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("confirmation : %q absent", want)
 		}

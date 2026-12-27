@@ -5448,7 +5448,7 @@
             </trans-unit>
             <trans-unit id="w3panel-i18n-ar-0663">
                 <source>Disconnect the repository? Its directory, the .git directory and the files of the site are not changed; the SSH key is kept.</source>
-                <target>فصل المستودع؟ لا يتغير دليله ولا الدليل .git ولا ملفات الموقع؛ ويبقى مفتاح SSH.</target>
+                <target>فصل المستودع؟ لا يتغير دليله ولا الدليل &#x200E;.git ولا ملفات الموقع؛ ويبقى مفتاح SSH.</target>
             </trans-unit>
             <trans-unit id="w3panel-i18n-ar-0664">
                 <source>Duration</source>
@@ -5836,7 +5836,7 @@
             </trans-unit>
             <trans-unit id="w3panel-i18n-ar-0760">
                 <source>The directory contains a .git file pointing elsewhere: it cannot be used.</source>
-                <target>يحتوي الدليل على ملف .git يشير إلى مكان آخر: لا يمكن استخدامه.</target>
+                <target>يحتوي الدليل على ملف &#x200E;.git يشير إلى مكان آخر: لا يمكن استخدامه.</target>
             </trans-unit>
             <trans-unit id="w3panel-i18n-ar-0761">
                 <source>The directory does not exist: say that the repository is not on the server yet, to clone it.</source>
@@ -8024,7 +8024,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-010">
                 <source>%count% file(s) or directories excluded by the .gitignore are not listed and are never added.</source>
-                <target>%count% من الملفات أو المجلدات المستبعدة بواسطة .gitignore غير مدرجة ولا تُضاف أبدًا.</target>
+                <target>%count% من الملفات أو المجلدات المستبعدة بواسطة &#x200E;.gitignore غير مدرجة ولا تُضاف أبدًا.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-011">
                 <source>Create a local repository</source>
@@ -8044,7 +8044,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-015">
                 <source>Excluded by the .gitignore</source>
-                <target>مستبعدة بواسطة .gitignore</target>
+                <target>مستبعدة بواسطة &#x200E;.gitignore</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-016">
                 <source>Files kept</source>
@@ -8052,7 +8052,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-017">
                 <source>Files of more than 100 MB, or more than 1 GB in all, cannot be committed: exclude them in the .gitignore, or remove them.</source>
-                <target>لا يمكن إيداع الملفات التي يزيد حجمها عن 100 ميغابايت، أو التي يتجاوز مجموعها 1 غيغابايت: استبعدها في .gitignore أو احذفها.</target>
+                <target>لا يمكن إيداع الملفات التي يزيد حجمها عن 100 ميغابايت، أو التي يتجاوز مجموعها 1 غيغابايت: استبعدها في &#x200E;.gitignore أو احذفها.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-018">
                 <source>Git identity</source>
@@ -8124,11 +8124,11 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-035">
                 <source>The .gitignore of the site is kept as it is: edit it in the files of the site to change the files that are excluded.</source>
-                <target>يُحتفظ بملف .gitignore الخاص بالموقع كما هو: عدّله في ملفات الموقع لتغيير الملفات المستبعدة.</target>
+                <target>يُحتفظ بملف &#x200E;.gitignore الخاص بالموقع كما هو: عدّله في ملفات الموقع لتغيير الملفات المستبعدة.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-036">
                 <source>The repository is created in the directory of the site (.git, not served by the web server), and the files kept below are committed. Nothing is sent anywhere: a remote repository can be connected later. Sensitive files (configuration with passwords, keys, database dumps, backups) must stay excluded by the .gitignore.</source>
-                <target>يُنشأ المستودع في مجلد الموقع (.git، لا يقدّمه خادم الويب أبدًا)، وتُودَع الملفات المعتمدة أدناه. لا يُرسَل أي شيء: يمكن ربط مستودع بعيد لاحقًا. يجب أن تبقى الملفات الحساسة (الإعدادات التي تحتوي على كلمات مرور، والمفاتيح، وتفريغات قواعد البيانات، والنسخ الاحتياطية) مستبعدة بواسطة .gitignore.</target>
+                <target>يُنشأ المستودع في مجلد الموقع (&#x200E;.git، لا يقدّمه خادم الويب أبدًا)، وتُودَع الملفات المعتمدة أدناه. لا يُرسَل أي شيء: يمكن ربط مستودع بعيد لاحقًا. يجب أن تبقى الملفات الحساسة (الإعدادات التي تحتوي على كلمات مرور، والمفاتيح، وتفريغات قواعد البيانات، والنسخ الاحتياطية) مستبعدة بواسطة &#x200E;.gitignore.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-037">
                 <source>The repository is in the directory of the site. Its commits stay on the server until the site is connected to a remote repository.</source>
@@ -8136,11 +8136,11 @@
             </trans-unit>
             <trans-unit id="w3panel-g421-038">
                 <source>These directories are Git repositories of their own: exclude them in the .gitignore (Git would add them as submodules without their files).</source>
-                <target>هذه المجلدات مستودعات Git مستقلة بذاتها: استبعدها في .gitignore (سيضيفها Git كوحدات فرعية (submodules) دون ملفاتها).</target>
+                <target>هذه المجلدات مستودعات Git مستقلة بذاتها: استبعدها في &#x200E;.gitignore (سيضيفها Git كوحدات فرعية (submodules) دون ملفاتها).</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-039">
                 <source>These files are tracked by Git although the .gitignore excludes them: they stay in the repository and are sent with it. The .gitignore never removes a file that is already tracked.</source>
-                <target>هذه الملفات يتتبعها Git رغم أن .gitignore يستبعدها: تبقى في المستودع وتُرسَل معه. لا يزيل .gitignore أبدًا ملفًا متتبَّعًا بالفعل.</target>
+                <target>هذه الملفات يتتبعها Git رغم أن &#x200E;.gitignore يستبعدها: تبقى في المستودع وتُرسَل معه. لا يزيل &#x200E;.gitignore أبدًا ملفًا متتبَّعًا بالفعل.</target>
             </trans-unit>
             <trans-unit id="w3panel-g421-040">
                 <source>Unstage all</source>
@@ -8156,7 +8156,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g422-002">
                 <source>Also send the tracked files that the .gitignore excludes</source>
-                <target>إرسال الملفات المتتبَّعة التي يستبعدها .gitignore أيضًا</target>
+                <target>إرسال الملفات المتتبَّعة التي يستبعدها &#x200E;.gitignore أيضًا</target>
             </trans-unit>
             <trans-unit id="w3panel-g422-003">
                 <source>Connect the local repository to this remote repository?</source>
@@ -8248,7 +8248,7 @@
             </trans-unit>
             <trans-unit id="w3panel-g422-027">
                 <source>The remote repository was created with a README, a licence or a .gitignore: Pull first, then Push.</source>
-                <target>أُنشئ المستودع البعيد مع README أو ترخيص أو .gitignore: نفّذ Pull أولًا، ثم Push.</target>
+                <target>أُنشئ المستودع البعيد مع README أو ترخيص أو &#x200E;.gitignore: نفّذ Pull أولًا، ثم Push.</target>
             </trans-unit>
             <trans-unit id="w3panel-g422-028">
                 <source>The site and the remote repository both have new commits: Pull first (the commits of the site are placed on top), then Push.</source>

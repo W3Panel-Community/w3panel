@@ -63,7 +63,7 @@
     {% if local.trackedIgnoredCount > 0 %}
     <div class="alert alert-warning" role="alert" data-git-tracked-ignored>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>
       <p>{{ t("These files are tracked by Git although the .gitignore excludes them: they stay in the repository and are sent with it. The .gitignore never removes a file that is already tracked.") }}</p>
-      <ul class="mt-2 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in local.trackedIgnored %}<li>{{ f }}</li>{% endfor %}{% if local.trackedIgnoredMore %}<li>…</li>{% endif %}</ul>
+      <ul class="mt-2 max-h-40 list-inside list-disc overflow-auto font-mono text-xs">{% for f in local.trackedIgnored %}<li><bdi dir="ltr">{{ f }}</bdi></li>{% endfor %}{% if local.trackedIgnoredMore %}<li>…</li>{% endif %}</ul>
     </div></div>
     {% endif %}
     <form method="post" action="/site/{{ site.domainName }}/git/unstage" class="form-modern space-y-2" data-git-staged>
@@ -71,7 +71,7 @@
       <h3 class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("Staged for the next commit") }} <span class="badge badge-gray">{{ local.stagedCount }}</span></h3>
       {% if local.staged %}
       <ul class="max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
-        {% for f in local.staged %}<li class="px-3 py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="files" value="{{ f.path }}"><span class="break-all">{{ f.path }}</span><span class="badge badge-gray">{{ f.change }}</span></label></li>{% endfor %}
+        {% for f in local.staged %}<li class="px-3 py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="files" value="{{ f.path }}"><bdi dir="ltr" class="break-all">{{ f.path }}</bdi><span class="badge badge-gray">{{ f.change }}</span></label></li>{% endfor %}
         {% if local.stagedMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
       </ul>
       <div class="flex flex-wrap justify-end gap-2">
@@ -85,14 +85,14 @@
       <h3 class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("Changed, not staged") }} <span class="badge badge-gray">{{ local.notStagedCount }}</span></h3>
       {% if local.notStaged %}
       <ul class="max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
-        {% for f in local.notStaged %}<li class="px-3 py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="files" value="{{ f.path }}"><span class="break-all">{{ f.path }}</span><span class="badge badge-gray">{{ f.change }}</span></label></li>{% endfor %}
+        {% for f in local.notStaged %}<li class="px-3 py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="files" value="{{ f.path }}"><bdi dir="ltr" class="break-all">{{ f.path }}</bdi><span class="badge badge-gray">{{ f.change }}</span></label></li>{% endfor %}
         {% if local.notStagedMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
       </ul>
       {% else %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No tracked file has been changed.") }}</p>{% endif %}
       <h3 class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">{{ t("New files") }} <span class="badge badge-gray">{{ local.newCount }}</span></h3>
       {% if local.new %}
       <ul class="max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800">
-        {% for f in local.new %}<li class="px-3 py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="files" value="{{ f }}"><span class="break-all">{{ f }}</span></label></li>{% endfor %}
+        {% for f in local.new %}<li class="px-3 py-1.5"><label class="flex items-center gap-2"><input type="checkbox" name="files" value="{{ f }}"><bdi dir="ltr" class="break-all">{{ f }}</bdi></label></li>{% endfor %}
         {% if local.newMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
       </ul>
       {% else %}<p class="text-sm text-gray-500 dark:text-gray-400">{{ t("No new file.") }}</p>{% endif %}
@@ -159,7 +159,7 @@
     {% if state.dirty %}
     <div class="alert alert-info" role="status" data-git-dirty>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
       <p>{{ t("Files tracked by Git have been changed on the server. They must be committed or reverted before the site can be updated.") }}</p>
-      <ul class="mt-2 list-inside list-disc font-mono text-xs">{% for c in state.changes %}<li>{{ c }}</li>{% endfor %}</ul>
+      <ul class="mt-2 list-inside list-disc font-mono text-xs">{% for c in state.changes %}<li><bdi dir="ltr">{{ c }}</bdi></li>{% endfor %}</ul>
     </div></div>
     {% endif %}
     {% if state.behind > 0 %}
@@ -413,7 +413,7 @@
     <div>
       <h3 class="flex items-center gap-2 text-sm font-medium text-gray-500 dark:text-gray-400">{{ t("Files") }} <span class="badge badge-gray" data-git-commit-count>{{ state.filesCount }}</span><span class="font-mono text-xs"><span class="text-green-600 dark:text-green-400">+{{ state.insertions }}</span> <span class="text-red-600 dark:text-red-400">−{{ state.deletions }}</span></span></h3>
       <ul class="mt-1 max-h-60 divide-y divide-gray-200 overflow-auto rounded-lg border border-gray-200 font-mono text-xs dark:divide-gray-800 dark:border-gray-800" data-git-commit-files>
-        {% for f in state.files %}<li class="flex items-center justify-between gap-3 px-3 py-1.5"><span class="break-all">{{ f.path }}</span><span class="shrink-0 tabular-nums">{% if f.binary %}—{% else %}<span class="text-green-600 dark:text-green-400">+{{ f.added }}</span> <span class="text-red-600 dark:text-red-400">−{{ f.deleted }}</span>{% endif %}</span></li>{% endfor %}
+        {% for f in state.files %}<li class="flex items-center justify-between gap-3 px-3 py-1.5"><bdi dir="ltr" class="break-all">{{ f.path }}</bdi><span class="shrink-0 tabular-nums">{% if f.binary %}—{% else %}<span class="text-green-600 dark:text-green-400">+{{ f.added }}</span> <span class="text-red-600 dark:text-red-400">−{{ f.deleted }}</span>{% endif %}</span></li>{% endfor %}
         {% if state.filesMore %}<li class="px-3 py-1.5 text-gray-500 dark:text-gray-400">…</li>{% endif %}
       </ul>
     </div>

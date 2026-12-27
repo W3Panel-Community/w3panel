@@ -23,7 +23,7 @@
         {{ t("Files changed: %count%.", {'%count%': change.filesCount}) }}
       </p>
       {% if change.files %}
-      <ul class="list-inside list-disc font-mono text-xs" data-git-rollback-files>{% for f in change.files %}<li>{{ f }}</li>{% endfor %}{% if change.more > 0 %}<li>… (+{{ change.more }})</li>{% endif %}</ul>
+      <ul class="list-inside list-disc font-mono text-xs" data-git-rollback-files>{% for f in change.files %}<li><bdi dir="ltr">{{ f }}</bdi></li>{% endfor %}{% if change.more > 0 %}<li>… (+{{ change.more }})</li>{% endif %}</ul>
       {% endif %}
       <div class="alert alert-info" role="status">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>
         {{ t("Only the files tracked by Git go back: the database, uploaded files, ignored directories (vendor, node_modules) and the page cache are not changed. Files that are not tracked by Git are kept. Update site applies the removed commits again.") }}
