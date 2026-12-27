@@ -12,11 +12,11 @@ import (
 )
 
 const (
-	// Prefix : préfixe du compte Unix, des bases et des utilisateurs SQL (« _ » est interdit dans
-	// les noms SQL).
+	// Prefix : préfixe du compte Unix, des bases, des utilisateurs SQL (« _ » est interdit dans
+	// les noms SQL) et du sous-domaine.
 	Prefix = "staging-"
-	// DomainPrefix : étiquette ajoutée devant le domaine.
-	DomainPrefix = "staging."
+	// bareLabel : étiquette ajoutée devant un domaine nu.
+	bareLabel = "staging."
 )
 
 // Longueurs maximales des noms préfixés : compte Linux ; nom de base accepté par les scripts
@@ -27,6 +27,7 @@ const (
 	MaxDatabase = 56
 	MaxSQLUser  = 32
 	maxDomain   = 128
+	maxLabel    = 63 // étiquette DNS
 )
 
 // ErrTooLong : nom trop long une fois préfixé. Jamais raccourci en silence.
@@ -50,8 +51,9 @@ const MsgReserved = "Names starting with \"staging-\" are reserved for staging s
 // Reserved : nom de compte, de base ou d'utilisateur SQL réservé aux Staging.
 func Reserved(name string) bool { return strings.HasPrefix(strings.ToLower(name), Prefix) }
 
-// Domain : domaine du Staging. « example.com » et « www.example.com » donnent
-// « staging.example.com », « blog.example.com » donne « staging.blog.example.com ».
+// Domain : domaine du Staging. « blog.example.com » donne « staging-blog.example.com » (G-455).
+// « example.com » et « www.example.com » donnent « staging.example.com » : « staging-example.com »
+// serait un autre nom de domaine, que le client ne possède pas.
 func Domain(production string) (string, error) {
 	parts, err := psl.Resolve(production)
 	if err != nil {
@@ -60,11 +62,13 @@ func Domain(production string) (string, error) {
 	if parts.RegistrableDomain == "" {
 		return "", fmt.Errorf("domain %q: no registrable domain", production)
 	}
-	base := production
-	if parts.Subdomain == "www" {
-		base = parts.RegistrableDomain
+	d := Prefix + production
+	if parts.Subdomain == "" || parts.Subdomain == "www" {
+		d = bareLabel + parts.RegistrableDomain
 	}
-	d := DomainPrefix + base
+	if label, _, _ := strings.Cut(d, "."); len(label) > maxLabel {
+		return "", &TooLongError{Name: label, Limit: maxLabel}
+	}
 	if len(d) > maxDomain {
 		return "", &TooLongError{Name: d, Limit: maxDomain}
 	}

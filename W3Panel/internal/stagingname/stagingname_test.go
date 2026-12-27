@@ -10,16 +10,26 @@ func TestDomain(t *testing.T) {
 	for in, want := range map[string]string{
 		"example.com":          "staging.example.com",
 		"www.example.com":      "staging.example.com",
-		"blog.example.com":     "staging.blog.example.com",
-		"www.blog.example.com": "staging.www.blog.example.com",
+		"blog.example.com":     "staging-blog.example.com",
+		"www.blog.example.com": "staging-www.blog.example.com",
+		"a.blog.example.com":   "staging-a.blog.example.com",
 		"example.co.uk":        "staging.example.co.uk",
+		"blog.example.co.uk":   "staging-blog.example.co.uk",
 		"www.example.co.uk":    "staging.example.co.uk",
 	} {
 		if got, err := Domain(in); err != nil || got != want {
 			t.Errorf("%s : %q %v, attendu %q", in, got, err, want)
 		}
 	}
-	long := strings.Repeat("a", 60) + "." + strings.Repeat("b", 60) + ".com"
+	// Étiquette DNS : 63 caractères, préfixe compris.
+	fits := strings.Repeat("a", 63-len(Prefix)) + ".example.com"
+	if got, err := Domain(fits); err != nil || got != Prefix+fits {
+		t.Errorf("étiquette à la limite : %q %v", got, err)
+	}
+	if _, err := Domain("a" + fits); !errors.Is(err, ErrTooLong) {
+		t.Errorf("étiquette trop longue : %v", err)
+	}
+	long := strings.Repeat("a", 50) + "." + strings.Repeat("b", 60) + "." + strings.Repeat("c", 10) + ".com"
 	if _, err := Domain(long); !errors.Is(err, ErrTooLong) {
 		t.Errorf("domaine trop long : %v", err)
 	}

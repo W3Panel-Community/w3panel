@@ -39,9 +39,12 @@ L'onglet montre ce qui sera fait avant de le faire :
 
   | | Production | Staging |
   |---|---|---|
-  | Domaine | `example.com` ou `www.example.com` | `staging.example.com` |
+  | Domaine (sous-domaine) | `blog.example.com` | `staging-blog.example.com` |
+  | Domaine nu ou en `www.` | `example.com` ou `www.example.com` | `staging.example.com` |
   | Compte Linux | `shop` | `staging-shop` |
   | Base, utilisateur SQL | `shopdb`, `shopus` | `staging-shopdb`, `staging-shopus` |
+
+  Un domaine nu garde un point : `staging-example.com` serait un autre nom de domaine, à acheter à part ;
 
 - la liste des **fichiers `.env`** trouvés, qui ne seront pas copiés ;
 - les **dossiers à exclure**, sur deux niveaux, et un champ pour un dossier plus profond (50 au plus). Rien n'est coché au départ ;
@@ -73,7 +76,7 @@ DB_PASSWORD=…
 
 Si l'application chiffre des données en base (`APP_KEY` de Laravel), reprenez cette seule clé de la production. Utilisez des clés de test pour les paiements et les e-mails.
 
-Faites enfin pointer le DNS de `staging.example.com` vers le serveur, puis demandez son certificat Let's Encrypt dans l'onglet SSL/TLS du Staging. En attendant, le certificat est autosigné.
+Faites enfin pointer le DNS du Staging (`staging-blog.example.com` par exemple) vers le serveur, puis demandez son certificat Let's Encrypt dans l'onglet SSL/TLS du Staging. En attendant, le certificat est autosigné.
 
 ## 4. Actualiser depuis la production
 

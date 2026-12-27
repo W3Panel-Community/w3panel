@@ -301,6 +301,38 @@ func TestClientIsCopied(t *testing.T) {
 	}
 }
 
+// Production sur un sous-domaine : « staging-blog.example.com » (G-455). Un Staging créé avant, en
+// « staging.blog.example.com », garde son nom et s'actualise toujours.
+func TestSubdomain(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	id := f.site("php", "WordPress", "example.com", map[string]string{"index.php": "wp", "wp-config.php": "production " + prodPassword, "wp-includes/version.php": "7"})
+	f.exec(`UPDATE site SET domain_name = 'blog.example.com' WHERE id = ?`, id)
+	f.database(id, 1, "wpdb01", "wpus01", `https://blog.example.com "https:\/\/blog.example.com" https://example.com`)
+	f.m.wp["example DB_NAME"], f.m.wp["example table_prefix"] = "wpdb01", "abc_"
+	res, err := f.Create(ctx, createRequest(id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(host string) {
+		t.Helper()
+		if got, want := f.m.sql["staging-wpdb01"], `https://`+host+` "https:\/\/`+host+`" https://example.com`; got != want {
+			t.Fatalf("base : %s", got)
+		}
+		var domain string
+		f.DB.QueryRow(`SELECT domain_name FROM site WHERE id = ?`, res.StagingID).Scan(&domain)
+		if domain != host {
+			t.Fatalf("domaine : %s", domain)
+		}
+	}
+	check("staging-blog.example.com")
+	f.exec(`UPDATE site SET domain_name = 'staging.blog.example.com' WHERE id = ?`, res.StagingID)
+	if _, err := f.Refresh(ctx, module.StagingRefresh{ProductionID: id, StagingID: res.StagingID}); err != nil {
+		t.Fatal(err)
+	}
+	check("staging.blog.example.com")
+}
+
 func TestWordPress(t *testing.T) {
 	t.Parallel()
 	f := setup(t)

@@ -39,9 +39,12 @@ The tab shows what will be done before doing it:
 
   | | Production | Staging |
   |---|---|---|
-  | Domain | `example.com` or `www.example.com` | `staging.example.com` |
+  | Domain (subdomain) | `blog.example.com` | `staging-blog.example.com` |
+  | Bare or `www.` domain | `example.com` or `www.example.com` | `staging.example.com` |
   | Linux account | `shop` | `staging-shop` |
   | Database, SQL user | `shopdb`, `shopus` | `staging-shopdb`, `staging-shopus` |
+
+  A bare domain keeps a dot: `staging-example.com` would be another domain name, bought separately;
 
 - the list of **`.env` files** found, which will not be copied;
 - the **directories to exclude**, on two levels, and a field for a deeper directory (50 at most). Nothing is ticked at first;
@@ -73,7 +76,7 @@ DB_PASSWORD=…
 
 If the application encrypts data in its database (Laravel's `APP_KEY`), reuse that key only. Use test keys for payments and e-mails.
 
-Finally, point the DNS of `staging.example.com` to the server, then request its Let's Encrypt certificate in the SSL/TLS tab of the staging site. Until then, the certificate is self-signed.
+Finally, point the DNS of the staging site (`staging-blog.example.com` for example) to the server, then request its Let's Encrypt certificate in the SSL/TLS tab of the staging site. Until then, the certificate is self-signed.
 
 ## 4. Refresh from production
 
