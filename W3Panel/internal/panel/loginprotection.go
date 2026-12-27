@@ -12,6 +12,7 @@ import (
 	"time"
 	"w3panel/internal/siteusers"
 
+	"w3panel/internal/addrkey"
 	"w3panel/internal/loginprotection"
 	"w3panel/internal/session"
 	"w3panel/internal/web"
@@ -540,7 +541,8 @@ func (p *Panel) lpBlocked(w http.ResponseWriter, r *http.Request) {
 	data["partial"] = partial
 	var found []lpBlockedEntry
 	for _, e := range all {
-		if q == "" || strings.Contains(strings.ToLower(e.Address), q) {
+		// Le panneau bloque une adresse IPv6 par son /64 : l'adresse entière le trouve aussi.
+		if q == "" || strings.Contains(strings.ToLower(e.Address), q) || e.Address == addrkey.Of(q) {
 			found = append(found, e)
 		}
 	}
@@ -573,6 +575,20 @@ func lpTime(t time.Time) string {
 	return t.UTC().Format("2006-01-02 15:04 UTC")
 }
 
+// lpBlockedTarget lit l'adresse à débloquer : une adresse seule, ou, pour le panneau, le /64 qu'il
+// bloque en IPv6 (addrkey.Of).
+func lpBlockedTarget(service, s string) (netip.Prefix, error) {
+	if p, err := netip.ParsePrefix(s); err == nil && service == lpServicePanel && p.Addr().Is6() && p.Bits() == 64 {
+		return p.Masked(), nil
+	}
+	a, err := netip.ParseAddr(s)
+	if err != nil || a.Zone() != "" {
+		return netip.Prefix{}, loginprotection.ErrAddress
+	}
+	a = a.Unmap()
+	return netip.PrefixFrom(a, a.BitLen()), nil
+}
+
 // lpUnblock débloque une adresse d'un service ; add=1 : l'ajoute aussi aux exceptions. SSH :
 // seulement avec add=1 (l'exception posée relit sshd, ce qui efface ses pénalités). FTP et
 // FTPS : ProFTPD lève le bannissement de l'adresse sur ses deux serveurs à la fois.
@@ -582,27 +598,27 @@ func (p *Panel) lpUnblock(w http.ResponseWriter, r *http.Request) {
 	}
 	back := loginProtectionPage + "/blocked"
 	service, add := r.PostFormValue("service"), r.PostFormValue("add") == "1"
-	a, err := netip.ParseAddr(strings.TrimSpace(r.PostFormValue("address")))
+	target, err := lpBlockedTarget(service, strings.TrimSpace(r.PostFormValue("address")))
 	ftp := service == lpServiceFTPS || service == lpServiceFTP
-	if err != nil || a.Zone() != "" || !(service == lpServicePanel || ftp || (service == lpServiceSSH && add)) {
+	if err != nil || !(service == lpServicePanel || ftp || (service == lpServiceSSH && add)) {
 		p.lpFlashError(r, loginprotection.ErrAddress)
 		http.Redirect(w, r, back, http.StatusFound)
 		return
 	}
-	a = a.Unmap()
+	address := loginprotection.FormatPrefix(target)
 	switch {
 	case service == lpServicePanel:
-		p.Accounts.UnblockAddress(a.String())
+		p.Accounts.UnblockAddress(address)
 	case ftp:
-		if err := loginprotection.PermitFTP(r.Context(), p.System, a.String()); err != nil {
+		if err := loginprotection.PermitFTP(r.Context(), p.System, address); err != nil {
 			p.actionFailed(r, err)
 			http.Redirect(w, r, back, http.StatusFound)
 			return
 		}
 	}
-	p.audit(r, EventLoginProtectionUnblock, map[string]any{"service": service, "address": a.String()})
+	p.audit(r, EventLoginProtectionUnblock, map[string]any{"service": service, "address": address})
 	if add {
-		p.lpAddException(r, loginprotection.Exception{Prefix: netip.PrefixFrom(a, a.BitLen())})
+		p.lpAddException(r, loginprotection.Exception{Prefix: target})
 	} else {
 		session.From(r.Context()).AddFlash("success", p.translator(r)("The address has been unblocked."))
 	}

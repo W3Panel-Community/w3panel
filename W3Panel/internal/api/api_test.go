@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"w3panel/internal/addrkey"
 	"w3panel/internal/api/apikey"
 	"w3panel/internal/sitelock"
 	"w3panel/internal/store"
@@ -980,7 +981,7 @@ func TestPublicLimitsAndIPv6(t *testing.T) {
 	if l.allow("bloquee") {
 		t.Fatal("blocage levé par le débordement de la table")
 	}
-	if addrKey("203.0.113.9") != "203.0.113.9" || addrKey("::ffff:203.0.113.9") != "::ffff:203.0.113.9" || addrKey("2001:db8::1") != "2001:db8::/64" {
+	if addrkey.Of("203.0.113.9") != "203.0.113.9" || addrkey.Of("::ffff:203.0.113.9") != "::ffff:203.0.113.9" || addrkey.Of("2001:db8::1") != "2001:db8::/64" {
 		t.Fatal("clé d'adresse")
 	}
 }

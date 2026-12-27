@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"w3panel/internal/addrkey"
 	"w3panel/internal/auth"
 	"w3panel/internal/hostadmin"
 	"w3panel/internal/web"
@@ -22,7 +23,7 @@ import (
 // identifiants exigés ; fichier illisible, accès refusé (échec fermé).
 type BasicAuthGuard struct {
 	File    string
-	Limiter *auth.Limiter // échecs par adresse (nginx n'en limitait pas)
+	Limiter *auth.Limiter // échecs par adresse, IPv6 par /64 (nginx n'en limitait pas)
 	Now     func() time.Time
 
 	mu       sync.Mutex
@@ -83,7 +84,7 @@ func (g *BasicAuthGuard) Wrap(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		key := "basic-auth-ip:" + web.ClientIP(r.Context())
+		key := "basic-auth-ip:" + addrkey.Of(web.ClientIP(r.Context()))
 		if g.Limiter != nil && !g.Limiter.Reserve(g.now(), auth.Key{Name: key}) { // compté avant vérification (AM-1)
 			http.Error(w, http.StatusText(http.StatusTooManyRequests), http.StatusTooManyRequests)
 			return

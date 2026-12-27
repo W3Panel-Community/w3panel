@@ -104,6 +104,7 @@ a tool, except for the modules (`TestImportBoundaries`).
 | `validate` | validation constraints and messages | [panel-core.md](../modules/panel-core.md) |
 | `uiskin` | theme chosen by each account | [panel-core.md](../modules/panel-core.md) |
 | `session` | server-side sessions (SQLite), cookie, CSRF | [panel-core.md](../modules/panel-core.md) |
+| `addrkey` | client address in a limiter key (IPv6 by /64) | [security.md](../security/security.md) |
 | `auth` | passwords, TOTP, attempt limiting | [panel-core.md](../modules/panel-core.md) |
 | `account` | panel accounts, login, MFA, audit log | [panel-core.md](../modules/panel-core.md) |
 | `qrcode` | SVG QR code (MFA) | [panel-core.md](../modules/panel-core.md) |
@@ -254,12 +255,13 @@ ignored by Git), omitted here.
 
 | Package | Internal imports |
 |---|---|
-| `account` | `auth`, `store`, `validate` |
+| `account` | `addrkey`, `auth`, `store`, `validate` |
 | `acmedns` | `certs`, `secret`, `site`, `store` |
+| `addrkey` | — |
 | `adminer` | `fastcgi`, `sqlserver` |
 | `alerts` | `notify`, `secret`, `store` |
 | `antivirus` | `notify`, `phpversions`, `rootop`, `site`, `store`, `system` |
-| `api` | `api/apikey`, `sitelock`, `store`, `web` |
+| `api` | `addrkey`, `api/apikey`, `sitelock`, `store`, `web` |
 | `api/apikey` | `module`, `store` |
 | `api/jobs` | `store` |
 | `api/routes` | `account`, `antivirus`, `api`, `api/apikey`, `api/jobs`, `auth`, `backup`, `certs`, `cloud`, `config`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `filemanager`, `hostadmin`, `instance`, `module`, `notify`, `pagecache`, `phpversions`, `remotebackup`, `rootop`, `services`, `session`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `validate`, `vhost`, `vhosttpl`, `waf` |
@@ -310,14 +312,14 @@ ignored by Git), omitted here.
 | `modules/git/gitexec` | `module`, `siteshell` |
 | `modules/git/keys` | — |
 | `modules/git/provider` | — |
-| `modules/mcp` | `module`, `store` |
+| `modules/mcp` | `addrkey`, `module`, `store` |
 | `modules/staging` | `module`, `sitelock`, `store` |
 | `monitor` | `notify`, `store` |
 | `mysqladmin` | `sqlserver` |
 | `notify` | `store` |
 | `packaging/systemd` | — |
 | `pagecache` | `psl`, `rootop`, `site`, `siteops`, `store`, `system`, `validate` |
-| `panel` | `account`, `acmedns`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
+| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
 | `pgadmin` | `sqlserver` |
 | `pginstall` | `phpversions`, `site`, `sqlserver`, `store`, `system` |
 | `phpfpm` | `resources` |
@@ -374,7 +376,7 @@ Only the first rule is checked by a test; the others are observed in the listing
 1. **The core never imports a module** (`TestImportBoundaries`, `internal/module/imports_test.go`): only the
    `cmd/<binary>/modules_<name>.go` files import `internal/modules/…`. The contract `internal/module` imports
    only the standard library and `internal/store`. A module imports only the contract, its own packages and
-   `store`, `secret`, `sitelock`, `validate`, `taskstate`, `siteshell`.
+   `store`, `secret`, `sitelock`, `validate`, `taskstate`, `siteshell`, `addrkey`.
 2. **Entry points are imported only by the assembly**: `panel` and `cli` are imported only by `app`;
    `api/routes` by `app` and `panel` (the panel builds an empty API server, `routes.Register(s, &routes.Deps{})`,
    to list the endpoints per scope and serve `/api/docs/`: `internal/panel/apiendpoints.go`).

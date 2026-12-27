@@ -156,7 +156,7 @@ The scopes from before the redesign (`ssl:*`, `php:*`, `cache:write`, `system:*`
 | Limiter | Counting key | Threshold | Response |
 |---|---|---|---|
 | `Server.limiter` | key identifier | `api.rate_limit_per_minute` (120 if zero) per minute | 429 `RATE_LIMITED`, `Retry-After: 60` |
-| `Server.authBad` | address (`addrKey`: an IPv6 address counts for its /64); loopback: per targeted key (`failKey`, `loopback:<id>`) or separately for a missing or malformed token | 20 authentication failures per minute (missing, invalid, expired, address refused) | 429 `TOO_MANY_FAILED_AUTH` until the end of the window |
+| `Server.authBad` | address (`addrkey.Of`: an IPv6 address counts for its /64); loopback: per targeted key (`failKey`, `loopback:<id>`) or separately for a missing or malformed token | 20 authentication failures per minute (missing, invalid, expired, address refused) | 429 `TOO_MANY_FAILED_AUTH` until the end of the window |
 | `Server.anon` | address | 60 requests per minute on `/api/v1/openapi.json` | 429 `RATE_LIMITED` |
 | `Server.refusals`, `Server.blocked` | address | 5 refusal log lines per minute; 1 blocking warning per minute | (log only) |
 

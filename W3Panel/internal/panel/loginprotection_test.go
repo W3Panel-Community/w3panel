@@ -505,3 +505,50 @@ func TestLoginProtectionFTP(t *testing.T) {
 		t.Errorf("adresses bloquées : %d", resp.StatusCode)
 	}
 }
+
+// IPv6 : le panneau bloque un /64 entier. La liste le montre, une adresse entière le retrouve, il
+// se débloque tel qu'il est affiché et s'ajoute ainsi aux exceptions ; un réseau n'est pas accepté
+// pour un autre service, ni un autre préfixe.
+func TestLoginProtectionBlockedIPv6(t *testing.T) {
+	e := lpFixture(t)
+	e.addUser(t, "bob", "bob12345!", account.RoleUser, false, "BBBBBBBBBBBBBBBB")
+	c := e.otherClient()
+	block := func() {
+		t.Helper()
+		for i := 0; i < 5; i++ {
+			c.c.Transport = forwardedFor(fmt.Sprintf("2001:db8::%x", i+1))
+			c.login(t, "bob", "faux")
+		}
+		if bl := e.p.Accounts.BlockedAddresses(e.p.Now()); len(bl) != 1 || bl[0].Address != "2001:db8::/64" {
+			t.Fatalf("bloquées : %+v", bl)
+		}
+	}
+	block()
+	for _, q := range []string{"", "2001:db8::42", "2001:DB8::"} {
+		if _, body := e.get(t, loginProtectionPage+"/blocked?q="+url.QueryEscape(q)); !strings.Contains(body, `data-lp-blocked="panel:2001:db8::/64"`) {
+			t.Errorf("recherche %q : /64 absent", q)
+		}
+	}
+	if _, body := e.get(t, loginProtectionPage+"/blocked?q=2001:db8:0:1::1"); strings.Contains(body, "data-lp-blocked=") {
+		t.Error("recherche d'un autre /64 : ligne trouvée")
+	}
+	token := lpToken(t, e)
+	unblock := func(service, address, add string) {
+		e.post(t, loginProtectionPage+"/blocked/unblock", url.Values{"_token": {token}, "service": {service}, "address": {address}, "add": {add}})
+	}
+	unblock("panel", "2001:db8::/48", "1")
+	unblock("ftps", "2001:db8::/64", "1")
+	unblock("ssh", "2001:db8::/64", "1")
+	if eventCount(e, EventLoginProtectionUnblock) != 0 || eventCount(e, EventLoginProtectionExceptionAdd) != 0 || len(e.p.Accounts.BlockedAddresses(e.p.Now())) != 1 {
+		t.Fatal("réseau accepté à tort")
+	}
+	unblock("panel", "2001:db8::/64", "")
+	if eventCount(e, EventLoginProtectionUnblock) != 1 || len(e.p.Accounts.BlockedAddresses(e.p.Now())) != 0 {
+		t.Fatal("/64 non débloqué")
+	}
+	block()
+	unblock("panel", "2001:db8::/64", "1")
+	if !e.p.LoginExceptions.Contains("2001:db8::42") || e.p.LoginExceptions.Contains("2001:db8:0:1::1") || len(e.p.Accounts.BlockedAddresses(e.p.Now())) != 0 {
+		t.Error("déblocage avec ajout aux exceptions")
+	}
+}

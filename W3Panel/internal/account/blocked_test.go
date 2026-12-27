@@ -133,6 +133,7 @@ func TestKeyAddress(t *testing.T) {
 	for key, want := range map[string]string{
 		"login-user-ip:abcd|203.0.113.5": "203.0.113.5", "login-user-ip:abcd|2001:db8::1": "2001:db8::1",
 		"login-ip:203.0.113.5": "203.0.113.5", "mfa-ip:2001:db8::1": "2001:db8::1", "reauth-ip:127.0.0.1": "127.0.0.1",
+		"login-user-ip:abcd|2001:db8::/64": "2001:db8::/64", "login-ip:2001:db8::/64": "2001:db8::/64",
 		"login-user:abcd": "", "mfa-user:3": "", "reauth-user:3": "", "login-user-ip:abcd": "",
 	} {
 		if got := keyAddress(key); got != want {

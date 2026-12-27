@@ -23,7 +23,7 @@ These rules are written at the top of `internal/module/module.go` and checked by
 
 - **The core never imports a module.** Each binary assembles its modules through a blank import in `cmd/<binary>/modules_<name>.go`. The module registers itself in its `init()` through `module.Register`.
 - **The contract imports only the standard library and `internal/store`**: the whole core can import it without a cycle.
-- **A module imports only the contract, its own packages and a few leaf packages**: `internal/store`, `internal/secret`, `internal/sitelock`, `internal/validate`, `internal/taskstate`, `internal/siteshell` (the test's `moduleAllowed` list).
+- **A module imports only the contract, its own packages and a few leaf packages**: `internal/store`, `internal/secret`, `internal/sitelock`, `internal/validate`, `internal/taskstate`, `internal/siteshell`, `internal/addrkey` (the test's `moduleAllowed` list).
 - **A compiled module is always registered, but acts only when enabled.** The state is the `module.<name>.enabled` key of the `config` table (`"1"`: enabled; missing: disabled). Every page, API route and command goes through a guard that rereads this state on each call, without a restart. When disabled, the module starts nothing and touches no table; its data stays.
 - **A module with a site tab is allowed site by site.** It can be used on a site only if it is enabled **and** checked for that site (table `w3panel_module_site`). Without the checkbox, it answers as if disabled (404) for everyone, administrators included. No site is checked by default.
 
@@ -378,7 +378,7 @@ Give an MCP client (Claude Code, Cursor, VS Code…) access to a single site thr
 | `tools.go` | file tools, through `EndpointHost.Files` |
 | `sitetools.go` | databases, logs, vhost (`Databases`, `Logs`, `Vhost`) |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
-| `limits.go` | 120 calls per minute per token; 20 refusals from one address within 10 min block the address for 15 min; in-memory state |
+| `limits.go` | 120 calls per minute per token; 20 refusals from one address (IPv6: its /64) within 10 min block it for 15 min; in-memory state |
 | `journal.go` | `Journal`: call history (`w3panel_mcp_log`) |
 | `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke` |
 | `sitedata.go` | `SitesWithData`: sites that have non-revoked tokens |

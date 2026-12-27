@@ -212,7 +212,7 @@ Rôles (un seul par compte, colonne `user.role`) :
 
 Fonctions principales :
 
-- `account.Service.Login(ctx, nom, mot de passe, client)` : limiteur consulté d'abord (clés `login-user-ip:<nom haché>|<ip>`, `login-ip:<ip>` sauf boucle locale, `login-user:<nom haché>` avec un seuil de 50), empreinte factice comparée pour un compte absent ou désactivé (même durée), `ErrBadCredentials` sans distinguer les cas, `ErrThrottled` si bloqué, réécriture du hachage si besoin, événement `LOGIN`. Les adresses en exception de Login Protection (`Service.Exempt`) n'ont qu'une clé propre au compte, plafonnée à 50.
+- `account.Service.Login(ctx, nom, mot de passe, client)` : limiteur consulté d'abord (clés `login-user-ip:<nom haché>|<ip>`, `login-ip:<ip>` sauf boucle locale, une IPv6 comptant pour son /64, `login-user:<nom haché>` avec un seuil de 50), empreinte factice comparée pour un compte absent ou désactivé (même durée), `ErrBadCredentials` sans distinguer les cas, `ErrThrottled` si bloqué, réécriture du hachage si besoin, événement `LOGIN`. Les adresses en exception de Login Protection (`Service.Exempt`) n'ont qu'une clé propre au compte, plafonnée à 50.
 - `Service.VerifyMFA` : code TOTP, anti-rejeu par la table `w3panel_mfa_state` (mise à jour conditionnelle), limité comme la connexion (`ErrBadMFACode`).
 - `Service.VerifyCurrentPassword` (réauthentification), `BlockedAddresses`, `UnblockAddress`, `ThrottleMinutes`.
 - `Repo` : `ByUserName`, `ByID`, `Count`, `List`, `AdminList`, `SitesOf`, `SetMFA`, `SetPasswordHash`, `DeleteUser` (refuse le dernier administrateur actif, `ErrLastAdmin` ; ferme les sessions du compte dans la même transaction ; puis efface ses clés d'API actives par `KeyRevoker.RevokeUser`).

@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"time"
 
+	"w3panel/internal/addrkey"
 	"w3panel/internal/auth"
 	"w3panel/internal/store"
 )
@@ -206,15 +207,16 @@ const loginUserMax = 50
 // Boucle locale (APP-5, G-375) : tous les processus de la machine, comptes des sites compris, y
 // partagent 127.0.0.1 ; la clé par adresse laissait un site bloquer 15 minutes toute connexion
 // locale (celle d'un administrateur qui passe par un tunnel SSH) en 5 essais. Ses échecs ne sont
-// comptés que par couple (compte, adresse), et par compte toutes adresses confondues.
+// comptés que par couple (compte, adresse), et par compte toutes adresses confondues. Reconnue sur
+// l'adresse réelle, avant sa réduction au /64 (addrkey.Of).
 func loginKeys(userName, ip string) []auth.Key {
-	user := userKey(userName)
-	pair := auth.Key{Name: "login-user-ip:" + user + "|" + ip}
+	user, addr := userKey(userName), addrkey.Of(ip)
+	pair := auth.Key{Name: "login-user-ip:" + user + "|" + addr}
 	all := auth.Key{Name: "login-user:" + user, Max: loginUserMax}
 	if a, err := netip.ParseAddr(ip); err == nil && a.Unmap().IsLoopback() {
 		return []auth.Key{pair, all}
 	}
-	return []auth.Key{pair, {Name: "login-ip:" + ip}, all}
+	return []auth.Key{pair, {Name: "login-ip:" + addr}, all}
 }
 
 // userKey : nom de compte tel qu'il entre dans une clé du limiteur (haché, de longueur fixe).
@@ -270,7 +272,7 @@ func (s *Service) Login(ctx context.Context, userName, password string, c Client
 // (anti-rejeu) ; les échecs sont limités comme la connexion.
 func (s *Service) VerifyMFA(ctx context.Context, userID int64, code string, c Client) error {
 	now := s.Now()
-	keys := s.limitedKeys(c, []auth.Key{{Name: fmt.Sprintf("mfa-user:%d", userID)}, {Name: "mfa-ip:" + c.IP}}, fmt.Sprintf("exempt-mfa-user:%d", userID))
+	keys := s.limitedKeys(c, []auth.Key{{Name: fmt.Sprintf("mfa-user:%d", userID)}, {Name: "mfa-ip:" + addrkey.Of(c.IP)}}, fmt.Sprintf("exempt-mfa-user:%d", userID))
 	if !s.Limiter.Reserve(now, keys...) { // tentative comptée avant la vérification (AM-1)
 		return ErrThrottled
 	}
@@ -314,7 +316,7 @@ var ErrBadCurrentPassword = errors.New("This value should be the user's current 
 // comme la connexion (5 par compte et par adresse, blocage de 15 minutes).
 func (s *Service) VerifyCurrentPassword(ctx context.Context, userID int64, password string, c Client) error {
 	now := s.Now()
-	keys := s.limitedKeys(c, []auth.Key{{Name: fmt.Sprintf("reauth-user:%d", userID)}, {Name: "reauth-ip:" + c.IP}}, fmt.Sprintf("exempt-reauth-user:%d", userID))
+	keys := s.limitedKeys(c, []auth.Key{{Name: fmt.Sprintf("reauth-user:%d", userID)}, {Name: "reauth-ip:" + addrkey.Of(c.IP)}}, fmt.Sprintf("exempt-reauth-user:%d", userID))
 	if !s.Limiter.Reserve(now, keys...) { // tentative comptée avant la vérification (AM-1)
 		return ErrThrottled
 	}

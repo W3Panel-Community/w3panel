@@ -156,7 +156,7 @@ Les portées d'avant la refonte (`ssl:*`, `php:*`, `cache:write`, `system:*`, `s
 | Limiteur | Clé de comptage | Seuil | Réponse |
 |---|---|---|---|
 | `Server.limiter` | identifiant de la clé | `api.rate_limit_per_minute` (120 si nul) par minute | 429 `RATE_LIMITED`, `Retry-After: 60` |
-| `Server.authBad` | adresse (`addrKey` : une IPv6 compte pour son /64) ; boucle locale : par clé visée (`failKey`, `loopback:<id>`) ou à part pour un jeton absent ou mal formé | 20 échecs d'authentification par minute (absent, invalide, expiré, adresse refusée) | 429 `TOO_MANY_FAILED_AUTH` jusqu'à la fin de la fenêtre |
+| `Server.authBad` | adresse (`addrkey.Of` : une IPv6 compte pour son /64) ; boucle locale : par clé visée (`failKey`, `loopback:<id>`) ou à part pour un jeton absent ou mal formé | 20 échecs d'authentification par minute (absent, invalide, expiré, adresse refusée) | 429 `TOO_MANY_FAILED_AUTH` jusqu'à la fin de la fenêtre |
 | `Server.anon` | adresse | 60 requêtes par minute sur `/api/v1/openapi.json` | 429 `RATE_LIMITED` |
 | `Server.refusals`, `Server.blocked` | adresse | 5 lignes de journal de refus par minute ; 1 avertissement de blocage par minute | (journal seulement) |
 

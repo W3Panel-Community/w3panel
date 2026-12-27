@@ -88,14 +88,21 @@ Clés utilisées par `account.loginKeys` (`internal/account/account.go`) :
 
 | Clé | Seuil | Rôle |
 |---|---|---|
-| `login-user-ip:<compte haché>\|<ip>` | réglage (5) | un attaquant sur un compte depuis une adresse |
-| `login-ip:<ip>` | réglage (5) | une adresse qui essaie plusieurs comptes ; absente pour la boucle locale (tous les comptes de la machine partagent `127.0.0.1`) |
+| `login-user-ip:<compte haché>\|<ip ou /64>` | réglage (5) | un attaquant sur un compte depuis une adresse |
+| `login-ip:<ip ou /64>` | réglage (5) | une adresse qui essaie plusieurs comptes ; absente pour la boucle locale (tous les comptes de la machine partagent `127.0.0.1`) |
 | `login-user:<compte haché>` | 50 (`loginUserMax`) | un compte attaqué depuis beaucoup d'adresses, sans laisser n'importe qui bloquer un administrateur en 5 essais |
 
 Le nom du compte est haché (SHA-256) avant d'entrer dans une clé : sa longueur n'est pas bornée. Une adresse en
 exception (Login Protection) n'a qu'une clé propre, plafonnée (`limitedKeys`, `exemptMax`). Les mêmes clés
 limitent la double authentification (`VerifyMFA`) et la vérification du mot de passe actuel avant une action
 sensible (`VerifyCurrentPassword`).
+
+Dans une clé, une adresse IPv6 compte pour son **/64** (`addrkey.Of`, `internal/addrkey`) : un client en a d'ordinaire
+un entier, et faire tourner ses adresses contournait la limite. Une adresse IPv4 est inchangée. La même fonction sert
+aux limiteurs de la basic auth (§2.7), de l'API (§2.8) et de `/mcp` (§2.9). Seule la clé est réduite : le journal
+d'audit, les journaux du service, la reconnaissance de la boucle locale et les exceptions de Login Protection gardent
+l'adresse réelle. Une exception pour une seule adresse IPv6 n'exempte donc pas ses voisines, et reste valable quand
+son /64 est bloqué. La page Adresses bloquées montre le /64 ; « Débloquer et ajouter aux exceptions » y ajoute ce /64.
 
 ### 2.3 Double authentification (TOTP)
 
@@ -144,7 +151,8 @@ composant de W3Panel ne produit ces fichiers (C12 et Q3 de [doc_limites-et-const
 
 `panel.BasicAuthGuard` (`internal/panel/basicauth.go`), premier intercepteur du panneau : fichier
 `app.basic_auth_file` absent, accès libre ; présent, identifiants exigés (lignes vérifiées par
-`hostadmin.VerifyLine`) ; illisible, **503** (échec fermé). Échecs limités par adresse (`auth.Limiter` propre).
+`hostadmin.VerifyLine`) ; illisible, **503** (échec fermé). Échecs limités par adresse, une IPv6
+comptant pour son /64 (`auth.Limiter` propre, clé `basic-auth-ip:<ip ou /64>`, §2.2).
 `/.well-known/` et `/healthz` restent libres. Les en-têtes acceptés sont mis en cache tant que le fichier ne change
 pas (date et taille). Le relais de l'API, les points d'entrée des modules (`/mcp`) et `/api/docs/` passent avant
 cette garde (`Panel.Handler`) : ils ont leur propre authentification.
@@ -171,7 +179,8 @@ SHA-256 seule gardée, comparaison en temps constant), valable pour **un site et
 30, 90 ou 365 jours, jamais illimitée ; option lecture seule fixée à la création (`ReadOnly`, outils d'écriture
 refusés, `TestReadOnlyToken`). Accepté seulement dans l'en-tête `Authorization` de `/mcp` ; il n'ouvre pas l'API.
 Révoquer efface la ligne ; un jeton expiré reste affiché puis est effacé 90 jours après (`Store.purge`). Le jeton
-n'a jamais plus de droits que son propriétaire dans le panneau, relus à chaque appel. Détails :
+n'a jamais plus de droits que son propriétaire dans le panneau, relus à chaque appel. 20 jetons refusés en
+10 minutes depuis une adresse la bloquent 15 minutes ; une IPv6 compte pour son /64 (`limits.go`, §2.2). Détails :
 [`../modules/doc_modules-optionnels.md`](../modules/doc_modules-optionnels.md) §5 et §6.
 
 ## 3. Autorisations

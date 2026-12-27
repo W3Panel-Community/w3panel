@@ -104,6 +104,7 @@ un outil, sauf pour les modules (`TestImportBoundaries`).
 | `validate` | contraintes de validation et messages | [doc_noyau-panneau.md](../modules/doc_noyau-panneau.md) |
 | `uiskin` | thème choisi par chaque compte | [doc_noyau-panneau.md](../modules/doc_noyau-panneau.md) |
 | `session` | sessions serveur (SQLite), cookie, CSRF | [doc_noyau-panneau.md](../modules/doc_noyau-panneau.md) |
+| `addrkey` | adresse d'un client dans la clé d'un limiteur (IPv6 par /64) | [doc_securite.md](../securite/doc_securite.md) |
 | `auth` | mots de passe, TOTP, limitation des tentatives | [doc_noyau-panneau.md](../modules/doc_noyau-panneau.md) |
 | `account` | comptes du panneau, connexion, MFA, journal d'audit | [doc_noyau-panneau.md](../modules/doc_noyau-panneau.md) |
 | `qrcode` | QR code SVG (MFA) | [doc_noyau-panneau.md](../modules/doc_noyau-panneau.md) |
@@ -254,12 +255,13 @@ ignoré par Git), omis ici.
 
 | Paquet | Imports internes |
 |---|---|
-| `account` | `auth`, `store`, `validate` |
+| `account` | `addrkey`, `auth`, `store`, `validate` |
 | `acmedns` | `certs`, `secret`, `site`, `store` |
+| `addrkey` | — |
 | `adminer` | `fastcgi`, `sqlserver` |
 | `alerts` | `notify`, `secret`, `store` |
 | `antivirus` | `notify`, `phpversions`, `rootop`, `site`, `store`, `system` |
-| `api` | `api/apikey`, `sitelock`, `store`, `web` |
+| `api` | `addrkey`, `api/apikey`, `sitelock`, `store`, `web` |
 | `api/apikey` | `module`, `store` |
 | `api/jobs` | `store` |
 | `api/routes` | `account`, `antivirus`, `api`, `api/apikey`, `api/jobs`, `auth`, `backup`, `certs`, `cloud`, `config`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `filemanager`, `hostadmin`, `instance`, `module`, `notify`, `pagecache`, `phpversions`, `remotebackup`, `rootop`, `services`, `session`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `validate`, `vhost`, `vhosttpl`, `waf` |
@@ -310,14 +312,14 @@ ignoré par Git), omis ici.
 | `modules/git/gitexec` | `module`, `siteshell` |
 | `modules/git/keys` | — |
 | `modules/git/provider` | — |
-| `modules/mcp` | `module`, `store` |
+| `modules/mcp` | `addrkey`, `module`, `store` |
 | `modules/staging` | `module`, `sitelock`, `store` |
 | `monitor` | `notify`, `store` |
 | `mysqladmin` | `sqlserver` |
 | `notify` | `store` |
 | `packaging/systemd` | — |
 | `pagecache` | `psl`, `rootop`, `site`, `siteops`, `store`, `system`, `validate` |
-| `panel` | `account`, `acmedns`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
+| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
 | `pgadmin` | `sqlserver` |
 | `pginstall` | `phpversions`, `site`, `sqlserver`, `store`, `system` |
 | `phpfpm` | `resources` |
@@ -374,7 +376,7 @@ Seule la première règle est vérifiée par un test ; les autres sont constaté
 1. **Le cœur n'importe jamais un module** (`TestImportBoundaries`, `internal/module/imports_test.go`) : seuls les
    fichiers `cmd/<binaire>/modules_<nom>.go` importent `internal/modules/…`. Le contrat `internal/module` n'importe
    que la bibliothèque standard et `internal/store`. Un module n'importe que le contrat, ses propres paquets et
-   `store`, `secret`, `sitelock`, `validate`, `taskstate`, `siteshell`.
+   `store`, `secret`, `sitelock`, `validate`, `taskstate`, `siteshell`, `addrkey`.
 2. **Les entrées ne sont importées que par l'assemblage** : `panel` et `cli` ne sont importés que par `app` ;
    `api/routes` par `app` et `panel` (le panneau construit un serveur d'API vide, `routes.Register(s, &routes.Deps{})`,
    pour lister les points d'accès par portée et servir `/api/docs/` : `internal/panel/apiendpoints.go`).

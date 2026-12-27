@@ -187,6 +187,7 @@ internal/api/           API REST : routes, clés (apikey), tâches (jobs), OpenA
 
 internal/store/         SQLite : ouverture, schéma, migrations, contrôle
 internal/secret/        chiffrement des secrets (clé de l'application)
+internal/addrkey/       adresse d'un client dans la clé d'un limiteur (IPv6 par /64)
 internal/auth/          mots de passe, TOTP, limitation des tentatives
 internal/session/       sessions serveur, cookie, CSRF
 internal/account/       comptes, connexion, MFA, journal d'audit, premier administrateur

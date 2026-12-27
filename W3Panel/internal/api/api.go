@@ -30,6 +30,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"w3panel/internal/addrkey"
 	"w3panel/internal/api/apikey"
 	"w3panel/internal/sitelock"
 	"w3panel/internal/store"
@@ -525,7 +526,7 @@ func (s *Server) Handler() http.Handler {
 		return dyn
 	}
 	mux.HandleFunc("GET "+Prefix+"/openapi.json", func(w http.ResponseWriter, r *http.Request) {
-		if !s.anon.allow(addrKey(requestInfoFrom(r.Context()).ip)) {
+		if !s.anon.allow(addrkey.Of(requestInfoFrom(r.Context()).ip)) {
 			writeError(w, &Error{Status: http.StatusTooManyRequests, Code: "RATE_LIMITED", Message: "limite de requêtes atteinte"})
 			return
 		}
@@ -623,7 +624,7 @@ func (s *Server) base(next http.Handler) http.Handler {
 			// Refus d'accès tracés (AX-36, audit du 22 nov. 2026) : 401, 403 et 429 n'étaient
 			// écrits nulle part. Cinq lignes par minute et par adresse au plus.
 			if (rec.status == http.StatusUnauthorized || rec.status == http.StatusForbidden || rec.status == http.StatusTooManyRequests) &&
-				s.refusals.allow(addrKey(info.ip)) {
+				s.refusals.allow(addrkey.Of(info.ip)) {
 				s.logger().Info("api : accès refusé", "statut", rec.status, "adresse", info.ip, "clé", info.keyName, "chemin", r.URL.Path, "requête", info.id)
 			}
 			if strings.HasPrefix(r.URL.Path, Prefix+"/") && r.URL.Path != Prefix+"/openapi.json" && info.keyID != "" {
@@ -741,7 +742,7 @@ func (s *Server) clientIP(r *http.Request) string {
 	return ip
 }
 
-// failKey : compteur des échecs d'authentification d'une requête. Par adresse (addrKey), sauf
+// failKey : compteur des échecs d'authentification d'une requête. Par adresse (addrkey.Of), sauf
 // pour une requête directe de la boucle locale (APP-5, G-375) : tous les processus de la machine,
 // comptes des sites compris, y partagent 127.0.0.1 ; compter par adresse laissait un site bloquer
 // tous les scripts locaux de l'administrateur en 20 requêtes. Ses échecs sont comptés par clé
@@ -751,7 +752,7 @@ func (s *Server) clientIP(r *http.Request) string {
 func failKey(ip, token string) string {
 	a, err := netip.ParseAddr(ip)
 	if err != nil || !a.Unmap().IsLoopback() {
-		return addrKey(ip)
+		return addrkey.Of(ip)
 	}
 	if id, ok := apikey.TokenID(token); ok {
 		return "loopback:" + id

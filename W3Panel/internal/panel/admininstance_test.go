@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -21,6 +22,7 @@ import (
 	"w3panel/internal/auth"
 	"w3panel/internal/hostadmin"
 	"w3panel/internal/system"
+	"w3panel/internal/web"
 )
 
 func TestBasicAuthGuard(t *testing.T) {
@@ -69,6 +71,37 @@ func TestBasicAuthGuard(t *testing.T) {
 	}
 	if !blocked {
 		t.Fatal("aucune limitation des échecs")
+	}
+}
+
+// Une adresse IPv6 compte pour son /64 : des échecs depuis des adresses différentes d'un même /64
+// le bloquent, même pour un mot de passe juste ; un autre /64 passe.
+func TestBasicAuthGuardIPv6(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "credentials")
+	hash, _ := bcrypt.GenerateFromPassword([]byte("secret"), 4)
+	os.WriteFile(file, []byte("admin:"+string(hash)), 0o640)
+	g := &BasicAuthGuard{File: file, Limiter: auth.NewLimiter()}
+	h := web.New(web.Options{Log: slog.New(slog.DiscardHandler), Register: func(mux *http.ServeMux) {
+		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
+	}, Wrap: func(mux http.Handler) http.Handler { return g.Wrap(mux) }})
+	do := func(ip, pass string) int {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = "[" + ip + "]:1234"
+		r.SetBasicAuth("admin", pass)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	for i := 0; i < g.Limiter.Max; i++ {
+		if code := do(fmt.Sprintf("2001:db8:0:1::%x", i+1), "faux"); code != 401 {
+			t.Fatalf("essai %d : %d", i+1, code)
+		}
+	}
+	if code := do("2001:db8:0:1::ffff", "secret"); code != 429 {
+		t.Errorf("même /64 : %d", code)
+	}
+	if code := do("2001:db8:0:2::1", "secret"); code != 200 {
+		t.Errorf("autre /64 : %d", code)
 	}
 }
 

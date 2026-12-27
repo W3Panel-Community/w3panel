@@ -26,6 +26,8 @@ func TestImportBoundaries(t *testing.T) {
 		"w3panel/internal/sitelock": true, "w3panel/internal/validate": true, "w3panel/internal/taskstate": true,
 		// Lanceur de commandes sous le compte d'un site (G-403, G-404) : n'importe que le contrat.
 		"w3panel/internal/siteshell": true,
+		// Clé d'un limiteur par adresse : bibliothèque standard seule.
+		"w3panel/internal/addrkey": true,
 	}
 	seen := 0
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {

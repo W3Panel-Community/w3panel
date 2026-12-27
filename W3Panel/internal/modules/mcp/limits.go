@@ -3,11 +3,14 @@ package mcp
 // Limites de /mcp (lot M2, D8) : 120 appels par minute et par jeton (protège le serveur d'une
 // boucle d'un assistant) ; 20 authentifications refusées par adresse en 10 minutes, puis refus de
 // cette adresse pendant 15 minutes (les jetons, de 256 bits, ne se devinent pas : la limite
-// coupe surtout le bruit). En mémoire du panneau : un redémarrage les remet à zéro.
+// coupe surtout le bruit). Une adresse IPv6 compte pour son /64 (addrkey.Of). En mémoire du
+// panneau : un redémarrage les remet à zéro.
 
 import (
 	"sync"
 	"time"
+
+	"w3panel/internal/addrkey"
 )
 
 const (
@@ -80,7 +83,7 @@ func (l *limiter) allowCall(tokenID int64, now time.Time) (ok bool, retry time.D
 func (l *limiter) blocked(ip string, now time.Time) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if f := l.fails[ip]; f != nil && now.Before(f.blockedUntil) {
+	if f := l.fails[addrkey.Of(ip)]; f != nil && now.Before(f.blockedUntil) {
 		return true, f.blockedUntil.Sub(now)
 	}
 	return false, 0
@@ -94,10 +97,11 @@ func (l *limiter) fail(ip string, now time.Time) bool {
 	if l.fails == nil {
 		l.fails = map[string]*failures{}
 	}
-	f := l.fails[ip]
+	key := addrkey.Of(ip)
+	f := l.fails[key]
 	if f == nil || now.Sub(f.start) >= failuresWindow {
 		f = &failures{start: now}
-		l.fails[ip] = f
+		l.fails[key] = f
 	}
 	f.count++
 	if f.count >= failuresMax {

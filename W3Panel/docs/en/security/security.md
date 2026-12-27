@@ -88,14 +88,21 @@ Keys used by `account.loginKeys` (`internal/account/account.go`):
 
 | Key | Threshold | Role |
 |---|---|---|
-| `login-user-ip:<hashed account>\|<ip>` | setting (5) | an attacker on one account from one address |
-| `login-ip:<ip>` | setting (5) | an address trying several accounts; absent for loopback (all the machine's accounts share `127.0.0.1`) |
+| `login-user-ip:<hashed account>\|<ip or /64>` | setting (5) | an attacker on one account from one address |
+| `login-ip:<ip or /64>` | setting (5) | an address trying several accounts; absent for loopback (all the machine's accounts share `127.0.0.1`) |
 | `login-user:<hashed account>` | 50 (`loginUserMax`) | an account attacked from many addresses, without letting just anyone lock out an administrator in 5 attempts |
 
 The account name is hashed (SHA-256) before going into a key: its length is not bounded. An address on the
 exception list (Login Protection) has only its own capped key (`limitedKeys`, `exemptMax`). The same keys
 limit two-factor authentication (`VerifyMFA`) and the check of the current password before a sensitive
 action (`VerifyCurrentPassword`).
+
+In a key, an IPv6 address counts for its **/64** (`addrkey.Of`, `internal/addrkey`): a client usually has a whole one,
+and rotating its addresses bypassed the limit. An IPv4 address is unchanged. The same function serves the limiters of
+basic auth (§2.7), of the API (§2.8) and of `/mcp` (§2.9). Only the key is reduced: the audit log, the service logs,
+the detection of loopback and the Login Protection exceptions keep the real address. An exception for a single IPv6
+address therefore does not exempt its neighbours, and stays valid while its /64 is blocked. The Blocked Addresses page
+shows the /64; "Unblock and add to the exceptions" adds that /64.
 
 ### 2.3 Two-factor authentication (TOTP)
 
@@ -144,7 +151,8 @@ W3Panel component produces these files (C12 and Q3 of [limits-and-findings.md](.
 
 `panel.BasicAuthGuard` (`internal/panel/basicauth.go`), first interceptor of the panel: file
 `app.basic_auth_file` absent, open access; present, credentials required (lines checked by
-`hostadmin.VerifyLine`); unreadable, **503** (fail closed). Failures limited per address (its own `auth.Limiter`).
+`hostadmin.VerifyLine`); unreadable, **503** (fail closed). Failures limited per address, an IPv6
+address counting for its /64 (its own `auth.Limiter`, key `basic-auth-ip:<ip or /64>`, §2.2).
 `/.well-known/` and `/healthz` stay open. Accepted headers are cached as long as the file does not change
 (date and size). The API relay, the modules' entry points (`/mcp`) and `/api/docs/` come before
 this guard (`Panel.Handler`): they have their own authentication.
@@ -171,7 +179,8 @@ digest kept, constant-time comparison), valid for **one site and one owner**, li
 30, 90 or 365 days, never unlimited; read-only option fixed at creation (`ReadOnly`, write tools
 refused, `TestReadOnlyToken`). Accepted only in the `Authorization` header of `/mcp`; it does not open the API.
 Revoking erases the row; an expired token stays displayed then is erased 90 days later (`Store.purge`). The token
-never has more rights than its owner in the panel, reread on every call. Details:
+never has more rights than its owner in the panel, reread on every call. 20 refused tokens within
+10 minutes from one address block it for 15 minutes; an IPv6 address counts for its /64 (`limits.go`, §2.2). Details:
 [`../modules/optional-modules.md`](../modules/optional-modules.md) §5 and §6.
 
 ## 3. Authorization

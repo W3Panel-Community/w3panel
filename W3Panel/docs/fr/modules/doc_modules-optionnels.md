@@ -23,7 +23,7 @@ Ces règles sont écrites en tête de `internal/module/module.go` et vérifiées
 
 - **Le cœur n'importe jamais un module.** Chaque binaire assemble ses modules par un import anonyme dans `cmd/<binaire>/modules_<nom>.go`. Le module s'enregistre dans son `init()` par `module.Register`.
 - **Le contrat n'importe que la bibliothèque standard et `internal/store`** : tout le cœur peut l'importer sans cycle.
-- **Un module n'importe que le contrat, ses propres paquets et quelques paquets feuilles** : `internal/store`, `internal/secret`, `internal/sitelock`, `internal/validate`, `internal/taskstate`, `internal/siteshell` (liste `moduleAllowed` du test).
+- **Un module n'importe que le contrat, ses propres paquets et quelques paquets feuilles** : `internal/store`, `internal/secret`, `internal/sitelock`, `internal/validate`, `internal/taskstate`, `internal/siteshell`, `internal/addrkey` (liste `moduleAllowed` du test).
 - **Un module compilé est toujours enregistré, mais n'agit que s'il est activé.** L'état est la clé `module.<nom>.enabled` de la table `config` (`"1"` : activé ; absente : désactivé). Chaque page, route d'API et commande passe par une garde qui relit cet état à chaque appel, sans redémarrage. Désactivé, le module ne lance rien et ne touche à aucune table ; ses données restent.
 - **Un module à onglet de site est permis site par site.** Il n'est utilisable sur un site que s'il est activé **et** coché pour ce site (table `w3panel_module_site`). Sans case, il répond comme désactivé (404) pour tout le monde, administrateur compris. Aucun site n'est coché par défaut.
 
@@ -378,7 +378,7 @@ Donner à un client MCP (Claude Code, Cursor, VS Code…) l'accès à un seul si
 | `tools.go` | outils de fichiers, par `EndpointHost.Files` |
 | `sitetools.go` | bases, journaux, vhost (`Databases`, `Logs`, `Vhost`) |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
-| `limits.go` | 120 appels par minute et par jeton ; 20 refus depuis une adresse en 10 min bloquent l'adresse 15 min ; état en mémoire |
+| `limits.go` | 120 appels par minute et par jeton ; 20 refus depuis une adresse (IPv6 : son /64) en 10 min la bloquent 15 min ; état en mémoire |
 | `journal.go` | `Journal` : historique des appels (`w3panel_mcp_log`) |
 | `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke` |
 | `sitedata.go` | `SitesWithData` : sites qui ont des jetons non révoqués |

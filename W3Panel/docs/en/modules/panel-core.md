@@ -212,7 +212,7 @@ Roles (only one per account, column `user.role`):
 
 Main functions:
 
-- `account.Service.Login(ctx, name, password, client)`: limiter consulted first (keys `login-user-ip:<hashed name>|<ip>`, `login-ip:<ip>` except loopback, `login-user:<hashed name>` with a threshold of 50), dummy hash compared for a missing or disabled account (same duration), `ErrBadCredentials` without distinguishing the cases, `ErrThrottled` if blocked, hash rewritten if needed, event `LOGIN`. Addresses exempted in Login Protection (`Service.Exempt`) only have an account-specific key, capped at 50.
+- `account.Service.Login(ctx, name, password, client)`: limiter consulted first (keys `login-user-ip:<hashed name>|<ip>`, `login-ip:<ip>` except loopback, an IPv6 address counting for its /64, `login-user:<hashed name>` with a threshold of 50), dummy hash compared for a missing or disabled account (same duration), `ErrBadCredentials` without distinguishing the cases, `ErrThrottled` if blocked, hash rewritten if needed, event `LOGIN`. Addresses exempted in Login Protection (`Service.Exempt`) only have an account-specific key, capped at 50.
 - `Service.VerifyMFA`: TOTP code, replay protection through the `w3panel_mfa_state` table (conditional update), limited like login (`ErrBadMFACode`).
 - `Service.VerifyCurrentPassword` (reauthentication), `BlockedAddresses`, `UnblockAddress`, `ThrottleMinutes`.
 - `Repo`: `ByUserName`, `ByID`, `Count`, `List`, `AdminList`, `SitesOf`, `SetMFA`, `SetPasswordHash`, `DeleteUser` (refuses the last active administrator, `ErrLastAdmin`; closes the account's sessions in the same transaction; then erases its active API keys through `KeyRevoker.RevokeUser`).

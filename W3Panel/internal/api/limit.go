@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"net/netip"
 	"sync"
 	"time"
 )
@@ -68,16 +67,6 @@ func (l *limiter) current(key string) *bucket {
 
 // maxLimiterKeys : clés suivies au plus par un limiteur.
 const maxLimiterKeys = 100000
-
-// addrKey : clé d'un limiteur par adresse ; une adresse IPv6 compte pour son /64 (AX-38) : un
-// client en a d'ordinaire un entier, et faire tourner les adresses du /64 contournait la limite.
-func addrKey(ip string) string {
-	a, err := netip.ParseAddr(ip)
-	if err != nil || a.Unmap().Is4() {
-		return ip
-	}
-	return netip.PrefixFrom(a, 64).Masked().String()
-}
 
 // allow compte une requête ; faux au-delà du maximum de la fenêtre.
 func (l *limiter) allow(key string) bool {
