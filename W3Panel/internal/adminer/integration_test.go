@@ -2,15 +2,18 @@ package adminer
 
 import (
 	"context"
+	"encoding/binary"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"os/exec"
+	"os/user"
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -275,10 +278,14 @@ func startSQLiteFPM(t *testing.T, home string) *Gateway {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Groupe de la socket : celui du paquet n'existe pas ici ; dossiers propres à l'essai.
+	// Compte du panneau : wpanel n'existe pas sur le poste, nobody en tient lieu (l'ACL de la
+	// socket est donc réellement posée par PHP-FPM) ; dossiers propres à l'essai.
+	if !strings.Contains(string(conf), "\nlisten.acl_users = wpanel\n") {
+		t.Fatal("sqlite-fpm.conf : listen.acl_users = wpanel attendu")
+	}
 	c := strings.NewReplacer("/usr/share/w3panel/adminer", script, "/run/w3panel-adminer-sqlite", run,
 		"/home/${LP_ACCOUNT}", home, "= /tmp", "= "+tmp, ":/tmp\n", ":"+tmp+"\n",
-		"listen.group = w3panel-adminer-sqlite\n", "",
+		"listen.acl_users = wpanel\n", "listen.acl_users = nobody\n",
 		"error_log = syslog", "error_log = "+filepath.Join(root, "fpm.log")).Replace(string(conf))
 	confFile := filepath.Join(root, "fpm.conf")
 	if err := os.WriteFile(confFile, []byte(c), 0o600); err != nil {
@@ -305,9 +312,61 @@ func startSQLiteFPM(t *testing.T, home string) *Gateway {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+	checkSocketACL(t, sock)
 	// Client de base injoignable : seule la socket de la requête doit servir.
 	return &Gateway{Client: &fastcgi.Client{Network: "unix", Addr: filepath.Join(root, "absent.sock"), DialTimeout: time.Second},
 		Script: filepath.Join(script, "index.php"), Timeout: 20 * time.Second}
+}
+
+// checkSocketACL (ARC2-012) : droits réels de la socket posés par PHP-FPM avec le pool du
+// paquet. Le propriétaire (le compte du site) et le compte nommé (le panneau) seulement : ni le
+// groupe du site, ni un groupe nommé, ni les autres comptes. Lu dans l'attribut de l'ACL
+// (system.posix_acl_access : version sur 4 octets, puis des entrées étiquette, droits,
+// identifiant sur 2, 2 et 4 octets).
+func checkSocketACL(t *testing.T, sock string) {
+	t.Helper()
+	const (
+		tagUserObj, tagUser, tagGroupObj, tagGroup, tagMask, tagOther = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
+		readWrite                                                     = 0x4 | 0x2
+	)
+	nobody, err := user.Lookup("nobody")
+	if err != nil {
+		t.Skipf("compte nobody : %v", err)
+	}
+	buf := make([]byte, 1024)
+	n, err := syscall.Getxattr(sock, "system.posix_acl_access", buf)
+	if err != nil {
+		t.Fatalf("ACL de la socket absente (listen.acl_users sans effet) : %v", err)
+	}
+	if n < 4 || (n-4)%8 != 0 || binary.LittleEndian.Uint32(buf[:4]) != 2 {
+		t.Fatalf("ACL de la socket illisible : % x", buf[:n])
+	}
+	var named []string
+	for e := buf[4:n]; len(e) >= 8; e = e[8:] {
+		tag, perm, id := binary.LittleEndian.Uint16(e[0:2]), binary.LittleEndian.Uint16(e[2:4]), binary.LittleEndian.Uint32(e[4:8])
+		switch tag {
+		case tagUserObj, tagMask:
+			if perm&readWrite != readWrite {
+				t.Errorf("socket : entrée %#x sans lecture ni écriture (%#o)", tag, perm)
+			}
+		case tagUser:
+			named = append(named, strconv.FormatUint(uint64(id), 10))
+			if perm&readWrite != readWrite {
+				t.Errorf("socket : compte %d sans lecture ni écriture (%#o)", id, perm)
+			}
+		case tagGroupObj, tagOther:
+			if perm != 0 {
+				t.Errorf("socket ouverte au groupe du site ou aux autres comptes : entrée %#x, droits %#o", tag, perm)
+			}
+		case tagGroup:
+			t.Errorf("socket ouverte à un groupe nommé (%d, droits %#o)", id, perm)
+		default:
+			t.Errorf("ACL de la socket : entrée inconnue %#x", tag)
+		}
+	}
+	if len(named) != 1 || named[0] != nobody.Uid {
+		t.Errorf("socket : comptes nommés %v, attendu le seul compte du panneau (%s)", named, nobody.Uid)
+	}
 }
 
 // Adminer SQLite d'un site : la base liée s'ouvre sans mot de passe ; aucun autre fichier,

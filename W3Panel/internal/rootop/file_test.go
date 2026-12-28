@@ -142,6 +142,9 @@ func TestFileModes(t *testing.T) {
 		{cloudflareDir + "/realip.conf", "set_real_ip_from 173.245.48.0/20;\nreal_ip_header CF-Connecting-IP;", 0o644, 0},
 		{cloudflareDir + "/geo-ranges", "173.245.48.0/20 1;\n2400:cb00::/32 1;", 0o644, 0},
 		{cloudflareDir + "/ips", "", 0o644, 0},
+		// Adresses seules, sans préfixe, sous leur forme canonique (ARC2-011).
+		{cloudflareDir + "/ips", "allow 203.0.113.7;\nallow 2001:db8::1;\ndeny all;", 0o644, 0},
+		{cloudflareDir + "/realip.conf", "set_real_ip_from 2400:cb00::/32;\nset_real_ip_from 2001:db8::1;\nreal_ip_header CF-Connecting-IP;", 0o644, 0},
 		{redisConfDir + "/example.conf", "MAXMEMORY=64mb\n", 0o644, 0},
 		{phpForbiddenFile, "# Extensions PHP interdites (PHP-FPM), une par ligne.\ncurl\ngd\n", 0o644, 0},
 		{phpForbiddenFile, "# Extensions désactivées.\nftp\n* gd\n8.3 xdebug\n", 0o644, 0},
@@ -477,6 +480,13 @@ func TestFileContentsRefused(t *testing.T) {
 		"défi, contenu":               {acmeDir + "/tok", "<script>\n"},
 		"journal non vide":            {nginxLogRoot + "/example/access.log", "x"},
 		"journal d'un compte absent":  {nginxLogRoot + "/inconnu/access.log", ""},
+		// ARC2-011 : adresse IPv6 avec zone. netip.ParseAddr prend pour zone tout ce qui suit
+		// « % » : la ligne portait du texte libre, que nginx lisait comme d'autres directives.
+		"realip, zone":                {cloudflareDir + "/realip.conf", "set_real_ip_from fe80::1%eth0;\nreal_ip_header CF-Connecting-IP;"},
+		"realip, zone et directive":   {cloudflareDir + "/realip.conf", "set_real_ip_from fe80::1%eth0; server_tokens off;\nreal_ip_header CF-Connecting-IP;"},
+		"plages, zone et directive":   {cloudflareDir + "/ips", "allow fe80::1%eth0; server_tokens off;\ndeny all;"},
+		"geo, zone et directive":      {cloudflareDir + "/geo-ranges", "fe80::1%eth0 1; default 1;"},
+		"plages, forme non canonique": {cloudflareDir + "/ips", "allow 2400:CB00::/32;\ndeny all;"},
 		// rclone : un distant local ou une commande ssh donneraient root.
 		"rclone local":            {rcloneConf, "[remote]\ntype = local\n"},
 		"rclone alias":            {rcloneConf, "[remote]\ntype = alias\nremote = /etc\n"},

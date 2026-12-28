@@ -309,10 +309,9 @@ Créés par `w3panel-setup` (`useradd --system`, `groupadd --system`), jamais su
 
 | Compte ou groupe | Type | Rôle |
 |---|---|---|
-| `wpanel` | compte, groupe propre, shell `/usr/sbin/nologin`, dossier `/opt/w3panel` | identité du panneau, de l'API, de `w3paneld` et de la CLI ; membre de `w3panel-adminer`, `w3panel-adminer-sqlite`, `w3panel-acmedns`, `w3proc` |
+| `wpanel` | compte, groupe propre, shell `/usr/sbin/nologin`, dossier `/opt/w3panel` | identité du panneau, de l'API, de `w3paneld` et de la CLI ; membre de `w3panel-adminer`, `w3panel-acmedns`, `w3proc` |
 | `w3panel-adminer` | compte, groupe propre, dossier `/nonexistent` | PHP-FPM d'Adminer ; son groupe donne accès au socket |
 | `w3panel-acmedns` | compte, groupe propre, dossier `/nonexistent` | serveur ACME-DNS |
-| `w3panel-adminer-sqlite` | groupe | socket de l'Adminer SQLite de chaque site |
 | `w3panel-sites` | groupe | comptes gérés par le panneau ; rempli par `w3panel-root` seul ; borne les droits sudo de `wpanel` |
 | `w3panel-site-owners` | groupe | comptes des sites |
 | `w3panel-site-shell`, `w3panel-site-sftp`, `w3panel-site-password` | groupes | connexion SSH, SFTP et mot de passe permis (blocs `Match` de sshd) |
@@ -447,7 +446,9 @@ curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update
 
 Serveurs en 0.39.0 : la même commande les passe une fois sous les noms W3Panel (nouveau paquet, comptes, chemins,
 services et tables renommés, sans retour arrière automatique), par `w3panel migrate-name`, lancé en premier par
-`w3panel-setup` (`internal/legacyname`). Copie de sécurité dans `/var/backups/w3panel-avant-0.40.0` ; étapes notées dans
+`w3panel-setup` (`internal/legacyname`). Elle ne se lance que si le serveur porte encore un dossier de configuration ou de données
+sous l'ancien nom, un compte système (UID inférieur à 1000) de l'ancien produit ou un état inachevé : le compte d'un site dont le nom
+ressemble à un ancien nom ne la déclenche pas. Copie de sécurité dans `/var/backups/w3panel-avant-0.40.0` ; étapes notées dans
 `/var/lib/w3panel-migrate-name/etat` : après un échec, corriger la cause puis relancer `/usr/lib/w3panel/w3panel-setup`
 (ou `dpkg --configure -a`), la migration reprend à l'étape interrompue. Les fichiers des sites ne sont jamais réécrits :
 si un site a son Redis, l'ancien chemin des sockets reste valable par un lien (`/etc/tmpfiles.d/w3panel-legacy-redis.conf`),

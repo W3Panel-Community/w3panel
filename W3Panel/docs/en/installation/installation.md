@@ -309,10 +309,9 @@ Created by `w3panel-setup` (`useradd --system`, `groupadd --system`), never dele
 
 | Account or group | Type | Role |
 |---|---|---|
-| `wpanel` | account, own group, shell `/usr/sbin/nologin`, home `/opt/w3panel` | identity of the panel, the API, `w3paneld` and the CLI; member of `w3panel-adminer`, `w3panel-adminer-sqlite`, `w3panel-acmedns`, `w3proc` |
+| `wpanel` | account, own group, shell `/usr/sbin/nologin`, home `/opt/w3panel` | identity of the panel, the API, `w3paneld` and the CLI; member of `w3panel-adminer`, `w3panel-acmedns`, `w3proc` |
 | `w3panel-adminer` | account, own group, home `/nonexistent` | Adminer's PHP-FPM; its group grants access to the socket |
 | `w3panel-acmedns` | account, own group, home `/nonexistent` | ACME-DNS server |
-| `w3panel-adminer-sqlite` | group | socket of each site's SQLite Adminer |
 | `w3panel-sites` | group | accounts managed by the panel; filled by `w3panel-root` only; bounds the sudo rights of `wpanel` |
 | `w3panel-site-owners` | group | site accounts |
 | `w3panel-site-shell`, `w3panel-site-sftp`, `w3panel-site-password` | groups | SSH login, SFTP and password allowed (sshd `Match` blocks) |
@@ -447,7 +446,9 @@ curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update
 
 Servers on 0.39.0: the same command switches them once to the W3Panel names (new package, accounts, paths,
 services and tables renamed, with no automatic rollback), through `w3panel migrate-name`, run first by
-`w3panel-setup` (`internal/legacyname`). Safety copy in `/var/backups/w3panel-avant-0.40.0`; steps recorded in
+`w3panel-setup` (`internal/legacyname`). It only runs if the server still has a configuration or data directory under the former
+name, a system account (UID below 1000) of the former product or an unfinished state: a site account whose name looks like a former name
+does not trigger it. Safety copy in `/var/backups/w3panel-avant-0.40.0`; steps recorded in
 `/var/lib/w3panel-migrate-name/etat`: after a failure, fix the cause then run `/usr/lib/w3panel/w3panel-setup` again
 (or `dpkg --configure -a`), and the migration resumes at the interrupted step. The sites' files are never rewritten:
 if a site has its Redis, the old socket path remains valid through a link (`/etc/tmpfiles.d/w3panel-legacy-redis.conf`),

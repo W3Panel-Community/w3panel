@@ -302,7 +302,7 @@ Le groupe `w3panel-sites` n'est rempli que par `w3panel-root account add-site` e
 | `/etc/nginx/ssl-certificates/<clé>.key[.new]`, `.crt[.new]` | 0600, 0644 | `checkPEM` : blocs PEM du type attendu seulement |
 | `/etc/nginx/modsecurity/settings.conf`, `sites/<clé>.conf` | 0644 | `checkWAFSettings`, `checkWAFSite` |
 | `/etc/nginx/basic-auth/<clé>` | 0640 `root:www-data` | `checkHtpasswd` |
-| `/etc/nginx/cloudflare/ips`, `realip.conf`, `geo-ranges` | 0644 | `checkRanges` : plages de forme fixe |
+| `/etc/nginx/cloudflare/ips`, `realip.conf`, `geo-ranges` | 0644 | `checkRanges` : plages de forme fixe ; adresse ou plage IPv4 ou IPv6 sous sa forme canonique, sans zone (`%…`) |
 | `/etc/w3panel/redis/<compte>.conf` | 0644 | une ligne `MAXMEMORY=<n>mb` |
 | `/etc/w3panel/php-forbidden-extensions`, `/etc/.wpanel_custom_domain` | 0644 | liste d'extensions ; nom de domaine |
 | `/root/.config/rclone/rclone.conf`, `known_hosts[.candidate]` | 0600 | `CheckRcloneConf` (dont `key_file` limité à `/root/.config/rclone/keys`), `checkKnownHosts` |
@@ -341,7 +341,7 @@ Chaîne : `internal/panel/siteactions.go` lance `w3panel-root shell run` avec un
 2. `h.SiteAccount(req.Account)` : compte de site relu par root.
 3. `WorkDir` : dossier réel (liens résolus) dans le dossier personnel du compte.
 4. `PHPLink` : lien `php` vers la version du site dans `/run/w3panel-siteshell` (mis en tête du `PATH`).
-5. `Run` : `systemd-run --wait --pipe --collect` sous l'UID et le GID du site, dans `user-<uid>.slice`, avec `sh -e -c` ; propriétés de confinement (`NoNewPrivileges`, `ProtectSystem=strict`, `ReadWritePaths` et `BindPaths` du seul dossier du site, `ProtectHome=tmpfs`, `PrivateTmp`, `PrivateDevices`, `ProtectProc=invisible`, `RestrictNamespaces`, `CapabilityBoundingSet=` vide, `IPAddressDeny` du service de métadonnées de l'hébergeur, `UMask=0027`, `RuntimeMaxSec` égal au délai, 10 s à 30 min).
+5. `Run` : `systemd-run --wait --pipe --collect` sous l'UID et le GID du site, dans `user-<uid>.slice`, avec `sh -e -c` et `--expand-environment=no` (systemd 254 et plus : les commandes arrivent telles quelles au shell, systemd n'y remplace ni `${VAR}` ni `$$`) ; propriétés de confinement (`NoNewPrivileges`, `ProtectSystem=strict`, `ReadWritePaths` et `BindPaths` du seul dossier du site, `ProtectHome=tmpfs`, `PrivateTmp`, `PrivateDevices`, `ProtectProc=invisible`, `RestrictNamespaces`, `CapabilityBoundingSet=` vide, `IPAddressDeny` du service de métadonnées de l'hébergeur, `UMask=0027`, `RuntimeMaxSec` égal au délai, 10 s à 30 min).
 6. Le résultat (`siteshell.Result`, fin de la sortie : 8 Kio, `TailBuffer`) sort en JSON. Un code non nul des commandes est une réponse normale.
 
 `CleanOutput` retire les séquences d'échappement pour l'affichage. `Spec.Argv` donne la ligne complète de `systemd-run` (essais).

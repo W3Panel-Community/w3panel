@@ -311,9 +311,9 @@ Adminer 6.3.0 est livré figé dans le paquet (`packaging/adminer/adminer.php`, 
 | Unité | Compte | Pool | Socket | Particularités |
 |---|---|---|---|---|
 | `w3panel-adminer.service` | `w3panel-adminer` | `/etc/w3panel/adminer-fpm.conf` (`packaging/adminer/php-fpm.conf`) | `/run/w3panel-adminer/php-fpm.sock` (0660) | sans accès à `/home` (`ProtectHome=yes`), réseau IP permis (serveurs SQL), `open_basedir` limité à Adminer et `/var/lib/w3panel-adminer`, 64 Mo d'envoi, 1 h par requête |
-| `w3panel-adminer-sqlite@<compte>.service` | compte du site | `/etc/w3panel/adminer-sqlite-fpm.conf` (`packaging/adminer/sqlite-fpm.conf`) | `/run/w3panel-adminer-sqlite/<compte>/php-fpm.sock` (0660, groupe `w3panel-adminer-sqlite`) | `/home` masqué sauf `/home/<compte>`, aucun réseau (`AF_UNIX`, `IPAddressDeny=any`), `MemoryMax=256M`, `CPUQuota=50%`, 10 min par requête, `env[W3PANEL_ADMINER_SQLITE] = 1` |
+| `w3panel-adminer-sqlite@<compte>.service` | compte du site | `/etc/w3panel/adminer-sqlite-fpm.conf` (`packaging/adminer/sqlite-fpm.conf`) | `/run/w3panel-adminer-sqlite/<compte>/php-fpm.sock` (0600, ACL pour `wpanel`) | `/home` masqué sauf `/home/<compte>`, aucun réseau (`AF_UNIX`, `IPAddressDeny=any`), `MemoryMax=256M`, `CPUQuota=50%`, 10 min par requête, `env[W3PANEL_ADMINER_SQLITE] = 1` |
 
-Les deux lancent `/usr/lib/w3panel/php-fpm`, lien posé par `w3panel-setup` vers le PHP-FPM choisi. `wpanel` est membre des groupes `w3panel-adminer` et `w3panel-adminer-sqlite` pour joindre les sockets.
+Les deux lancent `/usr/lib/w3panel/php-fpm`, lien posé par `w3panel-setup` vers le PHP-FPM choisi. `wpanel` est membre du groupe `w3panel-adminer` pour joindre la socket de l'Adminer des serveurs SQL. Celle de l'Adminer SQLite d'un site n'est ouverte qu'au compte du site, qui la crée, et à `wpanel` par une ACL (`listen.acl_users` du pool) : aucun groupe n'est commun aux sites, sinon l'Adminer SQLite d'un site joindrait celui des autres.
 
 ### Relais (`adminer.Gateway`)
 

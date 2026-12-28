@@ -107,11 +107,13 @@ if ! getent passwd w3panel-adminer >/dev/null; then
 fi
 usermod -a -G w3panel-adminer wpanel
 # Adminer SQLite des sites (w3panel-adminer-sqlite@<compte>, sous le compte du site) : sa
-# socket appartient à ce groupe, dont wpanel seul est membre.
-if ! getent group w3panel-adminer-sqlite >/dev/null; then
-  groupadd --system w3panel-adminer-sqlite
+# socket est ouverte au panneau par une ACL (listen.acl_users = wpanel du pool), sans groupe.
+# Le groupe commun des versions 0.34.0 à 0.61.2 est retiré : l'Adminer SQLite de chaque site le
+# portait, et joignait par lui la socket des autres sites (ARC2-012).
+if getent group w3panel-adminer-sqlite >/dev/null; then
+  gpasswd -d wpanel w3panel-adminer-sqlite >/dev/null 2>&1 || true
+  groupdel w3panel-adminer-sqlite || warn "groupe w3panel-adminer-sqlite non retiré (groupdel)"
 fi
-usermod -a -G w3panel-adminer-sqlite wpanel
 # Serveur ACME-DNS (G-191) : compte propre ; wpanel dans son groupe pour joindre la socket de
 # son API (/run/w3panel-acmedns/api.sock, 0660). Service activé depuis Paramètres > ACME-DNS.
 if ! getent passwd w3panel-acmedns >/dev/null; then
@@ -1093,6 +1095,11 @@ systemctl enable w3paneld.service w3panel-adminer.service w3panel.service >/dev/
 systemctl restart w3paneld.service
 if [[ -n $fpm ]]; then
   systemctl restart w3panel-adminer.service || warn "Adminer n'a pas démarré (journalctl -u w3panel-adminer)"
+  # Pool gardé par dpkg parce que modifié sur le serveur : il nomme encore le groupe retiré
+  # (ARC2-012), et PHP-FPM refuse alors de démarrer.
+  if grep -q '^listen\.group' "$R/etc/w3panel/adminer-sqlite-fpm.conf" 2>/dev/null; then
+    warn "/etc/w3panel/adminer-sqlite-fpm.conf modifié sur ce serveur : il garde l'ancien groupe de la socket, l'Adminer SQLite des sites ne démarrera pas (reprendre adminer-sqlite-fpm.conf.dpkg-dist)"
+  fi
   # Adminer SQLite des sites qui ont une base liée : relancés sur le PHP et le pool livrés.
   systemctl try-restart 'w3panel-adminer-sqlite@*.service' || warn "Adminer SQLite d'un site n'a pas redémarré (journalctl -u 'w3panel-adminer-sqlite@*')"
 fi

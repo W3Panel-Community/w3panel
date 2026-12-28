@@ -2,8 +2,11 @@
 # Tourne sous le compte du site, confiné comme la console : seul son dossier personnel est
 # visible et modifiable, aucun réseau hors des sockets Unix. Activé par le panneau (w3panel-
 # root, verbes enable-now / disable-now) tant que le site a au moins une base SQLite liée.
-# Seul le panneau (wpanel, membre du groupe w3panel-adminer-sqlite) joint la socket
-# /run/w3panel-adminer-sqlite/<compte>/php-fpm.sock (0660).
+# La socket /run/w3panel-adminer-sqlite/<compte>/php-fpm.sock est ouverte au compte du site, qui
+# la crée, et au panneau par une ACL (listen.acl_users = wpanel du pool). Aucun groupe commun aux
+# sites : jamais de SupplementaryGroups ici. Le groupe w3panel-adminer-sqlite des versions
+# 0.34.0 à 0.61.2 était porté par l'Adminer SQLite de chaque site, qui joignait par lui la
+# socket des autres sites (ARC2-012).
 [Unit]
 Description=W3Panel : Adminer SQLite du site %i
 Documentation=file:///usr/share/doc/w3panel/doc_installation.md
@@ -14,7 +17,6 @@ ConditionPathIsDirectory=/home/%i
 Type=notify
 User=%i
 Group=%i
-SupplementaryGroups=w3panel-adminer-sqlite
 Environment=LP_ACCOUNT=%i
 # /usr/lib/w3panel/php-fpm : PHP-FPM choisi par w3panel-setup (celui de l'autre Adminer).
 ExecStart=/usr/lib/w3panel/php-fpm --nodaemonize --fpm-config /etc/w3panel/adminer-sqlite-fpm.conf

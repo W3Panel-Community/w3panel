@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -61,6 +62,12 @@ func (m *Migrator) logf(format string, args ...any) {
 
 // Needed dit si le serveur a encore quelque chose sous les anciens noms : dossier de
 // configuration ou de données, compte système, ou migration commencée et pas finie.
+//
+// Compte système seulement (UID inférieur à 1000, ceux que l'ancien paquet créait). Un serveur
+// installé en 0.40.0 ou après n'a pas de fichier d'état : la question y est reposée à chaque
+// mise à jour. Le compte d'un site ou d'une personne dont le nom ressemble à un ancien nom
+// (« lpanel01 », « mylightpanel ») y lançait la migration entière, en root, et renommait ce
+// compte (ARC2-014).
 func (m *Migrator) Needed() (bool, error) {
 	done, err := m.done()
 	if err != nil {
@@ -74,8 +81,33 @@ func (m *Migrator) Needed() (bool, error) {
 			return true, nil
 		}
 	}
-	users, err := m.legacyEntries("/etc/passwd")
+	users, err := m.legacySystemAccounts()
 	return len(users) > 0, err
+}
+
+// systemUIDMax : dernier UID des comptes système (UID_MIN de Debian et d'Ubuntu moins un).
+const systemUIDMax = 999
+
+// legacySystemAccounts : comptes système de /etc/passwd qui portent un ancien nom.
+func (m *Migrator) legacySystemAccounts() ([]string, error) {
+	b, err := os.ReadFile(m.path("/etc/passwd"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, line := range strings.Split(string(b), "\n") {
+		f := strings.Split(line, ":")
+		if len(f) < 3 || !Has(f[0]) {
+			continue
+		}
+		if uid, err := strconv.Atoi(f[2]); err == nil && uid >= 0 && uid <= systemUIDMax {
+			out = append(out, f[0])
+		}
+	}
+	return out, nil
 }
 
 // Migrate déroule les étapes qui restent. Rien à faire : aucune sortie.

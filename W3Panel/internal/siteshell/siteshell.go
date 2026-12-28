@@ -144,6 +144,11 @@ type Spec struct {
 // NoNewPrivileges, système en lecture seule sauf le dossier personnel. Les commandes passent à
 // « sh -e -c » : la première qui échoue arrête les suivantes ; la sortie d'erreur est mêlée à
 // la sortie standard, dans l'ordre.
+//
+// --expand-environment=no (systemd 254 et plus) : sans cette option, le gestionnaire de services
+// développe la ligne de commande comme un ExecStart=, avant le shell : « ${VAR} » y devient la
+// valeur de l'environnement de l'unité, donc rien pour une variable définie dans les commandes,
+// et « $$ » devient « $ ». Un « rm -rf "${DOSSIER}/"* » effaçait alors tout le site (ARC2-013).
 func (s Spec) Argv() []string {
 	uid, gid := strconv.Itoa(s.Account.UID), strconv.Itoa(s.Account.GID)
 	path := "/usr/local/bin:/usr/bin:/bin"
@@ -151,6 +156,7 @@ func (s Spec) Argv() []string {
 		path = s.PHPDir + ":" + path
 	}
 	return []string{ProgSystemdRun, "--quiet", "--wait", "--pipe", "--collect", "--service-type=exec",
+		"--expand-environment=no",
 		"--description=" + s.Description,
 		"--uid=" + uid, "--gid=" + gid, "--slice=user-" + uid + ".slice",
 		"--working-directory=" + s.Dir,

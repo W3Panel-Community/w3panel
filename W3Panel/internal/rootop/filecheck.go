@@ -272,13 +272,25 @@ func checkRanges(content []byte, prefix, suffix, last string) error {
 		if !ok {
 			return refuse("ligne %d : « %s<plage>%s » attendu", i+1, prefix, suffix)
 		}
-		if _, err := netip.ParsePrefix(v); err != nil {
-			if _, err := netip.ParseAddr(v); err != nil {
-				return refuse("ligne %d : plage d'adresses %q", i+1, v)
-			}
+		if !canonicalRange(v) {
+			return refuse("ligne %d : plage d'adresses %q", i+1, v)
 		}
 	}
 	return nil
+}
+
+// canonicalRange : plage ou adresse IPv4 ou IPv6 sans zone, écrite sous sa forme canonique
+// (celle que le panneau écrit, sitesecurity.Cloudflare). netip.ParseAddr accepte une adresse
+// IPv6 suivie de « %<zone> », et la zone est un texte quelconque (espaces, « ; », accolades) :
+// sans ce refus, une ligne « set_real_ip_from <adresse>%<zone> … ; » passait le contrôle, et
+// nginx lisait la suite comme d'autres directives du contexte http (ARC2-011). La comparaison
+// avec la forme réécrite ne laisse passer que des chiffres, « . », « : » et « / ».
+func canonicalRange(v string) bool {
+	if p, err := netip.ParsePrefix(v); err == nil {
+		return p.Addr().Zone() == "" && p.String() == v
+	}
+	a, err := netip.ParseAddr(v)
+	return err == nil && a.Zone() == "" && a.String() == v
 }
 
 // phpForbiddenLineRe : ligne de la liste des extensions désactivées, lue par w3panel-php :

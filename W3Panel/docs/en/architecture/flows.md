@@ -245,7 +245,7 @@ restart of the panel:
 | anonymous unit `--wait --pipe --collect` | `w3panel-root shell run` (`siteshell.Spec.Argv`) | custom actions and Git commands of a site, under the site's UID, in its `user-<uid>.slice` slice, `ProtectSystem=strict`, `NoNewPrivileges` | output returned to the caller |
 | `w3panel-console-<account>-<session>` | `w3panel-root module console open` (`systemd-run --pty`) | Bash terminal of the site account | stopped by `module console stop` |
 
-The Git module also runs its `git` commands through `systemd-run` under the site account (`modules/git/gitexec`). Details
+The Git module also runs its `git` commands through `systemd-run` under the site account (`modules/git/gitexec`). Both launches pass `--expand-environment=no`: systemd does not expand the arguments. Details
 of the confinement: [optional-modules.md](../modules/optional-modules.md) and
 [root-system.md](../modules/root-system.md).
 

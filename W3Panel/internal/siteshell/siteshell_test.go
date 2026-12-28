@@ -55,6 +55,16 @@ func TestArgv(t *testing.T) {
 	if argv[0] != ProgSystemdRun || !slices.Equal(argv[n-5:n-1], []string{"--", ProgSh, "-e", "-c"}) || argv[n-1] != "exec 2>&1\ncomposer install" {
 		t.Fatalf("fin : %q", argv[n-5:])
 	}
+	// ARC2-013 : systemd ne développe pas les commandes avant le shell. L'option est parmi
+	// celles de systemd-run (avant « -- »), et « ${VAR} » comme « $$ » arrivent tels quels à sh.
+	s.Script = "BUILD=build\nrm -rf \"${BUILD}/\"*\necho $$"
+	argv = s.Argv()
+	if opt := slices.Index(argv, "--expand-environment=no"); opt < 0 || opt > slices.Index(argv, "--") {
+		t.Errorf("--expand-environment=no absent des options de systemd-run : %q", argv)
+	}
+	if got := argv[len(argv)-1]; got != "exec 2>&1\n"+s.Script {
+		t.Errorf("commandes modifiées : %q", got)
+	}
 }
 
 // Run refuse root, un compte système, une durée hors bornes, des commandes non normalisées ;

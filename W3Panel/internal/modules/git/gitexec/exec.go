@@ -82,9 +82,13 @@ type Runner interface {
 // sa tranche user-<uid>.slice (limites de ressources du site, G-268), avec une durée maximale.
 type SystemdRunner struct{}
 
-// Argv : ligne de commande de systemd-run (essais).
+// Argv : ligne de commande de systemd-run (essais). --expand-environment=no : les arguments de
+// git (message de commit, nom de fichier ou de branche) passent tels quels ; sans l'option,
+// systemd y remplaçait « ${VAR} » et « $$ », et retirait un argument de la forme « $NOM »
+// (ARC2-013, comme siteshell).
 func (SystemdRunner) Argv(acct module.SiteAccount, dir string, timeout time.Duration, x Extra, credDir string, args ...string) []string {
 	argv := []string{ProgSystemdRun, "--quiet", "--wait", "--pipe", "--collect", "--service-type=exec",
+		"--expand-environment=no",
 		"--uid=" + strconv.Itoa(acct.UID), "--gid=" + strconv.Itoa(acct.GID),
 		"--slice=user-" + strconv.Itoa(acct.UID) + ".slice",
 		"-p", "RuntimeMaxSec=" + strconv.Itoa(int(timeout/time.Second)),

@@ -245,7 +245,7 @@ redémarrage du panneau :
 | unité anonyme `--wait --pipe --collect` | `w3panel-root shell run` (`siteshell.Spec.Argv`) | actions personnalisées et commandes Git d'un site, sous l'UID du site, dans sa tranche `user-<uid>.slice`, `ProtectSystem=strict`, `NoNewPrivileges` | sortie rendue à l'appelant |
 | `w3panel-console-<compte>-<session>` | `w3panel-root module console open` (`systemd-run --pty`) | terminal Bash du compte du site | arrêtée par `module console stop` |
 
-Le module Git lance aussi ses commandes `git` par `systemd-run` sous le compte du site (`modules/git/gitexec`). Détail
+Le module Git lance aussi ses commandes `git` par `systemd-run` sous le compte du site (`modules/git/gitexec`). Ces deux lancements passent `--expand-environment=no` : systemd ne développe pas les arguments. Détail
 du confinement : [doc_modules-optionnels.md](../modules/doc_modules-optionnels.md) et
 [doc_systeme-root.md](../modules/doc_systeme-root.md).
 

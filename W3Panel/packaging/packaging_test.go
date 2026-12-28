@@ -38,6 +38,8 @@ import (
 var stubs = map[string]string{
 	"getent":   `case "$1" in passwd) [ -e "$STUB_ROOT/.user-$2" ] ;; group) [ -e "$STUB_ROOT/.group-$2" ] ;; *) false ;; esac`,
 	"groupadd": `eval "g=\${$#}"; touch "$STUB_ROOT/.group-$g"`,
+	"groupdel": `rm -f "$STUB_ROOT/.group-$1"`,
+	"gpasswd":  `:`,
 	"useradd":  `eval "u=\${$#}"; touch "$STUB_ROOT/.user-$u"`,
 	"usermod":  `:`,
 	// df : place libre simulée (Kio) par $STUB_DF_AVAIL, sinon le vrai df (G-313).
@@ -240,8 +242,6 @@ func TestSetupFreshVM(t *testing.T) {
 		"chown root:wpanel " + e.root + "/etc/w3panel/app_secret",
 		"useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin w3panel-adminer",
 		"usermod -a -G w3panel-adminer wpanel",
-		"groupadd --system w3panel-adminer-sqlite",
-		"usermod -a -G w3panel-adminer-sqlite wpanel",
 		"systemctl try-restart w3panel-adminer-sqlite@*.service",
 		"systemctl enable w3paneld.service w3panel-adminer.service w3panel.service",
 		"systemctl restart w3paneld.service",
@@ -795,11 +795,12 @@ func TestAdminerPinned(t *testing.T) {
 }
 
 // Adminer SQLite des sites (bases SQLite liées) : sous le compte du site, confiné à son
-// dossier, sans réseau ; socket attendue par le panneau, réservée au groupe dont wpanel est
-// membre ; pilote SQLite admis seulement avec la variable de son pool.
+// dossier, sans réseau ; socket attendue par le panneau, ouverte au compte du site et au
+// panneau seulement (ACL, sans groupe) ; pilote SQLite admis seulement avec la variable de son
+// pool.
 func TestAdminerSQLitePackaging(t *testing.T) {
 	unit, fpm, index := read(t, "systemd/w3panel-adminer-sqlite@.service"), read(t, "adminer/sqlite-fpm.conf"), read(t, "adminer/index.php")
-	for _, want := range []string{"User=%i", "Group=%i", "SupplementaryGroups=w3panel-adminer-sqlite", "Environment=LP_ACCOUNT=%i",
+	for _, want := range []string{"User=%i", "Group=%i", "Environment=LP_ACCOUNT=%i",
 		"ExecStart=/usr/lib/w3panel/php-fpm --nodaemonize --fpm-config /etc/w3panel/adminer-sqlite-fpm.conf",
 		"RuntimeDirectory=w3panel-adminer-sqlite/%i", "NoNewPrivileges=yes", "ProtectSystem=strict", "ProtectHome=tmpfs",
 		"BindPaths=/home/%i", "ReadWritePaths=/home/%i", "RestrictAddressFamilies=AF_UNIX", "IPAddressDeny=any", "CapabilityBoundingSet="} {
@@ -808,11 +809,27 @@ func TestAdminerSQLitePackaging(t *testing.T) {
 		}
 	}
 	sock := strings.Replace(adminer.SQLiteSocket("ACCOUNT"), "ACCOUNT", "${LP_ACCOUNT}", 1)
-	for _, want := range []string{"listen = " + sock + "\n", "listen.group = w3panel-adminer-sqlite\n", "listen.mode = 0660\n", "clear_env = yes\n",
+	for _, want := range []string{"listen = " + sock + "\n", "\nlisten.mode = 0600\n", "\nlisten.acl_users = wpanel\n", "clear_env = yes\n",
 		"env[W3PANEL_ADMINER_SQLITE] = 1\n", "php_admin_value[open_basedir] = /usr/share/w3panel/adminer:/home/${LP_ACCOUNT}:/tmp\n", "error_log = syslog\n"} {
 		if !strings.Contains(fpm, want) {
 			t.Errorf("sqlite-fpm.conf : %q absent", want)
 		}
+	}
+	// ARC2-012 : aucun groupe commun aux sites. L'unité de chaque site porterait ce groupe, et
+	// joindrait par lui la socket des autres sites : ni groupe supplémentaire dans l'unité, ni
+	// groupe ou ACL de groupe sur la socket, ni groupe créé par w3panel-setup.
+	for _, line := range strings.Split(unit, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "SupplementaryGroups") {
+			t.Errorf("w3panel-adminer-sqlite@.service : groupe commun aux sites : %s", line)
+		}
+	}
+	for _, line := range strings.Split(fpm, "\n") {
+		if l := strings.TrimSpace(line); strings.HasPrefix(l, "listen.group") || strings.HasPrefix(l, "listen.acl_groups") || strings.HasPrefix(l, "listen.owner") {
+			t.Errorf("sqlite-fpm.conf : socket ouverte au-delà du site et du panneau : %s", line)
+		}
+	}
+	if setup := read(t, "w3panel-setup"); strings.Contains(setup, "groupadd --system w3panel-adminer-sqlite") || strings.Contains(setup, "-G w3panel-adminer-sqlite") {
+		t.Error("w3panel-setup : groupe w3panel-adminer-sqlite encore créé ou donné à wpanel")
 	}
 	if strings.Contains(read(t, "adminer/php-fpm.conf"), "W3PANEL_ADMINER_SQLITE") {
 		t.Error("Adminer des serveurs SQL : variable du pool SQLite posée")
@@ -1125,6 +1142,43 @@ func TestSetupCreatesFTPGroup(t *testing.T) {
 	}
 	if log, _ = e.run(t); strings.Contains(log, "groupadd") {
 		t.Fatalf("groupe ftp-user recréé à la relance :\n%s", log)
+	}
+}
+
+// ARC2-012 : le groupe commun de l'Adminer SQLite n'est plus créé. Sur un serveur mis à jour
+// depuis une version 0.34.0 à 0.61.2, wpanel en sort et le groupe est retiré ; un pool gardé par
+// dpkg, qui nomme encore ce groupe, est signalé (PHP-FPM ne démarrerait pas).
+func TestSetupRemovesAdminerSQLiteGroup(t *testing.T) {
+	e := newEnv(t)
+	log, _ := e.run(t)
+	for _, bad := range []string{"groupadd --system w3panel-adminer-sqlite", "w3panel-adminer-sqlite wpanel", "groupdel", "gpasswd"} {
+		if strings.Contains(log, bad) {
+			t.Fatalf("serveur neuf : %q\n%s", bad, log)
+		}
+	}
+	group := filepath.Join(e.root, ".group-w3panel-adminer-sqlite")
+	pool := filepath.Join(e.root, "etc/w3panel/adminer-sqlite-fpm.conf")
+	if err := os.WriteFile(group, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(pool, []byte("[adminer]\nlisten.group = w3panel-adminer-sqlite\nlisten.mode = 0660\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	log, stderr := e.run(t)
+	for _, want := range []string{"gpasswd -d wpanel w3panel-adminer-sqlite\n", "groupdel w3panel-adminer-sqlite\n"} {
+		if !strings.Contains(log, want) {
+			t.Errorf("serveur mis à jour : %q absent\n%s", want, log)
+		}
+	}
+	if _, err := os.Stat(group); err == nil {
+		t.Error("groupe w3panel-adminer-sqlite gardé")
+	}
+	if !strings.Contains(stderr, "adminer-sqlite-fpm.conf modifié sur ce serveur") {
+		t.Errorf("pool ancien non signalé : %q", stderr)
+	}
+	copyFile(t, "adminer/sqlite-fpm.conf", pool)
+	if _, stderr = e.run(t); strings.Contains(stderr, "adminer-sqlite-fpm.conf") {
+		t.Errorf("pool du paquet signalé : %q", stderr)
 	}
 }
 

@@ -607,3 +607,46 @@ func TestMigrateNothingOnNewServer(t *testing.T) {
 		t.Errorf("serveur neuf touché : %v %v %q", err, f.calls, out)
 	}
 }
+
+// ARC2-014 : sur un serveur neuf, le compte d'un site ou d'une personne dont le nom ressemble à
+// un ancien nom ne lance pas la migration (elle renommait ce compte, en root, à la mise à jour
+// suivante). Ni Migrate ni Prepare ne touchent à rien.
+func TestMigrateIgnoresOrdinaryAccountsWithLegacyNames(t *testing.T) {
+	root := t.TempDir()
+	passwd := "root:x:0:0:root:/root:/bin/bash\nwpanel:x:999:989::/opt/w3panel:/usr/sbin/nologin\n" +
+		"lpanel:x:1001:1001::/home/lpanel:/bin/bash\nlpanel01:x:1002:1002::/home/lpanel01:/bin/bash\n" +
+		"mylightpanel:x:1003:1003::/home/mylightpanel:/bin/bash\nlpcache1:x:1004:1004::/home/lpcache1:/bin/bash\n" +
+		"lpproc01:x:1005:1005::/home/lpproc01:/bin/bash\n"
+	write(t, root, "/etc/passwd", passwd)
+	write(t, root, "/etc/w3panel/config.toml", "")
+	f := &fakeHost{t: t, root: root}
+	m, out := migrator(root, f)
+	if need, err := m.Needed(); need || err != nil {
+		t.Fatalf("migration demandée pour des comptes ordinaires : %v %v", need, err)
+	}
+	if err := m.Prepare(ctx); err != nil || len(f.calls) != 0 {
+		t.Errorf("Prepare : %v %v", err, f.calls)
+	}
+	if err := m.Migrate(ctx); err != nil || len(f.calls) != 0 || out.Len() != 0 || exists(root, legacyname.StateDir) {
+		t.Errorf("serveur neuf touché : %v %v %q", err, f.calls, out)
+	}
+	if got := read(t, root, "/etc/passwd"); got != passwd {
+		t.Errorf("comptes modifiés : %q", got)
+	}
+}
+
+// Le filet reste pour un vrai serveur d'avant 0.40.0 dont les dossiers ont déjà été déplacés à
+// la main : son compte système (UID inférieur à 1000) suffit à demander la migration.
+func TestMigrateNeededForLegacySystemAccount(t *testing.T) {
+	for name, passwd := range map[string]string{
+		"lpanel":             "root:x:0:0:root:/root:/bin/bash\nlpanel:x:999:989::/opt/lightpanel:/usr/sbin/nologin\n",
+		"lightpanel-adminer": "root:x:0:0:root:/root:/bin/bash\nlightpanel-adminer:x:995:985::/nonexistent:/usr/sbin/nologin\n",
+	} {
+		root := t.TempDir()
+		write(t, root, "/etc/passwd", passwd)
+		m, _ := migrator(root, &fakeHost{t: t, root: root})
+		if need, err := m.Needed(); !need || err != nil {
+			t.Errorf("%s : compte système de l'ancien produit ignoré : %v %v", name, need, err)
+		}
+	}
+}

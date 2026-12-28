@@ -111,6 +111,17 @@ func TestSystemdArgv(t *testing.T) {
 	if _, err := (SystemdRunner{}).Git(ctx, module.SiteAccount{Name: "root", Home: "/root"}, "/root", time.Second, Extra{}, "status"); !errors.Is(err, ErrRefused) {
 		t.Fatalf("git en root : %v", err)
 	}
+	// ARC2-013 : systemd ne développe pas les arguments de git. L'option est avant « -- », et
+	// un message de commit avec « ${VAR} », « $$ » ou « $NOM » passe tel quel.
+	msg := "Fix ${title} and $$ in $HOME"
+	args := SystemdRunner{}.Argv(acct, "/home/site/htdocs/a", 30*time.Second, Extra{}, "", "commit", "-m", msg)
+	sep := slices.Index(args, "--")
+	if opt := slices.Index(args, "--expand-environment=no"); opt < 0 || opt > sep {
+		t.Errorf("--expand-environment=no absent des options de systemd-run : %q", args)
+	}
+	if args[len(args)-1] != msg {
+		t.Errorf("message de commit modifié : %q", args[len(args)-1])
+	}
 }
 
 func gitT(t *testing.T, dir string, args ...string) {
