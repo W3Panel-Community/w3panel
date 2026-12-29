@@ -366,9 +366,9 @@ Bases SQLite3 **existantes** liées à un site (G-407, G-408). Le panneau ne cr�
 Routes (`internal/panel/sitesqlite.go`) :
 
 - `POST /site/{domainName}/databases/sqlite` avec `action=link` (champ `file`) ou `action=unlink` (champ `id`) ; jeton CSRF propre. La liaison enregistre le **chemin réel** rendu par `Inspect` (un lien symbolique vers une base du site lie la base elle-même), puis lance l'Adminer SQLite si l'extension est présente. La dernière déliaison l'arrête.
-- `GET /site/{domainName}/databases/sqlite/{id}/adminer` : extension présente, fichier contrôlé de nouveau, service lancé, couple `site:base` mémorisé en session, cookies d'Adminer effacés, redirection en connexion automatique (pilote `sqlite`, serveur vide, utilisateur = compte du site, base = chemin absolu).
+- `GET /site/{domainName}/databases/sqlite/{id}/adminer` : extension présente, fichier contrôlé de nouveau, service lancé, couple `site:base` mémorisé en session, cookies d'Adminer effacés, redirection en connexion automatique (pilote `sqlite`, serveur vide, utilisateur = compte du site, base = chemin absolu). Réservée au **client du site** (`canOpenSiteSQLite`) : un compte qui voit tous les sites (administrateur, gestionnaire) est renvoyé à l'onglet avec un message, et le rôle est revérifié à chaque requête relayée (`adminerSQLiteRequest`). Raison : cet Adminer tourne sous le compte Linux du site, dans un dossier que ce compte possède, et sa réponse est servie sur l'origine du panneau, dans la session de celui qui l'ouvre ; elle vaut ce que vaut le site, et n'est donc pas servie à une session qui a plus de droits que lui (L395).
 
-L'onglet Databases (`renderSiteDatabases`, `internal/panel/sitepages.go`) recalcule l'état de toutes les bases liées à chaque affichage. La suppression d'un site arrête l'Adminer SQLite avant de supprimer le compte (`internal/siteops/delete.go`) ; les liaisons partent par cascade. Il n'existe ni API ni commande `wpanelctl` pour ces bases.
+L'onglet Databases (`renderSiteDatabases`, `internal/panel/sitepages.go`) recalcule l'état de toutes les bases liées à chaque affichage ; il n'affiche le lien d'ouverture qu'au client du site (`sqliteAdminer`), et une note aux autres rôles, qui peuvent toujours lier et délier. La suppression d'un site arrête l'Adminer SQLite avant de supprimer le compte (`internal/siteops/delete.go`) ; les liaisons partent par cascade. Il n'existe ni API ni commande `wpanelctl` pour ces bases.
 
 ## 10. Points d'entrée
 
@@ -466,6 +466,7 @@ Détail et état dans [doc_limites-et-constats.md](../developpement/doc_limites-
 - L355 : noms de 6 à 12 caractères dans un espace commun au serveur ;
 - L375 : chaque requête relayée en connexion automatique redéchiffre le mot de passe SQL ;
 - L378 : essai réel `pg_dump` puis `psql` à la demande seulement ;
-- L386 : bases SQLite liées (en-tête sur 15 octets, taille sans `-wal` ni `-journal`).
+- L386 : bases SQLite liées (en-tête sur 15 octets, taille sans `-wal` ni `-journal`) ;
+- L395 : Adminer SQLite d'un site ouvert au client du site seulement.
 
 **Non vérifié** : le comportement réel des certificats d'autorité (TLS vers un serveur SQL distant) et de l'installation du client PostgreSQL seul contre un serveur distant ; ils ne sont couverts que par des faux ou des scripts simulés dans les tests lus.

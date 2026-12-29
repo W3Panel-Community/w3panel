@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"w3panel/internal/account"
 	"w3panel/internal/adminer"
 	"w3panel/internal/session"
 	"w3panel/internal/site"
@@ -14,8 +15,9 @@ import (
 )
 
 // Bases SQLite3 liées (onglet Databases) : lier un fichier SQLite du site, le délier, l'ouvrir
-// dans l'Adminer SQLite du site. Tous ceux qui ont accès au site (client compris), dans le
-// panneau seulement. Le fichier n'est jamais touché.
+// dans l'Adminer SQLite du site. Lier et délier : tous ceux qui ont accès au site (client
+// compris), dans le panneau seulement. Ouvrir : le client du site seulement (ARC2-037, voir
+// canOpenSiteSQLite). Le fichier n'est jamais touché.
 
 // siteSQLiteCSRF : jeton des formulaires de liaison et de déliaison.
 const siteSQLiteCSRF = "site_sqlite"
@@ -36,6 +38,18 @@ func (p *Panel) registerSiteSQLite(mux *http.ServeMux) {
 }
 
 func (p *Panel) siteSQLiteStore() sitesqlite.Store { return sitesqlite.Store{DB: p.DB} }
+
+// MsgSQLiteClientOnly : refus d'ouvrir l'Adminer SQLite d'un site à un compte qui voit tous les
+// sites.
+const MsgSQLiteClientOnly = "Only the client of the site can open a linked SQLite database in Adminer."
+
+// canOpenSiteSQLite : qui peut ouvrir l'Adminer SQLite d'un site (ARC2-037). Ce répondeur
+// tourne sous le compte Linux du site, dans un dossier que ce compte possède, et sa réponse est
+// servie sur l'origine du panneau, dans la session de celui qui l'ouvre : elle vaut ce que vaut
+// le site. Elle n'est donc jamais servie à un compte qui voit tous les sites (administrateur,
+// gestionnaire), dont la session a plus de droits que le site ; le client du site, lui, est
+// déjà le propriétaire du compte.
+func canOpenSiteSQLite(u *account.User) bool { return u != nil && !u.SeesAllSites() }
 
 // siteSQLiteBases : lignes de l'onglet Databases (état recalculé à chaque affichage, une seule
 // commande sous le compte du site).
@@ -210,6 +224,11 @@ func (p *Panel) siteSQLiteAdminer(w http.ResponseWriter, r *http.Request) {
 	}
 	tr := p.translator(r)
 	sess := session.From(ctx)
+	if !canOpenSiteSQLite(CurrentUser(ctx)) {
+		sess.AddFlash("warning", tr(MsgSQLiteClientOnly))
+		http.Redirect(w, r, back, http.StatusFound)
+		return
+	}
 	if p.Adminer == nil || p.System == nil {
 		sess.AddFlash("danger", tr("Adminer for SQLite could not be started for this site."))
 		http.Redirect(w, r, back, http.StatusFound)
@@ -261,8 +280,9 @@ func (p *Panel) setAdminerSQLite(r *http.Request, v string) {
 }
 
 // adminerSQLiteRequest : requête vers l'Adminer SQLite de la base mémorisée en session, si le
-// site est toujours accessible et la base toujours liée (revérifié à chaque requête) ; nil
-// sinon (la session l'oublie).
+// site est toujours accessible, la base toujours liée et le compte toujours celui d'un client
+// (revérifié à chaque requête : un client devenu gestionnaire ne garde pas la base ouverte,
+// ARC2-037) ; nil sinon (la session l'oublie).
 func (p *Panel) adminerSQLiteRequest(r *http.Request, raw string) (*adminer.Request, error) {
 	ctx := r.Context()
 	siteID, baseID, ok := strings.Cut(raw, ":")
@@ -278,7 +298,7 @@ func (p *Panel) adminerSQLiteRequest(r *http.Request, raw string) (*adminer.Requ
 		return nil, err
 	}
 	allowed := false
-	if s != nil {
+	if s != nil && canOpenSiteSQLite(CurrentUser(ctx)) {
 		if allowed, err = repo.CanAccess(ctx, CurrentUser(ctx), s); err != nil {
 			return nil, err
 		}

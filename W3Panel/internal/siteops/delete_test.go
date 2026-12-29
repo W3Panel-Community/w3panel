@@ -99,7 +99,7 @@ func TestDeleteSiteOrderAndIdempotence(t *testing.T) {
 func TestDeleteSiteStopsAndKeepsRecordOnFailure(t *testing.T) {
 	f := setup(t, false)
 	f.fake.Responses = map[string]system.FakeResponse{"userdel example": {Err: errors.New("userdel: user example is currently used by process 1")}}
-	if err := f.ops.DeleteSite(ctx, f.site, func(context.Context) error { t.Fatal("bases supprimées malgré l'échec"); return nil }); err == nil {
+	if err := f.ops.DeleteSite(ctx, f.site, func(context.Context) error { return nil }); err == nil {
 		t.Fatal("erreur attendue")
 	}
 	var n int
@@ -107,6 +107,90 @@ func TestDeleteSiteStopsAndKeepsRecordOnFailure(t *testing.T) {
 	if n != 1 {
 		t.Fatal("l'enregistrement doit rester pour permettre un nouvel essai")
 	}
+}
+
+// ARC2-038 : les bases sont supprimées avant le compte Linux. Un serveur SQL injoignable
+// arrête la suppression tant que le compte existe : ni pkill, ni userdel, site gardé, et le
+// second essai va au bout. (Rejeu après userdel, contre les règles de w3panel-root :
+// rootop, TestContractDeleteSiteReplayAfterUserdel.)
+func TestDeleteSiteDropsDatabasesBeforeAccount(t *testing.T) {
+	f := setup(t, false)
+	down := true
+	drop := func(context.Context) error {
+		for _, name := range f.fake.Names() {
+			if name == "userdel example" || name == "pkill example" {
+				t.Errorf("bases supprimées après %q", name)
+			}
+		}
+		if down {
+			return errors.New("serveur SQL injoignable")
+		}
+		return nil
+	}
+	if err := f.ops.DeleteSite(ctx, f.site, drop); err == nil {
+		t.Fatal("serveur SQL injoignable : erreur attendue")
+	}
+	for _, name := range f.fake.Names() {
+		if name == "userdel example" || name == "pkill example" || name == "groupdel example" {
+			t.Fatalf("%q lancé alors que les bases n'ont pas été supprimées", name)
+		}
+	}
+	var n int
+	f.ops.DB.QueryRow(`SELECT COUNT(*) FROM site`).Scan(&n)
+	if n != 1 {
+		t.Fatal("l'enregistrement doit rester pour permettre un nouvel essai")
+	}
+	down = false
+	f.fake.Calls = nil
+	if err := f.ops.DeleteSite(ctx, f.site, drop); err != nil {
+		t.Fatalf("second essai : %v", err)
+	}
+	f.ops.DB.QueryRow(`SELECT COUNT(*) FROM site`).Scan(&n)
+	if n != 0 {
+		t.Fatal("second essai : site encore enregistré")
+	}
+}
+
+// ARC2-038 : accountGone ne dit « absent » que sur un fichier lu sans y trouver le compte ; un
+// fichier illisible ou vide vaut « présent ». Le rejeu ne passe outre qu'un refus de
+// w3panel-root (code 2), jamais une autre erreur ni un autre programme.
+func TestDeleteSiteReplayGuards(t *testing.T) {
+	f := setup(t, false)
+	if f.ops.accountGone("example") {
+		t.Error("compte présent dans le fichier : tenu pour absent")
+	}
+	if !f.ops.accountGone("autre") {
+		t.Error("compte absent du fichier : tenu pour présent")
+	}
+	for _, file := range []string{f.ops.PasswdFile + ".absent", emptyFile(t)} {
+		o := *f.ops
+		o.PasswdFile = file
+		if o.accountGone("autre") {
+			t.Errorf("%s illisible ou vide : compte tenu pour absent", file)
+		}
+	}
+	refused := &system.Error{Name: "rm", Code: system.RootRefusedCode}
+	failed := &system.Error{Name: "rm", Code: 1}
+	fake := &system.Fake{Responses: map[string]system.FakeResponse{"refus root": {Err: refused}, "échec root": {Err: failed}, "refus autre": {Err: refused}}}
+	r := replayRunner{fake}
+	if _, err := r.Run(ctx, system.Cmd{Name: "refus root", Program: system.ProgRoot}); err != nil {
+		t.Errorf("refus de w3panel-root au rejeu : %v", err)
+	}
+	if _, err := r.Run(ctx, system.Cmd{Name: "échec root", Program: system.ProgRoot}); err == nil {
+		t.Error("échec de w3panel-root (code 1) masqué au rejeu")
+	}
+	if _, err := r.Run(ctx, system.Cmd{Name: "refus autre", Program: system.ProgNginxModules}); err == nil {
+		t.Error("code 2 d'un autre programme masqué au rejeu")
+	}
+}
+
+func emptyFile(t *testing.T) string {
+	t.Helper()
+	p := t.TempDir() + "/passwd"
+	if err := os.WriteFile(p, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 // G-083 : le Redis propre au site est arrêté et retiré avant la suppression du compte ; sans

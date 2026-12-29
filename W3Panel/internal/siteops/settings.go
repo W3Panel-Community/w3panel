@@ -2,6 +2,7 @@ package siteops
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"regexp"
@@ -133,9 +134,16 @@ func ValidAdditionalConfiguration(conf string) bool {
 
 // UpdatePHPSettings : SitesController::handlePhpSettingsForm et Updater\PhpSite. En cas de
 // changement de version : nouveau pool (socket de la nouvelle version, même port) d'abord,
-// vhost appliqué, puis suppression de l'ancien pool ; si le vhost échoue, le nouveau pool
-// est retiré. Le PHP supprimait l'ancien pool en premier (site hors service si une étape
-// échouait ensuite). Un ancien pool resté en place est signalé par OldPoolNotRemovedError.
+// vhost appliqué, base écrite, puis suppression de l'ancien pool ; si le vhost ou la base
+// échoue, le nouveau pool est retiré (et le vhost d'avant remis). Le PHP supprimait l'ancien
+// pool en premier (site hors service si une étape échouait ensuite). Un ancien pool resté en
+// place est signalé par OldPoolNotRemovedError.
+//
+// ARC2-041 : dès que le vhost est appliqué, la suite (base, ancien pool) va au bout même si la
+// requête est annulée (navigateur fermé pendant le retrait de l'ancien pool, qui dure
+// plusieurs secondes). Le vhost visait sinon la nouvelle version et la base l'ancienne : la
+// réécriture suivante du vhost rendait l'ancien socket, et la synchronisation des pools de la
+// mise à jour suivante retirait le pool en service.
 func (o *Ops) UpdatePHPSettings(ctx context.Context, s *site.Site, cur, next site.PHPSettings) error {
 	if !ValidAdditionalConfiguration(next.AdditionalConfiguration) {
 		return ErrAdditionalConfiguration
@@ -169,6 +177,17 @@ func (o *Ops) UpdatePHPSettings(ctx context.Context, s *site.Site, cur, next sit
 			return err
 		}
 	}
+	// undoPool défait le pool de la nouvelle version (ou remet celui d'avant, réglages seuls).
+	undoPool := func(c context.Context) error {
+		switch {
+		case changed:
+			return o.RemovePool(c, ns.FPMKey(), next.PHPVersion)
+		case limitsChanged:
+			return o.CreatePool(c, s, cur.PHPVersion, curLimits)
+		}
+		return nil
+	}
+	prevPHP := *vs.PHP
 	vs.PHP.PoolPort = next.PoolPort
 	vs.PHP.PoolSocket = phpfpm.SocketPath(s.User, next.PHPVersion)
 	vs.PHP.MemoryLimit, vs.PHP.MaxExecutionTime, vs.PHP.MaxInputTime = next.MemoryLimit, next.MaxExecutionTime, next.MaxInputTime
@@ -177,40 +196,53 @@ func (o *Ops) UpdatePHPSettings(ctx context.Context, s *site.Site, cur, next sit
 	if err := o.ApplyVhost(ctx, s, vs); err != nil {
 		undoCtx, cancel := system.UndoContext(ctx) // nouveau pool retiré ou remis même après annulation (AE-5)
 		defer cancel()
-		switch {
-		case changed:
-			if rerr := o.RemovePool(undoCtx, ns.FPMKey(), next.PHPVersion); rerr != nil {
-				return errors.Join(err, rerr)
-			}
-		case limitsChanged:
-			if rerr := o.CreatePool(undoCtx, s, cur.PHPVersion, curLimits); rerr != nil {
-				return errors.Join(err, rerr)
-			}
+		if rerr := undoPool(undoCtx); rerr != nil {
+			return errors.Join(err, rerr)
 		}
 		return err
 	}
-	// Le site tourne déjà sur la nouvelle version : un échec de suppression de l'ancien pool
-	// n'empêche plus l'enregistrement (L27) ; il est renvoyé à part, comme avertissement.
-	var oldPoolErr error
-	if changed {
-		if err := o.RemovePool(ctx, s.FPMKey(), cur.PHPVersion); err != nil {
-			oldPoolErr = &OldPoolNotRemovedError{Version: cur.PHPVersion, Err: err}
-		}
+	// ARC2-041 : le vhost est appliqué, la suite ne suit plus l'annulation de la requête. Base
+	// d'abord, en une seule transaction (nom du pool et réglages ensemble).
+	doneCtx, cancel := system.UndoContext(ctx)
+	defer cancel()
+	oldKey := s.FPMKey() // nom de l'ancien pool, avant le passage au nom du compte
+	err = o.DB.InTx(doneCtx, func(tx *sql.Tx) error {
 		if ns != s {
-			if _, err := o.DB.ExecContext(ctx, `UPDATE site SET fpm_by_account = 1 WHERE id = ?`, s.ID); err != nil {
-				return errors.Join(err, oldPoolErr)
+			if _, err := tx.ExecContext(doneCtx, `UPDATE site SET fpm_by_account = 1 WHERE id = ?`, s.ID); err != nil {
+				return err
 			}
-			s.FPMByAccount = true
+		}
+		_, err := tx.ExecContext(doneCtx, `UPDATE php_settings SET php_version = ?, pool_port = ?, memory_limit = ?, max_execution_time = ?, max_input_time = ?,
+			max_input_vars = ?, post_max_size = ?, upload_max_file_size = ?, additional_configuration = ?, updated_at = ? WHERE site_id = ?`,
+			next.PHPVersion, next.PoolPort, next.MemoryLimit, next.MaxExecutionTime, next.MaxInputTime, next.MaxInputVars,
+			next.PostMaxSize, next.UploadMaxFileSize, next.AdditionalConfiguration, store.FormatTime(o.Now()), s.ID)
+		return err
+	})
+	if err != nil {
+		// Base non écrite : vhost d'avant remis (l'ancien pool tourne encore), puis nouveau pool
+		// défait, pour que le disque dise la même chose que la base.
+		*vs.PHP = prevPHP
+		rerr := o.ApplyVhost(doneCtx, s, vs)
+		if rerr == nil {
+			rerr = undoPool(doneCtx)
+		}
+		if rerr != nil {
+			return errors.Join(err, fmt.Errorf("retour aux réglages PHP précédents : %w", rerr))
+		}
+		return err
+	}
+	if ns != s {
+		s.FPMByAccount = true
+	}
+	// Le site tourne déjà sur la nouvelle version et la base le dit : un échec de suppression
+	// de l'ancien pool n'est qu'un avertissement (L27) ; la synchronisation des pools le
+	// retirera comme orphelin.
+	if changed {
+		if err := o.RemovePool(doneCtx, oldKey, cur.PHPVersion); err != nil {
+			return &OldPoolNotRemovedError{Version: cur.PHPVersion, Err: err}
 		}
 	}
-	_, err = o.DB.ExecContext(ctx, `UPDATE php_settings SET php_version = ?, pool_port = ?, memory_limit = ?, max_execution_time = ?, max_input_time = ?,
-		max_input_vars = ?, post_max_size = ?, upload_max_file_size = ?, additional_configuration = ?, updated_at = ? WHERE site_id = ?`,
-		next.PHPVersion, next.PoolPort, next.MemoryLimit, next.MaxExecutionTime, next.MaxInputTime, next.MaxInputVars,
-		next.PostMaxSize, next.UploadMaxFileSize, next.AdditionalConfiguration, store.FormatTime(o.Now()), s.ID)
-	if err != nil {
-		return errors.Join(err, oldPoolErr)
-	}
-	return oldPoolErr
+	return nil
 }
 
 // poolLimits : réglages PHP du site repris dans le pool.

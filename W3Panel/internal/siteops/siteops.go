@@ -44,6 +44,9 @@ type Ops struct {
 	// GroupFile remplace /etc/group pour lire le modèle d'accès de nginx (tests) ; vide :
 	// /etc/group.
 	GroupFile string
+	// PasswdFile remplace /etc/passwd pour savoir si le compte d'un site existe encore à la
+	// suppression (tests) ; vide : /etc/passwd.
+	PasswdFile string
 }
 
 // quicListenRe : directive « listen … quic » (vhost servi en HTTP/3).

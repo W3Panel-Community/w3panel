@@ -52,7 +52,10 @@ func setup(t *testing.T, varnish bool) fixture {
 	os.WriteFile(filepath.Join(vhostDir, "www.example.com.conf"), []byte("ancien vhost\n"), 0o644)
 	fake := &system.Fake{Responses: map[string]system.FakeResponse{}}
 	s, _ := site.Repo{DB: db}.ByDomain(ctx, "www.example.com")
-	return fixture{ops: &Ops{DB: db, Run: fake, VhostDir: vhostDir, PHPRoot: phpRoot, FPMDir: fpmDir, Now: func() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }}, fake: fake, site: s}
+	// Compte du site présent (ARC2-038 : la suppression lit ce fichier, jamais celui de la machine d'essai).
+	passwd := filepath.Join(t.TempDir(), "passwd")
+	os.WriteFile(passwd, []byte("root:x:0:0::/root:/bin/bash\nexample:x:1001:1001::/home/example:/bin/bash\n"), 0o644)
+	return fixture{ops: &Ops{DB: db, Run: fake, VhostDir: vhostDir, PHPRoot: phpRoot, FPMDir: fpmDir, PasswdFile: passwd, Now: func() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }}, fake: fake, site: s}
 }
 
 func TestUpdateRootDirectory(t *testing.T) {
@@ -228,6 +231,88 @@ func TestPHPVersionChangeKeepsSettingsWhenOldPoolStays(t *testing.T) {
 	}
 	if OnlyOldPoolLeft(errors.Join(errors.New("base"), err)) {
 		t.Fatal("une erreur de base jointe ne doit pas passer pour un simple avertissement")
+	}
+}
+
+// cancelAfter : exécuteur qui annule l'opération juste après la commande name (navigateur
+// fermé à ce moment-là).
+type cancelAfter struct {
+	*system.Fake
+	name   string
+	cancel context.CancelFunc
+}
+
+func (r cancelAfter) Run(c context.Context, cmd system.Cmd) (system.Result, error) {
+	res, err := r.Fake.Run(c, cmd)
+	if cmd.Name == r.name {
+		r.cancel()
+	}
+	return res, err
+}
+
+// ARC2-041 : requête annulée juste après l'application du vhost (pendant le retrait de l'ancien
+// pool, qui dure plusieurs secondes). La base suit quand même le vhost, en entier, et l'ancien
+// pool est retiré : le vhost visait sinon la nouvelle version et la base l'ancienne.
+func TestPHPVersionChangeSurvivesCancelAfterVhost(t *testing.T) {
+	f := setup(t, false)
+	c, cancel := context.WithCancel(ctx)
+	defer cancel()
+	f.ops.Run = cancelAfter{Fake: f.fake, name: "systemctl reload nginx", cancel: cancel}
+	cur, _ := site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
+	if err := f.ops.UpdatePHPSettings(c, f.site, *cur, phpNext(*cur, "8.4")); err != nil {
+		t.Fatalf("annulation après le vhost : %v", err)
+	}
+	if c.Err() == nil {
+		t.Fatal("montage : la requête devrait être annulée")
+	}
+	var v, mem string
+	var byAccount bool
+	f.ops.DB.QueryRow(`SELECT php_version, memory_limit FROM php_settings`).Scan(&v, &mem)
+	f.ops.DB.QueryRow(`SELECT fpm_by_account FROM site`).Scan(&byAccount)
+	if v != "8.4" || mem != "1G" || !byAccount || !f.site.FPMByAccount {
+		t.Fatalf("base : version %s, mémoire %s, nom du compte %v : elle doit suivre le vhost appliqué", v, mem, byAccount)
+	}
+	if names := strings.Join(f.fake.Names(), " | "); !strings.HasSuffix(names, "systemctl disable --now | rm | unité w3panel-php-fpm@8.3-www.example.com.service") {
+		t.Fatalf("ancien pool non retiré après l'annulation : %s", names)
+	}
+}
+
+// ARC2-041 : la base refuse l'écriture après l'application du vhost. Le vhost d'avant est
+// remis, le nouveau pool retiré, l'ancien gardé : disque et base disent la même chose.
+func TestPHPVersionChangeRollsBackWhenDatabaseFails(t *testing.T) {
+	f := setup(t, false)
+	cur, _ := site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
+	f.fake.OnRun = func(c system.Cmd) {
+		if c.Name == "systemctl reload nginx" && f.fake.OnRun != nil {
+			f.fake.OnRun = nil
+			if _, err := f.ops.DB.Exec(`ALTER TABLE php_settings RENAME TO php_settings_absent`); err != nil {
+				t.Error(err)
+			}
+		}
+	}
+	if err := f.ops.UpdatePHPSettings(ctx, f.site, *cur, phpNext(*cur, "8.4")); err == nil {
+		t.Fatal("erreur attendue")
+	}
+	names := strings.Join(f.fake.Names(), " | ")
+	want := "écriture de www.example.com.conf | nginx -t | systemctl reload nginx | " + // nouveau vhost
+		"écriture de www.example.com.conf | nginx -t | systemctl reload nginx | " + // vhost d'avant remis
+		"systemctl disable --now | rm | unité w3panel-php-fpm@8.4-example.service" // nouveau pool retiré
+	if !strings.HasSuffix(names, want) || strings.Contains(names, "8.3-www.example.com") {
+		t.Fatalf("retour arrière :\n%s\nfin attendue :\n%s", names, want)
+	}
+	var restored string
+	for _, c := range f.fake.Calls {
+		if c.Name == "écriture de www.example.com.conf" {
+			restored = string(c.Stdin)
+		}
+	}
+	if !strings.Contains(restored, "fastcgi_pass unix:/run/php/w3panel-example-8.3.sock;") || strings.Contains(restored, "memory_limit=1G;") {
+		t.Fatalf("vhost remis : socket et réglages d'avant attendus\n%s", restored)
+	}
+	var byAccount bool
+	f.ops.DB.QueryRow(`SELECT fpm_by_account FROM site`).Scan(&byAccount)
+	if byAccount || f.site.FPMByAccount {
+		t.Fatal("nom du pool changé en base malgré l'échec : les deux écritures vont ensemble")
 	}
 }
 

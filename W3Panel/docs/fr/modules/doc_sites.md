@@ -180,7 +180,8 @@ vhost est réécrit avec `vhost.SuspendedBlock` au début de chaque bloc `server
 
 **Suppression** (`siteops.Ops.DeleteSite`). Bornée à 15 min (`DeleteTimeout`), détachée de la requête
 (`context.WithoutCancel`), sous le verrou du site. Chaque étape est rejouable : un nouvel essai termine une
-suppression interrompue. Ordre :
+suppression interrompue. Les bases SQL sont supprimées avant le compte Linux : c'est la seule étape qui dépend d'un
+service extérieur, et un serveur SQL injoignable arrête ainsi la suppression tant que le compte existe. Ordre :
 
 1. comptes FTPS révoqués (base, fichier de ProFTPD, sessions) ;
 2. pools et unités PHP-FPM de toutes les versions où le site en a un, sous ses deux noms (compte et domaine) ;
@@ -190,11 +191,19 @@ suppression interrompue. Ordre :
 4. comptes FTP, SSH et SFTP antérieurs au compte unique ; Redis du site (`siteredis.Service.Teardown`) ; Adminer
    SQLite (`sitesqlite.Stop`) ; portes de l'application (`Ops.DisableAppProxy`) ;
 5. limites de la tranche utilisateur et seuil de disque remis à zéro ;
-6. processus du compte tués, `/etc/cron.d/<compte>`, crontab, `userdel -r`, groupe, fichier de clés,
-   `/etc/logrotate.d/<compte>`, dossier des journaux nginx, bases SQL (fonction fournie par l'appelant) ;
+6. bases SQL (fonction fournie par l'appelant), puis processus du compte tués, `/etc/cron.d/<compte>`, crontab,
+   `userdel -r`, groupe, fichier de clés, `/etc/logrotate.d/<compte>`, dossier des journaux nginx ;
 7. transaction : exclusions de la sauvegarde distante (`backupexcludes.ForgetSite`) et `DELETE FROM site` ;
 8. crochets `Ops.OnDelete` (comptes ACME-DNS, zones du cache de pages) : un échec rend `*siteops.CleanupError`,
    affiché comme avertissement, le site étant supprimé.
+
+Rejeu après un échec survenu après `userdel` (groupe, fichiers, transaction, échéance) : le compte n'existe plus, et
+`w3panel-root` refuse alors les retraits nommés par ce compte (vhost, certificat, basic auth, pare-feu applicatif,
+seuil de disque), tous faits au premier passage. `DeleteSite` lit `/etc/passwd` au début (`Ops.accountGone`) ; si le
+compte en est absent, un refus de `w3panel-root` (code 2, rien n'a été lancé) est tenu pour « déjà fait » et noté
+au journal (`replayRunner`). Toute autre erreur arrête la suppression. Tant que le compte existe, rien n'est
+passé outre. Essai : `TestContractDeleteSiteReplayAfterUserdel` (`internal/rootop/contract_delete_test.go`), qui joue
+`DeleteSite` contre les vraies règles de `w3panel-root`. Limite : L396.
 
 **Reconstruction après perte du serveur** : `hostrebuild` et `sitecreate.Creator.RebuildSite` (§2.22).
 
@@ -358,9 +367,12 @@ d'après la mémoire du site), l'écrit, puis `w3panel-root unit write`, `servic
 rechargement échoue, l'ancien pool est remis (`pool refusé, ancien pool remis`).
 
 **Changement de version de PHP** (`UpdatePHPSettings`). Nouveau pool (sous le nom du compte) et ancien tournent
-ensemble, sur deux sockets ; le vhost passe au nouveau socket ; l'ancien pool est retiré ensuite. Un ancien pool non
-retiré rend `*OldPoolNotRemovedError` (avertissement : `OnlyOldPoolLeft(err)` est vrai, les réglages sont
-enregistrés). Si le vhost échoue, le nouveau pool est retiré.
+ensemble, sur deux sockets ; le vhost passe au nouveau socket ; la base est écrite aussitôt, en une transaction
+(`site.fpm_by_account` et `php_settings`) ; l'ancien pool est retiré ensuite. Dès que le vhost est appliqué, la suite
+passe sous `system.UndoContext` : elle va au bout même si la requête est annulée (navigateur fermé pendant le retrait
+de l'ancien pool). Un ancien pool non retiré rend `*OldPoolNotRemovedError` (avertissement : `OnlyOldPoolLeft(err)`
+est vrai, les réglages sont enregistrés). Si le vhost échoue, le nouveau pool est retiré ; si la base échoue, le
+vhost d'avant est remis, puis le nouveau pool retiré.
 
 **Configuration PHP additionnelle.** `NormalizeAdditionalConfiguration` (lignes vides retirées, `"` → `'`, `;`
 final) puis `ValidAdditionalConfiguration` : une directive `clé=valeur;` par ligne, sans antislash, accolade, `;`

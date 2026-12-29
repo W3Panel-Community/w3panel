@@ -180,7 +180,8 @@ rewritten with `vhost.SuspendedBlock` at the start of each `server` block (`retu
 
 **Deletion** (`siteops.Ops.DeleteSite`). Capped at 15 min (`DeleteTimeout`), detached from the request
 (`context.WithoutCancel`), under the site lock. Each step can be replayed: a new attempt finishes an interrupted
-deletion. Order:
+deletion. The SQL databases are dropped before the Linux account: this is the only step that depends on an external
+service, so an unreachable SQL server stops the deletion while the account still exists. Order:
 
 1. FTPS accounts revoked (database, ProFTPD file, sessions);
 2. PHP-FPM pools and units of every version in which the site has one, under both its names (account and domain);
@@ -190,11 +191,19 @@ deletion. Order:
 4. FTP, SSH and SFTP accounts predating the single account; site Redis (`siteredis.Service.Teardown`); SQLite
    Adminer (`sitesqlite.Stop`); application gates (`Ops.DisableAppProxy`);
 5. user slice limits and disk threshold reset to zero;
-6. account processes killed, `/etc/cron.d/<account>`, crontab, `userdel -r`, group, key file,
-   `/etc/logrotate.d/<account>`, nginx log folder, SQL databases (function provided by the caller);
+6. SQL databases (function provided by the caller), then account processes killed, `/etc/cron.d/<account>`,
+   crontab, `userdel -r`, group, key file, `/etc/logrotate.d/<account>`, nginx log folder;
 7. transaction: remote backup exclusions (`backupexcludes.ForgetSite`) and `DELETE FROM site`;
 8. `Ops.OnDelete` hooks (ACME-DNS accounts, page cache zones): a failure returns `*siteops.CleanupError`,
    shown as a warning, the site being deleted.
+
+Replay after a failure that happened after `userdel` (group, files, transaction, deadline): the account no longer
+exists, and `w3panel-root` then refuses the removals named after that account (vhost, certificate, basic auth, web
+application firewall, disk threshold), all done on the first pass. `DeleteSite` reads `/etc/passwd` at the start
+(`Ops.accountGone`); if the account is absent from it, a refusal by `w3panel-root` (code 2, nothing was launched) is
+taken as "already done" and logged (`replayRunner`). Any other error stops the deletion. While the account exists,
+nothing is skipped. Test: `TestContractDeleteSiteReplayAfterUserdel` (`internal/rootop/contract_delete_test.go`),
+which runs `DeleteSite` against the real rules of `w3panel-root`. Limit: L396.
 
 **Rebuild after loss of the server**: `hostrebuild` and `sitecreate.Creator.RebuildSite` (§2.22).
 
@@ -359,9 +368,12 @@ from the site's memory), writes it, then `w3panel-root unit write`, `service ena
 reload fails, the old pool is put back (`pool refusé, ancien pool remis`).
 
 **PHP version change** (`UpdatePHPSettings`). The new pool (under the account name) and the old one run together,
-on two sockets; the vhost switches to the new socket; the old pool is removed afterwards. An old pool that was not
-removed returns `*OldPoolNotRemovedError` (warning: `OnlyOldPoolLeft(err)` is true, the settings are saved). If
-the vhost fails, the new pool is removed.
+on two sockets; the vhost switches to the new socket; the database is written at once, in one transaction
+(`site.fpm_by_account` and `php_settings`); the old pool is removed afterwards. As soon as the vhost is applied, the
+rest runs under `system.UndoContext`: it completes even if the request is cancelled (browser closed while the old
+pool is being removed). An old pool that was not removed returns `*OldPoolNotRemovedError` (warning:
+`OnlyOldPoolLeft(err)` is true, the settings are saved). If the vhost fails, the new pool is removed; if the
+database fails, the previous vhost is put back, then the new pool is removed.
 
 **Additional PHP configuration.** `NormalizeAdditionalConfiguration` (empty lines removed, `"` → `'`, final `;`)
 then `ValidAdditionalConfiguration`: one `key=value;` directive per line, with no backslash, brace, `;` or `$` in

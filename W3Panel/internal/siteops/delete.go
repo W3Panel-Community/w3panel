@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log/slog"
 	"os"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"w3panel/internal/backupexcludes"
@@ -25,8 +27,15 @@ const DeleteTimeout = 15 * time.Minute
 // DeleteSite : Site\Deleter (et Deleter\PhpSite) dans le même ordre. Chaque étape est
 // rejouable (fichiers absents, comptes déjà supprimés et bases inexistantes acceptés) :
 // après un échec, un nouvel essai termine la suppression. dropDatabases supprime les bases
-// du site sur leurs serveurs ; l'enregistrement du site n'est supprimé qu'à la fin.
+// du site sur leurs serveurs, avant le compte Linux (ARC2-038) : c'est la seule étape qui
+// dépend d'un service extérieur, et un serveur SQL injoignable arrête ainsi la suppression
+// tant que le compte existe encore. L'enregistrement du site n'est supprimé qu'à la fin.
 // pkill et userdel sont attendus (le PHP les lançait en arrière-plan).
+//
+// Rejeu après un échec survenu après userdel (ARC2-038) : le compte n'existe plus, et
+// w3panel-root refuse alors les retraits nommés par ce compte (vhost, certificat, pare-feu
+// applicatif, seuil de disque), faits au premier passage. Ces refus sont tenus pour « déjà
+// fait » (replayRunner), seulement quand le compte était déjà absent au début de l'appel.
 func (o *Ops) DeleteSite(ctx context.Context, s *site.Site, dropDatabases func(context.Context) error) error {
 	// AM-23 : une suppression commencée va au bout même si le client se déconnecte ou si son
 	// délai expire (elle était coupée entre deux étapes, site à moitié supprimé) ; elle reste
@@ -41,6 +50,12 @@ func (o *Ops) DeleteSite(ctx context.Context, s *site.Site, dropDatabases func(c
 		return err
 	}
 	defer unlockSite()
+	if o.accountGone(s.User) {
+		slog.Warn("suppression rejouée : compte du site déjà absent, refus de w3panel-root tenus pour « déjà fait »", "site", s.DomainName, "compte", s.User)
+		replay := *o
+		replay.Run = replayRunner{o.Run}
+		o = &replay
+	}
 	// Comptes FTPS du site révoqués en premier (LP-AUDIT-144, LP-AUDIT-156) : effacés de la base,
 	// retirés du fichier de ProFTPD, sessions coupées, avant toute autre étape. Un échec arrête
 	// la suppression avant toute destruction ; rejouable.
@@ -235,6 +250,9 @@ func (o *Ops) DeleteSite(ctx context.Context, s *site.Site, dropDatabases func(c
 		}
 	}
 	for _, step := range []func() error{
+		// Bases avant le compte (ARC2-038) : après userdel, plus rien ne dépend d'un service
+		// extérieur.
+		func() error { return dropDatabases(ctx) },
 		func() error { return run(system.KillUserProcesses(s.User)) },
 		func() error { return rm("/etc/cron.d/" + s.User) },
 		func() error { return run(system.RemoveCrontab(s.User)) },
@@ -245,7 +263,6 @@ func (o *Ops) DeleteSite(ctx context.Context, s *site.Site, dropDatabases func(c
 		func() error { return rm(siteusers.SiteKeysFile(s.User)) },
 		func() error { return rm("/etc/logrotate.d/" + s.User) },
 		func() error { return run(system.Remove(system.SiteNginxLogDir(s.User), true, system.AsRoot)) },
-		func() error { return dropDatabases(ctx) },
 	} {
 		if err := step(); err != nil {
 			return err
@@ -274,6 +291,43 @@ func (o *Ops) DeleteSite(ctx context.Context, s *site.Site, dropDatabases func(c
 		return &CleanupError{Err: errors.Join(errs...)}
 	}
 	return nil
+}
+
+// accountGone : le compte Linux du site n'existe plus (suppression rejouée après un échec
+// survenu après userdel, ARC2-038). Vrai seulement si le fichier des comptes a été lu en
+// entier sans y trouver le nom : dans le doute, le compte est tenu pour présent.
+func (o *Ops) accountGone(name string) bool {
+	file := o.PasswdFile
+	if file == "" {
+		file = "/etc/passwd"
+	}
+	data, err := os.ReadFile(file)
+	if err != nil || len(data) == 0 || name == "" {
+		return false
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if n, _, ok := strings.Cut(line, ":"); ok && n == name {
+			return false
+		}
+	}
+	return true
+}
+
+// replayRunner : exécuteur d'une suppression rejouée alors que le compte du site n'existe
+// plus (ARC2-038). Un refus de w3panel-root (code 2 : rien n'a été lancé) porte alors sur un
+// objet nommé par ce compte, déjà retiré au premier passage : l'étape est sautée. Toute autre
+// erreur, et tout refus d'un autre programme, arrête la suppression comme avant.
+type replayRunner struct{ system.Runner }
+
+// Run lance c ; refus de w3panel-root : succès sans effet.
+func (r replayRunner) Run(ctx context.Context, c system.Cmd) (system.Result, error) {
+	res, err := r.Runner.Run(ctx, c)
+	var se *system.Error
+	if c.Program == system.ProgRoot && errors.As(err, &se) && se.Code == system.RootRefusedCode {
+		slog.Warn("suppression rejouée : étape refusée par w3panel-root, sautée", "commande", c.Name)
+		return res, nil
+	}
+	return res, err
 }
 
 // DeleteHook : nettoyage propre à un module après la suppression d'un site (G-202, AG-64), pour

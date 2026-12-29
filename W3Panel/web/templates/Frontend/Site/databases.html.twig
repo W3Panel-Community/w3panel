@@ -61,7 +61,7 @@
               {% if base.usable %}<span class="ms-1 font-mono text-gray-500 dark:text-gray-400">{{ base.size }}</span>{% endif %}
             </td>
             <td class="text-end whitespace-nowrap">
-              {% if base.usable %}
+              {% if base.usable and sqliteAdminer %}
                 <a class="icon-btn" target="_blank" rel="noopener" href="/site/{{ site.domainName }}/databases/sqlite/{{ base.id }}/adminer" title="{{ t("Open in Adminer") }}" aria-label="{{ t("Open in Adminer") }} {{ base.name }}">{{ icon('external') }}</a>
               {% endif %}
               <form method="post" action="/site/{{ site.domainName }}/databases/sqlite" class="contents"><input type="hidden" name="_token" value="{{ csrf_token(sqliteCSRF) }}"><input type="hidden" name="action" value="unlink"><input type="hidden" name="id" value="{{ base.id }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Unlink") }}" aria-label="{{ t("Unlink") }} {{ base.name }}"
@@ -136,7 +136,10 @@
               {% endif %}
             </td>
             <td>
-              {% if base.usable %}
+              {#- ARC2-037 : l'Adminer SQLite d'un site tourne sous le compte du site ; il ne s'ouvre que pour le client du site. -#}
+              {% if not sqliteAdminer %}
+                <span class="text-xs text-gray-500 dark:text-gray-400">{{ t("Only the client of the site can open a linked SQLite database in Adminer.") }}</span>
+              {% elif base.usable %}
                 <a class="inline-flex items-center gap-1 link" target="_blank" rel="noopener" href="/site/{{ site.domainName }}/databases/sqlite/{{ base.id }}/adminer">{{ t("Manage") }}{{ icon('external', 'size-3.5') }}</a>
               {% endif %}
             </td>

@@ -228,8 +228,12 @@ func TestSiteSQLiteMissingExtension(t *testing.T) {
 	fake := &inspectRunner{Fake: &system.Fake{}}
 	fake.out.Store("ok\t10\thtdocs/a.db\x00")
 	e.p.System = fake
-	e.addUser(t, "admin", "admin123!", account.RoleAdmin, false, "ABCDEFGHIJKLMNOP")
-	e.login(t, "admin", "admin123!")
+	// Client du site : seul rôle qui ouvre l'Adminer SQLite (ARC2-037).
+	uid := e.addUser(t, "bob", "bob12345!", account.RoleUser, false, "BBBBBBBBBBBBBBBB")
+	if _, err := e.p.DB.Exec(`INSERT INTO user_sites (user_id, site_id) VALUES (?, 1)`, uid); err != nil {
+		t.Fatal(err)
+	}
+	e.login(t, "bob", "bob12345!")
 	_, body := e.get(t, "/site/www.example.test/databases")
 	e.postForm(t, "/site/www.example.test/databases/sqlite", url.Values{"_token": {sqliteToken(t, body)}, "action": {"link"}, "file": {"/htdocs/a.db"}})
 	for _, c := range fake.Snapshot() {
@@ -264,5 +268,75 @@ func TestSiteSQLiteOtherClient(t *testing.T) {
 	e.p.DB.QueryRow(`SELECT COUNT(*) FROM w3panel_site_sqlite`).Scan(&n)
 	if n != 1 || len(e.p.System.(*system.Fake).Snapshot()) != 0 {
 		t.Errorf("liaison touchée par un autre client : %d", n)
+	}
+}
+
+// ARC2-037 : l'Adminer SQLite d'un site tourne sous le compte Linux du site, et sa réponse est
+// servie sur l'origine du panneau. Elle n'est jamais servie à un compte qui voit tous les
+// sites : ni lien dans l'onglet, ni ouverture, ni relais, pour l'administrateur comme pour le
+// gestionnaire. Lier et délier leur restent ouverts.
+func TestSiteSQLiteAdminerClientOnly(t *testing.T) {
+	for _, role := range []string{account.RoleAdmin, account.RoleSiteManager} {
+		t.Run(role, func(t *testing.T) {
+			e := setup(t)
+			e.adminerSetup(t)
+			sqliteFPM(t)
+			fake := &inspectRunner{Fake: &system.Fake{}}
+			fake.out.Store("ok\t10\thtdocs/a.db\x00")
+			e.p.System = fake
+			e.addUser(t, "chef", "chef12345!", role, false, "CCCCCCCCCCCCCCCC")
+			e.login(t, "chef", "chef12345!")
+			_, body := e.get(t, "/site/www.example.test/databases")
+			resp, _ := e.postForm(t, "/site/www.example.test/databases/sqlite", url.Values{"_token": {sqliteToken(t, body)}, "action": {"link"}, "file": {"/htdocs/a.db"}})
+			if resp.StatusCode != 302 {
+				t.Fatalf("liaison : %d", resp.StatusCode)
+			}
+			_, page := e.get(t, "/site/www.example.test/databases")
+			if !strings.Contains(page, "a.db") || strings.Contains(page, "/databases/sqlite/1/adminer") || !strings.Contains(page, MsgSQLiteClientOnly) {
+				t.Errorf("onglet : lien d'ouverture présent ou note absente : a.db=%v lien=%v note=%v", strings.Contains(page, "a.db"), strings.Contains(page, "/databases/sqlite/1/adminer"), strings.Contains(page, MsgSQLiteClientOnly))
+			}
+			before := len(fake.Snapshot())
+			resp, _ = e.get(t, "/site/www.example.test/databases/sqlite/1/adminer")
+			if resp.StatusCode != 302 || resp.Header.Get("Location") != "/site/www.example.test/databases" {
+				t.Fatalf("ouverture : %d %s", resp.StatusCode, resp.Header.Get("Location"))
+			}
+			if n := len(fake.Snapshot()); n != before {
+				t.Errorf("ouverture refusée : %d commande(s) lancée(s)", n-before)
+			}
+			// Rien n'a été mémorisé : /adminer/ ne joint pas le répondeur du site.
+			_, body = e.get(t, adminer.AutoLoginURL(adminer.DriverSQLite, "", adminer.Target{User: "example", Database: "/home/example/htdocs/a.db"}))
+			if strings.Contains(body, `"SOCKET":"sqlite"`) {
+				t.Error("réponse de l'Adminer SQLite du site servie à un compte qui voit tous les sites")
+			}
+		})
+	}
+}
+
+// ARC2-037 : le rôle est revérifié à chaque requête relayée. Un client qui a ouvert une base
+// puis devient gestionnaire ne reçoit plus la réponse du répondeur du site.
+func TestSiteSQLiteAdminerRoleRechecked(t *testing.T) {
+	e := setup(t)
+	e.adminerSetup(t)
+	sqliteFPM(t)
+	fake := &inspectRunner{Fake: &system.Fake{}}
+	fake.out.Store("ok\t10\thtdocs/a.db\x00")
+	e.p.System = fake
+	uid := e.addUser(t, "bob", "bob12345!", account.RoleUser, false, "BBBBBBBBBBBBBBBB")
+	if _, err := e.p.DB.Exec(`INSERT INTO user_sites (user_id, site_id) VALUES (?, 1)`, uid); err != nil {
+		t.Fatal(err)
+	}
+	e.p.DB.Exec(`INSERT INTO w3panel_site_sqlite (site_id, path, created_at) VALUES (1, 'htdocs/a.db', '2026-12-29 00:00:00')`)
+	e.login(t, "bob", "bob12345!")
+	resp, _ := e.get(t, "/site/www.example.test/databases/sqlite/1/adminer")
+	want := resp.Header.Get("Location")
+	if _, body := e.get(t, want); !strings.Contains(body, `"SOCKET":"sqlite"`) {
+		t.Fatalf("client : Adminer SQLite non servi (%s)", body)
+	}
+	if _, err := e.p.DB.Exec(`UPDATE user SET role = ? WHERE id = ?`, account.RoleSiteManager, uid); err != nil {
+		t.Fatal(err)
+	}
+	resp, body := e.get(t, want)
+	if strings.Contains(body, `"SOCKET":"sqlite"`) || resp.StatusCode != 302 || resp.Header.Get("Location") != "/" {
+		t.Errorf("après le changement de rôle : %d %s %s", resp.StatusCode, resp.Header.Get("Location"), body)
 	}
 }

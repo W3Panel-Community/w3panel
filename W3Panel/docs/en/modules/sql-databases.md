@@ -366,9 +366,9 @@ Minimal FastCGI client ("responder" role), because the standard library only has
 Routes (`internal/panel/sitesqlite.go`):
 
 - `POST /site/{domainName}/databases/sqlite` with `action=link` (field `file`) or `action=unlink` (field `id`); its own CSRF token. Linking records the **real path** returned by `Inspect` (a symbolic link to a database of the site links the database itself), then starts the SQLite Adminer if the extension is present. The last unlink stops it.
-- `GET /site/{domainName}/databases/sqlite/{id}/adminer`: extension present, file checked again, service started, `site:database` pair remembered in the session, Adminer cookies cleared, redirect with automatic login (driver `sqlite`, empty server, user = site account, database = absolute path).
+- `GET /site/{domainName}/databases/sqlite/{id}/adminer`: extension present, file checked again, service started, `site:database` pair remembered in the session, Adminer cookies cleared, redirect with automatic login (driver `sqlite`, empty server, user = site account, database = absolute path). Reserved for the **client of the site** (`canOpenSiteSQLite`): an account that sees every site (administrator, site manager) is sent back to the tab with a message, and the role is checked again on every relayed request (`adminerSQLiteRequest`). Reason: this Adminer runs under the site's Linux account, in a directory that account owns, and its response is served on the panel's origin, in the session of whoever opens it; it is worth what the site is worth, so it is not served to a session that has more rights than the site (L395).
 
-The Databases tab (`renderSiteDatabases`, `internal/panel/sitepages.go`) recomputes the state of all linked databases on every display. Deleting a site stops the SQLite Adminer before deleting the account (`internal/siteops/delete.go`); the links go by cascade. There is neither an API nor a `wpanelctl` command for these databases.
+The Databases tab (`renderSiteDatabases`, `internal/panel/sitepages.go`) recomputes the state of all linked databases on every display; it shows the link that opens a database to the client of the site only (`sqliteAdminer`), and a note to the other roles, which can still link and unlink. Deleting a site stops the SQLite Adminer before deleting the account (`internal/siteops/delete.go`); the links go by cascade. There is neither an API nor a `wpanelctl` command for these databases.
 
 ## 10. Entry points
 
@@ -466,6 +466,7 @@ Details and status in [limits-and-findings.md](../development/limits-and-finding
 - L355: names of 6 to 12 characters in a namespace shared across the server;
 - L375: each request relayed with automatic login decrypts the SQL password again;
 - L378: real `pg_dump` then `psql` test on request only;
-- L386: linked SQLite databases (header on 15 bytes, size without `-wal` or `-journal`).
+- L386: linked SQLite databases (header on 15 bytes, size without `-wal` or `-journal`);
+- L395: a site's SQLite Adminer opens for the client of the site only.
 
 **Not verified**: the real behavior of CA certificates (TLS to a remote SQL server) and of installing the PostgreSQL client alone against a remote server; they are only covered by fakes or simulated scripts in the tests read.
