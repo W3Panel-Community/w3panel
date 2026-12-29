@@ -453,22 +453,36 @@ func TestRunDisabledAndLock(t *testing.T) {
 		t.Fatalf("Start : %v", err)
 	}
 	unlock()
-	done := make(chan error, 1)
-	if err := f.svc.Start(func(err error) { done <- err }); err != nil {
-		t.Fatal(err)
-	}
-	// La sauvegarde (désactivée) se termine et libère le verrou.
-	deadline := time.Now().Add(5 * time.Second)
-	for {
+	// ARC2-074 : le bouton lance la sauvegarde même planification coupée, sans rien effacer au
+	// loin (une archive ancienne est pourtant là) ; planification active : la rotation a lieu.
+	f.run.Responses["rclone ls"] = system.FakeResponse{Result: system.Result{Stdout: []byte(`[{"Name":"2020-01-01","IsDir":true}]`)}}
+	for _, enabled := range []bool{false, true} {
+		if _, err := f.db.Exec(`UPDATE config SET value = ? WHERE "key" = 'remote_backup_enabled'`, map[bool]string{true: "1", false: "0"}[enabled]); err != nil {
+			t.Fatal(err)
+		}
+		f.run.Calls, f.dbOK = nil, 0
+		var runErr error
+		f.svc.Spawn = func(work func(context.Context)) { work(ctx) }
+		if err := f.svc.Start(func(err error) { runErr = err }); err != nil || runErr != nil {
+			t.Fatal(err, runErr)
+		}
+		sites, purges := 0, 0
+		for _, c := range f.run.Calls {
+			switch {
+			case c.Program == system.ProgRclone && c.Args[0] == "site":
+				sites++
+			case c.Program == system.ProgRclone && (c.Args[0] == "purge" || c.Args[0] == "ls"):
+				purges++
+			}
+		}
+		if sites == 0 || f.dbOK != 1 || (purges > 0) != enabled {
+			t.Fatalf("planification %v : %d sites, %d bases, %d appels de rotation", enabled, sites, f.dbOK, purges)
+		}
 		u, err := f.svc.lock()
-		if err == nil {
-			u()
-			break
+		if err != nil {
+			t.Fatalf("verrou gardé : %v", err)
 		}
-		if time.Now().After(deadline) {
-			t.Fatal("verrou jamais libéré")
-		}
-		time.Sleep(10 * time.Millisecond)
+		u()
 	}
 }
 

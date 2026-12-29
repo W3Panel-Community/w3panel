@@ -316,7 +316,7 @@ func (p *Panel) remoteBackupDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 // remoteBackupCreate : jeton « create-backup » ; sauvegarde lancée en arrière-plan dans le
-// processus du panneau (refusée si une autre est en cours).
+// processus du panneau, même planification coupée (refusée si une autre est en cours).
 func (p *Panel) remoteBackupCreate(w http.ResponseWriter, r *http.Request) {
 	if !p.tokenOK(w, r, "create-backup") {
 		return
@@ -333,6 +333,7 @@ func (p *Panel) remoteBackupCreate(w http.ResponseWriter, r *http.Request) {
 		if err != nil { // remotebackup.ErrBusy compris
 			p.actionFailed(r, err)
 		} else {
+			p.audit(r, remotebackup.EventRun, map[string]any{"provider": st.Provider})
 			session.From(ctx).AddFlash("success", p.translator(r)("The backup will be started in the background shortly."))
 		}
 	}

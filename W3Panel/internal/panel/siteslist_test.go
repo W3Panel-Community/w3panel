@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 // G-144 : liste des sites, colonne « User » : comptes de rôle Utilisateur rattachés au site,
@@ -58,5 +59,12 @@ func TestSitesListDownBadge(t *testing.T) {
 	matrixLogin(t, e, "bob")
 	if _, body := e.get(t, "/"); strings.Count(body, "data-site-down") != 2 {
 		t.Fatal("badge absent pour le client")
+	}
+	// Une seule connexion à la base : la page ne fait aucune requête pendant le parcours de la
+	// liste, sinon elle s'attendrait elle-même (ARC2-085).
+	db.SetMaxOpenConns(1)
+	e.c.Timeout = 20 * time.Second // l'attente sans fin devient un échec
+	if _, body := e.get(t, "/"); strings.Count(body, "data-site-down") != 2 {
+		t.Fatal("badge absent avec une seule connexion")
 	}
 }

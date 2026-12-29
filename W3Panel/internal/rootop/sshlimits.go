@@ -54,7 +54,7 @@ type SSHLimits struct {
 }
 
 // ParseExemptList lit « a,b,c » (vide : aucune) : adresses ou réseaux canoniques, IPv4 au
-// moins /8, IPv6 au moins /32, sans doublon, SSHExemptMax au plus.
+// moins /8, IPv6 au moins /32, hors boucle locale, sans doublon, SSHExemptMax au plus.
 func ParseExemptList(s string) ([]netip.Prefix, error) {
 	if s == "" {
 		return nil, nil
@@ -81,6 +81,10 @@ func ParseExemptList(s string) ([]netip.Prefix, error) {
 			pfx = netip.PrefixFrom(a, a.BitLen())
 		}
 		if (pfx.Addr().Is4() && pfx.Bits() < 8) || (pfx.Addr().Is6() && pfx.Bits() < 32) || seen[pfx] {
+			return nil, refuse("exception refusée : %q", p)
+		}
+		// Boucle locale et adresse indéterminée : tous les sites du serveur les partagent (ARC2-072).
+		if a := pfx.Addr(); a.IsLoopback() || a.IsUnspecified() || pfx.Contains(netip.IPv6Loopback()) {
 			return nil, refuse("exception refusée : %q", p)
 		}
 		seen[pfx] = true

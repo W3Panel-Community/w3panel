@@ -117,6 +117,7 @@ func (p *Panel) adminFirewallCloudflare(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "The CSRF token is invalid.", http.StatusForbidden)
 		return
 	}
+	extendForLongOperation(w) // une commande ufw par règle et par plage (ARC2-069)
 	on := r.PostFormValue("enable") == "1"
 	if on && p.Cloudflare != nil && len(p.Cloudflare.Ranges()) == 0 {
 		if _, err := p.Cloudflare.Update(ctx); err != nil {
@@ -211,6 +212,7 @@ func (p *Panel) adminFirewallRule(w http.ResponseWriter, r *http.Request) {
 			f.Field(field).Errors = append(f.Field(field).Errors, msgs...)
 		}
 		if f.Valid() {
+			extendForLongOperation(w)
 			var err error
 			event, msg := firewall.EventCreate, "Rule has been added."
 			if rule == nil {
@@ -268,6 +270,7 @@ func (p *Panel) adminFirewallRuleDelete(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if rule != nil {
+		extendForLongOperation(w)
 		var lock *firewall.LockoutError
 		if err := p.Firewall.Delete(ctx, id, peerAddr(r)); errors.As(err, &lock) {
 			session.From(ctx).AddFlash("danger", lock.Error())

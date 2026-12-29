@@ -125,6 +125,7 @@ const (
 	EventCreate = "REMOTE_BACKUP_CREATE"
 	EventEdit   = "REMOTE_BACKUP_EDIT"
 	EventDelete = "REMOTE_BACKUP_DELETE"
+	EventRun    = "REMOTE_BACKUP_RUN" // lancement à la main (bouton « Create Backup »)
 )
 
 // MsgCredentials : message des validateurs *Credentials.

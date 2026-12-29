@@ -191,9 +191,11 @@ Add / Update / Delete
             ├─ apply(before, after): add all planned rules, UDP 443,
             │    then remove the rules that disappeared, then "ufw enable" if inactive;
             │    empty list: "ufw disable" first, then removals
-            ├─ failure: apply(after, before) to go back
-            └─ database write (DB.InTx); failure: apply(after, before)
+            ├─ database write (DB.InTx)
+            └─ failure of UFW or of the database: apply(after, before) to go back
 ```
+
+Once past the safeguard, applying, the database write and the rollback no longer depend on the request (`system.UndoContext`, 5 minutes each for the change and the way back): closing the browser midway no longer leaves UFW between two rule lists. A failed rollback is stated in the error.
 
 Adding before removing guarantees that no intermediate state is more closed than the starting or final state. A rule added by hand in UFW is never deleted by the panel (L219).
 
@@ -245,6 +247,7 @@ The panel's login limiter and its settings (Security > Login Protection) are des
 
 - **Panel startup** (`internal/app/app.go`): `auth.NewLimiter()` and a `loginprotection.Set` are created, then `loginprotection.Load` applies the settings to the limiter and loads the exceptions. `account.Service.Exempt` queries the `Set` on every login attempt. The cap of 50 failures per account is fixed (`loginUserMax` in `internal/account/account.go`).
 - **SSH and FTP**: the commands come from `system.SSHDLimits`, `system.SSHDClearPenalties` and the ProFTPD commands of `internal/system`, run by `w3panel-root sshd …` and `w3panel-root proftpd …`.
+- **Loopback**: it is never an exception, because all the sites of the server share `127.0.0.1`. `AddException` repeats the check of `ParseAddress` (`CheckException`), and "Unblock and add to the exceptions" is refused before anything is unblocked; `w3panel-root` refuses these addresses too (`ParseExemptList`).
 - **Writing the exceptions**: `UpdateExceptions` serializes read, change and write with an in-process lock (`editMu`).
 - **Panel**: `internal/panel/loginprotection.go`, pages under `/admin/security/login-protection`.
 - **wpanelctl**: `login-protection:apply` (`internal/cli/loginprotection.go`), run by `w3panel-setup`.

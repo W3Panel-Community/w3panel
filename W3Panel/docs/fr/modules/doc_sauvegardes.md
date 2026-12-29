@@ -51,13 +51,15 @@ Déroulé d'une passe de sauvegarde distante (`remotebackup.Service.run`) :
 ```text
 wpanelctl remote-backup:create (cron) ou bouton « Create Backup »
   └─ verrou remote-backup.lock (flock exclusif, sans attente ; sinon ErrBusy)
-      ├─ réglages remote_backup_* (table config) ; désactivé ou absent : fin
+      ├─ réglages remote_backup_* (table config) ; absent : fin ; planification désactivée : fin pour le cron
       ├─ heure du serveur (clé config timezone) → dossier <AAAA-MM-JJ>/<HH.MM>
       ├─ archive système : w3panel-rclone system (clé age exigée, sinon notification)
       ├─ dumps locaux de toutes les bases (backup.Databases.BackupAll)
       ├─ pour chaque site non exclu : w3panel-rclone site → <date>/<heure>/home/<compte>/backup.tar[.age]
-      └─ rotation (w3panel-rclone ls + purge) seulement si aucun échec dans la passe
+      └─ rotation (w3panel-rclone ls + purge) seulement si aucun échec dans la passe et planification active
 ```
+
+« Create Backup » lance la passe même si « Enable Remote Backup » est décoché : la case commande la planification, pas le bouton. Dans ce cas la rotation n'a pas lieu : une sauvegarde faite à la main n'efface aucune archive. La commande du cron et `POST /host/backups` ne font rien quand la case est décochée.
 
 ## internal/backup : dumps locaux, export et import
 
@@ -553,7 +555,7 @@ instantané automatique chez un fournisseur n'est activé (`taskstate.CheckOffSe
 
 Événements d'audit : `REMOTE_BACKUP_CREATE`, `REMOTE_BACKUP_EDIT`, `REMOTE_BACKUP_DELETE` (données de
 `EventData`, sans secret, avec `encrypted`), `REMOTE_BACKUP_RESTORE`, `REMOTE_BACKUP_KEY_FILE`,
-`SITE_DATABASE_IMPORT`, `ADMIN_CLOUD_PROVIDER_UPDATE`, et pour les hébergeurs (`internal/panel/cloud.go`)
+`REMOTE_BACKUP_RUN` (bouton « Create Backup »), `SITE_DATABASE_IMPORT`, `ADMIN_CLOUD_PROVIDER_UPDATE`, et pour les hébergeurs (`internal/panel/cloud.go`)
 `CredEvent` (`HETZNER_API_TOKEN_UPDATE`, `AWS_ACCESS_KEYS_UPDATE`…),
 `<EventPrefix>_<SNAPSHOTS|IMAGES>_SETTINGS_UPDATE`, `<EventPrefix>_<SNAPSHOT|IMAGE>_CREATE` et
 `<EventPrefix>_<SNAPSHOT|IMAGE>_DELETE` (par exemple `ZFS_SNAPSHOT_CREATE`, `AWS_IMAGE_DELETE`).

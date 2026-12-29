@@ -11,6 +11,7 @@ import (
 	"w3panel/internal/account"
 	"w3panel/internal/remotebackup"
 	"w3panel/internal/system"
+	"w3panel/internal/taskstate"
 )
 
 func remoteBackupEnv(t *testing.T) (*env, *system.Fake) {
@@ -125,14 +126,18 @@ func TestRemoteBackupPages(t *testing.T) {
 	if createURL == "" || delURL == "" {
 		t.Fatal("boutons absents")
 	}
+	// Planification coupée : le bouton lance quand même la sauvegarde, notée au journal (ARC2-074).
+	e.p.RemoteBackup.Spawn = func(work func(context.Context)) { work(context.Background()) }
 	e.action(t, createURL, createTok)
+	if _, done, err := taskstate.Last(context.Background(), e.p.DB, taskstate.RemoteBackup); err != nil || !done || eventCount(e, remotebackup.EventRun) != 1 {
+		t.Fatalf("sauvegarde non faite ou non notée : %v %v", done, err)
+	}
 	if _, body := e.get(t, "/admin/remote-backup/edit/amazon-s3"); !strings.Contains(body, "The backup will be started in the background shortly.") {
 		t.Fatal("lancement")
 	}
 	if resp, _ := e.action(t, "/admin/remote-backup/delete", "faux"); resp.StatusCode != 403 {
 		t.Fatal("suppression sans jeton")
 	}
-	time.Sleep(50 * time.Millisecond) // sauvegarde désactivée : se termine aussitôt
 	if resp, _ := e.action(t, delURL, delTok); resp.Header.Get("Location") != "/admin/remote-backup" || eventCount(e, remotebackup.EventDelete) != 1 {
 		t.Fatal("suppression")
 	}

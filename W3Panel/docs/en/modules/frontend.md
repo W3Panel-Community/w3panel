@@ -380,7 +380,7 @@ Automatic checks: `TestModernPagesCSP` and `checkModernHTML` (`internal/panel/mo
 | `src/behaviors.test.js` | 17 | `generatePassword`, `passwordLength`, `appendToList`, `hashValue`, `themeCookie`, `siteNavCookie`, `siteNavShown`, `siteNavFit`, `fetchHtmlInto`, `applyDisableUnless`, `showWhenVisible`, `needsPassphrase`, `filterRows`, `checkColumn`, `busyButton`, `markBusy`, `clearBusy`, `progressLabel` |
 | `src/charts.test.js` | 11 | `chartConfig`, `chartData`, `formatValue`, `tickLimit`, `withAlpha`, `PALETTE` |
 | `src/console.test.js` | 5 | `socketURL`, `parseOSC7`, `ctrlChar`, `chunks`, `endMessage`, `keySequences` |
-| `src/filemanager.test.js` | 5 | `describeMode`, `modeIsRisky`, `errorText`, `extOf`, `humanSize`, `parentOf` |
+| `src/filemanager.test.js` | 10 | `describeMode`, `modeIsRisky`, `errorText`, `extOf`, `humanSize`, `parentOf`; expired session (`leftBackend`, `request`, `saveEdit`, `edit`, `uploadError`) |
 | `src/phpversions.test.js` | 4 | `startOutcome`, `jobDone`, `offerOutcome` |
 | `src/sqlitepicker.test.js` | 4 | `decodeEntities`, `selectable`, `crumbs`, `visible` |
 | `src/remotebackup.test.js` | 3 | `hostKeyOutcome`, `installRemoteBackup` |

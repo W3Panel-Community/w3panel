@@ -256,6 +256,23 @@ func TestModulesSiteAccessPerModule(t *testing.T) {
 			t.Fatalf("module %q : %s", name, r.Header.Get("Location"))
 		}
 	}
+	// Liste des sites illisible : rien n'est remplacé, pas de succès annoncé (ARC2-075).
+	e.get(t, modulesPage) // affiche et efface les messages des envois précédents
+	rename := func(from, to string) {
+		t.Helper()
+		if _, err := e.p.DB.Exec(`ALTER TABLE site RENAME COLUMN ` + from + ` TO ` + to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rename("type", "type_absent")
+	post(url.Values{"name": {"demo"}, "site[demo][]": {strconv.FormatInt(a, 10)}})
+	rename("type_absent", "type")
+	if !allowed("demo", a) {
+		t.Fatal("liste des sites illisible : accès retiré")
+	}
+	if _, body = e.get(t, modulesPage); strings.Contains(body, "Access to the modules by site has been saved.") {
+		t.Fatal("liste des sites illisible : enregistrement annoncé")
+	}
 	// Module désactivé : ni accordéon ni enregistrement.
 	if err := e.p.moduleManager().Disable(t.Context(), "demo"); err != nil {
 		t.Fatal(err)

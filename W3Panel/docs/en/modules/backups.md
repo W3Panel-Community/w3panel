@@ -51,13 +51,15 @@ Flow of a remote backup pass (`remotebackup.Service.run`):
 ```text
 wpanelctl remote-backup:create (cron) or "Create Backup" button
   └─ lock remote-backup.lock (exclusive flock, no waiting; otherwise ErrBusy)
-      ├─ remote_backup_* settings (config table); disabled or missing: stop
+      ├─ remote_backup_* settings (config table); missing: stop; schedule disabled: stop for the cron
       ├─ server time (config key timezone) → folder <YYYY-MM-DD>/<HH.MM>
       ├─ system archive: w3panel-rclone system (age key required, otherwise notification)
       ├─ local dumps of all databases (backup.Databases.BackupAll)
       ├─ for each non-excluded site: w3panel-rclone site → <date>/<time>/home/<account>/backup.tar[.age]
-      └─ rotation (w3panel-rclone ls + purge) only if no failure occurred in the pass
+      └─ rotation (w3panel-rclone ls + purge) only if no failure occurred in the pass and the schedule is enabled
 ```
+
+"Create Backup" runs the pass even if "Enable Remote Backup" is unticked: the box controls the schedule, not the button. In that case there is no rotation: a backup made by hand deletes no archive. The cron command and `POST /host/backups` do nothing when the box is unticked.
 
 ## internal/backup: local dumps, export and import
 
@@ -553,7 +555,7 @@ automatic snapshot at a provider is enabled (`taskstate.CheckOffServer`).
 
 Audit events: `REMOTE_BACKUP_CREATE`, `REMOTE_BACKUP_EDIT`, `REMOTE_BACKUP_DELETE` (data from
 `EventData`, without secrets, with `encrypted`), `REMOTE_BACKUP_RESTORE`, `REMOTE_BACKUP_KEY_FILE`,
-`SITE_DATABASE_IMPORT`, `ADMIN_CLOUD_PROVIDER_UPDATE`, and for the hosting providers (`internal/panel/cloud.go`)
+`REMOTE_BACKUP_RUN` ("Create Backup" button), `SITE_DATABASE_IMPORT`, `ADMIN_CLOUD_PROVIDER_UPDATE`, and for the hosting providers (`internal/panel/cloud.go`)
 `CredEvent` (`HETZNER_API_TOKEN_UPDATE`, `AWS_ACCESS_KEYS_UPDATE`…),
 `<EventPrefix>_<SNAPSHOTS|IMAGES>_SETTINGS_UPDATE`, `<EventPrefix>_<SNAPSHOT|IMAGE>_CREATE` and
 `<EventPrefix>_<SNAPSHOT|IMAGE>_DELETE` (for example `ZFS_SNAPSHOT_CREATE`, `AWS_IMAGE_DELETE`).

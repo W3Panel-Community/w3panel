@@ -204,6 +204,31 @@ func TestLoginProtectionLocalAddress(t *testing.T) {
 	if _, body := local.get(t, loginProtectionPage+"/exceptions"); !strings.Contains(body, "The local address of the server cannot be an exception") {
 		t.Error("message de refus absent")
 	}
+	// Débloquer avec « ajouter aux exceptions » : bouton absent pour la boucle locale, et la demande
+	// envoyée quand même est refusée sans rien débloquer (ARC2-072).
+	block := func(addr string) {
+		for range 5 {
+			e.p.Accounts.Limiter.Reserve(e.p.Now(), auth.Key{Name: "login-ip:" + addr})
+		}
+	}
+	block("127.0.0.1")
+	block("198.51.100.7")
+	_, body := local.get(t, loginProtectionPage+"/blocked")
+	if strings.Count(body, "data-lp-blocked=") != 2 || strings.Count(body, `name="add" value="1"`) != 1 {
+		t.Fatalf("adresses bloquées :\n%s", body)
+	}
+	local.post(t, loginProtectionPage+"/blocked/unblock", url.Values{"_token": {token}, "service": {"panel"}, "address": {"127.0.0.1"}, "add": {"1"}})
+	if l, _ := loginprotection.LoadExceptions(t.Context(), e.p.DB); len(l) != 0 || e.p.LoginExceptions.Contains("127.0.0.1") {
+		t.Fatalf("boucle locale enregistrée par le déblocage : %+v", l)
+	}
+	if _, body := local.get(t, loginProtectionPage+"/blocked"); !strings.Contains(body, "The local address of the server cannot be an exception") || !strings.Contains(body, `"panel:127.0.0.1"`) {
+		t.Error("refus : message absent ou adresse débloquée")
+	}
+	// Débloquer seulement : toujours permis.
+	local.post(t, loginProtectionPage+"/blocked/unblock", url.Values{"_token": {token}, "service": {"panel"}, "address": {"127.0.0.1"}})
+	if _, body := local.get(t, loginProtectionPage+"/blocked"); strings.Contains(body, `"panel:127.0.0.1"`) {
+		t.Error("boucle locale toujours bloquée")
+	}
 }
 
 // Adresses bloquées : plus récentes d'abord, 20 par page puis « afficher plus », recherche,

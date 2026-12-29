@@ -409,6 +409,31 @@ func tabTypes(tm module.SiteTabsModule) []string {
 	return out
 }
 
+// moduleSite : site dans l'accordéon « Sites » d'un module.
+type moduleSite struct {
+	id               int64
+	domain, typ, usr string
+}
+
+// moduleSites lit tous les sites, par domaine. Une lecture incomplète est une erreur : la liste
+// sert à remplacer les accès d'un module, et un site manquant y perdrait le sien (ARC2-075).
+func (p *Panel) moduleSites(ctx context.Context) ([]moduleSite, error) {
+	rows, err := p.DB.QueryContext(ctx, `SELECT id, domain_name, type, user FROM site ORDER BY domain_name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var all []moduleSite
+	for rows.Next() {
+		var s moduleSite
+		if err := rows.Scan(&s.id, &s.domain, &s.typ, &s.usr); err != nil {
+			return nil, err
+		}
+		all = append(all, s)
+	}
+	return all, rows.Err()
+}
+
 // moduleSiteAccess : accordéon « Sites » de la carte de chaque module activé à onglet de site
 // (G-350, refait par G-418 : une liste par module au lieu d'une colonne par module). Par module :
 // tous les sites, ceux où il est permis d'abord, puis par domaine ; case grisée pour un type de
@@ -423,25 +448,8 @@ func (p *Panel) moduleSiteAccess(r *http.Request) (map[string]any, error) {
 	if len(mods) == 0 {
 		return out, nil
 	}
-	type siteRow struct {
-		id               int64
-		domain, typ, usr string
-	}
-	var all []siteRow
-	rows, err := p.DB.QueryContext(ctx, `SELECT id, domain_name, type, user FROM site ORDER BY domain_name`)
+	all, err := p.moduleSites(ctx)
 	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		var s siteRow
-		if err := rows.Scan(&s.id, &s.domain, &s.typ, &s.usr); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		all = append(all, s)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	for _, tm := range mods {
@@ -496,18 +504,16 @@ func (p *Panel) adminModulesSites(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	back = modulesPage + "?open=" + url.QueryEscape(name) + "#module-" + name
+	sites, err := p.moduleSites(ctx)
+	if err != nil {
+		p.actionFailed(r, err)
+		http.Redirect(w, r, back, http.StatusFound)
+		return
+	}
 	types := map[int64]string{}
 	domains := map[int64]string{}
-	rows, err := p.DB.QueryContext(ctx, `SELECT id, domain_name, type FROM site`)
-	if err == nil {
-		for rows.Next() {
-			var id int64
-			var d, t string
-			if rows.Scan(&id, &d, &t) == nil {
-				types[id], domains[id] = t, d
-			}
-		}
-		rows.Close()
+	for _, site := range sites {
+		types[site.id], domains[site.id] = site.typ, site.domain
 	}
 	want := map[string]map[int64]bool{}
 	for _, tm := range mods {

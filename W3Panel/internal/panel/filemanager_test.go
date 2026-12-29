@@ -56,6 +56,12 @@ func TestFileManagerFlow(t *testing.T) {
 			t.Errorf("fenêtre des permissions : %q absent", want)
 		}
 	}
+	// Session expirée (ARC2-068) : message en attribut, et erreur visible dans la fenêtre d'édition.
+	for _, want := range []string{`data-t-expired="Your session has expired: this action was not done.`, `data-editor-error`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("session expirée : %q absent", want)
+		}
+	}
 	// Ancienne application Webix : retirée (licence commerciale, L71, G-038).
 	if resp, _ := e.get(t, "/file-manager/"); resp.StatusCode != 404 {
 		t.Fatalf("/file-manager/ : %d", resp.StatusCode)
@@ -189,6 +195,32 @@ type uploadScannerFunc func(user string, content []byte) string
 
 func (f uploadScannerFunc) ScanUpload(_ context.Context, user string, content []byte) string {
 	return f(user, content)
+}
+
+// ARC2-067 : fichier qui n'est pas en UTF-8 : refusé par l'éditeur, jamais transformé.
+func TestFileManagerNotUTF8(t *testing.T) {
+	e, run := fmEnv(t)
+	const path = "/site/www.example.test/file-manager/backend/"
+	content := func(data string) {
+		run.Responses["gestionnaire de fichiers : base64"] = system.FakeResponse{Result: system.Result{Stdout: []byte(base64.StdEncoding.EncodeToString([]byte(data)))}}
+	}
+	content("caf\xe9 \x80") // ISO-8859-1 / Windows-1252
+	resp, body := e.get(t, path+"text?id=/htdocs/x.html")
+	var got map[string]any
+	if resp.StatusCode != http.StatusUnsupportedMediaType || json.Unmarshal([]byte(body), &got) != nil || got["error"] != filemanager.ErrNotUTF8.Error() {
+		t.Fatalf("fichier ISO-8859-1 : %d %q", resp.StatusCode, body)
+	}
+	// Téléchargement : toujours possible, octets intacts.
+	if resp, body := e.get(t, path+"direct?id=/htdocs/x.html&download"); resp.StatusCode != 200 || body != "caf\xe9 \x80" {
+		t.Fatalf("téléchargement : %d %q", resp.StatusCode, body)
+	}
+	// UTF-8, y compris « � » déjà présent dans le fichier : ouvert tel quel.
+	for _, data := range []string{"café €\r\nfin", "d\uFFFDjà", ""} {
+		content(data)
+		if resp, body := e.get(t, path+"text?id=/htdocs/x.html"); resp.StatusCode != 200 || body != data {
+			t.Fatalf("%q : %d %q", data, resp.StatusCode, body)
+		}
+	}
 }
 
 // G-273 (LP-AUDIT-179 c) : deux onglets sur deux sites dans la même session. La page du second

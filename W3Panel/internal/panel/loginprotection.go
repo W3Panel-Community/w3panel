@@ -423,7 +423,8 @@ func (p *Panel) lpAddException(r *http.Request, e loginprotection.Exception) boo
 		return loginprotection.AddException(l, e)
 	})
 	switch {
-	case errors.Is(err, loginprotection.ErrDuplicate), errors.Is(err, loginprotection.ErrTooMany):
+	case errors.Is(err, loginprotection.ErrDuplicate), errors.Is(err, loginprotection.ErrTooMany),
+		errors.Is(err, loginprotection.ErrLocal), errors.Is(err, loginprotection.ErrNetworkWide), errors.Is(err, loginprotection.ErrAddress):
 		p.lpFlashError(r, err)
 		return false
 	case err != nil:
@@ -550,7 +551,7 @@ func (p *Panel) lpBlocked(w http.ResponseWriter, r *http.Request) {
 	rows := make([]map[string]any, len(shown))
 	for i, e := range shown {
 		rows[i] = map[string]any{"service": e.Service, "serviceName": e.ServiceName, "address": e.Address,
-			"since": lpTime(e.Since), "until": lpTime(e.Until)}
+			"since": lpTime(e.Since), "until": lpTime(e.Until), "canExempt": loginprotection.CanExempt(e.Address)}
 	}
 	data["blocked"] = rows
 	data["sshBlocked"] = slices.ContainsFunc(all, func(e lpBlockedEntry) bool { return e.Service == lpServiceSSH })
@@ -604,6 +605,14 @@ func (p *Panel) lpUnblock(w http.ResponseWriter, r *http.Request) {
 		p.lpFlashError(r, loginprotection.ErrAddress)
 		http.Redirect(w, r, back, http.StatusFound)
 		return
+	}
+	// Exception interdite (boucle locale) : refusée avant de débloquer quoi que ce soit.
+	if add {
+		if err := loginprotection.CheckException(target); err != nil {
+			p.lpFlashError(r, err)
+			http.Redirect(w, r, back, http.StatusFound)
+			return
+		}
 	}
 	address := loginprotection.FormatPrefix(target)
 	switch {

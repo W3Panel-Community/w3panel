@@ -394,6 +394,10 @@ func (p *Panel) sites(w http.ResponseWriter, r *http.Request) {
 			FROM site s JOIN user_sites us ON us.site_id = s.id LEFT JOIN w3panel_site_uptime u ON u.site_id = s.id WHERE us.user_id = ? ORDER BY s.domain_name ASC`
 		args = append(args, u.ID)
 	}
+	// Fuseau lu avant le curseur : userLocation interroge la base, et une requête faite pendant le
+	// parcours prend une seconde connexion ; quelques affichages simultanés vidaient la réserve de
+	// connexions et s'attendaient les uns les autres (ARC2-085).
+	loc := p.userLocation(r)
 	rows, err := p.DB.QueryContext(r.Context(), query, args...)
 	if err != nil {
 		p.renderInternalError(w, r, err)
@@ -418,7 +422,7 @@ func (p *Panel) sites(w http.ResponseWriter, r *http.Request) {
 		if down == 1 {
 			v["down"] = uptime.Describe(lastCode, lastError)
 			if downSince.Valid {
-				v["downSince"] = downSince.Time.In(p.userLocation(r)).Format(dateTimeLayout)
+				v["downSince"] = downSince.Time.In(loc).Format(dateTimeLayout)
 			}
 		}
 		sites = append(sites, v)

@@ -191,9 +191,11 @@ Add / Update / Delete
             ├─ apply(avant, après) : ajout de toutes les règles prévues, UDP 443,
             │    puis retrait des règles disparues, puis « ufw enable » si inactif ;
             │    liste vide : « ufw disable » d'abord, puis retraits
-            ├─ échec : apply(après, avant) pour revenir
-            └─ écriture de la base (DB.InTx) ; échec : apply(après, avant)
+            ├─ écriture de la base (DB.InTx)
+            └─ échec d'UFW ou de la base : apply(après, avant) pour revenir
 ```
+
+Passé le garde-fou, l'application, l'écriture de la base et le retour arrière ne dépendent plus de la requête (`system.UndoContext`, 5 minutes chacun pour l'aller et le retour) : fermer le navigateur en cours de route ne laisse plus UFW entre deux listes de règles. Un retour arrière manqué est dit dans l'erreur.
 
 Ajouter avant de retirer garantit qu'aucun état intermédiaire n'est plus fermé que l'état de départ ou d'arrivée. Une règle ajoutée à la main dans UFW n'est jamais effacée par le panneau (L219).
 
@@ -245,6 +247,7 @@ Table `config`, valeurs JSON, sans migration : `loginprotection.panel`, `loginpr
 
 - **Démarrage du panneau** (`internal/app/app.go`) : `auth.NewLimiter()` et un `loginprotection.Set` sont créés, puis `loginprotection.Load` applique les réglages au limiteur et charge les exceptions. `account.Service.Exempt` interroge le `Set` à chaque tentative de connexion. Le plafond de 50 échecs par compte est fixe (`loginUserMax` dans `internal/account/account.go`).
 - **SSH et FTP** : les commandes viennent de `system.SSHDLimits`, `system.SSHDClearPenalties` et des commandes ProFTPD de `internal/system`, exécutées par `w3panel-root sshd …` et `w3panel-root proftpd …`.
+- **Boucle locale** : elle n'est jamais une exception, car tous les sites du serveur partagent `127.0.0.1`. `AddException` refait le contrôle de `ParseAddress` (`CheckException`), et « Débloquer et ajouter aux exceptions » est refusé avant de débloquer quoi que ce soit ; `w3panel-root` refuse aussi ces adresses (`ParseExemptList`).
 - **Écriture des exceptions** : `UpdateExceptions` sérialise lecture, changement et écriture par un verrou du processus (`editMu`).
 - **Panneau** : `internal/panel/loginprotection.go`, pages sous `/admin/security/login-protection`.
 - **wpanelctl** : `login-protection:apply` (`internal/cli/loginprotection.go`), lancé par `w3panel-setup`.

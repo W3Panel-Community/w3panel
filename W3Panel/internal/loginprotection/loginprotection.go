@@ -226,9 +226,28 @@ func LoadExceptions(ctx context.Context, db *store.DB) ([]Exception, error) {
 	return out, bad
 }
 
-// AddException ajoute e à la liste (copie) : refus d'un doublon exact et au-delà de
-// MaxExceptions.
+// CheckException refuse un préfixe que ParseAddress refuserait (boucle locale, réseau trop
+// large), d'où qu'il vienne : la page Adresses bloquées ne passe pas par une saisie (ARC2-072).
+func CheckException(p netip.Prefix) error {
+	if !p.IsValid() {
+		return ErrAddress
+	}
+	_, err := ParseAddress(p.String())
+	return err
+}
+
+// CanExempt indique si l'adresse ou le réseau s peut devenir une exception.
+func CanExempt(s string) bool {
+	_, err := ParseAddress(s)
+	return err == nil
+}
+
+// AddException ajoute e à la liste (copie) : refus d'une adresse interdite (CheckException),
+// d'un doublon exact et au-delà de MaxExceptions.
 func AddException(list []Exception, e Exception) ([]Exception, error) {
+	if err := CheckException(e.Prefix); err != nil {
+		return list, err
+	}
 	for _, x := range list {
 		if x.Prefix == e.Prefix {
 			return list, ErrDuplicate

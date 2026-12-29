@@ -165,6 +165,18 @@ func TestExceptions(t *testing.T) {
 	if nilSet.Contains("203.0.113.10") {
 		t.Error("ensemble nil")
 	}
+	// Exception construite sans ParseAddress (page Adresses bloquées) : mêmes refus (ARC2-072).
+	for s, want := range map[string]error{"127.0.0.1/32": ErrLocal, "::1/128": ErrLocal, "::/64": ErrLocal, "0.0.0.0/32": ErrLocal, "10.0.0.0/7": ErrNetworkWide} {
+		if got, err := AddException(list, Exception{Prefix: netip.MustParsePrefix(s)}); !errors.Is(err, want) || len(got) != 2 {
+			t.Errorf("%s : %v, %d exceptions", s, err, len(got))
+		}
+		if CanExempt(s) {
+			t.Errorf("%s : proposée", s)
+		}
+	}
+	if _, err := AddException(list, Exception{}); !errors.Is(err, ErrAddress) || !CanExempt("203.0.113.10") {
+		t.Errorf("préfixe vide : %v", err)
+	}
 	next, ok := RemoveException(list, mustParse(t, "203.0.113.10"))
 	if !ok || len(next) != 1 || len(list) != 2 {
 		t.Fatalf("retrait : %v %+v", ok, next)

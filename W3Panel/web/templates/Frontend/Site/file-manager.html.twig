@@ -33,6 +33,7 @@
   data-t-extract="{{ t("Extract") }}" data-t-folder="{{ t("Folder") }}" data-t-delete="{{ t("Delete") }}"
   data-t-copy="{{ t("Copy") }}" data-t-move="{{ t("Move") }}" data-t-compress="{{ t("Compress") }}"
   data-t-destination="{{ t("Destination") }}" data-t-saved="{{ t("Saved") }}"
+  data-t-expired="{{ t("Your session has expired: this action was not done. Copy your unsaved changes, sign in again, then reload this page.") }}"
   @dragover.prevent @drop.prevent="dropFiles">
 
   <div class="card-header gap-y-3">
@@ -157,6 +158,8 @@
         <button type="button" class="btn btn-primary btn-sm" @click="saveEdit" :disabled="editing.saving">{{ t("Save") }}</button>
       </div>
     </div>
+    {#- L'alerte de la page est derrière cette fenêtre : l'échec d'un enregistrement s'affiche aussi ici. -#}
+    <div class="alert alert-danger mx-5 my-3" role="alert" x-show="error" x-cloak data-editor-error>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div x-text="error"></div></div>
     <div class="h-[70vh]" x-ref="editorHost"></div>
   </dialog>
 </section>

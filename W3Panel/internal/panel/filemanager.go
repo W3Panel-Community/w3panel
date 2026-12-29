@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"w3panel/internal/antivirus"
 	"w3panel/internal/filemanager"
@@ -131,6 +132,8 @@ func writeFileManagerError(w http.ResponseWriter, err error) {
 		status = http.StatusRequestEntityTooLarge
 	case filemanager.ErrTooManyFiles:
 		status = http.StatusUnprocessableEntity
+	case filemanager.ErrNotUTF8:
+		status = http.StatusUnsupportedMediaType
 	}
 	writeFileManagerFailure(w, status, fe.Error())
 }
@@ -239,12 +242,19 @@ func (p *Panel) fileManagerGet(w http.ResponseWriter, r *http.Request) {
 			writeFileManagerError(w, editorError(err))
 			return
 		}
+		// Contenu renvoyé tel quel, ou refusé : l'éditeur ne connaît que l'UTF-8. Les octets
+		// invalides étaient remplacés par « � », et l'enregistrement écrivait ces remplacements à la
+		// place des accents d'un fichier ISO-8859-1 (ARC2-067).
+		if !utf8.Valid(c.Data) {
+			writeFileManagerError(w, filemanager.ErrNotUTF8)
+			return
+		}
 		// Le PHP renvoyait le contenu en text/html sur l'origine du panneau.
 		h := w.Header()
 		h.Set("Content-Type", "text/plain; charset=utf-8")
 		h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 		h.Set("Cache-Control", "no-store")
-		_, _ = w.Write([]byte(strings.ToValidUTF8(string(c.Data), "�")))
+		_, _ = w.Write(c.Data)
 	case "direct":
 		c, err := fm.Read(r.Context(), j, id)
 		if err != nil {

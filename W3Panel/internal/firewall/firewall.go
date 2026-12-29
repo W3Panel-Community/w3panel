@@ -16,7 +16,8 @@
 // Écarts avec le PHP : sources et ports contrôlés strictement (la source était insérée sans
 // échappement dans une commande shell lancée en root : « 1.2.3.4/24;commande » passait le
 // contrôle) ; la base n'est modifiée qu'après une application réussie, sinon UFW est remis
-// dans l'état des règles précédentes ; règle en double refusée ; supprimer une règle FTP
+// dans l'état des règles précédentes ; une fois commencée, une modification va au bout même si
+// le navigateur est fermé (ARC2-069) ; règle en double refusée ; supprimer une règle FTP
 // supprime aussi sa règle de ports passifs (même source), si aucune autre règle FTP de cette
 // source ne reste.
 package firewall
@@ -348,8 +349,9 @@ func (s *Service) apply(ctx context.Context, fromState, toState state) error {
 // Liste refusée par le garde-fou : rien n'est lancé (LockoutError). Si UFW refuse, UFW est
 // remis dans l'état des règles actuelles et la base n'est pas modifiée. Filtrage Cloudflare
 // actif : les règles HTTP et HTTPS ouvertes à tous sont posées dans UFW sur les plages de
-// Cloudflare (Effective).
-func (s *Service) change(ctx context.Context, from netip.Addr, next func([]Rule) []Rule, write func(tx *sql.Tx) error) error {
+// Cloudflare (Effective). write écrit la base avec le contexte qui lui est donné, pas celui de
+// la requête (transition).
+func (s *Service) change(ctx context.Context, from netip.Addr, next func([]Rule) []Rule, write func(ctx context.Context, tx *sql.Tx) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	current, err := s.List(ctx)
@@ -366,25 +368,33 @@ func (s *Service) change(ctx context.Context, from netip.Addr, next func([]Rule)
 
 // transition : garde-fou sur les règles posées dans UFW, application, puis écriture de la base
 // (si write) ; retour à before si UFW ou la base refuse.
-func (s *Service) transition(ctx context.Context, from netip.Addr, before, after state, write func(tx *sql.Tx) error) error {
+//
+// Passé le garde-fou, rien ne dépend plus de la requête : navigateur fermé ou délai de la
+// requête dépassé au milieu d'une vingtaine de commandes, la modification et son retour arrière
+// s'arrêtaient ensemble, et UFW restait entre deux listes, en désaccord avec la base (ARC2-069).
+func (s *Service) transition(ctx context.Context, from netip.Addr, before, after state, write func(ctx context.Context, tx *sql.Tx) error) error {
 	if err := s.guard(before.rules, after.rules, from); err != nil {
 		return err
 	}
-	if err := s.apply(ctx, before, after); err != nil {
-		if rerr := s.apply(ctx, after, before); rerr != nil {
-			return fmt.Errorf("%w (retour aux règles précédentes impossible : %v)", err, rerr)
-		}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if write == nil {
+	work, cancel := system.UndoContext(ctx)
+	defer cancel()
+	err := s.apply(work, before, after)
+	if err == nil && write != nil {
+		err = s.DB.InTx(work, func(tx *sql.Tx) error { return write(work, tx) })
+	}
+	if err == nil {
 		return nil
 	}
-	if err := s.DB.InTx(ctx, write); err != nil {
-		// La base n'a pas changé : UFW est remis en accord avec elle.
-		_ = s.apply(ctx, after, before)
-		return err
+	// La base n'a pas changé : UFW est remis en accord avec elle, dans un délai neuf.
+	undo, cancelUndo := system.UndoContext(ctx)
+	defer cancelUndo()
+	if rerr := s.apply(undo, after, before); rerr != nil {
+		return fmt.Errorf("%w (retour aux règles précédentes impossible : %v)", err, rerr)
 	}
-	return nil
+	return err
 }
 
 // dryRun vérifie une règle avec UFW sans l'appliquer.
@@ -432,7 +442,7 @@ func (s *Service) Add(ctx context.Context, r Rule, from netip.Addr) error {
 		added = append(added, passive)
 	}
 	now := store.FormatTime(s.now())
-	return s.change(ctx, from, func(cur []Rule) []Rule { return sortedRules(append(cur, added...)) }, func(tx *sql.Tx) error {
+	return s.change(ctx, from, func(cur []Rule) []Rule { return sortedRules(append(cur, added...)) }, func(ctx context.Context, tx *sql.Tx) error {
 		for _, a := range added {
 			if _, err := tx.ExecContext(ctx, `INSERT INTO firewall_rule (created_at, updated_at, port_range, source, description) VALUES (?, ?, ?, ?, ?)`,
 				now, now, a.PortRange, a.Source, nullable(a.Description)); err != nil {
@@ -465,7 +475,7 @@ func (s *Service) Update(ctx context.Context, r Rule, from netip.Addr) error {
 			}
 		}
 		return sortedRules(cur)
-	}, func(tx *sql.Tx) error {
+	}, func(ctx context.Context, tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE firewall_rule SET port_range = ?, source = ?, description = ?, updated_at = ? WHERE id = ?`,
 			r.PortRange, r.Source, nullable(r.Description), store.FormatTime(s.now()), r.ID)
 		return err
@@ -498,7 +508,7 @@ func (s *Service) Delete(ctx context.Context, id int64, from netip.Addr) error {
 			}
 		}
 		return out
-	}, func(tx *sql.Tx) error {
+	}, func(ctx context.Context, tx *sql.Tx) error {
 		for d := range ids {
 			if _, err := tx.ExecContext(ctx, `DELETE FROM firewall_rule WHERE id = ?`, d); err != nil {
 				return err
@@ -649,13 +659,13 @@ func (s *Service) SetCloudflareOnly(ctx context.Context, on bool, from netip.Add
 	if on {
 		value = "1"
 	}
-	write := func(tx *sql.Tx) error {
+	write := func(ctx context.Context, tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO config ("key", value) VALUES (?, ?) ON CONFLICT("key") DO UPDATE SET value = excluded.value`, ConfigCloudflareOnly, value)
 		return err
 	}
 	if len(current) == 0 {
 		// UFW désactivé (aucune règle) : rien à poser, l'option vaudra pour les règles à venir.
-		return s.DB.InTx(ctx, write)
+		return s.DB.InTx(ctx, func(tx *sql.Tx) error { return write(ctx, tx) })
 	}
 	return s.transition(ctx, from, before, after, write)
 }

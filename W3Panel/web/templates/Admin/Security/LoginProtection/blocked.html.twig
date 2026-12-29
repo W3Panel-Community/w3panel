@@ -45,7 +45,7 @@
                 {#- SSH : OpenSSH ne lève pas le blocage d'une seule adresse ; l'exception posée relit
                     sshd, ce qui lève tous les blocages SSH. -#}
                 {% if b.service != 'ssh' %}<button type="submit" class="icon-btn" title="{{ t("Unblock") }}" aria-label="{{ t("Unblock") }}" data-confirm="{{ t("Unblock") }}: {{ b.address }} ({{ b.serviceName }})">{{ icon('undo') }}</button>{% endif %}
-                <button type="submit" name="add" value="1" class="icon-btn" title="{{ t("Unblock and add to the exceptions") }}" aria-label="{{ t("Unblock and add to the exceptions") }}" data-confirm="{{ t("Unblock and add to the exceptions") }}: {{ b.address }}">{{ icon('shield') }}</button>
+                {% if b.canExempt %}<button type="submit" name="add" value="1" class="icon-btn" title="{{ t("Unblock and add to the exceptions") }}" aria-label="{{ t("Unblock and add to the exceptions") }}" data-confirm="{{ t("Unblock and add to the exceptions") }}: {{ b.address }}">{{ icon('shield') }}</button>{% endif %}
               </form>
             </td>
           </tr>

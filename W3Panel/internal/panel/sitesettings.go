@@ -259,7 +259,8 @@ func (p *Panel) actionFailed(r *http.Request, err error) {
 func (p *Panel) audit(r *http.Request, name string, data map[string]any) {
 	u := CurrentUser(r.Context())
 	c := requestClient(r)
-	if err := account.RecordEvent(r.Context(), p.DB, account.Event{Name: name, UserName: u.UserName, UserRole: u.Role, Data: data, IP: c.IP, UserAgent: c.UserAgent, Time: p.Now()}); err != nil {
+	// Sans l'annulation de la requête : l'action est faite, même si le navigateur est parti (ARC2-069).
+	if err := account.RecordEvent(context.WithoutCancel(r.Context()), p.DB, account.Event{Name: name, UserName: u.UserName, UserRole: u.Role, Data: data, IP: c.IP, UserAgent: c.UserAgent, Time: p.Now()}); err != nil {
 		web.LoggerFrom(r.Context()).Error("journal d'audit", "erreur", err)
 	}
 }

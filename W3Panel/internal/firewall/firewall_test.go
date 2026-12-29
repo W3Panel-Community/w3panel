@@ -23,11 +23,16 @@ type recorder struct {
 	lines  []string
 	failOn string
 	active bool
+	onRun  func(line string) // appelé après chaque commande lancée
 }
 
-func (r *recorder) Run(_ context.Context, c system.Cmd) (system.Result, error) {
+// Run : comme l'exécuteur réel, une commande lancée avec un contexte annulé échoue.
+func (r *recorder) Run(ctx context.Context, c system.Cmd) (system.Result, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return system.Result{}, err
+	}
 	if c.Program != system.ProgRoot || c.As != system.AsRoot || len(c.Args) == 0 || c.Args[0] != "firewall" {
 		return system.Result{}, errors.New("commande inattendue")
 	}
@@ -45,6 +50,9 @@ func (r *recorder) Run(_ context.Context, c system.Cmd) (system.Result, error) {
 		return system.Result{}, err
 	}
 	r.lines = append(r.lines, line)
+	if r.onRun != nil {
+		r.onRun(line)
+	}
 	if r.failOn != "" && strings.HasPrefix(line, r.failOn) {
 		return system.Result{Stderr: []byte("ERROR: refusé"), Code: 1}, errors.New("exit status 1")
 	}
@@ -239,6 +247,78 @@ func TestApplyRollback(t *testing.T) {
 	back := got[failed+1:]
 	if index(back, "delete allow proto tcp from ::/0 to any port 8080") < 0 || index(back, "allow proto tcp from ::/0 to any port 80") < 0 {
 		t.Fatalf("UFW non remis :\n%s", strings.Join(got, "\n"))
+	}
+}
+
+// ARC2-069 : requête annulée (navigateur fermé, délai dépassé) au milieu des commandes : la
+// modification va au bout, UFW et la base restent d'accord ; et si une commande échoue après
+// l'annulation, le retour aux règles précédentes est fait quand même.
+func TestChangeSurvivesCancel(t *testing.T) {
+	s, rec := newService(t)
+	rec.active = true
+	ids := seed(t, s)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	cancelAt := func(prefix string) {
+		rec.onRun = func(line string) {
+			if strings.HasPrefix(line, prefix) {
+				cancel()
+			}
+		}
+	}
+	cancelAt("allow proto tcp from 203.0.113.0/24 to any port 9000")
+	if err := s.Add(ctx, Rule{PortRange: "9000", Source: "203.0.113.0/24"}, netip.Addr{}); err != nil || ctx.Err() == nil {
+		t.Fatalf("ajout annulé en cours : %v, %v", err, ctx.Err())
+	}
+	if got := rec.take(); got[len(got)-1] != "status" {
+		t.Fatalf("application inachevée :\n%s", strings.Join(got, "\n"))
+	}
+	rules, err := s.List(context.Background())
+	if err != nil || len(rules) != 9 {
+		t.Fatalf("base : %d règles, %v", len(rules), err)
+	}
+
+	// Déjà annulée avant de commencer : rien n'est lancé.
+	rec.onRun = nil
+	if err := s.Delete(ctx, ids["80 ::/0"], netip.Addr{}); err == nil || len(rec.take()) != 0 {
+		t.Fatalf("requête déjà annulée : %v", err)
+	}
+
+	// Annulée puis refus d'UFW : retour arrière complet.
+	ctx, cancel = context.WithCancel(context.Background())
+	defer cancel()
+	cancelAt("allow proto tcp from ::/0 to any port 9090")
+	rec.failOn = "delete allow proto tcp from ::/0 to any port 80"
+	if err := s.Update(ctx, Rule{ID: ids["80 ::/0"], PortRange: "9090", Source: "::/0"}, netip.Addr{}); err == nil || !strings.Contains(err.Error(), "refusé") || strings.Contains(err.Error(), "impossible") {
+		t.Fatalf("erreur attendue : %v", err)
+	}
+	got := rec.take()
+	back := got[index(got, "delete allow proto tcp from ::/0 to any port 80")+1:]
+	if index(back, "delete allow proto tcp from ::/0 to any port 9090") < 0 || index(back, "allow proto tcp from ::/0 to any port 80") < 0 {
+		t.Fatalf("UFW non remis :\n%s", strings.Join(got, "\n"))
+	}
+}
+
+// ARC2-069 : la base refuse l'écriture : UFW est remis, et un retour arrière manqué est signalé.
+func TestDatabaseFailureRollsBack(t *testing.T) {
+	s, rec := newService(t)
+	ctx := context.Background()
+	rec.active = true
+	seed(t, s)
+	if _, err := s.DB.Exec(`CREATE TRIGGER refus BEFORE INSERT ON firewall_rule BEGIN SELECT RAISE(ABORT, 'base en panne'); END`); err != nil {
+		t.Fatal(err)
+	}
+	rule := Rule{PortRange: "9000", Source: "203.0.113.0/24"}
+	if err := s.Add(ctx, rule, netip.Addr{}); err == nil || !strings.Contains(err.Error(), "base en panne") || strings.Contains(err.Error(), "impossible") {
+		t.Fatalf("erreur attendue : %v", err)
+	}
+	const undo = "delete allow proto tcp from 203.0.113.0/24 to any port 9000"
+	if got := rec.take(); index(got, undo) < 0 {
+		t.Fatalf("UFW non remis :\n%s", strings.Join(got, "\n"))
+	}
+	rec.failOn = undo
+	if err := s.Add(ctx, rule, netip.Addr{}); err == nil || !strings.Contains(err.Error(), "base en panne") || !strings.Contains(err.Error(), "retour aux règles précédentes impossible") {
+		t.Fatalf("retour arrière manqué non signalé : %v", err)
 	}
 }
 

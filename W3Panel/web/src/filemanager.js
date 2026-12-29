@@ -103,11 +103,34 @@ export async function errorText(r) {
   return `HTTP ${r.status}`;
 }
 
+// leftBackend : la réponse vient d'une autre adresse que l'API demandée. Sans session, le panneau
+// renvoie vers /login et le navigateur suit : la page de connexion (200) passait pour une réussite
+// et « Saved » s'affichait sans que rien soit enregistré (ARC2-068).
+export function leftBackend(url, backend) {
+  if (!url) return false;
+  return !new URL(url).pathname.startsWith(new URL(backend, url).pathname);
+}
+
+// uploadError : message d'échec d'un envoi (XMLHttpRequest terminé), '' s'il a réussi. Une réponse
+// qui n'est pas du JSON n'est jamais une réussite.
+export function uploadError(xhr, backend, expired) {
+  if (leftBackend(xhr.responseURL, backend)) return expired;
+  let data;
+  try {
+    data = JSON.parse(xhr.responseText);
+  } catch {
+    // réponse non JSON
+  }
+  if (xhr.status >= 200 && xhr.status < 300 && data !== undefined && !data?.invalid && !data?.error) return '';
+  return data?.error || `HTTP ${xhr.status}`;
+}
+
 export function fileManager() {
   return {
     backend: '',
     token: '',
     maxBytes: 0,
+    expired: '',
     path: '/',
     items: [],
     selected: [],
@@ -126,6 +149,7 @@ export function fileManager() {
       this.backend = d.backend;
       this.token = d.csrf;
       this.maxBytes = Number(d.maxBytes || 0);
+      this.expired = d.tExpired;
       this.open('/');
     },
 
@@ -232,10 +256,12 @@ export function fileManager() {
         init.body = body ?? new URLSearchParams(params);
       }
       const r = await fetch(url, init);
+      if (leftBackend(r.url, this.backend)) throw new Error(this.expired);
+      // Toutes les réponses de l'API sont en JSON : autre chose n'est jamais une réussite.
       const ct = r.headers.get('Content-Type') || '';
-      const data = ct.includes('application/json') ? await r.json() : await r.text();
-      if (!r.ok || data?.invalid || (data && typeof data === 'object' && data.error)) {
-        throw new Error((data && data.error) || `HTTP ${r.status}`);
+      const data = ct.includes('application/json') ? await r.json() : undefined;
+      if (!r.ok || data === undefined || data?.invalid || data?.error) {
+        throw new Error(data?.error || `HTTP ${r.status}`);
       }
       return data;
     },
@@ -418,14 +444,9 @@ export function fileManager() {
               if (e.lengthComputable) job.progress = Math.round((e.loaded / e.total) * 100);
             };
             xhr.onload = () => {
-              let data = {};
-              try {
-                data = JSON.parse(xhr.responseText);
-              } catch {
-                /* réponse non JSON */
-              }
-              if (xhr.status >= 200 && xhr.status < 300 && !data.invalid) resolve();
-              else reject(new Error(data.error || `HTTP ${xhr.status}`));
+              const message = uploadError(xhr, this.backend, this.expired);
+              if (message) reject(new Error(message));
+              else resolve();
             };
             xhr.onerror = () => reject(new Error('network'));
             const fd = new FormData();
@@ -456,6 +477,7 @@ export function fileManager() {
         const url = new URL(`${this.backend}text`, window.location.origin);
         url.searchParams.set('id', id);
         const r = await fetch(url, { credentials: 'same-origin' });
+        if (leftBackend(r.url, this.backend)) throw new Error(this.expired);
         // Refus du serveur (fichier trop grand pour l'éditeur, G-369) : son message, pas le code.
         if (!r.ok) throw new Error(await errorText(r));
         const content = await r.text();

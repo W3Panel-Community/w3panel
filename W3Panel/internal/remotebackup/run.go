@@ -49,7 +49,9 @@ func (s *Service) lock() (func(), error) {
 
 // Start : bouton « Create Backup » (RemoteBackupController::create). La sauvegarde tourne
 // dans le processus du panneau, verrou pris avant de rendre la main (ErrBusy si une
-// sauvegarde est déjà en cours) ; le PHP lançait wpanelctl en arrière-plan par un shell.
+// sauvegarde est déjà en cours) ; le PHP lançait wpanelctl en arrière-plan par un shell. La
+// demande vaut même si la planification (« Enable Remote Backup ») est coupée ; sans
+// configuration, rien n'est fait.
 func (s *Service) Start(onError func(error)) error {
 	unlock, err := s.lock()
 	if err != nil {
@@ -59,7 +61,7 @@ func (s *Service) Start(onError func(error)) error {
 		defer unlock()
 		ctx, cancel := context.WithTimeout(ctx, RunTimeout)
 		defer cancel()
-		if err := s.run(ctx); err != nil && onError != nil {
+		if err := s.run(ctx, true); err != nil && onError != nil {
 			onError(err)
 		}
 	})
@@ -86,7 +88,7 @@ func (s *Service) Run(ctx context.Context) error {
 		return err
 	}
 	defer unlock()
-	return s.run(ctx)
+	return s.run(ctx, false)
 }
 
 // notifyFailure crée une notification critique après l'échec d'une sauvegarde.
@@ -99,13 +101,14 @@ func (s *Service) notifyFailure(ctx context.Context, subject string, err error) 
 	}
 }
 
-// run : corps de Run et de Start, verrou déjà pris.
-func (s *Service) run(ctx context.Context) error {
+// run : corps de Run et de Start, verrou déjà pris. manual : demandée par le bouton, faite même
+// planification coupée. Le bouton annonçait un lancement qui n'avait jamais lieu (ARC2-074).
+func (s *Service) run(ctx context.Context, manual bool) error {
 	st, err := s.Load(ctx)
 	if err != nil {
 		return err
 	}
-	if st == nil || !st.Enabled {
+	if st == nil || (!st.Enabled && !manual) {
 		return nil
 	}
 	sites, err := s.sites(ctx)
@@ -154,6 +157,9 @@ func (s *Service) run(ctx context.Context) error {
 	if failures > 0 {
 		s.notifyFailure(ctx, "Remote Backup cleanup skipped.",
 			fmt.Errorf("%d site backup(s) failed: old backups are kept until a complete backup succeeds", failures))
+	} else if !st.Enabled {
+		// Planification coupée : une sauvegarde faite à la main s'ajoute, elle n'efface rien. Les
+		// archives anciennes ne seraient pas remplacées par les passes suivantes.
 	} else if err := s.clean(ctx, st); err != nil {
 		failures++
 		s.notifyFailure(ctx, "Remote Backup cleanup failed.", err)

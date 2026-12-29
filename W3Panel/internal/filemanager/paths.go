@@ -54,6 +54,7 @@ const (
 	ErrAlreadyExists      Error = "A file with this name already exists."
 	ErrTooLarge           Error = "The file is too large."
 	ErrTooLargeForEditor  Error = "This file is too large for the text editor: download it instead."
+	ErrNotUTF8            Error = "This file is not UTF-8 text: the editor would damage it. Download it instead."
 	ErrTooManyFiles       Error = errTooManyFilesText
 	ErrUnsupportedArchive Error = "Unsupported archive type."
 	ErrFailed             Error = "The operation failed."
