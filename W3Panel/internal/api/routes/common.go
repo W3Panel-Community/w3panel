@@ -92,6 +92,13 @@ func (d *Deps) loadSite(ctx context.Context, domain string) (*site.Site, error) 
 	return s, nil
 }
 
+// lockSite prend le verrou du site st et le recharge (ARC2-042) : une modification partielle
+// (PATCH) lit l'état actuel, le complète et l'applique sous le même verrou, sinon deux requêtes
+// simultanées effacent chacune les champs de l'autre. Le contexte rendu porte le verrou.
+func (d *Deps) lockSite(ctx context.Context, st *site.Site) (context.Context, func(), error) {
+	return site.Repo{DB: d.PanelDB}.Lock(ctx, st)
+}
+
 // Droits de l'utilisateur du panneau auquel une clé est rattachée (audit de l'API, API-1,
 // G-158, docs/doc_api.md, Conventions) : la clé a les droits de son utilisateur dans le panneau, limités
 // par ses portées. Administrateur : tout. Gestionnaire de sites : tous les sites. Utilisateur :

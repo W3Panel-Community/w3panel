@@ -395,13 +395,24 @@ func TestLockRereadsSite(t *testing.T) {
 	if err != nil || s == nil {
 		t.Fatal(err)
 	}
+	// Site changé pendant l'attente du verrou : *s est rechargé (ARC2-042).
+	mustExec(t, r, `UPDATE site SET vhost_template = 'nouveau', domain_name = 'new.example' WHERE id = ?`, id)
 	lctx, unlock, err := r.Lock(ctx, s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, unlock2, err := r.Lock(lctx, s)
+	if s.VhostTemplate != "nouveau" || s.DomainName != "new.example" {
+		t.Fatalf("site non rechargé sous le verrou : %+v", s)
+	}
+	// Appel imbriqué : verrou non repris, copie de l'appelant gardée (migration des noms).
+	named := *s
+	named.NamesByAccount = !s.NamesByAccount
+	_, unlock2, err := r.Lock(lctx, &named)
 	if err != nil {
 		t.Fatalf("appel imbriqué : %v", err)
+	}
+	if named.NamesByAccount == s.NamesByAccount {
+		t.Fatal("copie de l'appelant rechargée par un appel imbriqué")
 	}
 	unlock2()
 	unlock()

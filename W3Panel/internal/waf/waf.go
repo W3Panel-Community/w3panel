@@ -256,6 +256,11 @@ func (s *Service) Apply(ctx context.Context, st *site.Site, next Settings) error
 	if err := Validate(next); err != nil {
 		return err
 	}
+	ctx, unlock, err := site.Repo{DB: s.DB}.Lock(ctx, st) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	prev, err := s.Get(ctx, st.ID)
 	if err != nil {
 		return err

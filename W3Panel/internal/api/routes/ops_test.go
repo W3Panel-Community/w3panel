@@ -56,7 +56,7 @@ func TestPermissionsReset(t *testing.T) {
 		t.Fatalf("%+v %s %+v", done, done.Result, done.Error)
 	}
 	cmds := cmdLines(e.fake, before)
-	if !strings.Contains(cmds, "/home/extwsite/htdocs") || !strings.Contains(cmds, "770") || !strings.Contains(cmds, "660") {
+	if !strings.Contains(cmds, "/home/extwsite/htdocs") || strings.Count(cmds, system.SiteModes) != 2 || strings.Contains(cmds, "770") {
 		t.Fatalf("commandes :\n%s", cmds)
 	}
 	// Lien symbolique qui sort du dossier : aucune modification.

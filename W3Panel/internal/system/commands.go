@@ -1875,19 +1875,37 @@ func Readable(path, as string) (Cmd, error) {
 	return Cmd{Name: "test -r", Program: ProgTest, Args: []string{"-r", path}, As: as, Timeout: DefaultTimeout}, nil
 }
 
-// ChmodTree : find -P <dossier> -type <d|f> -exec chmod <mode> {} + sous l'identité as
-// (les liens ne sont pas suivis ; seuls les fichiers de l'utilisateur sont modifiables).
-func ChmodTree(dir, kind, mode, as string) (Cmd, error) {
+// SiteModes : droits des fichiers d'un site, posés à sa création (sitecreate) et remis par
+// siteops.ResetPermissions : 640, ou 750 pour ce qui est exécutable, et 750 pour les dossiers.
+const SiteModes = "u=rwX,g=rX,o="
+
+// ChmodTree : find -P <dossier> [skip exclus] -type <d|f> -exec chmod <mode> {} + sous l'identité
+// as (les liens ne sont pas suivis ; seuls les fichiers de l'utilisateur sont modifiables). mode :
+// octal ou SiteModes. skip : dossiers laissés tels quels, avec leur contenu.
+func ChmodTree(dir, kind, mode, as string, skip ...string) (Cmd, error) {
 	if err := CheckPath(dir); err != nil {
 		return Cmd{}, err
 	}
-	if err := checkMode(mode); err != nil {
-		return Cmd{}, err
+	if mode != SiteModes {
+		if err := checkMode(mode); err != nil {
+			return Cmd{}, err
+		}
 	}
 	if kind != "d" && kind != "f" {
 		return Cmd{}, fmt.Errorf("%w : type %q", ErrNotAllowed, kind)
 	}
-	return Cmd{Name: "chmod " + kind + " " + filepath.Base(dir), Program: ProgFind, Args: []string{"-P", dir, "-type", kind, "-exec", ProgChmod, mode, "{}", "+"}, As: as, Timeout: 360 * time.Second}, nil
+	args := []string{"-P", dir}
+	for _, p := range skip {
+		if err := CheckPath(p); err != nil {
+			return Cmd{}, err
+		}
+		if strings.ContainsAny(p, `*?[\`) { // -path lit un motif
+			return Cmd{}, fmt.Errorf("%w : chemin %q", ErrNotAllowed, p)
+		}
+		args = append(args, "-path", p, "-prune", "-o")
+	}
+	args = append(args, "-type", kind, "-exec", ProgChmod, mode, "{}", "+")
+	return Cmd{Name: "chmod " + kind + " " + filepath.Base(dir), Program: ProgFind, Args: args, As: as, Timeout: 360 * time.Second}, nil
 }
 
 // PruneOlderThan : supprime les sous-dossiers de dir (deux niveaux au plus) modifiés il y a

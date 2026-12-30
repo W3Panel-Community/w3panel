@@ -311,7 +311,7 @@ func (p *Panel) savePHPSettings(w http.ResponseWriter, r *http.Request, s *site.
 		fd.Errors = append(fd.Errors, validate.MsgNotValid)
 		return false
 	}
-	err = p.siteOperations().UpdatePHPSettings(r.Context(), s, *cur, next)
+	err = p.siteOperations().UpdatePHPSettings(r.Context(), s, next)
 	switch {
 	case siteops.OnlyOldPoolLeft(err):
 		// Enregistré, site en service : avertissement en plus du message de succès (G-045).
@@ -439,7 +439,7 @@ func (p *Panel) saveNodejs(w http.ResponseWriter, r *http.Request, s *site.Site,
 		return false
 	}
 	extendForLongOperation(w) // installation d'une version de Node.js par nvm : AM-6
-	if err := p.siteOperations().UpdateNodejs(r.Context(), s, *cur, next); err != nil {
+	if err := p.siteOperations().UpdateNodejs(r.Context(), s, next); err != nil {
 		p.actionFailed(r, err)
 		return false
 	}

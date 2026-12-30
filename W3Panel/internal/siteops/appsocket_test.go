@@ -59,7 +59,7 @@ func index(calls []system.Cmd, ok func(system.Cmd) bool) int {
 // (jamais 127.0.0.1:<port>) ; mode et port enregistrés.
 func TestUpdateNodejsSwitchesListenMode(t *testing.T) {
 	f := appFixture(t, "nodejs") // modèle d'avant, vers le port
-	if err := f.ops.UpdateNodejs(ctx, f.site, site.AppSettings{Version: "20", Port: 3000}, site.AppSettings{Version: "20", Port: 3000, Socket: true}); err != nil {
+	if err := f.ops.UpdateNodejs(ctx, f.site, site.AppSettings{Version: "20", Port: 3000, Socket: true}); err != nil {
 		t.Fatal(err)
 	}
 	calls := f.fake.Calls
@@ -85,7 +85,7 @@ func TestUpdateNodejsSwitchesListenMode(t *testing.T) {
 		t.Fatalf("base : %q %v %d", tpl, socket, port)
 	}
 	f.fake.Calls = nil
-	if err := f.ops.UpdateNodejs(ctx, f.site, site.AppSettings{Version: "20", Port: 3000, Socket: true}, site.AppSettings{Version: "20", Port: 3005}); err != nil {
+	if err := f.ops.UpdateNodejs(ctx, f.site, site.AppSettings{Version: "20", Port: 3005}); err != nil {
 		t.Fatal(err)
 	}
 	calls = f.fake.Calls

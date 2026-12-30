@@ -268,7 +268,7 @@ func ValidatePassword(p string) []string {
 // AddDatabase : base MySQL/MariaDB (AddDatabaseOn).
 // lockSite : verrou du site siteID, site relu dessous (OPS-07, G-376) : une base ou un utilisateur
 // SQL créé pendant la suppression du site restait orphelin sur le serveur. Pris par la création
-// et la suppression d'une base et l'ajout d'un utilisateur ; un appel imbriqué (création d'un
+// et la suppression d'une base, l'ajout, la modification et la suppression d'un utilisateur ; un appel imbriqué (création d'un
 // site WordPress, suppression du site) ne le reprend pas.
 func (s *Service) lockSite(ctx context.Context, siteID int64) (context.Context, func(), error) {
 	st, err := site.Repo{DB: s.DB}.ByID(ctx, siteID)
@@ -525,6 +525,11 @@ func (s *Service) SiteUser(ctx context.Context, siteID int64, userName string) (
 // EditUser change mot de passe et droits (suppression puis recréation du compte, comme le
 // PHP), sur le serveur de la base de l'utilisateur.
 func (s *Service) EditUser(ctx context.Context, siteID int64, userName, password, perm string) (Violations, error) {
+	ctx, unlock, err := s.lockSite(ctx, siteID) // ARC2-043
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	u, err := s.SiteUser(ctx, siteID, userName)
 	if err != nil {
 		return nil, err
@@ -559,6 +564,11 @@ func (s *Service) EditUser(ctx context.Context, siteID int64, userName, password
 
 // DeleteUser supprime l'utilisateur du serveur de sa base, puis l'enregistrement.
 func (s *Service) DeleteUser(ctx context.Context, siteID int64, userName string) error {
+	ctx, unlock, err := s.lockSite(ctx, siteID) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	u, err := s.SiteUser(ctx, siteID, userName)
 	if err != nil {
 		return err

@@ -245,7 +245,7 @@ A module command answers `Module "git" is disabled.` (code 1) as long as the mod
 | `system:permissions:reset` | root, user | `--directories`, `--files`, `--path` (req.) | recursive chown and chmod of a path within the caller's folders, without following links |
 
 ```sh
-cd /home/exshop && wpanelctl system:permissions:reset --directories=770 --files=660 --path=htdocs/www.example.com
+cd /home/exshop && wpanelctl system:permissions:reset --directories=750 --files=640 --path=htdocs/www.example.com
 ```
 
 ## w3panel: operations commands

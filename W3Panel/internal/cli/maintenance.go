@@ -43,7 +43,7 @@ func maintenanceCommands() []*Command {
 			Options: []Option{{Name: "databaseName", Required: true}, {Name: "file", Required: true}}, Run: dbDump(false)},
 		{Name: "db:import", Description: "wpanelctl db:import --databaseName=my-database --file=dump.sql.gz", Profiles: rootAndUser,
 			Options: []Option{{Name: "databaseName", Required: true}, {Name: "file", Required: true}}, Run: dbDump(true)},
-		{Name: "system:permissions:reset", Description: "wpanelctl system:permissions:reset --directories=770 --files=660 --path=.", Profiles: rootAndUser,
+		{Name: "system:permissions:reset", Description: "wpanelctl system:permissions:reset --directories=750 --files=640 --path=htdocs", Profiles: rootAndUser,
 			Options: []Option{{Name: "directories", Required: true}, {Name: "files", Required: true}, {Name: "path", Required: true}}, Run: permissionsReset},
 		{Name: "remote-backup:create", Description: "wpanelctl remote-backup:create", Profiles: wpanel, Options: []Option{{Name: "delay"}}, Run: remoteBackupCreate},
 		{Name: "tasks:check", Description: "wpanelctl tasks:check", Profiles: wpanel, Run: tasksCheck},
@@ -282,7 +282,7 @@ func permissionsReset(ctx context.Context, e *Env, in *Input) int {
 	modes := map[string]string{"directories": strings.TrimSpace(in.Opt("directories")), "files": strings.TrimSpace(in.Opt("files"))}
 	for _, n := range []string{"directories", "files"} {
 		if !siteops.ValidMode(modes[n]) {
-			return e.Error(fmt.Sprintf("The \"--%s\" option must be an octal mode (e.g. 770), \"%s\" given.", n, modes[n]))
+			return e.Error(fmt.Sprintf("The \"--%s\" option must be an octal mode (e.g. 750), \"%s\" given.", n, modes[n]))
 		}
 	}
 	owner, group, homes, err := e.callerAccount(ctx)

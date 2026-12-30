@@ -136,7 +136,7 @@ func phpNext(cur site.PHPSettings, version string) site.PHPSettings {
 func TestPHPVersionChangeOrder(t *testing.T) {
 	f := setup(t, false)
 	cur, _ := site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
-	if err := f.ops.UpdatePHPSettings(ctx, f.site, *cur, phpNext(*cur, "8.4")); err != nil {
+	if err := f.ops.UpdatePHPSettings(ctx, f.site, phpNext(*cur, "8.4")); err != nil {
 		t.Fatal(err)
 	}
 	// Nouveau pool dans son service (G-268 : dossier, pool, unité propre au site, service lancé
@@ -183,7 +183,7 @@ func TestPHPVersionChangeOrder(t *testing.T) {
 	// Changement suivant : déjà au nom du compte, l'ancien pool aussi.
 	f.fake.Calls = nil
 	cur, _ = site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
-	if err := f.ops.UpdatePHPSettings(ctx, f.site, *cur, phpNext(*cur, "8.3")); err != nil {
+	if err := f.ops.UpdatePHPSettings(ctx, f.site, phpNext(*cur, "8.3")); err != nil {
 		t.Fatal(err)
 	}
 	if names := strings.Join(f.fake.Names(), " | "); !strings.Contains(names, "unité w3panel-php-fpm@8.3-example.service") || !strings.HasSuffix(names, "unité w3panel-php-fpm@8.4-example.service") {
@@ -195,7 +195,7 @@ func TestPHPVersionChangeRollsBackNewPool(t *testing.T) {
 	f := setup(t, false)
 	f.fake.Responses["nginx -t"] = system.FakeResponse{Err: errors.New("emerg")}
 	cur, _ := site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
-	if err := f.ops.UpdatePHPSettings(ctx, f.site, *cur, phpNext(*cur, "8.4")); err == nil {
+	if err := f.ops.UpdatePHPSettings(ctx, f.site, phpNext(*cur, "8.4")); err == nil {
 		t.Fatal("erreur attendue")
 	}
 	names := f.fake.Names()
@@ -220,7 +220,7 @@ func TestPHPVersionChangeKeepsSettingsWhenOldPoolStays(t *testing.T) {
 	f := setup(t, false)
 	f.fake.Responses["rm"] = system.FakeResponse{Err: errors.New("occupé")}
 	cur, _ := site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
-	err := f.ops.UpdatePHPSettings(ctx, f.site, *cur, phpNext(*cur, "8.4"))
+	err := f.ops.UpdatePHPSettings(ctx, f.site, phpNext(*cur, "8.4"))
 	if err == nil || !OnlyOldPoolLeft(err) {
 		t.Fatalf("avertissement OldPoolNotRemovedError attendu : %v", err)
 	}
@@ -259,7 +259,7 @@ func TestPHPVersionChangeSurvivesCancelAfterVhost(t *testing.T) {
 	defer cancel()
 	f.ops.Run = cancelAfter{Fake: f.fake, name: "systemctl reload nginx", cancel: cancel}
 	cur, _ := site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
-	if err := f.ops.UpdatePHPSettings(c, f.site, *cur, phpNext(*cur, "8.4")); err != nil {
+	if err := f.ops.UpdatePHPSettings(c, f.site, phpNext(*cur, "8.4")); err != nil {
 		t.Fatalf("annulation après le vhost : %v", err)
 	}
 	if c.Err() == nil {
@@ -290,7 +290,7 @@ func TestPHPVersionChangeRollsBackWhenDatabaseFails(t *testing.T) {
 			}
 		}
 	}
-	if err := f.ops.UpdatePHPSettings(ctx, f.site, *cur, phpNext(*cur, "8.4")); err == nil {
+	if err := f.ops.UpdatePHPSettings(ctx, f.site, phpNext(*cur, "8.4")); err == nil {
 		t.Fatal("erreur attendue")
 	}
 	names := strings.Join(f.fake.Names(), " | ")

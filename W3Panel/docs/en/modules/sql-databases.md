@@ -219,13 +219,13 @@ Input errors are returned in `Violations` (`map[string][]string`, key = form fie
 | Method | Behavior |
 |---|---|
 | `AddUser(siteID, databaseID, user, password, perm)` | site lock, validations, database of the site checked, creation on the database's server then insertion; insertion failure: user deleted from the server |
-| `EditUser(siteID, userName, password, perm)` | `ReplaceUser` on the database's server (deletion then re-creation), then row update |
-| `DeleteUser(siteID, userName)` | `DropUser` on the server, then row deletion |
+| `EditUser(siteID, userName, password, perm)` | site lock, then `ReplaceUser` on the database's server (deletion then re-creation), then row update |
+| `DeleteUser(siteID, userName)` | site lock, `DropUser` on the server, then row deletion |
 | `SiteUser`, `SiteDatabase`, `SiteDatabases` | reads limited to the site: an object of another site gives `ErrNotFound` |
 | `UserCredentials(userID)` | name, decrypted password, database, site domain and server **of the database**; used for Adminer's automatic login; access control to the site is left to the caller |
 | `PasswordHint(table, id)` | `secret.Hint` reminder (dots and last three characters) for `database_user` or `database_server` |
 
-`EditUser` and `DeleteUser` do not take the site lock; only the creation and deletion of a database and the addition of a user take it.
+Creating, changing and deleting a database or a user all take the site lock; site busy for more than 5 s: `sitelock.ErrBusy`, nothing is changed.
 
 ### SQL servers (`servers.go`)
 

@@ -37,7 +37,7 @@ func appFixture(t *testing.T, typ string) fixture {
 
 func TestUpdateNodejs(t *testing.T) {
 	f := appFixture(t, "nodejs")
-	if err := f.ops.UpdateNodejs(ctx, f.site, site.AppSettings{Version: "20", Port: 3000}, site.AppSettings{Version: "22", Port: 3001}); err != nil {
+	if err := f.ops.UpdateNodejs(ctx, f.site, site.AppSettings{Version: "22", Port: 3001}); err != nil {
 		t.Fatal(err)
 	}
 	nvm := f.fake.Calls[0]
@@ -59,7 +59,7 @@ func TestUpdateNodejs(t *testing.T) {
 	}
 	// Version inchangée : pas de nvm.
 	f2 := appFixture(t, "nodejs")
-	f2.ops.UpdateNodejs(ctx, f2.site, site.AppSettings{Version: "20", Port: 3000}, site.AppSettings{Version: "20", Port: 3002})
+	f2.ops.UpdateNodejs(ctx, f2.site, site.AppSettings{Version: "20", Port: 3002})
 	if f2.fake.Calls[0].Program == system.ProgBash {
 		t.Fatal("nvm lancé sans changement de version")
 	}

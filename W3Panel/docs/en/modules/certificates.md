@@ -146,7 +146,8 @@ orders of all the sites go through this single account.
 `IssueLetsEncrypt(ctx, s, domains)` (panel `POST /site/{domainName}/lets-encrypt-certificate/new`, API
 `POST /sites/{site}/certificates` type `letsencrypt`, CLI `lets-encrypt:install:certificate`):
 
-1. site lock (`sitelock.Lock(ctx, s.User, sitelock.Wait)`);
+1. site lock, site reread under the lock (`site.Repo.Lock`); import, reinstallation, deletion, DNS-01 validation and
+   cancellation take it too;
 2. `reserveOrder` (order limit, see below);
 3. `Obtain` with `dryRun = true`: in-memory lock per name (`lockSite`), then a **dry run** against the staging
    directory (`acme_staging_directory_url`; empty: no dry run), then the same sequence in production:

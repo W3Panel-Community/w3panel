@@ -9,6 +9,7 @@ import (
 
 	"w3panel/internal/rootop"
 	"w3panel/internal/site"
+	"w3panel/internal/sitelock"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
 )
@@ -120,6 +121,11 @@ func (o *Ops) SetSiteLimits(ctx context.Context, s *site.Site, l Limits) error {
 	if !l.Valid() {
 		return ErrLimits
 	}
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	prev, err := o.SiteLimits(ctx, s.ID)
 	if err != nil {
 		return err
@@ -135,6 +141,11 @@ func (o *Ops) SetSiteLimits(ctx context.Context, s *site.Site, l Limits) error {
 // ResetSiteLimits retire les limites propres d'un site : il suit de nouveau les limites par
 // défaut, appliquées aussitôt (G-286).
 func (o *Ops) ResetSiteLimits(ctx context.Context, s *site.Site) (Limits, error) {
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return Limits{}, err
+	}
+	defer unlock()
 	prev, err := o.SiteLimits(ctx, s.ID)
 	if err != nil {
 		return Limits{}, err
@@ -176,20 +187,31 @@ func (o *Ops) SetDefaultLimits(ctx context.Context, l Limits) (applied []string,
 	}
 	var errs []error
 	for _, s := range sites {
-		var own bool
-		if err := o.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM w3panel_site_limits WHERE site_id = ?)`, s.ID).Scan(&own); err != nil {
-			return applied, err
-		}
-		if own {
-			continue
-		}
-		if err := o.applySiteLimits(ctx, s, l, prev.DiskMiB); err != nil {
+		done, err := o.applyDefaultLimits(ctx, s, l, prev.DiskMiB)
+		switch {
+		case errors.Is(err, sitelock.ErrGone): // supprimé entre-temps
+		case err != nil:
 			errs = append(errs, fmt.Errorf("%s : %w", s.DomainName, err))
-			continue
+		case done:
+			applied = append(applied, s.DomainName)
 		}
-		applied = append(applied, s.DomainName)
 	}
 	return applied, errors.Join(errs...)
+}
+
+// applyDefaultLimits pose les limites par défaut l sur un site qui les suit, sous son verrou ;
+// faux s'il a des limites propres.
+func (o *Ops) applyDefaultLimits(ctx context.Context, s *site.Site, l Limits, prevDisk int) (bool, error) {
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
+	var own bool
+	if err := o.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM w3panel_site_limits WHERE site_id = ?)`, s.ID).Scan(&own); err != nil || own {
+		return false, err
+	}
+	return true, o.applySiteLimits(ctx, s, l, prevDisk)
 }
 
 // SiteLimitsRow : limites d'un site pour l'onglet Paramètres > Resources.

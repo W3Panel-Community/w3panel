@@ -279,6 +279,13 @@ func (r *Rebuilder) sites(ctx context.Context) ([]*site.Site, error) {
 // gardé), puis bases, cron, protections et Redis ; les erreurs de ces dernières étapes sont
 // réunies. Chaque étape peut être rejouée (reprise).
 func (r *Rebuilder) rebuild(ctx context.Context, s *site.Site, resume bool) error {
+	// Verrou du site (ARC2-043), porté par ctx : waf.Apply reçoit une copie du site sous le nom du
+	// compte et ne doit ni reprendre le verrou ni la recharger.
+	ctx, unlock, err := site.Repo{DB: r.DB}.Lock(ctx, s)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	// Pare-feu applicatif d'abord (G-384, essai de reprise du 4 déc. 2026) : le vhost enregistré
 	// d'un site analysé inclut /etc/nginx/modsecurity/active/<compte>.conf, que nginx -t exige
 	// avant que RebuildSite n'écrive le vhost. Apply, avec un mode déjà enregistré, écrit ce

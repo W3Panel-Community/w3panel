@@ -461,24 +461,31 @@ func (r Repo) CreatedAt(ctx context.Context, siteID int64) (time.Time, error) {
 	return t, nil
 }
 
-// Lock prend le verrou du site s (sitelock.LockCtx, par son compte), puis vérifie qu'il existe
-// encore (OPS-07, G-376) : une opération qui attendait la fin d'une suppression n'écrit rien pour
-// un site disparu (tâche cron, base, vhost orphelins). sitelock.ErrBusy si une autre opération le
-// tient au-delà de sitelock.Wait ; sitelock.ErrGone si le site n'existe plus. Le contexte rendu
-// porte le verrou (un appel imbriqué ne le reprend pas) ; la fonction rendue le libère.
+// Lock prend le verrou du site s (sitelock.LockCtx, par son compte), puis recharge *s depuis la
+// base (ARC2-042) : les appelants ont lu le site avant d'attendre, et l'opération qui les
+// précédait a pu changer son modèle de vhost, son domaine ou ses protections. Sans cette
+// relecture, l'opération suivante remettait l'ancien état sur disque. Un site qui n'existe plus
+// (OPS-07, G-376) : rien n'est écrit pour lui (tâche cron, base, vhost orphelins).
+// sitelock.ErrBusy si une autre opération le tient au-delà de sitelock.Wait ; sitelock.ErrGone si
+// le site n'existe plus. Le contexte rendu porte le verrou : un appel imbriqué ne le reprend pas
+// et laisse *s tel quel (l'appelant l'a déjà rechargé, ou travaille exprès sur une copie
+// modifiée, comme la migration des noms). La fonction rendue le libère.
 func (r Repo) Lock(ctx context.Context, s *Site) (context.Context, func(), error) {
+	nested := sitelock.IsHeld(ctx, s.User)
 	ctx, unlock, err := sitelock.LockCtx(ctx, s.User, sitelock.Wait)
 	if err != nil {
 		return ctx, nil, err
 	}
-	var one int
-	err = r.DB.QueryRowContext(ctx, `SELECT 1 FROM site WHERE id = ?`, s.ID).Scan(&one)
-	if errors.Is(err, sql.ErrNoRows) {
+	fresh, err := r.ByID(ctx, s.ID)
+	if err == nil && fresh == nil {
 		err = sitelock.ErrGone
 	}
 	if err != nil {
 		unlock()
 		return ctx, nil, err
+	}
+	if !nested {
+		*s = *fresh
 	}
 	return ctx, unlock, nil
 }

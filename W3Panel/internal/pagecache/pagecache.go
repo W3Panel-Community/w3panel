@@ -397,6 +397,11 @@ func apply(cur Settings, in Input) (*Settings, Violations) {
 // Save : réglages de l'onglet Cache. Base, puis fichiers du site, puis zones et vhost dans
 // l'ordre que demande nginx -t ; en cas d'échec, l'ancien état est remis.
 func (s *Service) Save(ctx context.Context, st *site.Site, in Input) (*Settings, Violations, error) {
+	ctx, unlock, err := site.Repo{DB: s.Ops.DB}.Lock(ctx, st) // ARC2-043
+	if err != nil {
+		return nil, nil, err
+	}
+	defer unlock()
 	cur, err := s.Get(ctx, st.ID)
 	if err != nil {
 		return nil, nil, err

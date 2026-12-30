@@ -65,6 +65,11 @@ func (s *Service) SaveLoginLimit(ctx context.Context, st *site.Site, in LoginLim
 	if len(v) > 0 {
 		return in, v, nil
 	}
+	ctx, unlock, err := site.Repo{DB: s.Ops.DB}.Lock(ctx, st) // ARC2-043
+	if err != nil {
+		return in, nil, err
+	}
+	defer unlock()
 	vs, err := s.Ops.VhostSite(ctx, st)
 	if err != nil {
 		return in, nil, err

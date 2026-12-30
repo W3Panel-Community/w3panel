@@ -8,7 +8,6 @@ import (
 
 	"w3panel/internal/notify"
 	"w3panel/internal/site"
-	"w3panel/internal/sitelock"
 )
 
 // DNS-01 automatique par ACME-DNS (G-191, demande de l'utilisateur du 22 nov. 2026) : les TXT
@@ -44,7 +43,7 @@ func (m *Manager) IssueAutoDNS(ctx context.Context, s *site.Site, domains []stri
 	if m.AutoDNS == nil {
 		return "", ErrNoAutoDNS
 	}
-	unlockSite, err := sitelock.Lock(ctx, s.User, sitelock.Wait) // G-204
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s) // G-204
 	if err != nil {
 		return "", err
 	}

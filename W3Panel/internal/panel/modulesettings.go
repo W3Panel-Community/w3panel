@@ -142,7 +142,7 @@ func (st *siteSettings) SetNodejsVersion(ctx context.Context, version string) (s
 		}
 		next := *cur
 		next.Version = version
-		if err := p.siteOperations().UpdateNodejs(ctx, s, *cur, next); err != nil {
+		if err := p.siteOperations().UpdateNodejs(ctx, s, next); err != nil {
 			return "", fail(err)
 		}
 		return cur.Version, nil

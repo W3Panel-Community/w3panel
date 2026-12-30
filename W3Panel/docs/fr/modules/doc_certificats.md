@@ -146,7 +146,8 @@ commandes de tous les sites passent par ce compte unique.
 `IssueLetsEncrypt(ctx, s, domains)` (panneau `POST /site/{domainName}/lets-encrypt-certificate/new`, API
 `POST /sites/{site}/certificates` type `letsencrypt`, CLI `lets-encrypt:install:certificate`) :
 
-1. verrou du site (`sitelock.Lock(ctx, s.User, sitelock.Wait)`) ;
+1. verrou du site, relu sous le verrou (`site.Repo.Lock`) ; import, réinstallation, suppression, validation et abandon
+   DNS-01 le prennent aussi ;
 2. `reserveOrder` (limite des commandes, voir plus bas) ;
 3. `Obtain` avec `dryRun = true` : verrou en mémoire par nom (`lockSite`), puis **essai à blanc** sur l'annuaire
    de test (`acme_staging_directory_url` ; vide : pas d'essai), puis la même séquence en production :

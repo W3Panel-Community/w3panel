@@ -88,7 +88,7 @@ func (d *Deps) phpSite(ctx context.Context, domain string) (*site.Site, *site.PH
 // applyPHP : contrôle des valeurs (mêmes listes que le formulaire du panneau), puis
 // enregistrement par siteops.UpdatePHPSettings (nouveau pool avant bascule en cas de
 // changement de version, vhost vérifié par nginx -t).
-func (d *Deps) applyPHP(c *api.Ctx, st *site.Site, cur *site.PHPSettings, in SitePHPPatch) (*site.PHPSettings, error) {
+func (d *Deps) applyPHP(ctx context.Context, c *api.Ctx, st *site.Site, cur *site.PHPSettings, in SitePHPPatch) (*site.PHPSettings, error) {
 	next := *cur
 	viol := map[string][]string{}
 	set := func(field string, v *string, allowed []string, dst *string) {
@@ -124,8 +124,7 @@ func (d *Deps) applyPHP(c *api.Ctx, st *site.Site, cur *site.PHPSettings, in Sit
 	if len(viol) > 0 {
 		return nil, api.Unprocessable("VALIDATION_FAILED", "données refusées par W3Panel", viol)
 	}
-	ctx := c.R.Context()
-	if err := d.Services.Ops.UpdatePHPSettings(ctx, st, *cur, next); err != nil {
+	if err := d.Services.Ops.UpdatePHPSettings(ctx, st, next); err != nil {
 		if !siteops.OnlyOldPoolLeft(err) {
 			return nil, err
 		}
@@ -172,11 +171,20 @@ func registerPHP(s *api.Server, d *Deps) {
 				if err := c.Decode(&in); err != nil {
 					return nil, err
 				}
-				st, cur, err := d.phpSite(c.R.Context(), c.Param("site"))
+				st, _, err := d.phpSite(c.R.Context(), c.Param("site"))
 				if err != nil {
 					return nil, err
 				}
-				next, err := d.applyPHP(c, st, cur, in)
+				ctx, unlock, err := d.lockSite(c.R.Context(), st)
+				if err != nil {
+					return nil, err
+				}
+				defer unlock()
+				st, cur, err := d.phpSite(ctx, st.DomainName)
+				if err != nil {
+					return nil, err
+				}
+				next, err := d.applyPHP(ctx, c, st, cur, in)
 				if err != nil {
 					return nil, err
 				}

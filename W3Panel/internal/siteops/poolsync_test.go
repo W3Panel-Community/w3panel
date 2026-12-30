@@ -92,7 +92,7 @@ func TestPHPLimitsRewritePool(t *testing.T) {
 	cur, _ := site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
 	next := *cur
 	next.MemoryLimit, next.MaxInputVars = "1G", "20000"
-	if err := f.ops.UpdatePHPSettings(ctx, f.site, *cur, next); err != nil {
+	if err := f.ops.UpdatePHPSettings(ctx, f.site, next); err != nil {
 		t.Fatal(err)
 	}
 	if got := strings.Join(f.fake.Names(), " | "); got != "mkdir | écriture de www.example.com.conf | unité w3panel-php-fpm@8.3-www.example.com.service | systemctl enable --now | systemctl reload w3panel-php-fpm@8.3-www.example.com.service | limites de w3panel-php-fpm@8.3-www.example.com.service | écriture de www.example.com.conf | nginx -t | systemctl reload nginx" {
@@ -107,7 +107,7 @@ func TestPHPLimitsRewritePool(t *testing.T) {
 	cur, _ = site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
 	other := *cur
 	other.PostMaxSize = "128M"
-	if err := f.ops.UpdatePHPSettings(ctx, f.site, *cur, other); err != nil || strings.Contains(strings.Join(f.fake.Names(), "|"), "w3panel-php-fpm@") {
+	if err := f.ops.UpdatePHPSettings(ctx, f.site, other); err != nil || strings.Contains(strings.Join(f.fake.Names(), "|"), "w3panel-php-fpm@") {
 		t.Fatalf("pool réécrit sans raison : %v %v", err, f.fake.Names())
 	}
 	// Vhost refusé : ancien pool remis (memory_limit d'avant), base inchangée.
@@ -116,7 +116,7 @@ func TestPHPLimitsRewritePool(t *testing.T) {
 	cur, _ = site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
 	next = *cur
 	next.MemoryLimit = "2G"
-	if err := f.ops.UpdatePHPSettings(ctx, f.site, *cur, next); err == nil {
+	if err := f.ops.UpdatePHPSettings(ctx, f.site, next); err == nil {
 		t.Fatal("vhost refusé accepté")
 	}
 	var restored string

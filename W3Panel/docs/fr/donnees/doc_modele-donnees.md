@@ -429,7 +429,7 @@ Les copies de la base (`db backup`, `db snapshot`, archive système) contiennent
 | Verrou | Mécanisme | Portée |
 |---|---|---|
 | verrou d'écriture SQLite | `BEGIN IMMEDIATE` + `busy_timeout` | toute écriture ; un autre écrivain attend jusqu'à `busy_timeout_ms`, puis échoue en `SQLITE_BUSY` (« database is locked ») |
-| verrou par site | `flock` sur `/var/lib/w3panel/site-locks/<compte>.lock` (`internal/sitelock`, attente 5 s, `sitelock.ErrBusy`) | suppression, restauration, certificat, domaines, réglages qui réécrivent le vhost, cron, bases, WordPress ; `site.Repo.Lock` relit le site sous le verrou (`sitelock.ErrGone` s'il a disparu) |
+| verrou par site | `flock` sur `/var/lib/w3panel/site-locks/<compte>.lock` (`internal/sitelock`, attente 5 s, `sitelock.ErrBusy`) | suppression, restauration, certificat, domaines, réglages qui réécrivent le vhost ou le pool PHP, limites, permissions, cron, bases, WordPress ; `site.Repo.Lock` relit le site sous le verrou (`sitelock.ErrGone` s'il a disparu) |
 | création de site | `flock` sur `<dossier de la base>/site-create.lock` (`sitecreate.LockFileName`) | une création à la fois, panneau, API et `wpanelctl` |
 | tâches périodiques | `flock` non bloquant sur `<dossier de la base>/monitor-check.lock`, `quota-check.lock`, `antivirus.lock` (`cli.periodicLock`) | un passage pas fini fait sauter le suivant (« The previous run is still in progress: skipped. ») |
 | sauvegarde distante | `<dossier de la base>/remote-backup.lock` (`services.Build`) | une sauvegarde à la fois |

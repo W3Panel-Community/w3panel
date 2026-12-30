@@ -267,6 +267,11 @@ func nullable(s string) any {
 // site:install:certificate, qui retire d'abord de l'historique les certificats non
 // auto-signés. Renvoie l'uid du nouveau certificat.
 func (m *Manager) Import(ctx context.Context, s *site.Site, c Cert, replaceHistory bool) (string, error) {
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return "", err
+	}
+	defer unlockSite()
 	return m.add(ctx, s, site.CertImported, c.Normalize(), replaceHistory)
 }
 
@@ -340,6 +345,11 @@ func (m *Manager) owned(ctx context.Context, s *site.Site, uid string) (*Stored,
 
 // Reinstall : installCertificate (certificat de l'historique, autre que l'actif).
 func (m *Manager) Reinstall(ctx context.Context, s *site.Site, uid string) error {
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlockSite()
 	c, err := m.owned(ctx, s, uid)
 	if err != nil {
 		return err
@@ -359,6 +369,11 @@ func (m *Manager) Reinstall(ctx context.Context, s *site.Site, uid string) error
 // refusés ; le PHP comparait le certificat actif à l'entité Site (comparaison toujours
 // vraie) et laissait donc supprimer le certificat actif.
 func (m *Manager) Delete(ctx context.Context, s *site.Site, uid string) error {
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlockSite()
 	c, err := m.owned(ctx, s, uid)
 	if err != nil {
 		return err
@@ -570,7 +585,7 @@ func (m *Manager) Obtain(ctx context.Context, lockKey string, target ChallengeTa
 // ValidationError si un domaine n'a pas pu être validé ; si l'installation échoue, le
 // certificat émis est gardé inactif dans l'historique (keepIssued).
 func (m *Manager) IssueLetsEncrypt(ctx context.Context, s *site.Site, domains []string) (string, error) {
-	unlockSite, err := sitelock.Lock(ctx, s.User, sitelock.Wait) // G-204
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s) // G-204
 	if err != nil {
 		return "", err
 	}
@@ -652,7 +667,7 @@ func (m *Manager) RenewAll(ctx context.Context) ([]RenewResult, error) {
 		}
 		// Verrou du site (G-204) : site occupé (suppression, restauration, émission lancée
 		// ailleurs) : passé, repris le lendemain.
-		unlockSite, err := sitelock.Lock(ctx, it.user, sitelock.Wait)
+		siteCtx, unlockSite, err := sitelock.LockCtx(ctx, it.user, sitelock.Wait)
 		if errors.Is(err, sitelock.ErrBusy) {
 			out = append(out, RenewResult{Domain: it.domain, Err: err})
 			continue
@@ -662,7 +677,7 @@ func (m *Manager) RenewAll(ctx context.Context) ([]RenewResult, error) {
 			errs = append(errs, fmt.Errorf("%s : %w", it.domain, err))
 			continue
 		}
-		res, stop, err := m.renewOne(ctx, it.uid, it.domain, it.challenge)
+		res, stop, err := m.renewOne(siteCtx, it.uid, it.domain, it.challenge)
 		unlockSite()
 		if stop && err != nil {
 			if res == nil {
@@ -786,14 +801,14 @@ var ErrNotLetsEncrypt = errors.New("le certificat actif n'est pas un certificat 
 // (même chemin que RenewAll, sans attendre l'échéance) : API REST. Compté dans la limite des
 // commandes du site (OrderLimit), contrairement au renouvellement de la tâche quotidienne.
 func (m *Manager) RenewSite(ctx context.Context, s *site.Site) error {
-	if !s.CertificateID.Valid {
-		return ErrNotLetsEncrypt
-	}
-	unlockSite, err := sitelock.Lock(ctx, s.User, sitelock.Wait) // G-204
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s) // G-204
 	if err != nil {
 		return err
 	}
 	defer unlockSite()
+	if !s.CertificateID.Valid { // certificat actif relu sous le verrou (ARC2-042)
+		return ErrNotLetsEncrypt
+	}
 	if err := m.reserveOrder(ctx, s); err != nil {
 		return err
 	}

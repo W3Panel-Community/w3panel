@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -50,8 +51,8 @@ type SiteActionInput struct {
 	Action      string `json:"action" enum:"purge-cache,reset-permissions"`
 	Purge       string `json:"purge,omitempty" doc:"purge-cache : all (défaut), une URL du site, ou des tags séparés par des virgules"`
 	Path        string `json:"path,omitempty" doc:"reset-permissions : chemin relatif au dossier de l'utilisateur du site (défaut : tout le dossier)"`
-	Directories string `json:"directories,omitempty" doc:"reset-permissions : mode octal des dossiers (défaut 770)"`
-	Files       string `json:"files,omitempty" doc:"reset-permissions : mode octal des fichiers (défaut 660)"`
+	Directories string `json:"directories,omitempty" doc:"reset-permissions : mode octal des dossiers (défaut : 750, comme à la création du site)"`
+	Files       string `json:"files,omitempty" doc:"reset-permissions : mode octal des fichiers (défaut : 640, ou 750 pour un fichier exécutable, comme à la création du site)"`
 }
 
 // SiteActionDone : action immédiate faite.
@@ -103,21 +104,17 @@ func (d *Deps) purgeCache(c *api.Ctx, st *site.Site, purge string) (any, error) 
 }
 
 // resetPermissions : propriétaire et modes du dossier du site remis (wpanelctl
-// system:permissions:reset lancé par l'utilisateur du site), en tâche.
+// system:permissions:reset lancé par l'utilisateur du site), en tâche, sous le verrou du site.
+// Modes non donnés : ceux de la création du site (ARC2-108 ; 770 et 660 auparavant, qui retiraient
+// le droit d'exécution de Node.js, de Python et des scripts).
 func (d *Deps) resetPermissions(c *api.Ctx, st *site.Site, in SiteActionInput) (any, error) {
 	dirs, files := strings.TrimSpace(in.Directories), strings.TrimSpace(in.Files)
-	if dirs == "" {
-		dirs = "770"
-	}
-	if files == "" {
-		files = "660"
-	}
 	viol := map[string][]string{}
-	if !siteops.ValidMode(dirs) {
-		viol["directories"] = []string{"mode octal attendu (par exemple 770)"}
+	if dirs != "" && !siteops.ValidMode(dirs) {
+		viol["directories"] = []string{"mode octal attendu (par exemple 750)"}
 	}
-	if !siteops.ValidMode(files) {
-		viol["files"] = []string{"mode octal attendu (par exemple 660)"}
+	if files != "" && !siteops.ValidMode(files) {
+		viol["files"] = []string{"mode octal attendu (par exemple 640)"}
 	}
 	home := "/home/" + st.User
 	rel := strings.TrimSpace(in.Path)
@@ -129,7 +126,7 @@ func (d *Deps) resetPermissions(c *api.Ctx, st *site.Site, in SiteActionInput) (
 	}
 	path := filepath.Join(home, rel)
 	return d.submitLocked(c, "site.reset-permissions", st.DomainName, []jobs.Lock{siteLock(st.DomainName, false)}, func(ctx context.Context, logf func(string, ...any)) (any, error) {
-		logf("permissions de %s : dossiers %s, fichiers %s", path, dirs, files)
+		logf("permissions de %s : dossiers %s, fichiers %s", path, cmp.Or(dirs, "750"), cmp.Or(files, "640, ou 750 si exécutables"))
 		err := d.Services.Ops.ResetPermissions(ctx, siteops.PermissionsRequest{Owner: st.User, Group: st.User, Homes: []string{home}, Path: path, DirMode: dirs, FileMode: files})
 		var nf siteops.ErrPathNotFound
 		switch {
@@ -176,7 +173,8 @@ func registerSiteActions(s *api.Server, d *Deps) {
 		api.Route{Method: "POST", Path: "/sites/{site}/actions", Access: api.AccessUser, Tag: "Sites", Summary: "Agir sur un site (purger le cache, remettre les permissions)", Scope: apikey.ScopeSitesWrite,
 			Description: "`purge-cache` : purge immédiate du cache de pages du site (`purge` : `all` par défaut, ou des adresses du site séparées par des virgules ; cache coupé : `PAGE_CACHE_DISABLED`), réponse 200. " +
 				"`reset-permissions` : en tâche (202), avec `?confirm=<site>`, chemin résolu sous l'identité de l'utilisateur du site, limité à /home/<utilisateur>, " +
-				"puis chown -R utilisateur:utilisateur et chmod des dossiers (`directories`) et des fichiers (`files`).",
+				"puis chown -R utilisateur:utilisateur et chmod des dossiers (`directories`) et des fichiers (`files`). Modes absents : ceux de la création du site " +
+				"(dossiers 750, fichiers 640, fichiers exécutables 750). `.ssh` et `.gnupg` gardent leurs modes. Site occupé par une autre opération : tâche `failed`, code `SITE_BUSY`.",
 			Request: SiteActionInput{}, Response: SiteActionDone{}, Alt: []api.Alt{{Status: 202, Response: Job{}, Description: "`reset-permissions` (tâche)"}},
 			Errors: []string{"SITE_NOT_FOUND", "UNKNOWN_ACTION", "VALIDATION_FAILED", "PAGE_CACHE_DISABLED", "JOB_ALREADY_RUNNING"},
 			Handle: func(c *api.Ctx) (any, error) {

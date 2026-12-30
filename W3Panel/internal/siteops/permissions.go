@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"w3panel/internal/sitelock"
 	"w3panel/internal/system"
 )
 
@@ -55,18 +56,37 @@ type PermissionsRequest struct {
 	// Homes : dossiers dans lesquels le chemin réel doit rester.
 	Homes []string
 	// Path : chemin absolu demandé (résolu sous l'identité du propriétaire).
-	Path              string
+	Path string
+	// DirMode, FileMode : modes octaux ; vide : règle de la création du site (system.SiteModes),
+	// qui garde le droit d'exécution des programmes.
 	DirMode, FileMode string
 }
+
+// privateDirs : dossiers du compte dont les droits ne sont jamais remis avec ceux du site. OpenSSH
+// et GnuPG refusent leurs clés dès que le groupe peut y écrire (ARC2-108) : la connexion par clé
+// était perdue.
+var privateDirs = []string{".ssh", ".gnupg"}
 
 // ResetPermissions : chemin réel résolu sous l'identité du propriétaire (liens symboliques
 // suivis par lui, pas par root), contrôlé dans Homes (sinon ErrPathNotFound ou
 // ErrOutsideHomes), puis propriétaires posés par w3panel-chown-tree et chmod des dossiers
-// et des fichiers sous l'identité du propriétaire.
+// et des fichiers sous l'identité du propriétaire. privateDirs gardent leurs modes, sauf si le
+// chemin demandé s'y trouve et que des modes sont donnés.
 func (o *Ops) ResetPermissions(ctx context.Context, r PermissionsRequest) error {
-	if !ValidMode(r.DirMode) || !ValidMode(r.FileMode) {
-		return fmt.Errorf("mode octal attendu (par exemple 770)")
+	modes := []struct{ kind, mode string }{{"d", r.DirMode}, {"f", r.FileMode}}
+	for i := range modes {
+		if modes[i].mode == "" {
+			modes[i].mode = system.SiteModes
+		} else if !ValidMode(modes[i].mode) {
+			return fmt.Errorf("mode octal attendu (par exemple 750)")
+		}
 	}
+	// Verrou du site : son compte est le groupe des fichiers (compte SSH d'avant G-240 compris).
+	ctx, unlock, err := sitelock.LockCtx(ctx, r.Group, sitelock.Wait)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	run := func(c system.Cmd, err error) (system.Result, error) {
 		if err != nil {
 			return system.Result{}, err
@@ -100,8 +120,22 @@ func (o *Ops) ResetPermissions(ctx context.Context, r PermissionsRequest) error 
 	if _, err := run(chown, nil); err != nil {
 		return err
 	}
-	for _, k := range []struct{ kind, mode string }{{"d", r.DirMode}, {"f", r.FileMode}} {
-		c, err := system.ChmodTree(real, k.kind, k.mode, r.Owner)
+	var skip []string
+	for _, h := range r.Homes {
+		for _, d := range privateDirs {
+			d = h + "/" + d
+			switch {
+			case Within(real, []string{d}): // demandé lui-même : modes donnés seulement
+				if r.DirMode == "" && r.FileMode == "" {
+					return nil
+				}
+			case Within(d, []string{real}):
+				skip = append(skip, d)
+			}
+		}
+	}
+	for _, k := range modes {
+		c, err := system.ChmodTree(real, k.kind, k.mode, r.Owner, skip...)
 		if err != nil {
 			return err
 		}

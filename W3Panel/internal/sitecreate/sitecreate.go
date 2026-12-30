@@ -912,7 +912,7 @@ func (c *Creator) resetPermissions(ctx context.Context, u, home string) error {
 	}
 	for _, cmd := range []func() (system.Cmd, error){
 		func() (system.Cmd, error) {
-			return system.Cmd{Name: "chmod", Program: system.ProgChmod, Args: []string{"-R", "u=rwX,g=rX,o=", "--", home}, As: u, Timeout: system.LongTimeout}, nil
+			return system.Cmd{Name: "chmod", Program: system.ProgChmod, Args: []string{"-R", system.SiteModes, "--", home}, As: u, Timeout: system.LongTimeout}, nil
 		},
 		func() (system.Cmd, error) { return system.Chmod(home+"/.ssh", "700", false, u) },
 	} {

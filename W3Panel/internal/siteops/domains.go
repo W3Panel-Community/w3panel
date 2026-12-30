@@ -16,7 +16,6 @@ import (
 
 	"w3panel/internal/site"
 	"w3panel/internal/sitedomain"
-	"w3panel/internal/sitelock"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
 	"w3panel/internal/validate"
@@ -110,7 +109,7 @@ func (o *Ops) UpdateAlias(ctx context.Context, s *site.Site, old, raw string, re
 // DeleteAlias retire un domaine associé du site.
 func (o *Ops) DeleteAlias(ctx context.Context, s *site.Site, raw string) error {
 	name := sitedomain.Normalize(raw)
-	ctx, unlock, err := sitelock.LockCtx(ctx, s.User, sitelock.Wait)
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // site relu : ARC2-042
 	if err != nil {
 		return err
 	}
@@ -135,7 +134,7 @@ func (o *Ops) changeAlias(ctx context.Context, s *site.Site, old, raw string, re
 	if err != nil {
 		return "", err
 	}
-	ctx, unlock, err := sitelock.LockCtx(ctx, s.User, sitelock.Wait)
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // site relu : ARC2-042
 	if err != nil {
 		return "", err
 	}
@@ -249,14 +248,14 @@ func setAliases(vs *vhost.Site, list []sitedomain.Alias, template string) {
 // racine reste le même (décision 6). Rend l'ancien domaine principal.
 func (o *Ops) MakePrimary(ctx context.Context, s *site.Site, raw string) (string, error) {
 	name := sitedomain.Normalize(raw)
-	if !s.NamesByAccount {
-		return "", aliasErr(MsgPrimaryNotMigrated)
-	}
-	ctx, unlock, err := sitelock.LockCtx(ctx, s.User, sitelock.Wait)
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // site relu : ARC2-042
 	if err != nil {
 		return "", err
 	}
 	defer unlock()
+	if !s.NamesByAccount {
+		return "", aliasErr(MsgPrimaryNotMigrated)
+	}
 	current, err := o.Aliases(ctx, s)
 	if err != nil {
 		return "", err

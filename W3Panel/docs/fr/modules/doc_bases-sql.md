@@ -219,13 +219,13 @@ Les erreurs de saisie sont rendues dans `Violations` (`map[string][]string`, cl�
 | Méthode | Comportement |
 |---|---|
 | `AddUser(siteID, databaseID, user, password, perm)` | verrou du site, validations, base du site contrôlée, création sur le serveur de la base puis insertion ; échec de l'insertion : utilisateur supprimé du serveur |
-| `EditUser(siteID, userName, password, perm)` | `ReplaceUser` sur le serveur de la base (suppression puis recréation), puis mise à jour de la ligne |
-| `DeleteUser(siteID, userName)` | `DropUser` sur le serveur, puis suppression de la ligne |
+| `EditUser(siteID, userName, password, perm)` | verrou du site, puis `ReplaceUser` sur le serveur de la base (suppression puis recréation), puis mise à jour de la ligne |
+| `DeleteUser(siteID, userName)` | verrou du site, `DropUser` sur le serveur, puis suppression de la ligne |
 | `SiteUser`, `SiteDatabase`, `SiteDatabases` | lectures limitées au site : un objet d'un autre site donne `ErrNotFound` |
 | `UserCredentials(userID)` | nom, mot de passe déchiffré, base, domaine du site et serveur **de la base** ; sert à la connexion automatique d'Adminer ; le contrôle d'accès au site reste à l'appelant |
 | `PasswordHint(table, id)` | rappel `secret.Hint` (points et trois derniers caractères) pour `database_user` ou `database_server` |
 
-`EditUser` et `DeleteUser` ne prennent pas le verrou du site ; seuls la création et la suppression d'une base et l'ajout d'un utilisateur le prennent.
+Création, modification et suppression d'une base ou d'un utilisateur prennent toutes le verrou du site ; site occupé au-delà de 5 s : `sitelock.ErrBusy`, rien n'est changé.
 
 ### Serveurs SQL (`servers.go`)
 

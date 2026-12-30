@@ -39,9 +39,11 @@ func NormalizeRootDirectory(raw string) (string, string) {
 	return strings.TrimRight(raw, "/"), ""
 }
 
-// Les trois réglages qui réécrivent le vhost prennent le verrou du site (OPS-07, G-376) : sans
-// lui, un réglage fait pendant la suppression du site pouvait réécrire le vhost d'un site disparu
-// (nginx -t en échec pour tous les sites le jour où son certificat manque).
+// Toute opération qui réécrit le vhost prend le verrou du site, puis lit son état (OPS-07, G-376,
+// ARC2-042, ARC2-043). Sans lui, un réglage fait pendant la suppression du site pouvait réécrire
+// le vhost d'un site disparu (nginx -t en échec pour tous les sites le jour où son certificat
+// manque), et deux réglages simultanés s'annulaient : chacun écrivait un vhost sans l'autre, par
+// exemple celui d'un site actif juste après sa suspension.
 
 // UpdateRootDirectory : SitesController::handleDomainSettingsForm + Updater::domainSettings.
 // Le vhost est appliqué (avec contrôle nginx) avant l'enregistrement en base ; le PHP
@@ -144,7 +146,10 @@ func ValidAdditionalConfiguration(conf string) bool {
 // plusieurs secondes). Le vhost visait sinon la nouvelle version et la base l'ancienne : la
 // réécriture suivante du vhost rendait l'ancien socket, et la synchronisation des pools de la
 // mise à jour suivante retirait le pool en service.
-func (o *Ops) UpdatePHPSettings(ctx context.Context, s *site.Site, cur, next site.PHPSettings) error {
+//
+// Les réglages en service sont lus ici, sous le verrou (ARC2-042) : lus par l'appelant, ils
+// pouvaient dater d'avant un autre changement de version, dont le pool était alors oublié.
+func (o *Ops) UpdatePHPSettings(ctx context.Context, s *site.Site, next site.PHPSettings) error {
 	if !ValidAdditionalConfiguration(next.AdditionalConfiguration) {
 		return ErrAdditionalConfiguration
 	}
@@ -157,6 +162,14 @@ func (o *Ops) UpdatePHPSettings(ctx context.Context, s *site.Site, cur, next sit
 	if err != nil {
 		return err
 	}
+	inService, err := site.Repo{DB: o.DB}.PHPSettingsOf(ctx, s.ID)
+	if err != nil {
+		return err
+	}
+	if inService == nil || vs.PHP == nil {
+		return fmt.Errorf("site %s : réglages PHP absents", s.DomainName)
+	}
+	cur := *inService
 	changed := cur.PHPVersion != next.PHPVersion
 	next.PoolPort = cur.PoolPort
 	// Réglages repris dans le pool (memory_limit…) : pool réécrit s'ils changent, même sans

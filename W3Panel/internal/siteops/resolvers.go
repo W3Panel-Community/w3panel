@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"w3panel/internal/site"
+	"w3panel/internal/sitelock"
 	"w3panel/internal/vhost"
 )
 
@@ -80,19 +81,33 @@ func (o *Ops) SyncReverseProxies(ctx context.Context) ([]string, error) {
 			}
 			continue
 		}
-		vs, err := o.VhostSite(ctx, s)
-		if err == nil {
-			current, _ := os.ReadFile(o.VhostFile(s.FileKey()))
-			if strings.TrimRight(string(current), "\n") == strings.TrimRight(vhost.Render(s.VhostTemplate, vs), "\n") {
-				continue
-			}
-			err = o.ApplyVhost(ctx, s, vs)
-		}
-		if err != nil {
+		changed, err := o.syncReverseProxy(ctx, s)
+		switch {
+		case errors.Is(err, sitelock.ErrGone): // supprimé entre-temps
+		case err != nil:
 			errs = append(errs, fmt.Errorf("%s : %w", d, err))
-			continue
+		case changed:
+			done = append(done, d)
 		}
-		done = append(done, d)
 	}
 	return done, errors.Join(errs...)
+}
+
+// syncReverseProxy : un site de SyncReverseProxies, sous son verrou (ARC2-043) ; changed : son
+// vhost a été réappliqué.
+func (o *Ops) syncReverseProxy(ctx context.Context, s *site.Site) (changed bool, err error) {
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s)
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
+	vs, err := o.VhostSite(ctx, s)
+	if err != nil {
+		return false, err
+	}
+	current, _ := os.ReadFile(o.VhostFile(s.FileKey()))
+	if strings.TrimRight(string(current), "\n") == strings.TrimRight(vhost.Render(s.VhostTemplate, vs), "\n") {
+		return false, nil
+	}
+	return true, o.ApplyVhost(ctx, s, vs)
 }

@@ -3,8 +3,10 @@
 // Les opérations longues qui ne doivent pas se croiser sur un même site le prennent : suppression
 // du site, restauration d'une sauvegarde, émission et renouvellement d'un certificat, conversion
 // aux droits 640 / 750 et pose des ACL de nginx (G-258) ; depuis G-376 (OPS-07, OPS-08), aussi
-// les réglages qui réécrivent le vhost, les tâches cron, la création et la suppression d'une base
-// et l'installation de WordPress, par site.Repo.Lock, qui relit le site sous le verrou. Sans lui,
+// les tâches cron, la création et la suppression d'une base et l'installation de WordPress ;
+// depuis ARC2-042 et ARC2-043, toute opération qui réécrit le vhost ou le pool PHP-FPM d'un site,
+// ses certificats et ses utilisateurs SQL. Les opérations qui ont chargé le site avant de le
+// verrouiller passent par site.Repo.Lock, qui le recharge sous le verrou. Sans lui,
 // chaque processus ne voyait que ses propres opérations (verrous en mémoire de l'API et des
 // certificats) : un site pouvait être supprimé pendant sa restauration ou l'émission de son
 // certificat, lancées ailleurs.
@@ -33,7 +35,7 @@ var Dir = "/var/lib/w3panel/site-locks"
 const Wait = 5 * time.Second
 
 // ErrBusy : une autre opération tient le verrou du site.
-var ErrBusy = errors.New("another operation is running on this site (deletion, restore or certificate); try again when it has finished")
+var ErrBusy = errors.New("another operation is running on this site; try again when it has finished")
 
 // ErrGone : le site a été supprimé pendant l'attente de son verrou (site.Repo.Lock, G-376).
 var ErrGone = errors.New("this site no longer exists")
@@ -51,7 +53,7 @@ type heldKey string
 // la conversion d'un site tient le verrou et appelle webaccess, qui le prend aussi). La fonction
 // rendue le libère ; elle n'est jamais nulle quand err est nil.
 func LockCtx(ctx context.Context, domain string, wait time.Duration) (context.Context, func(), error) {
-	if ctx.Value(heldKey(domain)) != nil {
+	if IsHeld(ctx, domain) {
 		return ctx, func() {}, nil
 	}
 	unlock, err := Lock(ctx, domain, wait)
@@ -60,6 +62,9 @@ func LockCtx(ctx context.Context, domain string, wait time.Duration) (context.Co
 	}
 	return context.WithValue(ctx, heldKey(domain), true), unlock, nil
 }
+
+// IsHeld dit si ctx porte déjà le verrou du site (LockCtx ou Held).
+func IsHeld(ctx context.Context, domain string) bool { return ctx.Value(heldKey(domain)) != nil }
 
 // Held marque ctx comme porteur du verrou du site, que l'appelant a déjà pris dans un autre
 // contexte et tient encore (opération préparée sous le verrou, puis lancée en arrière-plan avec

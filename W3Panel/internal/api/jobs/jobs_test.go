@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"w3panel/internal/sitelock"
 	"w3panel/internal/store"
 )
 
@@ -149,6 +150,13 @@ func TestLifecycle(t *testing.T) {
 		t.Fatalf("%+v", j.Error)
 	}
 	if j := waitStatus(t, m, f2.ID, Failed); j.Error.Code != "JOB_FAILED" || strings.Contains(j.Error.Message, "boum") {
+		t.Fatalf("%+v", j.Error)
+	}
+	// Site tenu par une autre opération : code propre, le client peut relancer (ARC2-043).
+	f3, _ := m.Submit("c", "x", "k1", "front", func(context.Context, func(string, ...any)) (any, error) {
+		return nil, fmt.Errorf("site : %w", sitelock.ErrBusy)
+	})
+	if j := waitStatus(t, m, f3.ID, Failed); j.Error.Code != "SITE_BUSY" {
 		t.Fatalf("%+v", j.Error)
 	}
 	if _, err := m.Get(context.Background(), "absent"); !errors.Is(err, ErrNotFound) {

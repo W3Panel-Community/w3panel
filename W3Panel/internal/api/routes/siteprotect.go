@@ -208,6 +208,11 @@ func registerSiteProtection(s *api.Server, d *Deps) {
 				if in.BasicAuth == nil && in.LoginLimit == nil && in.CloudflareOnly == nil {
 					return nil, api.Unprocessable("VALIDATION_FAILED", "données refusées", map[string][]string{"basicAuth": {"rien à modifier : basicAuth, loginLimit ou cloudflareOnly attendu"}})
 				}
+				ctx, unlock, err := d.lockSite(ctx, st)
+				if err != nil {
+					return nil, err
+				}
+				defer unlock()
 				svc := d.Services.SiteSecurity
 				// Saisies complétées par les valeurs actuelles, puis contrôlées toutes avant d'appliquer.
 				bad := map[string][]string{}
@@ -332,6 +337,11 @@ func registerSiteProtection(s *api.Server, d *Deps) {
 				if in.Mode == nil && in.Profile == nil && in.Exclusions == nil {
 					return nil, api.Unprocessable("VALIDATION_FAILED", "données refusées", map[string][]string{"mode": {"rien à modifier : mode, profile ou exclusions attendu"}})
 				}
+				ctx, unlock, err := d.lockSite(ctx, st)
+				if err != nil {
+					return nil, err
+				}
+				defer unlock()
 				svc := d.Services.WAF
 				next, err := svc.Get(ctx, st.ID)
 				if err != nil {

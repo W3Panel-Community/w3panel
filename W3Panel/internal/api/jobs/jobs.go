@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"w3panel/internal/sitelock"
 	"w3panel/internal/store"
 )
 
@@ -507,6 +508,12 @@ func (m *Manager) run(ctx context.Context, j *Job, slot string, locks []Lock, fn
 		var je *Error
 		if errors.As(err, &je) {
 			m.finish(j.ID, Failed, nil, &ErrorInfo{Code: je.Code, Message: je.Message})
+			return
+		}
+		// Site tenu par une autre opération au-delà de l'attente : le client peut relancer, comme
+		// après un 409 SITE_BUSY d'une route immédiate (ARC2-043).
+		if errors.Is(err, sitelock.ErrBusy) {
+			m.finish(j.ID, Failed, nil, &ErrorInfo{Code: "SITE_BUSY", Message: err.Error()})
 			return
 		}
 		// Erreur interne (commande système, base, panique) : son texte peut nommer une commande ou

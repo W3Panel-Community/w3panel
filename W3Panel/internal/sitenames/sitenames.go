@@ -17,7 +17,6 @@ import (
 	"w3panel/internal/pagecache"
 	"w3panel/internal/rootop"
 	"w3panel/internal/site"
-	"w3panel/internal/sitelock"
 	"w3panel/internal/siteops"
 	"w3panel/internal/sitesecurity"
 	"w3panel/internal/system"
@@ -94,17 +93,19 @@ func Check(s *site.Site) error {
 // d'échec, le site reste sous ses anciens noms et sert comme avant ; la migration peut être
 // relancée (chaque étape se rejoue).
 func (m *Migrator) Migrate(ctx context.Context, s *site.Site) error {
+	// Verrou porté par ctx : waf.Apply, plus bas, reçoit une copie du site sous son nouveau nom et
+	// ne doit ni reprendre le verrou ni la recharger.
+	ctx, unlockSite, err := site.Repo{DB: m.Ops.DB}.Lock(ctx, s)
+	if err != nil {
+		return err
+	}
+	defer unlockSite()
 	if s.NamesByAccount {
 		return nil
 	}
 	if err := Check(s); err != nil {
 		return err
 	}
-	unlockSite, err := sitelock.Lock(ctx, s.User, sitelock.Wait)
-	if err != nil {
-		return err
-	}
-	defer unlockSite()
 	oldKey := s.DomainName
 	ns := *s
 	ns.NamesByAccount = true

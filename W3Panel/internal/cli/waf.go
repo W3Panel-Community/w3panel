@@ -74,6 +74,11 @@ func wafMode(ctx context.Context, e *Env, in *Input) int {
 	if s == nil {
 		return e.Error(fmt.Sprintf("Site \"%s\" does not exist.", domain))
 	}
+	ctx, unlock, err := site.Repo{DB: e.DB}.Lock(ctx, s) // réglages relus et appliqués ensemble (ARC2-042)
+	if err != nil {
+		return e.Error(err.Error())
+	}
+	defer unlock()
 	cur, err := svc.Get(ctx, s.ID)
 	if err != nil {
 		return e.Error(err.Error())

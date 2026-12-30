@@ -53,7 +53,7 @@ var errorStatus = map[string]int{
 var jobErrorCodes = map[string]bool{
 	"JOB_FAILED": true, "INTERRUPTED": true, "CANCELLED": true, "BACKUP_BUSY": true, "CERTIFICATE_RATE_LIMITED": true, "DOMAIN_DNS_FAILED": true,
 	"DOMAIN_NOT_THIS_SERVER": true, "FILE_NOT_FOUND": true, "LETSENCRYPT_UNAVAILABLE": true, "LETSENCRYPT_VALIDATION_FAILED": true,
-	"NGINX_REJECTED": true, "NOT_LETS_ENCRYPT": true, "PATH_NOT_FOUND": true, "PATH_OUTSIDE_HOME": true, "RESTORE_FAILED": true, "SITE_EXISTS": true,
+	"NGINX_REJECTED": true, "NOT_LETS_ENCRYPT": true, "PATH_NOT_FOUND": true, "PATH_OUTSIDE_HOME": true, "RESTORE_FAILED": true, "SITE_BUSY": true, "SITE_EXISTS": true,
 }
 
 // IsJobErrorCode : code d'une tâche en échec.

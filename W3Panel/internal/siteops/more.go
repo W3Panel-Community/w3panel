@@ -95,6 +95,11 @@ func validateReverseProxyURL(raw string, client bool) string {
 // UpdateReverseProxyURL : handleReverseProxySettingsForm. Vhost appliqué (ancien remis en
 // cas d'échec, voir ApplyVhost), base ensuite.
 func (o *Ops) UpdateReverseProxyURL(ctx context.Context, s *site.Site, url string) error {
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	vs, err := o.VhostSite(ctx, s)
 	if err != nil {
 		return err
@@ -103,8 +108,11 @@ func (o *Ops) UpdateReverseProxyURL(ctx context.Context, s *site.Site, url strin
 	if err := o.ApplyVhost(ctx, s, vs); err != nil {
 		return err
 	}
-	_, err = o.DB.ExecContext(ctx, `UPDATE site SET reverse_proxy_url = ?, updated_at = ? WHERE id = ?`, url, store.FormatTime(o.Now()), s.ID)
-	return err
+	if _, err = o.DB.ExecContext(ctx, `UPDATE site SET reverse_proxy_url = ?, updated_at = ? WHERE id = ?`, url, store.FormatTime(o.Now()), s.ID); err != nil {
+		return err
+	}
+	s.ReverseProxyURL = url
+	return nil
 }
 
 // ErrInvalidVhost : nginx -t a refusé la configuration (message de nginx joint par
@@ -173,8 +181,18 @@ func (o *Ops) ValidateAppPort(ctx context.Context, s *site.Site, raw string, cur
 const NvmScript = `. "$HOME/.nvm/nvm.sh" && cd "$HOME" && nvm install "$1" && nvm alias default "$1"`
 
 // UpdateNodejs : handleNodejsSettingsForm. Nouvelle version installée par nvm (180 s,
-// sous l'utilisateur du site) si elle change, vhost appliqué (nouveau port), base ensuite.
-func (o *Ops) UpdateNodejs(ctx context.Context, s *site.Site, cur, next site.AppSettings) error {
+// sous l'utilisateur du site) si elle change, vhost appliqué (nouveau port), base ensuite. La
+// version en service est lue sous le verrou du site.
+func (o *Ops) UpdateNodejs(ctx context.Context, s *site.Site, next site.AppSettings) error {
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	cur, err := o.appSettingsOf(ctx, s)
+	if err != nil {
+		return err
+	}
 	if cur.Version != next.Version {
 		if _, err := o.Run.Run(ctx, system.Cmd{Name: "nvm install", Program: system.ProgBash, Args: []string{"-c", NvmScript, "w3panel-nvm", next.Version},
 			As: s.User, Timeout: 180 * time.Second}); err != nil {
@@ -196,6 +214,11 @@ func (o *Ops) UpdateNodejs(ctx context.Context, s *site.Site, cur, next site.App
 // UpdatePython : handlePythonSettingsForm. ~/.python_version réécrit sous l'utilisateur du
 // site (le PHP l'écrivait en root), vhost appliqué, base ensuite.
 func (o *Ops) UpdatePython(ctx context.Context, s *site.Site, next site.AppSettings) error {
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	content := fmt.Sprintf("alias python='/usr/bin/python%s'", next.Version)
 	if err := system.WriteFile(ctx, o.Run, system.File{Path: fmt.Sprintf("/home/%s/.python_version", s.User),
 		Content: system.EchoContent(content), Mode: "644", As: s.User}); err != nil {

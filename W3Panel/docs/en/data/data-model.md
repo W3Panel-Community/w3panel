@@ -429,7 +429,7 @@ Copies of the database (`db backup`, `db snapshot`, system archive) therefore co
 | Lock | Mechanism | Scope |
 |---|---|---|
 | SQLite write lock | `BEGIN IMMEDIATE` + `busy_timeout` | every write; another writer waits up to `busy_timeout_ms`, then fails with `SQLITE_BUSY` ("database is locked") |
-| per-site lock | `flock` on `/var/lib/w3panel/site-locks/<account>.lock` (`internal/sitelock`, 5 s wait, `sitelock.ErrBusy`) | deletion, restore, certificate, domains, settings that rewrite the vhost, cron, databases, WordPress; `site.Repo.Lock` rereads the site under the lock (`sitelock.ErrGone` if it has disappeared) |
+| per-site lock | `flock` on `/var/lib/w3panel/site-locks/<account>.lock` (`internal/sitelock`, 5 s wait, `sitelock.ErrBusy`) | deletion, restore, certificate, domains, settings that rewrite the vhost or the PHP pool, limits, permissions, cron, databases, WordPress; `site.Repo.Lock` rereads the site under the lock (`sitelock.ErrGone` if it has disappeared) |
 | site creation | `flock` on `<database folder>/site-create.lock` (`sitecreate.LockFileName`) | one creation at a time, across panel, API and `wpanelctl` |
 | periodic tasks | non-blocking `flock` on `<database folder>/monitor-check.lock`, `quota-check.lock`, `antivirus.lock` (`cli.periodicLock`) | an unfinished run makes the next one skip ("The previous run is still in progress: skipped.") |
 | remote backup | `<database folder>/remote-backup.lock` (`services.Build`) | one backup at a time |

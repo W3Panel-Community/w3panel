@@ -31,7 +31,6 @@ import (
 	"w3panel/internal/notify"
 	"w3panel/internal/site"
 	"w3panel/internal/sitedomain"
-	"w3panel/internal/sitelock"
 )
 
 // SiteDomains : noms d'un site pour un certificat, sans doublon : DefaultDomains, puis ses
@@ -192,7 +191,9 @@ const (
 // en arrière-plan par le panneau). Un échec de Let's Encrypt donne une notification et laisse
 // le certificat en place.
 func (m *Manager) AliasesChanged(ctx context.Context, s *site.Site) (string, error) {
-	unlockSite, err := sitelock.Lock(ctx, s.User, sitelock.Wait)
+	own := *s // copie : le verrou recharge le site, que l'appelant lit encore de son côté
+	s = &own
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s)
 	if err != nil {
 		return "", err
 	}

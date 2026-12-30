@@ -150,6 +150,11 @@ var userNameRe = regexp.MustCompile(`^[^:\s]+$`)
 // Un mot de passe resté en clair est haché au passage. Renvoie les violations sans rien
 // modifier s'il y en a.
 func (s *Service) SaveBasicAuth(ctx context.Context, st *site.Site, in BasicAuthInput) (Violations, error) {
+	ctx, unlock, err := site.Repo{DB: s.Ops.DB}.Lock(ctx, st) // ARC2-043
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	cur, err := s.GetBasicAuth(ctx, st.ID)
 	if err != nil {
 		return nil, err
@@ -290,6 +295,11 @@ func (s *Service) SetCloudflareOnly(ctx context.Context, st *site.Site, on bool)
 			return err
 		}
 	}
+	ctx, unlock, err := site.Repo{DB: s.Ops.DB}.Lock(ctx, st) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	vs, err := s.Ops.VhostSite(ctx, st)
 	if err != nil {
 		return err
@@ -298,8 +308,11 @@ func (s *Service) SetCloudflareOnly(ctx context.Context, st *site.Site, on bool)
 	if err := s.Ops.ApplyVhost(ctx, st, vs); err != nil {
 		return err
 	}
-	_, err = s.Ops.DB.ExecContext(ctx, `UPDATE site SET allow_traffic_from_cloudflare_only = ?, updated_at = ? WHERE id = ?`, on, store.FormatTime(s.now()), st.ID)
-	return err
+	if _, err = s.Ops.DB.ExecContext(ctx, `UPDATE site SET allow_traffic_from_cloudflare_only = ?, updated_at = ? WHERE id = ?`, on, store.FormatTime(s.now()), st.ID); err != nil {
+		return err
+	}
+	st.CloudflareOnly = on
+	return nil
 }
 
 // ensureCloudflareIPs télécharge la liste des adresses de Cloudflare si le fichier n'en a
@@ -378,8 +391,13 @@ func (s *Service) Add(ctx context.Context, k Kind, st *site.Site, raw string) (s
 			return "", v, nil
 		}
 	}
+	ctx, unlock, err := site.Repo{DB: s.Ops.DB}.Lock(ctx, st) // ARC2-043
+	if err != nil {
+		return "", nil, err
+	}
+	defer unlock()
 	var one int
-	err := s.Ops.DB.QueryRowContext(ctx, fmt.Sprintf(`SELECT 1 FROM %s WHERE site_id = ? AND %s = ?`, k.table, k.column), st.ID, value).Scan(&one)
+	err = s.Ops.DB.QueryRowContext(ctx, fmt.Sprintf(`SELECT 1 FROM %s WHERE site_id = ? AND %s = ?`, k.table, k.column), st.ID, value).Scan(&one)
 	if err == nil {
 		v.add(field, MsgExists)
 		return "", v, nil
@@ -403,8 +421,13 @@ func (s *Service) Add(ctx context.Context, k Kind, st *site.Site, raw string) (s
 // Delete débloque une IP ou un robot du site (vhost appliqué, puis base). Renvoie la valeur
 // supprimée ; ErrNotFound si l'entrée est absente ou d'un autre site.
 func (s *Service) Delete(ctx context.Context, k Kind, st *site.Site, id int64) (string, error) {
+	ctx, unlock, err := site.Repo{DB: s.Ops.DB}.Lock(ctx, st) // ARC2-043
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
 	var value string
-	err := s.Ops.DB.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM %s WHERE id = ? AND site_id = ?`, k.column, k.table), id, st.ID).Scan(&value)
+	err = s.Ops.DB.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM %s WHERE id = ? AND site_id = ?`, k.column, k.table), id, st.ID).Scan(&value)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}

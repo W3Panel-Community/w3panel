@@ -142,7 +142,10 @@ func TestAliasRefused(t *testing.T) {
 	if _, err := f.ops.AddAlias(ctx, f.site, "trop.example.org", false); aliasMsg(err) != MsgAliasLimit {
 		t.Errorf("plafond : %v", err)
 	}
-	f.site.VhostTemplate = "server {\n  server_name www.example.com shop.example.com;\n}\n"
+	// Modèle modifié à la main, en base : l'opération recharge le site sous le verrou (ARC2-042).
+	if _, err := f.ops.DB.Exec(`UPDATE site SET vhost_template = ? WHERE id = ?`, "server {\n  server_name www.example.com shop.example.com;\n}\n", f.site.ID); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.ops.DeleteAlias(ctx, f.site, "*.example.net"); err != nil {
 		t.Fatal(err)
 	}

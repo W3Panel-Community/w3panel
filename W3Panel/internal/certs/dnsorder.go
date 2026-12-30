@@ -11,7 +11,6 @@ import (
 
 	"w3panel/internal/notify"
 	"w3panel/internal/site"
-	"w3panel/internal/sitelock"
 	"w3panel/internal/store"
 )
 
@@ -57,7 +56,7 @@ func (o *DNSOrder) Expired(now time.Time) bool {
 // CleanDomainsDNS) et l'enregistre, à la place de la commande en attente du site s'il y en
 // a une. Les TXT à publier sont dans DNSOrder.Challenges.
 func (m *Manager) StartDNSOrder(ctx context.Context, s *site.Site, domains []string) (*DNSOrder, error) {
-	unlockSite, err := sitelock.Lock(ctx, s.User, sitelock.Wait) // G-204
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s) // G-204
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +139,12 @@ func (m *Manager) DNSOrder(ctx context.Context, s *site.Site) (*DNSOrder, error)
 
 // CancelDNSOrder abandonne la commande DNS-01 en attente du site (rien s'il n'y en a pas).
 func (m *Manager) CancelDNSOrder(ctx context.Context, s *site.Site) error {
-	_, err := m.DB.ExecContext(ctx, `DELETE FROM w3panel_dns_order WHERE site_id = ?`, s.ID)
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlockSite()
+	_, err = m.DB.ExecContext(ctx, `DELETE FROM w3panel_dns_order WHERE site_id = ?`, s.ID)
 	return err
 }
 
@@ -152,6 +156,11 @@ func (m *Manager) CancelDNSOrder(ctx context.Context, s *site.Site) error {
 // installation (en place pour un renouvellement) et commande supprimée. Renvoie l'uid du
 // certificat et l'état des TXT.
 func (m *Manager) ValidateDNSOrder(ctx context.Context, s *site.Site) (string, []DNSRecordStatus, error) {
+	ctx, unlockSite, err := site.Repo{DB: m.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return "", nil, err
+	}
+	defer unlockSite()
 	unlock := lockSite(s.DomainName)
 	defer unlock()
 	o, err := m.DNSOrder(ctx, s)

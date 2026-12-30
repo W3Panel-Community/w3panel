@@ -164,11 +164,14 @@ rollback error if that fails too). After the record is saved, three steps are do
 the creation (just a log line): rewrite of the FTPS accounts (`SyncFTPUsers`), web application firewall according
 to the new-site mode (`applyDefaultWAF`), login attempt limit for a WordPress site (`applyDefaultLoginLimit`).
 
-**Changes.** Each setting goes through a method that takes the site lock (`site.Repo.Lock`), applies the change to
-the system, then saves: `siteops.Ops.UpdatePHPSettings`, `UpdateRootDirectory`, `UpdateVhostTemplate`,
+**Changes.** Each setting goes through a method that takes the site lock and rereads the site (`site.Repo.Lock`),
+applies the change to the system, then saves: `siteops.Ops.UpdatePHPSettings`, `UpdateRootDirectory`, `UpdateVhostTemplate`,
 `UpdateReverseProxyURL`, `UpdateNodejs`, `UpdatePython`, `UpdatePHPNodejs`,
 `AddAlias`/`UpdateAlias`/`DeleteAlias`/`MakePrimary`, `SetSiteLimits`; `pagecache.Service.Save`;
-`siteredis.Service.Enable`/`Disable`; `cronjobs.Service.Add`… Every vhost rewrite rereads the full state of the
+`siteredis.Service.Enable`/`Disable`; `cronjobs.Service.Add`; `waf.Service.Apply`; the `sitesecurity` protections;
+import, reinstallation and deletion of a certificate… A site held for more than 5 s by another operation:
+`sitelock.ErrBusy`, nothing is changed. Synchronizations of all sites (`php:pools:sync`, application gates, reverse
+proxies, default limits) take the lock site by site. Every vhost rewrite rereads the full state of the
 site from the database (`Ops.VhostSite`): associated domains, basic auth, blocked robots and addresses, web
 application firewall, login limit, cache, suspension.
 
@@ -254,7 +257,7 @@ Writes are done by the other packages.
 | `Site` | row of `site`; methods `FileKey()`, `FPMKey()` (§1.3) |
 | `Repo{DB}` | `ByDomain`, `ByID`, `ByName` (primary domain **or** associated domain: designates a site by an old name after "Make primary"), `Summaries(u)`, `Certificates`, `CronJobs`, `FtpUsers`/`SshUsers`/`SftpUsers` (accounts predating the single account), `Databases`, `PHPSettingsOf`, `NodejsSettingsOf`, `PythonSettingsOf`, `PHPVersionOf`, `CreatedAt`, `HasClient` |
 | `Repo.CanAccess(u, s)` | administrator and site manager (`account.User.SeesAllSites`): all sites; Customer: those in `user_sites` |
-| `Repo.Lock(ctx, s)` | takes `sitelock.LockCtx` on the account, then checks that the site still exists (`sitelock.ErrGone` otherwise); returns a context that carries the lock |
+| `Repo.Lock(ctx, s)` | takes `sitelock.LockCtx` on the account, then reloads `*s` from the database (`sitelock.ErrGone` if the site no longer exists); returns a context that carries the lock; nested call: lock not taken again, `*s` left as is |
 | `Certificate.Domains()` | DNS names and IP addresses of the PEM certificate |
 | `AppSettings{Version, Port, Socket}` | Node.js or Python settings |
 | `AppRunDir`, `AppSocketPath`, `AppProxySocketPath`, `AppProxyUnit`, `AppProxyServiceUnit`, `AppPortProxyUnit`, `AppPortFile` | paths and units of an application (§2.19, §3) |
@@ -349,9 +352,9 @@ switches directly to the account names. Errors: `ErrAccountExists` (account pres
 | `suspend.go` | `Suspend`, `Reactivate` | suspension |
 | `delete.go` | `DeleteSite`, `DeleteHook`, `CleanupError` | deletion |
 | `limits.go` | `DefaultLimits`, `SiteLimits`, `SetSiteLimits`, `ResetSiteLimits`, `SetDefaultLimits`, `SiteLimitsList`, `ApplyUserLimits`, `ClearUserLimits`, `ApplyDiskQuota`, `ApplyDiskQuotas` | per-site resources |
-| `poolsync.go` | `SyncPools` | `php:pools:sync`: each pool reset to the template, orphan pools reported |
+| `poolsync.go` | `SyncPools` | `php:pools:sync`: each pool reset to the template, under the lock of its site; orphan pools reported; busy site: pool left as is and error at the end |
 | `resolvers.go` | `ParseResolvers`, `NameServers`, `SyncReverseProxies` | DNS servers for a reverse proxy to a host name |
-| `permissions.go` | `ResetPermissions`, `ValidMode`, `Within` | `system:permissions:reset` (CLI) and `POST /system/permissions/reset` (API) |
+| `permissions.go` | `ResetPermissions`, `ValidMode`, `Within` | `system:permissions:reset` (CLI) and the `reset-permissions` action of `POST /sites/{site}/actions` (API), under the site lock; missing mode: rule of the site creation (`system.SiteModes`, executables kept); `.ssh` and `.gnupg` keep their modes |
 | `configmodes.go` | `ApplyConfigModes` | `config:permissions:apply`: vhosts and pools reset to 0640 root:wpanel |
 
 **Vhost.** `ApplyVhost` renders the template (`vhost.Render`) then refuses before any write:
@@ -405,8 +408,8 @@ deletion), `siteredis`, `sitesqlite`, `webaccess` (reapplied after a root change
 ### 2.4 `internal/sitelock`: site lock
 
 **Role.** Lock shared by the panel, the API and `wpanelctl` for long operations on the same site (deletion,
-restore, certificates, conversion to the single account, settings that rewrite the vhost, cron jobs, databases,
-WordPress installation).
+restore, certificates, conversion to the single account, settings that rewrite the vhost or the PHP pool, limits,
+permissions, cron jobs, databases, WordPress installation).
 
 **How it works.** One `<account>.lock` file per site in `Dir` (`/var/lib/w3panel/site-locks`), opened read-only
 with `O_NOFOLLOW`, locked by `flock(LOCK_EX|LOCK_NB)` every 50 ms until the deadline. Folder missing: no lock

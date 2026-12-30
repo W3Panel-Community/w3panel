@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"w3panel/internal/site"
+	"w3panel/internal/sitelock"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
 	"w3panel/internal/vhost"
@@ -258,6 +259,9 @@ func (o *Ops) SyncAppSockets(ctx context.Context) (AppSocketSync, error) {
 			continue
 		}
 		changed, err := o.syncAppSocket(ctx, s)
+		if errors.Is(err, sitelock.ErrGone) {
+			continue // supprimé entre-temps
+		}
 		if err != nil {
 			res.Failed = append(res.Failed, d)
 			errs = append(errs, fmt.Errorf("%s : %w", d, err))
@@ -291,6 +295,11 @@ func (o *Ops) appSettingsOf(ctx context.Context, s *site.Site) (site.AppSettings
 
 // syncAppSocket : un site de SyncAppSockets ; changed : son vhost a été réappliqué.
 func (o *Ops) syncAppSocket(ctx context.Context, s *site.Site) (changed bool, err error) {
+	ctx, unlock, err := site.Repo{DB: o.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
 	a, err := o.appSettingsOf(ctx, s)
 	if err != nil {
 		return false, err

@@ -67,6 +67,11 @@ func applySiteVhost(ctx context.Context, e *Env, domain string) error {
 	if s == nil {
 		return fmt.Errorf("site %s not found", domain)
 	}
+	ctx, unlock, err := site.Repo{DB: e.DB}.Lock(ctx, s) // ARC2-043
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	vs, err := e.Ops.VhostSite(ctx, s)
 	if err != nil {
 		return err
