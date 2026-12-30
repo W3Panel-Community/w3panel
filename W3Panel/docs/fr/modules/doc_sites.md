@@ -206,7 +206,12 @@ seuil de disque), tous faits au premier passage. `DeleteSite` lit `/etc/passwd` 
 compte en est absent, un refus de `w3panel-root` (code 2, rien n'a été lancé) est tenu pour « déjà fait » et noté
 au journal (`replayRunner`). Toute autre erreur arrête la suppression. Tant que le compte existe, rien n'est
 passé outre. Essai : `TestContractDeleteSiteReplayAfterUserdel` (`internal/rootop/contract_delete_test.go`), qui joue
-`DeleteSite` contre les vraies règles de `w3panel-root`. Limite : L396.
+`DeleteSite` contre les vraies règles de `w3panel-root`.
+
+Compte retiré à la main avant la suppression : le vhost à son nom est encore là, alors que la suppression l'efface
+toujours avant le compte. `DeleteSite` s'arrête alors avant toute étape et rend `*VhostLeftError`, qui nomme le fichier
+à retirer en root. Le site serait sinon supprimé en laissant ce vhost, et `nginx -t` échouerait pour tous les sites.
+Essai : `TestDeleteSiteStopsWhenVhostLeftWithoutAccount`. Limite : L396.
 
 **Reconstruction après perte du serveur** : `hostrebuild` et `sitecreate.Creator.RebuildSite` (§2.22).
 
@@ -374,8 +379,8 @@ ensemble, sur deux sockets ; le vhost passe au nouveau socket ; la base est écr
 (`site.fpm_by_account` et `php_settings`) ; l'ancien pool est retiré ensuite. Dès que le vhost est appliqué, la suite
 passe sous `system.UndoContext` : elle va au bout même si la requête est annulée (navigateur fermé pendant le retrait
 de l'ancien pool). Un ancien pool non retiré rend `*OldPoolNotRemovedError` (avertissement : `OnlyOldPoolLeft(err)`
-est vrai, les réglages sont enregistrés). Si le vhost échoue, le nouveau pool est retiré ; si la base échoue, le
-vhost d'avant est remis, puis le nouveau pool retiré.
+est vrai, les réglages sont enregistrés). Si la création du nouveau pool échoue ou est coupée, ou si le vhost échoue,
+le nouveau pool est retiré ; si la base échoue, le vhost d'avant est remis, puis le nouveau pool retiré.
 
 **Configuration PHP additionnelle.** `NormalizeAdditionalConfiguration` (lignes vides retirées, `"` → `'`, `;`
 final) puis `ValidAdditionalConfiguration` : une directive `clé=valeur;` par ligne, sans antislash, accolade, `;`

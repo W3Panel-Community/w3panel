@@ -136,8 +136,8 @@ func ValidAdditionalConfiguration(conf string) bool {
 
 // UpdatePHPSettings : SitesController::handlePhpSettingsForm et Updater\PhpSite. En cas de
 // changement de version : nouveau pool (socket de la nouvelle version, même port) d'abord,
-// vhost appliqué, base écrite, puis suppression de l'ancien pool ; si le vhost ou la base
-// échoue, le nouveau pool est retiré (et le vhost d'avant remis). Le PHP supprimait l'ancien
+// vhost appliqué, base écrite, puis suppression de l'ancien pool ; si la création du pool, le
+// vhost ou la base échoue, le nouveau pool est retiré (et le vhost d'avant remis). Le PHP supprimait l'ancien
 // pool en premier (site hors service si une étape échouait ensuite). Un ancien pool resté en
 // place est signalé par OldPoolNotRemovedError.
 //
@@ -185,11 +185,6 @@ func (o *Ops) UpdatePHPSettings(ctx context.Context, s *site.Site, next site.PHP
 		renamed.FPMByAccount = true
 		ns = &renamed
 	}
-	if changed || limitsChanged {
-		if err := o.CreatePool(ctx, ns, next.PHPVersion, nextLimits); err != nil {
-			return err
-		}
-	}
 	// undoPool défait le pool de la nouvelle version (ou remet celui d'avant, réglages seuls).
 	undoPool := func(c context.Context) error {
 		switch {
@@ -199,6 +194,18 @@ func (o *Ops) UpdatePHPSettings(ctx context.Context, s *site.Site, next site.PHP
 			return o.CreatePool(c, s, cur.PHPVersion, curLimits)
 		}
 		return nil
+	}
+	if changed || limitsChanged {
+		if err := o.CreatePool(ctx, ns, next.PHPVersion, nextLimits); err != nil {
+			if !changed {
+				return err // CreatePool a déjà remis l'ancien pool
+			}
+			// Requête coupée ou pool refusé pendant la création : le site n'a pas bougé, mais le
+			// nouveau service PHP-FPM pouvait rester, inutile, jusqu'à la synchronisation des pools.
+			undoCtx, cancel := system.UndoContext(ctx)
+			defer cancel()
+			return errors.Join(err, undoPool(undoCtx))
+		}
 	}
 	prevPHP := *vs.PHP
 	vs.PHP.PoolPort = next.PoolPort

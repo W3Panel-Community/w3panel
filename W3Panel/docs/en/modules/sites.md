@@ -206,7 +206,12 @@ application firewall, disk threshold), all done on the first pass. `DeleteSite` 
 (`Ops.accountGone`); if the account is absent from it, a refusal by `w3panel-root` (code 2, nothing was launched) is
 taken as "already done" and logged (`replayRunner`). Any other error stops the deletion. While the account exists,
 nothing is skipped. Test: `TestContractDeleteSiteReplayAfterUserdel` (`internal/rootop/contract_delete_test.go`),
-which runs `DeleteSite` against the real rules of `w3panel-root`. Limit: L396.
+which runs `DeleteSite` against the real rules of `w3panel-root`.
+
+Account removed by hand before the deletion: the vhost named after it is still there, whereas the deletion always
+removes it before the account. `DeleteSite` then stops before any step and returns `*VhostLeftError`, which names the
+file to remove as root. Otherwise the site would be deleted with this vhost left behind, and `nginx -t` would fail for
+every site. Test: `TestDeleteSiteStopsWhenVhostLeftWithoutAccount`. Limit: L396.
 
 **Rebuild after loss of the server**: `hostrebuild` and `sitecreate.Creator.RebuildSite` (§2.22).
 
@@ -375,8 +380,9 @@ on two sockets; the vhost switches to the new socket; the database is written at
 (`site.fpm_by_account` and `php_settings`); the old pool is removed afterwards. As soon as the vhost is applied, the
 rest runs under `system.UndoContext`: it completes even if the request is cancelled (browser closed while the old
 pool is being removed). An old pool that was not removed returns `*OldPoolNotRemovedError` (warning:
-`OnlyOldPoolLeft(err)` is true, the settings are saved). If the vhost fails, the new pool is removed; if the
-database fails, the previous vhost is put back, then the new pool is removed.
+`OnlyOldPoolLeft(err)` is true, the settings are saved). If creating the new pool fails or is cut, or
+if the vhost fails, the new pool is removed; if the database fails, the previous vhost is put back, then the new pool
+is removed.
 
 **Additional PHP configuration.** `NormalizeAdditionalConfiguration` (empty lines removed, `"` → `'`, final `;`)
 then `ValidAdditionalConfiguration`: one `key=value;` directive per line, with no backslash, brace, `;` or `$` in

@@ -277,6 +277,72 @@ func TestPHPVersionChangeSurvivesCancelAfterVhost(t *testing.T) {
 	}
 }
 
+// Requête coupée, ou service refusé, à n'importe quelle étape de la création du nouveau pool : le
+// site reste sur l'ancienne version et rien ne reste du nouveau pool (vu sur aubuntu le 30 déc.
+// 2026 : coupure à 1 s, service inutile laissé en marche).
+func TestPHPVersionChangeRemovesNewPoolWhenCreationFails(t *testing.T) {
+	const unit = "w3panel-php-fpm@8.4-example.service"
+	check := func(t *testing.T, f fixture, err error) {
+		t.Helper()
+		if err == nil {
+			t.Fatal("erreur attendue")
+		}
+		var args []string
+		for _, c := range f.fake.Calls {
+			args = append(args, strings.Join(c.Args, " "))
+			if strings.Contains(c.Name, "nginx") {
+				t.Fatalf("nginx touché alors que le pool n'est pas créé : %s", c.Name)
+			}
+		}
+		got := strings.Join(args, " | ")
+		n := len(f.fake.Calls)
+		if n < 3 || args[n-3] != "service disable-now "+unit || args[n-1] != "unit remove "+unit {
+			t.Fatalf("nouveau pool non retiré : %s", got)
+		}
+		if op, paths, ok := system.RootFile(f.fake.Calls[n-2]); !ok || op != "remove" || paths[0] != f.ops.PoolPath("8.4", "example") {
+			t.Fatalf("fichier du nouveau pool non retiré : %s", args[n-2])
+		}
+		if strings.Contains(got, "8.3-www.example.com") {
+			t.Fatalf("pool en service touché : %s", got)
+		}
+		var v string
+		f.ops.DB.QueryRow(`SELECT php_version FROM php_settings`).Scan(&v)
+		if v != "8.3" || f.site.FPMByAccount {
+			t.Fatalf("base : version %s, attendue 8.3", v)
+		}
+	}
+	for _, step := range []string{"écriture de example.conf", "unité " + unit, "systemctl enable --now", "systemctl reload " + unit} {
+		t.Run("coupure après "+step, func(t *testing.T) {
+			f := setup(t, false)
+			c, cancel := context.WithCancel(ctx)
+			defer cancel()
+			f.ops.Run = strictCancel{cancelAfter{Fake: f.fake, name: step, cancel: cancel}}
+			cur, _ := site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
+			err := f.ops.UpdatePHPSettings(c, f.site, phpNext(*cur, "8.4"))
+			if c.Err() == nil {
+				t.Fatalf("montage : étape %q jamais lancée (%v)", step, f.fake.Names())
+			}
+			check(t, f, err)
+		})
+	}
+	t.Run("service refusé", func(t *testing.T) {
+		f := setup(t, false)
+		f.fake.Responses["systemctl enable --now"] = system.FakeResponse{Err: errors.New("failed")}
+		cur, _ := site.Repo{DB: f.ops.DB}.PHPSettingsOf(ctx, f.site.ID)
+		check(t, f, f.ops.UpdatePHPSettings(ctx, f.site, phpNext(*cur, "8.4")))
+	})
+}
+
+// strictCancel : comme le vrai exécuteur, ne lance rien sous un contexte annulé.
+type strictCancel struct{ cancelAfter }
+
+func (r strictCancel) Run(c context.Context, cmd system.Cmd) (system.Result, error) {
+	if err := c.Err(); err != nil {
+		return system.Result{}, err
+	}
+	return r.cancelAfter.Run(c, cmd)
+}
+
 // ARC2-041 : la base refuse l'écriture après l'application du vhost. Le vhost d'avant est
 // remis, le nouveau pool retiré, l'ancien gardé : disque et base disent la même chose.
 func TestPHPVersionChangeRollsBackWhenDatabaseFails(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"os"
 	"regexp"
@@ -36,6 +37,7 @@ const DeleteTimeout = 15 * time.Minute
 // w3panel-root refuse alors les retraits nommés par ce compte (vhost, certificat, pare-feu
 // applicatif, seuil de disque), faits au premier passage. Ces refus sont tenus pour « déjà
 // fait » (replayRunner), seulement quand le compte était déjà absent au début de l'appel.
+// Vhost encore en place alors que le compte n'existe plus : rien n'est fait, VhostLeftError.
 func (o *Ops) DeleteSite(ctx context.Context, s *site.Site, dropDatabases func(context.Context) error) error {
 	// AM-23 : une suppression commencée va au bout même si le client se déconnecte ou si son
 	// délai expire (elle était coupée entre deux étapes, site à moitié supprimé) ; elle reste
@@ -51,6 +53,9 @@ func (o *Ops) DeleteSite(ctx context.Context, s *site.Site, dropDatabases func(c
 	}
 	defer unlockSite()
 	if o.accountGone(s.User) {
+		if err := o.vhostLeft(s); err != nil {
+			return err
+		}
 		slog.Warn("suppression rejouée : compte du site déjà absent, refus de w3panel-root tenus pour « déjà fait »", "site", s.DomainName, "compte", s.User)
 		replay := *o
 		replay.Run = replayRunner{o.Run}
@@ -311,6 +316,36 @@ func (o *Ops) accountGone(name string) bool {
 		}
 	}
 	return true
+}
+
+// VhostLeftError : le compte Linux du site a été retiré hors du panneau, et le vhost du site est
+// encore là (L396). La suppression s'arrête avant toute étape.
+type VhostLeftError struct{ Account, File string }
+
+// Error : message affiché dans le panneau, l'API et wpanelctl.
+func (e *VhostLeftError) Error() string {
+	return "the Linux account " + e.Account + " no longer exists, but the vhost " + e.File +
+		" is still there: nothing has been deleted. Remove this file as root, reload nginx, then delete the site again"
+}
+
+// vhostLeft : VhostLeftError si le vhost du site, nommé par son compte disparu, est encore en
+// place. La suppression efface toujours le vhost avant le compte : le compte a donc été retiré à
+// la main. w3panel-root refuse ce retrait ; le tenir pour « déjà fait » laissait un vhost dont le
+// dossier de journaux est effacé ensuite, et nginx ne se rechargeait plus, pour aucun site. Un
+// vhost nommé par le domaine reste retiré par w3panel-root : la suppression continue.
+func (o *Ops) vhostLeft(s *site.Site) error {
+	if s.FileKey() != s.User {
+		return nil
+	}
+	file := o.VhostFile(s.User)
+	switch _, err := os.Lstat(file); {
+	case err == nil:
+		return &VhostLeftError{Account: s.User, File: file}
+	case errors.Is(err, fs.ErrNotExist):
+		return nil
+	default:
+		return err // dans le doute, rien n'est supprimé
+	}
 }
 
 // replayRunner : exécuteur d'une suppression rejouée alors que le compte du site n'existe

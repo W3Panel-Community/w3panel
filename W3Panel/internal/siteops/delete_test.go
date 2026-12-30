@@ -184,6 +184,49 @@ func TestDeleteSiteReplayGuards(t *testing.T) {
 	}
 }
 
+// L396 : compte retiré hors du panneau, vhost à son nom encore là. La suppression s'arrête avant
+// toute étape (w3panel-root refuserait ce retrait, et le vhost resté empêchait nginx de se
+// recharger, pour tous les sites) ; vhost retiré, le second essai va au bout.
+func TestDeleteSiteStopsWhenVhostLeftWithoutAccount(t *testing.T) {
+	f := setup(t, false)
+	os.WriteFile(f.ops.PasswdFile, []byte("root:x:0:0::/root:/bin/bash\n"), 0o644)
+	f.ops.DB.Exec(`UPDATE site SET names_by_account = 1`)
+	f.site.NamesByAccount = true
+	vhost := f.ops.VhostFile("example")
+	os.WriteFile(vhost, []byte("vhost\n"), 0o640)
+	dropped := false
+	drop := func(context.Context) error { dropped = true; return nil }
+	rows := func() (n int) { f.ops.DB.QueryRow(`SELECT COUNT(*) FROM site`).Scan(&n); return }
+
+	err := f.ops.DeleteSite(ctx, f.site, drop)
+	var left *VhostLeftError
+	if !errors.As(err, &left) || left.File != vhost || !strings.Contains(err.Error(), vhost) {
+		t.Fatalf("VhostLeftError attendue : %v", err)
+	}
+	if len(f.fake.Calls) != 0 || dropped || rows() != 1 {
+		t.Fatalf("rien ne devait être fait : %v, bases supprimées %v, sites %d", f.fake.Names(), dropped, rows())
+	}
+	os.Remove(vhost)
+	if err := f.ops.DeleteSite(ctx, f.site, drop); err != nil || !dropped || rows() != 0 {
+		t.Fatalf("second essai : %v, bases supprimées %v, sites %d", err, dropped, rows())
+	}
+
+	// Compte présent : le vhost est retiré par la suppression, comme toujours.
+	g := setup(t, false)
+	g.ops.DB.Exec(`UPDATE site SET names_by_account = 1`)
+	g.site.NamesByAccount = true
+	os.WriteFile(g.ops.VhostFile("example"), []byte("vhost\n"), 0o640)
+	if err := g.ops.DeleteSite(ctx, g.site, drop); err != nil {
+		t.Fatalf("compte présent : %v", err)
+	}
+	// Vhost au nom du domaine : w3panel-root le retire même sans compte, rien à arrêter.
+	h := setup(t, false)
+	os.WriteFile(h.ops.PasswdFile, []byte("root:x:0:0::/root:/bin/bash\n"), 0o644)
+	if err := h.ops.DeleteSite(ctx, h.site, drop); err != nil {
+		t.Fatalf("vhost au nom du domaine : %v", err)
+	}
+}
+
 func emptyFile(t *testing.T) string {
 	t.Helper()
 	p := t.TempDir() + "/passwd"
