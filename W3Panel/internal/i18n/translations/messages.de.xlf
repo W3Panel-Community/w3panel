@@ -277,9 +277,9 @@
             <trans-unit id="license-terms-acknowledge">
                 <source>I agree to the license terms and acknowledge the privacy policy.</source>
                 <target>Ich stimme den
-                    <![CDATA[<a href="https://w3panel.com/license-terms/" target="_blank">Lizenzbedingungen</a>]]>
+                    <![CDATA[<a href="https://w3panel.io/en/terms-of-use" target="_blank">Lizenzbedingungen</a>]]>
                     zu und erkenne die
-                    <![CDATA[<a href="https://w3panel.com/privacy-policy/" target="_blank">Datenschutzbestimmungen</a>]]> an.
+                    <![CDATA[<a href="https://w3panel.io/en/privacy-policy" target="_blank">Datenschutzbestimmungen</a>]]> an.
                 </target>
             </trans-unit>
             <trans-unit id="an-error-has-occured">

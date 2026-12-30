@@ -75,8 +75,16 @@ func TestCDATAKept(t *testing.T) {
 	c := cat(t)
 	for src := range c.msgs["messages"]["en"] {
 		if strings.Contains(src, "license terms") {
-			if got := c.Trans(src, "messages", "en", nil); !strings.Contains(got, `<a href="https://w3panel.com/license-terms/"`) {
-				t.Fatalf("CDATA perdu : %q", got)
+			// Chaque langue mène aux pages publiées sur w3panel.io : en français pour le français, en anglais ailleurs.
+			for lang := range c.msgs["messages"] {
+				terms, privacy := "https://w3panel.io/en/terms-of-use", "https://w3panel.io/en/privacy-policy"
+				if lang == "fr" {
+					terms, privacy = "https://w3panel.io/conditions-generales-d-utilisation", "https://w3panel.io/politique-de-confidentialite"
+				}
+				got := c.Trans(src, "messages", lang, nil)
+				if !strings.Contains(got, `<a href="`+terms+`"`) || !strings.Contains(got, `<a href="`+privacy+`"`) {
+					t.Errorf("%s : liens perdus ou changés : %q", lang, got)
+				}
 			}
 			return
 		}

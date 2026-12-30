@@ -260,7 +260,7 @@
             </trans-unit>
             <trans-unit id="license-terms-acknowledge">
                 <source>I agree to the license terms and acknowledge the privacy policy.</source>
-                <target>Elfogadom a <![CDATA[<a href="https://w3panel.com/license-terms/" target="_blank">licencfeltételeket</a>]]> és tudomásul veszem<![CDATA[<a href="https://w3panel.com/privacy-policy/" target="_blank">privacy policy</a>]]>az adatvédelmi irányelveket.</target>
+                <target>Elfogadom a <![CDATA[<a href="https://w3panel.io/en/terms-of-use" target="_blank">licencfeltételeket</a>]]> és tudomásul veszem<![CDATA[<a href="https://w3panel.io/en/privacy-policy" target="_blank">privacy policy</a>]]>az adatvédelmi irányelveket.</target>
             </trans-unit>
             <trans-unit id="an-error-has-occurred">
             <source>An error has occurred, error message: %errorMessage%</source>

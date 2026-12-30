@@ -276,7 +276,7 @@
             </trans-unit>
             <trans-unit id="license-terms-acknowledge">
                 <source>I agree to the license terms and acknowledge the privacy policy.</source>
-                <target>저는 <![CDATA[<a href="https://w3panel.com/license-terms/" target="_blank">라이선스 조건</a>]]>에 동의하며 <![CDATA[<a href="https://w3panel.com/privacy-policy/" target="_blank">개인정보 보호정책</a>]]>을 확인했습니다.</target>
+                <target>저는 <![CDATA[<a href="https://w3panel.io/en/terms-of-use" target="_blank">라이선스 조건</a>]]>에 동의하며 <![CDATA[<a href="https://w3panel.io/en/privacy-policy" target="_blank">개인정보 보호정책</a>]]>을 확인했습니다.</target>
             </trans-unit>
             <trans-unit id="an-error-has-occured">
                 <source>An error has occurred, error message: %errorMessage%</source>

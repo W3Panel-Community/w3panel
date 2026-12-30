@@ -4,6 +4,8 @@
 
 **Web hosting control panel for Debian 13 and Ubuntu 26.04, written in Go.**
 
+[Website](https://w3panel.io/en/) · [User guide](https://w3panel.io/guide/en/discover/introduction) · [Forum](https://w3panel.io/en/forum)
+
 **English** · [Français](README.fr.md)
 
 [![CI](https://github.com/W3Panel-Community/w3panel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/W3Panel-Community/w3panel/actions/workflows/ci.yml)
@@ -63,7 +65,9 @@ Options and details: [`installation.md`](W3Panel/docs/en/installation/installati
 
 ## Documentation
 
-Contents: [`W3Panel/docs/en/README.md`](W3Panel/docs/en/README.md) · in French: [`W3Panel/docs/fr/README.md`](W3Panel/docs/fr/README.md).
+- **User guide**, in 17 languages: [w3panel.io](https://w3panel.io/guide/en/discover/introduction)
+- **Technical documentation**: [`W3Panel/docs/en/README.md`](W3Panel/docs/en/README.md) · in French: [`W3Panel/docs/fr/README.md`](W3Panel/docs/fr/README.md)
+- **Questions and help**: [forum](https://w3panel.io/en/forum)
 
 ---
 

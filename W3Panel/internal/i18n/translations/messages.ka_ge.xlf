@@ -224,7 +224,7 @@
             </trans-unit>
             <trans-unit id="license-terms-acknowledge">
                 <source>I agree to the license terms and acknowledge the privacy policy.</source>
-                <target>ვეთანხმები ლიცენზიის პირობებს და ვიცი კონფიდენციურობის პოლიტიკა.</target>
+                <target>ვეთანხმები <![CDATA[<a href="https://w3panel.io/en/terms-of-use" target="_blank">ლიცენზიის პირობებს</a>]]> და ვიცი <![CDATA[<a href="https://w3panel.io/en/privacy-policy" target="_blank">კონფიდენციურობის პოლიტიკა</a>]]>.</target>
             </trans-unit>
             <trans-unit id="an-error-has-occured">
                 <source>An error has occurred, error message: %errorMessage%</source>
