@@ -1,8 +1,8 @@
 package pgadmin
 
 // Connexion à la base d'un site sous un compte temporaire du module MCP (G-425), comme
-// mysqladmin.DataConn : lecture (SELECT seul) ou données (sqlserver.PermData). Les droits sont
-// tenus par le serveur.
+// mysqladmin.DataConn : lecture (SELECT seul), données (sqlserver.PermData) ou tables
+// (sqlserver.PermTables, G-462). Les droits sont tenus par le serveur.
 
 import (
 	"context"
@@ -72,7 +72,7 @@ func (c *DataConn) Query(ctx context.Context, q string, maxRows, maxBytes int) (
 }
 
 // Execute lance les instructions en une requête simple : PostgreSQL les passe dans une seule
-// transaction implicite (tout ou rien). Renvoie les lignes touchées par toutes les instructions.
+// transaction implicite (tout ou rien, tables comprises). Renvoie les lignes touchées par toutes les instructions.
 func (c *DataConn) Execute(ctx context.Context, statements string) (int64, error) {
 	ctx, cancel := context.WithTimeout(ctx, DataTimeout)
 	defer cancel()

@@ -59,6 +59,9 @@ const (
 	// PermData : SELECT, INSERT, UPDATE et DELETE seulement, ni structure ni procédures ;
 	// réservé aux comptes temporaires du module MCP (G-425), jamais proposé aux sites.
 	PermData = "data"
+	// PermTables : PermData, plus créer, modifier et supprimer des tables et des index ; jamais plus
+	// qu'un utilisateur du site en lecture et écriture. Même usage que PermData (G-462).
+	PermTables = "tables"
 )
 
 // QueryResult : résultat d'une lecture SQL ; valeurs en texte, nil pour NULL.

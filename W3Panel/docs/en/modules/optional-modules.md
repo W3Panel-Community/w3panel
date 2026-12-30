@@ -376,7 +376,7 @@ Give an MCP client (Claude Code, Cursor, VS Code…) access to a single site thr
 | `endpoint.go` | `Endpoint(h)`: `Bearer` token only (`bearer`), `Authenticate` (token, expiration, `EndpointHost.Access`), body of 12 MiB at most (`maxBody`), `Origin` header from another site refused (`sameOrigin`) |
 | `protocol.go` | JSON-RPC: `initialize` (versions `2025-11-25`, `2025-06-18`, `2025-03-26`), `ping`, `tools/list`, `tools/call`; `Tool` (`Name`, `InputSchema`, `Handle`, `Managers`, `ReadOnly`); a read-only token only sees and calls `ReadOnly` tools |
 | `tools.go` | file tools, through `EndpointHost.Files` |
-| `sitetools.go` | databases, logs, vhost (`Databases`, `Logs`, `Vhost`) |
+| `sitetools.go` | databases, logs, vhost (`Databases`, `Logs`, `Vhost`). `execute_sql`: rows only, all or nothing; `change_tables`: create, alter, empty and drop tables and indexes, a separate tool so that an MCP client can ask for approval for it alone. Both after a copy of the database, never with a read-only token |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
 | `limits.go` | 120 calls per minute per token; 20 refusals from one address (IPv6: its /64) within 10 min block it for 15 min; at most 50,000 tracked addresses; in-memory state |
 | `journal.go` | `Journal`: call history (`w3panel_mcp_log`) |

@@ -376,7 +376,7 @@ Donner à un client MCP (Claude Code, Cursor, VS Code…) l'accès à un seul si
 | `endpoint.go` | `Endpoint(h)` : jeton `Bearer` seulement (`bearer`), `Authenticate` (jeton, expiration, `EndpointHost.Access`), corps de 12 Mio au plus (`maxBody`), en-tête `Origin` d'un autre site refusé (`sameOrigin`) |
 | `protocol.go` | JSON-RPC : `initialize` (versions `2025-11-25`, `2025-06-18`, `2025-03-26`), `ping`, `tools/list`, `tools/call` ; `Tool` (`Name`, `InputSchema`, `Handle`, `Managers`, `ReadOnly`) ; un jeton en lecture seule ne voit et n'appelle que les outils `ReadOnly` |
 | `tools.go` | outils de fichiers, par `EndpointHost.Files` |
-| `sitetools.go` | bases, journaux, vhost (`Databases`, `Logs`, `Vhost`) |
+| `sitetools.go` | bases, journaux, vhost (`Databases`, `Logs`, `Vhost`). `execute_sql` : lignes seulement, tout ou rien ; `change_tables` : créer, modifier, vider, supprimer des tables et des index, outil séparé pour qu'un client MCP puisse demander un accord pour lui seul. Tous deux après copie de la base, jamais avec un jeton en lecture seule |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
 | `limits.go` | 120 appels par minute et par jeton ; 20 refus depuis une adresse (IPv6 : son /64) en 10 min la bloquent 15 min ; 50 000 adresses suivies au plus ; état en mémoire |
 | `journal.go` | `Journal` : historique des appels (`w3panel_mcp_log`) |

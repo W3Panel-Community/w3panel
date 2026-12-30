@@ -75,7 +75,7 @@ Fichier unique `internal/sqlserver/sqlserver.go`, sans dépendance au reste du p
 | `EngineMySQL`, `EngineMariaDB`, `EnginePostgreSQL` | valeurs de `database_server.engine` |
 | `FamilyMySQL` (`mysql`), `FamilyPostgreSQL` (`postgresql`) | familles ; valeurs acceptées par les formulaires, l'API (`engine`) et `wpanelctl db:add --engine` |
 | `Family`, `ValidFamily`, `DefaultPort` (3306 ou 5432), `Label` | conversions |
-| `PermReadWrite` (`rw`), `PermReadOnly` (`ro`), `PermData` (`data`) | droits d'un utilisateur ; `data` est réservé aux comptes temporaires du module MCP, jamais proposé aux sites |
+| `PermReadWrite` (`rw`), `PermReadOnly` (`ro`), `PermData` (`data`), `PermTables` (`tables`) | droits d'un utilisateur ; `data` et `tables` sont réservés aux comptes temporaires du module MCP, jamais proposés aux sites |
 | `Server` | paramètres de connexion : `Engine`, `Host`, `Port`, `User`, `Password` (déchiffré), `CA` (PEM) |
 | `QueryResult`, `AddRow`, `TextValue` | résultat d'une lecture SQL en texte, borné en lignes et en octets (`Truncated`) ; octets non UTF-8 rendus en `\x…`, dates en RFC 3339 |
 
@@ -147,6 +147,7 @@ Pour une base `b` :
 - utilisateur `rw` : rôle `LOGIN`, `GRANT CONNECT`, membre de `b_owner`, et `ALTER ROLE … IN DATABASE b SET role TO 'b_owner'`. Ses objets appartiennent ainsi à `b_owner` et restent accessibles aux autres utilisateurs de la base ;
 - utilisateur `ro` : `GRANT CONNECT`, puis dans la base (sous `SET ROLE b_owner`) `USAGE` sur le schéma `public`, `SELECT` sur les tables et séquences existantes, et `ALTER DEFAULT PRIVILEGES` pour celles que `b_owner` créera ;
 - compte `data` (module MCP) : `USAGE` sur `public`, `SELECT, INSERT, UPDATE, DELETE` sur les tables existantes, `USAGE, SELECT, UPDATE` sur les séquences, sans appartenance à `b_owner` ni droits par défaut.
+- compte `tables` (module MCP) : mêmes droits que `rw` (membre de `b_owner`, rôle pris d'office), car PostgreSQL réserve `ALTER TABLE` et `DROP TABLE` au propriétaire. Vues, fonctions et extensions de confiance sont donc permises aussi, comme pour l'utilisateur du site. MySQL et MariaDB : `SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, REFERENCES, INDEX, ALTER` sur la base, une connexion au plus ; ni vues, ni procédures, ni déclencheurs, qui garderaient pour auteur un compte supprimé.
 
 Les noms suivent le même motif que MySQL, sans `_` : le suffixe `_owner` ne peut donc pas être pris par un utilisateur. Longueur : nom + `_owner` ≤ 63 octets.
 
@@ -252,6 +253,7 @@ Deux usages créent un compte SQL pour une seule opération, sur la seule base v
 | Import d'un dump (`wpanelctl db:import`, API, restauration) | `lpimport-` + 16 hexadécimaux | `rw` | `ImportAccount(serverID, database)` rend l'entrée de connexion et la fonction de suppression |
 | Lecture SQL du module MCP | `lpmcp-` + 16 hexadécimaux | `ro` | `QueryData(siteID, name, q, maxRows, maxBytes)` |
 | Modification SQL du module MCP | `lpmcp-` + 16 hexadécimaux | `data` | `ExecuteData(siteID, name, statements)` : une transaction ; la copie de la base avant l'appel est faite par l'appelant (`internal/panel/modulesite.go`, `backup.Databases.BackupDatabase`) |
+| Modification des tables par le module MCP | `lpmcp-` + 16 hexadécimaux | `tables` | `ExecuteTables(siteID, name, statements)` : même copie préalable ; PostgreSQL : une transaction ; MySQL et MariaDB : ce qui précède une instruction en échec reste fait. Si le SQL supprime la base elle-même (`DROP DATABASE`, permis par le droit `DROP`), elle est recréée vide et l'appel rend `ErrDatabaseDropped` |
 
 Le mot de passe est tiré au hasard (24 octets en hexadécimal). Le SQL du module MCP est limité à 1 Mio (`MaxStatements`, sinon `ErrTooLarge`). Les droits sont tenus par le serveur SQL, sans analyse du SQL. Le comportement vu de l'assistant est décrit dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md), § 4.2.
 
@@ -278,6 +280,7 @@ PostgreSQL n'est pas concerné.
 | `ErrCredentials` | connexion d'essai refusée à l'activation |
 | `ErrServerInUse` | serveur portant des bases |
 | `ErrTooLarge` | SQL du module MCP trop grand |
+| `ErrDatabaseDropped` | base supprimée par le SQL de `ExecuteTables`, recréée vide |
 | `sitelock.ErrGone` | site supprimé pendant l'attente du verrou |
 | `mysqladmin.ErrInvalidName`, `pgadmin.ErrInvalidName`, `pgadmin.ErrRoleExists`, `pgadmin.ErrTooOld` | refus du pilote |
 
@@ -414,7 +417,7 @@ Ressource `/databases` (`internal/api/routes/databases.go`, portées `databases:
 
 ### Module MCP
 
-Outils de bases du module MCP (`internal/modules/mcp/sitetools.go`, servis par le type `siteDatabases` de `internal/panel/modulesite.go`) : création de base et d'utilisateur, lecture (`QueryData`), modification (`ExecuteData`, après copie de la base) et suppression (après copie). Voir [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md) et [doc_modules-optionnels.md](doc_modules-optionnels.md).
+Outils de bases du module MCP (`internal/modules/mcp/sitetools.go`, servis par le type `siteDatabases` de `internal/panel/modulesite.go`) : création de base et d'utilisateur, lecture (`QueryData`), modification (`ExecuteData`, après copie de la base), modification des tables (`ExecuteTables`, après copie) et suppression (après copie). Voir [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md) et [doc_modules-optionnels.md](doc_modules-optionnels.md).
 
 ## 11. Paramètres
 

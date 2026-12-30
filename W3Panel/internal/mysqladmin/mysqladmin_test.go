@@ -60,6 +60,13 @@ func TestCreateUserStatements(t *testing.T) {
 			"GRANT SELECT, INSERT, UPDATE, DELETE ON `shop-db`.* TO ?@'%'",
 			"ALTER USER ?@'%' WITH MAX_USER_CONNECTIONS 1",
 			"FLUSH PRIVILEGES"}},
+		// G-462 : même compte pour les tables ; ni vues, ni procédures, ni déclencheurs, ni GRANT.
+		{EngineMariaDB, "11.8", PermTables, 30, []string{
+			"CREATE USER ?@'%' IDENTIFIED BY ?",
+			"GRANT USAGE ON *.* TO ?@'%'",
+			"GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, REFERENCES, INDEX, ALTER ON `shop-db`.* TO ?@'%'",
+			"ALTER USER ?@'%' WITH MAX_USER_CONNECTIONS 1",
+			"FLUSH PRIVILEGES"}},
 		{EngineMariaDB, "10.11", PermReadOnly, 30, []string{
 			"CREATE USER ?@'%' IDENTIFIED BY ?",
 			"GRANT USAGE ON *.* TO ?@'%'",

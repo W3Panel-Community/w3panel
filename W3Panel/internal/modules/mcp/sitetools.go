@@ -2,10 +2,11 @@ package mcp
 
 // Outils des bases, des journaux et du vhost (G-425), prêtés par le cœur avec les droits du
 // propriétaire du jeton (EndpointHost.Databases, Logs, Vhost). Le cœur fait la sauvegarde de la
-// base avant execute_sql et delete_database et copie le vhost avant update_vhost ; il refuse
-// l'opération si la copie échoue. Le SQL modifie les données seulement : le compte SQL
-// temporaire n'a que SELECT, INSERT, UPDATE et DELETE. Le journal MCP ne garde que le nom de
-// la base ou du journal, jamais un mot de passe ni le SQL.
+// base avant execute_sql, change_tables et delete_database et copie le vhost avant update_vhost ;
+// il refuse l'opération si la copie échoue. execute_sql ne modifie que les données : son compte SQL
+// temporaire n'a que SELECT, INSERT, UPDATE et DELETE. Les tables passent par change_tables (G-462),
+// outil séparé : un client MCP peut ainsi demander un accord pour lui seul. Le journal MCP ne garde
+// que le nom de la base ou du journal, jamais un mot de passe ni le SQL.
 
 import (
 	"context"
@@ -208,7 +209,7 @@ func siteTools() []Tool {
 				}
 				return asJSON(map[string]any{"columns": res.Columns, "rows": rows, "truncated": res.Truncated}), name, nil
 			})},
-		{Name: "execute_sql", Description: "Change the data of a database of the site: INSERT, UPDATE, DELETE (several statements allowed, run in one transaction: all or nothing). The database is backed up first; if the backup fails, nothing runs. The statements run with a temporary account that can only read and change the rows of this database: creating, altering or dropping tables, procedures, users or other databases is refused by the SQL server.",
+		{Name: "execute_sql", Description: "Change the data of a database of the site: INSERT, UPDATE, DELETE (several statements allowed, run in one transaction: all or nothing). The database is backed up first; if the backup fails, nothing runs. The statements run with a temporary account that can only read and change the rows of this database: tables, procedures, users and other databases cannot be created, altered or dropped (tables: change_tables).",
 			InputSchema: schema([]string{"database", "sql"}, map[string]any{"database": db, "sql": str("SQL statements (1 MiB at most).")}),
 			Handle: withDatabases(func(ctx context.Context, c *Client, d module.SiteDatabases, raw json.RawMessage) (string, string, error) {
 				a, err := siteArgsOf(raw, "database", "sql")
@@ -229,6 +230,28 @@ func siteTools() []Tool {
 				data["rows"] = n
 				c.audit("SITE_DATABASE_SQL", data)
 				return fmt.Sprintf("Done: %d row(s) changed. Backup made before the change: %s", n, backup), name, nil
+			})},
+		{Name: "change_tables", Description: "Create, alter, rename, empty or drop tables and indexes of a database of the site (CREATE TABLE, ALTER TABLE, TRUNCATE, DROP TABLE, CREATE INDEX…; several statements allowed, with INSERT, UPDATE and DELETE between them). The database is backed up first; if the backup fails, nothing runs. PostgreSQL runs everything in one transaction. MySQL and MariaDB cannot undo a table change: when a statement fails, those before it stay applied. Statements longer than 30 seconds are stopped. To change rows only, use execute_sql, which is all or nothing; to delete the database, use delete_database.",
+			InputSchema: schema([]string{"database", "sql"}, map[string]any{"database": db, "sql": str("SQL statements (1 MiB at most).")}),
+			Handle: withDatabases(func(ctx context.Context, c *Client, d module.SiteDatabases, raw json.RawMessage) (string, string, error) {
+				a, err := siteArgsOf(raw, "database", "sql")
+				if err != nil {
+					return "", "", err
+				}
+				name := truncate(*a.Database, maxName)
+				backup, err := d.ChangeTables(ctx, *a.Database, *a.SQL)
+				if backup == "" && err != nil { // rien n'a été exécuté
+					return "", name, actionErr(err, name)
+				}
+				data := map[string]any{"database": *a.Database, "backup": backup, "sql": truncate(*a.SQL, auditedSQL), "tables": true}
+				if err != nil {
+					data["error"] = err.Error()
+				}
+				c.audit("SITE_DATABASE_SQL", data)
+				if err != nil {
+					return "", name, actionErr(withBackup(err, backup), name)
+				}
+				return "Done. Backup made before the change: " + backup, name, nil
 			})},
 		{Name: "delete_database", Description: "Delete a database of the site and its users. The database is backed up first; if the backup fails, nothing is deleted.",
 			InputSchema: schema([]string{"database"}, map[string]any{"database": db}),

@@ -213,7 +213,7 @@ func instructions(c *Client) string {
 	return "Website " + c.Site.Domain + " only. File paths are relative to the directory of the site; \"/\" is its root. " +
 		"The website itself cannot be deleted: its root directory, the directory it serves and that directory's parents cannot be deleted, " +
 		"renamed or moved; permissions can only be lowered, one entry at a time. " +
-		"The databases of the site can be listed, created, read, changed (data only, never their structure) and deleted; " +
+		"The databases of the site can be listed, created, read, changed (execute_sql for the rows, change_tables for the tables) and deleted; " +
 		"the database is always backed up before a change or a deletion. The nginx and PHP-FPM logs of the site can be read. " +
 		"get_site_info gives the type of the site, its domains, its PHP, Node.js or Python version and its Redis; " +
 		"the Node.js version (PHP and Node.js sites) and the Redis of the site can be changed; the PHP and Python versions can only be read. " +

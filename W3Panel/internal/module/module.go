@@ -456,6 +456,10 @@ type SiteDatabases interface {
 	// sauvegarde de la base ; sauvegarde impossible : rien n'est exécuté (ActionBackupFailed).
 	// Renvoie les lignes touchées et le fichier de la sauvegarde.
 	Execute(ctx context.Context, database, statements string) (affected int64, backup string, err error)
+	// ChangeTables : comme Execute, avec un compte temporaire qui peut aussi créer, modifier et
+	// supprimer les tables et les index de la base (G-462). PostgreSQL : une seule transaction ;
+	// MySQL et MariaDB : ce qui précède une instruction en échec reste fait.
+	ChangeTables(ctx context.Context, database, statements string) (backup string, err error)
 	// Delete : sauvegarde de la base, puis suppression avec ses utilisateurs.
 	Delete(ctx context.Context, database string) (backup string, err error)
 }

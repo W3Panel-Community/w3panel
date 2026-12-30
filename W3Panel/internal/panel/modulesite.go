@@ -110,6 +110,8 @@ func dbErr(err error) error {
 		return actionErr(module.ActionNotFound, "This database does not belong to the site.")
 	case errors.Is(err, databases.ErrNoServer):
 		return actionErr(module.ActionFailed, "No database server is available for this engine.")
+	case errors.Is(err, databases.ErrDatabaseDropped):
+		return actionErr(module.ActionSQL, "The SQL dropped the database itself. It was created again, empty: its tables are only in the backup. Use delete_database to delete a database.")
 	case errors.Is(err, databases.ErrTooLarge):
 		return actionErr(module.ActionTooLarge, fmt.Sprintf("The SQL is too large: %d bytes at most.", databases.MaxStatements))
 	case errors.As(err, &me):
@@ -189,14 +191,19 @@ func (d *siteDatabases) backupDatabase(ctx context.Context, database string) (*d
 	return db, file, nil
 }
 
-func (d *siteDatabases) Execute(ctx context.Context, database, statements string) (int64, string, error) {
+// beforeSQL contrôle le SQL reçu, puis sauvegarde la base.
+func (d *siteDatabases) beforeSQL(ctx context.Context, database, statements string) (*databases.Database, string, error) {
 	if len(statements) > databases.MaxStatements {
-		return 0, "", dbErr(databases.ErrTooLarge)
+		return nil, "", dbErr(databases.ErrTooLarge)
 	}
 	if strings.TrimSpace(statements) == "" {
-		return 0, "", actionErr(module.ActionInvalid, "The SQL is empty.")
+		return nil, "", actionErr(module.ActionInvalid, "The SQL is empty.")
 	}
-	db, file, err := d.backupDatabase(ctx, database)
+	return d.backupDatabase(ctx, database)
+}
+
+func (d *siteDatabases) Execute(ctx context.Context, database, statements string) (int64, string, error) {
+	db, file, err := d.beforeSQL(ctx, database, statements)
 	if err != nil {
 		return 0, "", err
 	}
@@ -205,6 +212,14 @@ func (d *siteDatabases) Execute(ctx context.Context, database, statements string
 		return 0, file, dbErr(err)
 	}
 	return n, file, nil
+}
+
+func (d *siteDatabases) ChangeTables(ctx context.Context, database, statements string) (string, error) {
+	db, file, err := d.beforeSQL(ctx, database, statements)
+	if err != nil {
+		return "", err
+	}
+	return file, dbErr(d.h.p.Databases.ExecuteTables(ctx, d.s.ID, db.Name, statements))
 }
 
 func (d *siteDatabases) Delete(ctx context.Context, database string) (string, error) {

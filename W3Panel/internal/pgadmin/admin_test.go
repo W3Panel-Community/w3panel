@@ -3,6 +3,7 @@ package pgadmin
 import (
 	"errors"
 	"net"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -411,6 +412,29 @@ func TestCreateUserData(t *testing.T) {
 		`GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO "lpmcp-1"`,
 		`RESET ROLE`,
 	})
+}
+
+// G-462 : compte temporaire du module MCP pour les tables, mêmes droits qu'un utilisateur du site
+// en lecture et écriture (membre du rôle propriétaire, à qui reviennent les tables créées).
+func TestCreateUserTables(t *testing.T) {
+	grants := func(perm string) []string {
+		f := newFakePG(t)
+		f.dbs["shop-db"] = true
+		a := f.open(t)
+		f.reset()
+		if err := a.CreateUser(ctx, "lpmcp-1", "Data-Pass-1234", perm, "shop-db"); err != nil {
+			t.Fatal(err)
+		}
+		return f.sqls()[1:] // sans la requête d'existence, ni l'empreinte du mot de passe ci-dessous
+	}
+	drop := func(l []string) []string {
+		return slices.DeleteFunc(l, func(q string) bool { return strings.HasPrefix(q, "CREATE ROLE") })
+	}
+	tables := drop(grants(sqlserver.PermTables))
+	if !slices.Contains(tables, `GRANT "shop-db_owner" TO "lpmcp-1"`) {
+		t.Errorf("sans le rôle propriétaire : %v", tables)
+	}
+	sameSQL(t, tables, drop(grants(sqlserver.PermReadWrite)))
 }
 
 // CreateUser : noms, droits invalides refusés sans rien envoyer ; rôle existant (AM-17)

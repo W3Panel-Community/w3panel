@@ -1,9 +1,9 @@
 package mysqladmin
 
 // Connexion à la base d'un site sous un compte temporaire du module MCP (G-425) : lecture
-// (compte en SELECT seul) ou modification des données (compte en SELECT, INSERT, UPDATE et
-// DELETE, sqlserver.PermData). Les droits sont tenus par le serveur, jamais par une analyse du
-// SQL.
+// (compte en SELECT seul), modification des données (compte en SELECT, INSERT, UPDATE et
+// DELETE, sqlserver.PermData) ou des tables (sqlserver.PermTables, G-462). Les droits sont tenus
+// par le serveur, jamais par une analyse du SQL.
 
 import (
 	"context"
@@ -96,7 +96,13 @@ func timeoutErr(ctx context.Context, err error) error {
 	return err
 }
 
-// Execute lance les instructions dans une transaction : tout ou rien. Renvoie les lignes
+// lockWait : attente maximale d'une table occupée (secondes). Sans borne, une instruction sur une
+// table qu'une transaction du site tient ouverte attendrait des heures sur le serveur, et toute
+// autre requête sur cette table derrière elle.
+const lockWait = "10"
+
+// Execute lance les instructions dans une transaction : tout ou rien, sauf pour les tables
+// (PermTables) : chaque CREATE, ALTER ou DROP valide aussitôt ce qui précède. Renvoie les lignes
 // touchées par toutes les instructions.
 func (c *DataConn) Execute(ctx context.Context, statements string) (int64, error) {
 	ctx, cancel := context.WithTimeout(ctx, DataTimeout)
@@ -112,8 +118,10 @@ func (c *DataConn) Execute(ctx context.Context, statements string) (int64, error
 		if !ok {
 			return errors.New("pilote MySQL sans exécution directe")
 		}
-		if _, err := ec.ExecContext(ctx, "START TRANSACTION", nil); err != nil {
-			return err
+		for _, q := range []string{"SET SESSION lock_wait_timeout = " + lockWait, "START TRANSACTION"} {
+			if _, err := ec.ExecContext(ctx, q, nil); err != nil {
+				return err
+			}
 		}
 		res, err := ec.ExecContext(ctx, statements, nil)
 		if err != nil {

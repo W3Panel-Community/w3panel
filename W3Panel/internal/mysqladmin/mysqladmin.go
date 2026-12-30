@@ -38,6 +38,7 @@ const (
 	PermReadWrite = sqlserver.PermReadWrite
 	PermReadOnly  = sqlserver.PermReadOnly
 	PermData      = sqlserver.PermData
+	PermTables    = sqlserver.PermTables
 )
 
 // nameRe : contrainte Regex des entités Database et DatabaseUser.
@@ -371,6 +372,10 @@ func (a *Admin) nativePassword() bool {
 // readWritePrivileges : liste exacte du PHP.
 const readWritePrivileges = "SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, REFERENCES, INDEX, ALTER, CREATE TEMPORARY TABLES, LOCK TABLES, EXECUTE, CREATE VIEW, SHOW VIEW, CREATE ROUTINE, ALTER ROUTINE, EVENT, TRIGGER"
 
+// tablePrivileges : compte temporaire du module MCP pour les tables (G-462). Ni vues, ni
+// procédures, ni déclencheurs : ils garderaient pour auteur (DEFINER) un compte supprimé.
+const tablePrivileges = "SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, REFERENCES, INDEX, ALTER"
+
 // stmt est une requête SQL et ses arguments.
 type stmt struct {
 	q    string
@@ -397,6 +402,9 @@ func (a *Admin) CreateUser(ctx context.Context, user, password, perm, database s
 	switch perm {
 	case PermData:
 		stmts = append(stmts, stmt{"GRANT SELECT, INSERT, UPDATE, DELETE ON " + grantDB(database) + ".* TO ?@'%'", []any{user}},
+			stmt{"ALTER USER ?@'%' WITH MAX_USER_CONNECTIONS 1", []any{user}})
+	case PermTables:
+		stmts = append(stmts, stmt{"GRANT " + tablePrivileges + " ON " + grantDB(database) + ".* TO ?@'%'", []any{user}},
 			stmt{"ALTER USER ?@'%' WITH MAX_USER_CONNECTIONS 1", []any{user}})
 	case PermReadWrite:
 		stmts = append(stmts,

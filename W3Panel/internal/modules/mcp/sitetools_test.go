@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
+
 	"w3panel/internal/databases"
 	"w3panel/internal/mysqladmin"
 	"w3panel/internal/panel"
@@ -55,6 +57,7 @@ type sqlFake struct {
 	mu      sync.Mutex
 	events  []string // « create <user> <perm> », « drop <user> », « dropdb <base> », « exec … », « query … »
 	execErr error
+	dropped bool // base supprimée par le SQL : HasDatabase répond non
 }
 
 func (f *sqlFake) log(e string) { f.mu.Lock(); f.events = append(f.events, e); f.mu.Unlock() }
@@ -66,7 +69,9 @@ func (f *sqlFake) all() string {
 
 type fakeAdmin struct{ f *sqlFake }
 
-func (a fakeAdmin) HasDatabase(context.Context, string) (bool, error) { return false, nil }
+func (a fakeAdmin) HasDatabase(_ context.Context, n string) (bool, error) {
+	return n == "shopdb" && !a.f.dropped, nil
+}
 func (a fakeAdmin) CreateDatabase(_ context.Context, n string) error {
 	a.f.log("createdb " + n)
 	return nil
@@ -237,6 +242,64 @@ func TestExecuteSQLBacksUpFirst(t *testing.T) {
 	}
 }
 
+// G-462 : change_tables sauvegarde la base d'abord, puis exécute avec un compte temporaire
+// « tables » supprimé ensuite ; sauvegarde impossible, base d'un autre site : rien n'est exécuté.
+// Base supprimée par le SQL lui-même : recréée vide, et dit.
+func TestChangeTables(t *testing.T) {
+	s := siteSetup(t)
+	const q = "CREATE TABLE n (a INT); DROP TABLE t"
+	args := map[string]any{"database": "shopdb", "sql": q}
+	text, isErr, _ := s.toolAs(s.tok, "change_tables", args)
+	if isErr || !strings.Contains(text, "/home/example/backups/databases/shopdb/") || !strings.Contains(text, "_mcp.sql.gz") {
+		t.Fatalf("change_tables : %q %v", text, isErr)
+	}
+	if got := s.rec.names(); !strings.Contains(got, "dump de shopdb") {
+		t.Errorf("pas de dump : %s", got)
+	}
+	if got := s.sql.all(); got != "create tmp tables shopdb | open shopdb | exec "+q+" | drop tmp" {
+		t.Errorf("serveur SQL : %s", got)
+	}
+	audit := func() string {
+		var data string
+		s.db.QueryRow(`SELECT event_data FROM event WHERE event_name = 'SITE_DATABASE_SQL' ORDER BY id DESC LIMIT 1`).Scan(&data)
+		return data
+	}
+	if data := audit(); !strings.Contains(data, `"tables":true`) || !strings.Contains(data, q) || strings.Contains(data, `"error"`) {
+		t.Errorf("audit : %s", data)
+	}
+
+	// Sauvegarde en échec : rien d'exécuté.
+	s.sql.events, s.rec.fail = nil, "dump de"
+	if text, isErr, logged := s.toolAs(s.tok, "change_tables", args); !isErr || logged != "backup_failed" || s.sql.all() != "" {
+		t.Errorf("sauvegarde en échec : %q %v %q, SQL %q", text, isErr, logged, s.sql.all())
+	}
+	s.rec.fail = ""
+	if text, isErr, logged := s.toolAs(s.tok, "change_tables", map[string]any{"database": "otherdb", "sql": q}); !isErr || logged != "not_found" || s.sql.all() != "" {
+		t.Errorf("autre site : %q %v %q", text, isErr, logged)
+	}
+	if text, isErr, logged := s.toolAs(s.tok, "change_tables", map[string]any{"database": "shopdb", "sql": " "}); !isErr || s.sql.all() != "" {
+		t.Errorf("SQL vide : %q %v %q", text, isErr, logged)
+	}
+
+	// Refus du serveur SQL : message et sauvegarde rendus, refus dans l'audit.
+	s.sql.execErr = &mysql.MySQLError{Number: 1050, Message: "Table 'n' already exists"}
+	if text, isErr, _ := s.toolAs(s.tok, "change_tables", args); !isErr || !strings.Contains(text, "already exists") || !strings.Contains(text, "_mcp.sql.gz") {
+		t.Errorf("refus SQL : %q %v", text, isErr)
+	}
+	if data := audit(); !strings.Contains(data, `"error"`) {
+		t.Errorf("audit du refus : %s", data)
+	}
+
+	// La base elle-même supprimée par le SQL.
+	s.sql.events, s.sql.execErr, s.sql.dropped = nil, nil, true
+	if text, isErr, _ := s.toolAs(s.tok, "change_tables", args); !isErr || !strings.Contains(text, "created again, empty") || !strings.Contains(text, "_mcp.sql.gz") {
+		t.Errorf("base supprimée : %q %v", text, isErr)
+	}
+	if got := s.sql.all(); !strings.HasSuffix(got, "drop tmp | createdb shopdb") {
+		t.Errorf("base non recréée : %s", got)
+	}
+}
+
 // G-425 : query_database lit avec un compte en lecture seule ; delete_database sauvegarde puis
 // supprime, et ne supprime rien si la sauvegarde échoue.
 func TestQueryAndDeleteDatabase(t *testing.T) {
@@ -367,7 +430,7 @@ func TestReadOnlyToken(t *testing.T) {
 			t.Errorf("annotation de %s : %v", m["name"], hint)
 		}
 	}
-	if got := s.toolNames(s.tok); !strings.Contains(got, "write_file") || !strings.Contains(got, "execute_sql") || !strings.Contains(got, "set_redis") {
+	if got := s.toolNames(s.tok); !strings.Contains(got, "write_file") || !strings.Contains(got, "execute_sql,change_tables") || !strings.Contains(got, "set_redis") {
 		t.Fatalf("outils du jeton complet : %s", got)
 	}
 	writes := map[string]map[string]any{
@@ -378,6 +441,7 @@ func TestReadOnlyToken(t *testing.T) {
 		"create_database":      {"name": "newdb1", "user": "newus1", "password": "Some-pass-42"},
 		"create_database_user": {"database": "shopdb", "user": "newus1", "password": "Some-pass-42"},
 		"execute_sql":          {"database": "shopdb", "sql": "DELETE FROM t"},
+		"change_tables":        {"database": "shopdb", "sql": "DROP TABLE t"},
 		"delete_database":      {"database": "shopdb"},
 		"update_vhost":         {"template": "server { }"},
 		"set_nodejs_version":   {"version": "22"},

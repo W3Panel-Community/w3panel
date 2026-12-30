@@ -242,7 +242,7 @@ func (a *Admin) CreateUser(ctx context.Context, user, password, perm, database s
 	if err := checkName(database); err != nil {
 		return err
 	}
-	if perm != sqlserver.PermReadWrite && perm != sqlserver.PermReadOnly && perm != sqlserver.PermData {
+	if perm != sqlserver.PermReadWrite && perm != sqlserver.PermReadOnly && perm != sqlserver.PermData && perm != sqlserver.PermTables {
 		return fmt.Errorf("droits inconnus : %q", perm)
 	}
 	verifier, err := scramVerifier(password)
@@ -264,7 +264,10 @@ func (a *Admin) CreateUser(ctx context.Context, user, password, perm, database s
 		selfGrant(user),
 		"GRANT CONNECT ON DATABASE " + db + " TO " + role,
 	}
-	if perm == sqlserver.PermReadWrite {
+	// PermTables (module MCP, G-462) : seul le propriétaire d'une table peut la modifier ou la
+	// supprimer ; mêmes droits, donc, qu'un utilisateur du site en lecture et écriture. Les tables
+	// créées appartiennent d'office à la base.
+	if perm == sqlserver.PermReadWrite || perm == sqlserver.PermTables {
 		stmts = append(stmts, "GRANT "+owner+" TO "+role, "ALTER ROLE "+role+" IN DATABASE "+db+" SET role TO "+literal(OwnerRole(database)))
 	}
 	if err := exec(ctx, a.conn, stmts...); err != nil {
