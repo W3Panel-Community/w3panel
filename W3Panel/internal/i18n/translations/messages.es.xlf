@@ -7474,13 +7474,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Copie el token ahora: solo se muestra una vez y no se podrá volver a leer. Quien lo tenga puede leer los archivos y las bases de datos de este sitio hasta que caduque o sea revocado.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Lee y modifica los archivos, las bases de datos y los ajustes del sitio.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Lee los archivos, las bases de datos, los registros y los ajustes del sitio, sin modificar nada.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>El token puede leer los archivos, las bases de datos, los registros y los ajustes del sitio, sin modificar nada. Desmarque para permitirle modificarlos; el acceso de un token no se puede cambiar después.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>También modifica los archivos del sitio y las filas de sus bases de datos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>También crea, modifica y elimina bases de datos y tablas, y modifica los ajustes del sitio.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>El acceso de un token no se puede cambiar después.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

@@ -168,11 +168,10 @@ func (e *env) post(c *http.Client, path string, v url.Values) *http.Response {
 	return resp
 }
 
-// create : jeton à accès complet créé depuis l'onglet par c (case « Read only » décochée) ;
-// rend le jeton montré.
+// create : jeton à accès complet créé depuis l'onglet par c ; rend le jeton montré.
 func (e *env) create(c *http.Client, name string, days int) string {
 	e.t.Helper()
-	return e.createWith(c, url.Values{"name": {name}, "days": {strconv.Itoa(days)}})
+	return e.createWith(c, url.Values{"name": {name}, "days": {strconv.Itoa(days)}, "access": {"full"}})
 }
 
 // createWith : jeton créé depuis l'onglet par c avec le formulaire v ; rend le jeton montré.
@@ -247,16 +246,16 @@ func TestTokenStore(t *testing.T) {
 	st := &Store{DB: e.db, Now: e.clock.Now}
 	admin := e.users["admin"]
 	for _, name := range []string{"", "   ", strings.Repeat("é", 65), "a\tb", "a\x00b", "\xff"} {
-		if _, _, err := st.Create(ctx, e.site, admin, name, 30, false); err != ErrName {
+		if _, _, err := st.Create(ctx, e.site, admin, name, 30, AccessFull); err != ErrName {
 			t.Errorf("nom %q : %v", name, err)
 		}
 	}
 	for _, days := range []int{0, 1, 31, 366, -7} {
-		if _, _, err := st.Create(ctx, e.site, admin, "x", days, false); err != ErrDuration {
+		if _, _, err := st.Create(ctx, e.site, admin, "x", days, AccessFull); err != ErrDuration {
 			t.Errorf("durée %d : %v", days, err)
 		}
 	}
-	tok, tk, err := st.Create(ctx, e.site, admin, "  "+strings.Repeat("é", 64)+"  ", 7, false)
+	tok, tk, err := st.Create(ctx, e.site, admin, "  "+strings.Repeat("é", 64)+"  ", 7, AccessFull)
 	if err != nil || !tokenRe.MatchString(tok) || tk.Name != strings.Repeat("é", 64) || !tk.ExpiresAt.Equal(e.clock.Now().Add(7*24*time.Hour)) {
 		t.Fatalf("création : %q %+v %v", tok, tk, err)
 	}
@@ -291,7 +290,7 @@ func TestTokenStore(t *testing.T) {
 	if _, err := st.Verify(ctx, tok); err != ErrInvalid {
 		t.Fatalf("jeton expiré : %v", err)
 	}
-	tok2, tk2, _ := st.Create(ctx, e.site, admin, "b", 365, false)
+	tok2, tk2, _ := st.Create(ctx, e.site, admin, "b", 365, AccessFull)
 	if err := st.Revoke(ctx, e.site+1, tk2.ID); err != ErrNotFound {
 		t.Fatalf("révocation par un autre site : %v", err)
 	}
@@ -347,7 +346,7 @@ func TestTokensTab(t *testing.T) {
 	}
 	// Montré seulement à son créateur (un autre compte ne le consomme pas), avec la commande de
 	// Claude Code (adresse et jeton).
-	resp := e.post(admin, tabURL(domain)+"/tokens", url.Values{"name": {"cmd"}, "days": {"7"}})
+	resp := e.post(admin, tabURL(domain)+"/tokens", url.Values{"name": {"cmd"}, "days": {"7"}, "access": {"read"}})
 	loc := resp.Header.Get("Location")
 	if _, other := e.get(client, loc); strings.Contains(other, "data-mcp-new-token") {
 		t.Fatal("jeton montré à un autre compte")
@@ -362,7 +361,7 @@ func TestTokensTab(t *testing.T) {
 		t.Fatalf("audit : %q", data)
 	}
 	// Nom et durée refusés.
-	for _, v := range []url.Values{{"name": {""}, "days": {"30"}}, {"name": {"x"}, "days": {"1000"}}} {
+	for _, v := range []url.Values{{"name": {""}, "days": {"30"}, "access": {"read"}}, {"name": {"x"}, "days": {"1000"}, "access": {"read"}}} {
 		before := e.count(`SELECT COUNT(*) FROM w3panel_mcp_token`)
 		if resp := e.post(admin, tabURL(domain)+"/tokens", v); resp.Header.Get("Location") != tabURL(domain) || e.count(`SELECT COUNT(*) FROM w3panel_mcp_token`) != before {
 			t.Fatalf("formulaire invalide %v accepté", v)

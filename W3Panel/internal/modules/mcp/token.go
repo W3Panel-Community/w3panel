@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -38,6 +39,18 @@ var Durations = []int{7, 30, 90, 365}
 
 const DefaultDays = 30
 
+// Access : ce qu'un jeton permet (G-463), fixé à la création. Outils permis : Tool.allowed.
+type Access string
+
+const (
+	AccessRead  Access = "read"  // lire, ne rien changer
+	AccessWrite Access = "write" // en plus, changer les fichiers du site et les lignes des bases
+	AccessFull  Access = "full"  // en plus, bases, tables, utilisateurs SQL et réglages du site
+)
+
+// Accesses : accès proposés, dans l'ordre ; le premier (lecture seule) l'est d'office.
+var Accesses = []Access{AccessRead, AccessWrite, AccessFull}
+
 var tokenRe = regexp.MustCompile(`^lpmcp_([0-9a-f]{12})_([A-Za-z0-9_-]{43})$`)
 
 // Erreurs.
@@ -45,6 +58,7 @@ var (
 	ErrInvalid  = errors.New("mcp : jeton invalide")
 	ErrName     = errors.New("mcp : nom de jeton invalide")
 	ErrDuration = errors.New("mcp : durée invalide")
+	ErrAccess   = errors.New("mcp : accès invalide")
 	ErrNotFound = errors.New("mcp : jeton introuvable")
 )
 
@@ -61,8 +75,7 @@ type Token struct {
 	LastUsedAt *time.Time
 	RevokedAt  *time.Time
 	RevokedBy  string
-	// ReadOnly : jeton en lecture seule (G-427), fixé à la création.
-	ReadOnly bool
+	Access     Access
 }
 
 // Expired : fin de validité passée.
@@ -111,15 +124,18 @@ func ValidDays(days int) bool {
 	return false
 }
 
-// Create enregistre un jeton du site pour le compte userID (en lecture seule si readOnly) et rend
-// le jeton complet, à montrer une seule fois.
-func (s *Store) Create(ctx context.Context, siteID, userID int64, name string, days int, readOnly bool) (string, *Token, error) {
+// Create enregistre un jeton du site pour le compte userID, avec l'accès access, et rend le jeton
+// entier, à montrer une seule fois.
+func (s *Store) Create(ctx context.Context, siteID, userID int64, name string, days int, access Access) (string, *Token, error) {
 	name, err := ValidName(name)
 	if err != nil {
 		return "", nil, err
 	}
 	if !ValidDays(days) {
 		return "", nil, ErrDuration
+	}
+	if !slices.Contains(Accesses, access) {
+		return "", nil, ErrAccess
 	}
 	idb, secret := make([]byte, 6), make([]byte, 32)
 	if _, err := rand.Read(idb); err != nil {
@@ -131,14 +147,14 @@ func (s *Store) Create(ctx context.Context, siteID, userID int64, name string, d
 	publicID, sec := hex.EncodeToString(idb), base64.RawURLEncoding.EncodeToString(secret)
 	now := s.now().UTC().Truncate(time.Second)
 	expires := now.Add(time.Duration(days) * 24 * time.Hour)
-	res, err := s.DB.ExecContext(ctx, `INSERT INTO `+tokenTable+` (site_id, user_id, public_id, secret_hash, name, created_at, expires_at, read_only) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		siteID, userID, publicID, hashSecret(sec), name, store.FormatTime(now), store.FormatTime(expires), readOnly)
+	res, err := s.DB.ExecContext(ctx, `INSERT INTO `+tokenTable+` (site_id, user_id, public_id, secret_hash, name, created_at, expires_at, access, read_only) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		siteID, userID, publicID, hashSecret(sec), name, store.FormatTime(now), store.FormatTime(expires), string(access), access != AccessFull)
 	if err != nil {
 		return "", nil, err
 	}
 	id, _ := res.LastInsertId()
 	s.purge(ctx)
-	return tokenPrefix + publicID + "_" + sec, &Token{ID: id, SiteID: siteID, UserID: userID, PublicID: publicID, Name: name, CreatedAt: now, ExpiresAt: expires, ReadOnly: readOnly}, nil
+	return tokenPrefix + publicID + "_" + sec, &Token{ID: id, SiteID: siteID, UserID: userID, PublicID: publicID, Name: name, CreatedAt: now, ExpiresAt: expires, Access: access}, nil
 }
 
 // purge efface les jetons révoqués ou expirés depuis plus de retention (D7).
@@ -147,12 +163,12 @@ func (s *Store) purge(ctx context.Context) {
 	_, _ = s.DB.ExecContext(ctx, `DELETE FROM `+tokenTable+` WHERE (revoked_at IS NOT NULL AND revoked_at < ?) OR expires_at < ?`, limit, limit)
 }
 
-const tokenColumns = `t.id, t.site_id, t.user_id, COALESCE(u.user_name, ''), t.public_id, t.name, t.created_at, t.expires_at, t.last_used_at, t.revoked_at, t.revoked_by, t.read_only`
+const tokenColumns = `t.id, t.site_id, t.user_id, COALESCE(u.user_name, ''), t.public_id, t.name, t.created_at, t.expires_at, t.last_used_at, t.revoked_at, t.revoked_by, t.access`
 
 func scanToken(sc interface{ Scan(...any) error }) (*Token, error) {
 	var t Token
 	var used, revoked sql.NullTime
-	if err := sc.Scan(&t.ID, &t.SiteID, &t.UserID, &t.UserName, &t.PublicID, &t.Name, &t.CreatedAt, &t.ExpiresAt, &used, &revoked, &t.RevokedBy, &t.ReadOnly); err != nil {
+	if err := sc.Scan(&t.ID, &t.SiteID, &t.UserID, &t.UserName, &t.PublicID, &t.Name, &t.CreatedAt, &t.ExpiresAt, &used, &revoked, &t.RevokedBy, &t.Access); err != nil {
 		return nil, err
 	}
 	t.CreatedAt, t.ExpiresAt = t.CreatedAt.UTC(), t.ExpiresAt.UTC()

@@ -7470,13 +7470,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>지금 토큰을 복사하세요. 한 번만 표시되며 다시 읽을 수 없습니다. 토큰을 가진 사람은 만료되거나 취소될 때까지 이 사이트의 파일과 데이터베이스를 읽을 수 있습니다.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>사이트의 파일, 데이터베이스, 설정을 읽고 변경합니다.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>사이트의 파일, 데이터베이스, 로그, 설정을 읽으며 아무것도 변경하지 않습니다.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>토큰은 사이트의 파일, 데이터베이스, 로그, 설정을 읽을 수 있으며 아무것도 변경하지 않습니다. 변경을 허용하려면 선택을 해제하세요. 토큰의 접근 권한은 나중에 변경할 수 없습니다.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>사이트의 파일과 데이터베이스의 행도 변경합니다.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>데이터베이스와 테이블도 만들고 변경하고 삭제하며, 사이트의 설정도 변경합니다.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>토큰의 접근 권한은 나중에 변경할 수 없습니다.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

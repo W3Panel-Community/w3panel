@@ -7471,13 +7471,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Nukopijuokite raktą dabar: jis rodomas tik kartą ir jo nebus galima perskaityti dar kartą. Kiekvienas, turintis jį, gali skaityti šios svetainės failus ir duomenų bazes, kol jis nebegalios arba bus atšauktas.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Skaito ir keičia svetainės failus, duomenų bazes ir nustatymus.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Skaito svetainės failus, duomenų bazes, žurnalus ir nustatymus nieko nekeisdamas.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>Raktas gali skaityti svetainės failus, duomenų bazes, žurnalus ir nustatymus nieko nekeisdamas. Nuimkite žymėjimą, kad jis galėtų juos keisti; rakto prieigos vėliau pakeisti negalima.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>Taip pat keičia svetainės failus ir jos duomenų bazių eilutes.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>Taip pat kuria, keičia ir trina duomenų bazes ir lenteles bei keičia svetainės nustatymus.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>Rakto prieigos vėliau pakeisti negalima.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

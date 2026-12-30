@@ -184,8 +184,8 @@ destructrices. Détails : [`../api/doc_api-rest.md`](../api/doc_api-rest.md) et 
 
 `internal/modules/mcp/token.go` : jeton `lpmcp_<identifiant public>_<secret>` (secret de 256 bits, empreinte
 SHA-256 seule gardée, comparaison en temps constant), valable pour **un site et un propriétaire**, durée de 7,
-30, 90 ou 365 jours, jamais illimitée ; option lecture seule fixée à la création (`ReadOnly`, outils d'écriture
-refusés, `TestReadOnlyToken`). Accepté seulement dans l'en-tête `Authorization` de `/mcp` ; il n'ouvre pas l'API.
+30, 90 ou 365 jours, jamais illimitée ; accès fixé à la création (`Access` : lecture seule d'office,
+lecture et écriture, complet ; outils refusés sinon, `TestReadOnlyToken`, `TestReadWriteToken`). Accepté seulement dans l'en-tête `Authorization` de `/mcp` ; il n'ouvre pas l'API.
 Révoquer efface la ligne ; un jeton expiré reste affiché puis est effacé 90 jours après (`Store.purge`). Le jeton
 n'a jamais plus de droits que son propriétaire dans le panneau, relus à chaque appel. 20 jetons refusés en
 10 minutes depuis une adresse la bloquent 15 minutes ; une IPv6 compte pour son /64 (`limits.go`, §2.2). Détails :

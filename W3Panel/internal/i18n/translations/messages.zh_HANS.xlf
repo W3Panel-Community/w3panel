@@ -7514,13 +7514,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>请立即复制令牌：它只显示一次，之后无法再读取。持有它的任何人都可以读取此网站的文件和数据库，直到它过期或被撤销。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>读取并更改网站的文件、数据库和设置。</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>读取网站的文件、数据库、日志和设置，不更改任何内容。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>该令牌可以读取网站的文件、数据库、日志和设置，不会更改任何内容。取消勾选即可允许其更改；令牌的访问权限以后无法更改。</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>还可更改网站的文件及其数据库中的行。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>还可创建、更改和删除数据库和表，并更改网站的设置。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>令牌的访问权限以后无法更改。</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

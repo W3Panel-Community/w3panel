@@ -7474,13 +7474,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Kopirajte token sada: prikazuje se samo jednom i ne može se ponovo pročitati. Svako ko ga ima može čitati datoteke i baze podataka ove stranice dok ne istekne ili ne bude opozvan.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Čita i mijenja datoteke, baze podataka i postavke stranice.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Čita datoteke, baze podataka, zapisnike i postavke stranice, a ništa ne mijenja.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>Token može čitati datoteke, baze podataka, zapisnike i postavke stranice, a ništa ne mijenja. Uklonite oznaku da mu dozvolite da ih mijenja; pristup tokena se kasnije ne može promijeniti.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>Mijenja i datoteke stranice i redove u njenim bazama podataka.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>Također kreira, mijenja i briše baze podataka i tabele te mijenja postavke stranice.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>Pristup tokena se kasnije ne može promijeniti.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

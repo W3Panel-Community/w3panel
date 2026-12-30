@@ -656,9 +656,12 @@ func TestMcpReadOnlyLabelsG427(t *testing.T) {
 	labels := []string{
 		"An AI assistant that supports MCP (Claude Code, Cursor…) can work on this site with a token: its files, under its Linux account like the file manager, its databases, its logs, its Node.js version and its Redis. A token opens this site only: no command, no other site, no setting of the panel. A read-only token cannot change anything.",
 		"Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.",
-		"Reads and changes the files, databases and settings of the site.",
-		"The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.",
-		"Read only", "Access", "Full access",
+		// G-463 : trois accès au lieu de la case « lecture seule ».
+		"Reads the files, databases, logs and settings of the site, and changes nothing.",
+		"Also changes the files of the site and the rows of its databases.",
+		"Also creates, changes and deletes databases and tables, and changes the settings of the site.",
+		"The access of a token cannot be changed later.",
+		"Read only", "Read and Write", "Access", "Full access",
 	}
 	for _, l := range Locales {
 		if l.Code == "en" {

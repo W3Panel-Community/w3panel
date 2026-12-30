@@ -7470,13 +7470,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Kopiér tokenet nu: det vises kun én gang og kan ikke læses igen. Enhver, der har det, kan læse filerne og databaserne på dette websted, indtil det udløber eller tilbagekaldes.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Læser og ændrer webstedets filer, databaser og indstillinger.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Læser webstedets filer, databaser, logfiler og indstillinger og ændrer intet.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>Tokenet kan læse webstedets filer, databaser, logfiler og indstillinger og ændrer intet. Fjern markeringen for at lade det ændre dem; et tokens adgang kan ikke ændres senere.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>Ændrer også webstedets filer og rækkerne i dets databaser.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>Opretter, ændrer og sletter også databaser og tabeller og ændrer webstedets indstillinger.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>Et tokens adgang kan ikke ændres senere.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

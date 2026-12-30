@@ -7470,13 +7470,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>დააკოპირეთ ტოკენი ახლავე: ის მხოლოდ ერთხელ ჩანს და მისი ხელახლა წაკითხვა შეუძლებელია. ვისაც ის აქვს, შეუძლია ამ საიტის ფაილებისა და მონაცემთა ბაზების წაკითხვა, სანამ მას ვადა არ გაუვა ან არ გაუქმდება.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>კითხულობს და ცვლის საიტის ფაილებს, მონაცემთა ბაზებსა და პარამეტრებს.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>კითხულობს საიტის ფაილებს, მონაცემთა ბაზებს, ჟურნალებსა და პარამეტრებს და არაფერს ცვლის.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>ტოკენს შეუძლია საიტის ფაილების, მონაცემთა ბაზების, ჟურნალებისა და პარამეტრების წაკითხვა და არაფერს ცვლის. მოხსენით მონიშვნა, რათა მისცეთ მათი შეცვლის უფლება; ტოკენის წვდომის შეცვლა მოგვიანებით შეუძლებელია.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>ასევე ცვლის საიტის ფაილებსა და მისი მონაცემთა ბაზების სტრიქონებს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>ასევე ქმნის, ცვლის და შლის მონაცემთა ბაზებსა და ცხრილებს და ცვლის საიტის პარამეტრებს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>ტოკენის წვდომის შეცვლა მოგვიანებით შეუძლებელია.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

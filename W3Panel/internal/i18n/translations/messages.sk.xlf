@@ -7470,13 +7470,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Skopírujte token teraz: zobrazí sa iba raz a nedá sa znova prečítať. Ktokoľvek ho má, môže čítať súbory a databázy tejto stránky, kým nevyprší alebo nebude zrušený.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Číta a mení súbory, databázy a nastavenia stránky.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Číta súbory, databázy, protokoly a nastavenia stránky a nič nemení.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>Token môže čítať súbory, databázy, protokoly a nastavenia stránky a nič nemení. Zrušte začiarknutie, ak mu chcete povoliť ich zmenu; prístup tokenu sa nedá neskôr zmeniť.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>Mení aj súbory stránky a riadky v jej databázach.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>Tiež vytvára, mení a odstraňuje databázy a tabuľky a mení nastavenia stránky.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>Prístup tokenu sa nedá neskôr zmeniť.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

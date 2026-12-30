@@ -209,7 +209,7 @@ func siteTools() []Tool {
 				}
 				return asJSON(map[string]any{"columns": res.Columns, "rows": rows, "truncated": res.Truncated}), name, nil
 			})},
-		{Name: "execute_sql", Description: "Change the data of a database of the site: INSERT, UPDATE, DELETE (several statements allowed, run in one transaction: all or nothing). The database is backed up first; if the backup fails, nothing runs. The statements run with a temporary account that can only read and change the rows of this database: tables, procedures, users and other databases cannot be created, altered or dropped (tables: change_tables).",
+		{Name: "execute_sql", Write: true, Description: "Change the data of a database of the site: INSERT, UPDATE, DELETE (several statements allowed, run in one transaction: all or nothing). The database is backed up first; if the backup fails, nothing runs. The statements run with a temporary account that can only read and change the rows of this database: tables, procedures, users and other databases cannot be created, altered or dropped (tables: change_tables, with a full access token).",
 			InputSchema: schema([]string{"database", "sql"}, map[string]any{"database": db, "sql": str("SQL statements (1 MiB at most).")}),
 			Handle: withDatabases(func(ctx context.Context, c *Client, d module.SiteDatabases, raw json.RawMessage) (string, string, error) {
 				a, err := siteArgsOf(raw, "database", "sql")

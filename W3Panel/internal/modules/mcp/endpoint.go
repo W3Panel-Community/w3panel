@@ -41,8 +41,13 @@ type Client struct {
 	Audit func(name string, data map[string]any)
 }
 
-// readOnly : jeton en lecture seule (G-427) ; seuls les outils marqués ReadOnly lui sont permis.
-func (c *Client) readOnly() bool { return c.Token != nil && c.Token.ReadOnly }
+// access : accès du jeton (G-463) ; lecture seule si le jeton manque.
+func (c *Client) access() Access {
+	if c.Token == nil {
+		return AccessRead
+	}
+	return c.Token.Access
+}
 
 // manager : le propriétaire du jeton est administrateur ou gestionnaire de sites (outils du
 // vhost, réservés à ces rôles comme la page Vhost du panneau).

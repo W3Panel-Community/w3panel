@@ -39,10 +39,27 @@ type Tool struct {
 	// Managers : outil réservé à l'administrateur et au gestionnaire de sites (vhost) ; absent
 	// de la liste des autres jetons, et refusé comme un outil inconnu (G-425).
 	Managers bool
-	// ReadOnly : l'outil ne change rien (fichiers, bases, réglages) ; seuls ceux-là sont permis à
-	// un jeton en lecture seule (G-427) et ils portent l'annotation readOnlyHint. Un outil non
-	// marqué est tenu pour un outil d'écriture.
+	// ReadOnly : l'outil ne change rien (fichiers, bases, réglages) ; permis à tous les jetons
+	// (G-427), il porte l'annotation readOnlyHint.
 	ReadOnly bool
+	// Write : l'outil change les fichiers du site ou les lignes d'une base ; permis aux jetons
+	// en lecture et écriture et en accès complet (G-463). Un outil qui n'est marqué ni ReadOnly
+	// ni Write est réservé à l'accès complet.
+	Write bool
+}
+
+// allowed : outil permis au jeton du client (accès du jeton, rôle du propriétaire).
+func (t Tool) allowed(c *Client) bool {
+	if t.Managers && !c.manager() {
+		return false
+	}
+	switch c.access() {
+	case AccessFull:
+		return true
+	case AccessWrite:
+		return t.ReadOnly || t.Write
+	}
+	return t.ReadOnly
 }
 
 // ToolError : refus ou échec d'un outil, dit à l'assistant (message sans chemin du système).
@@ -89,12 +106,11 @@ func (m *Module) toolList() []Tool {
 	return slices.Concat(fileTools(), siteTools(), settingsTools())
 }
 
-// clientTools : outils permis au jeton (sans ceux des gestionnaires pour un client, sans ceux
-// d'écriture pour un jeton en lecture seule).
+// clientTools : outils permis au jeton.
 func (m *Module) clientTools(c *Client) []Tool {
 	var out []Tool
 	for _, t := range m.toolList() {
-		if (!t.Managers || c.manager()) && (t.ReadOnly || !c.readOnly()) {
+		if t.allowed(c) {
 			out = append(out, t)
 		}
 	}
@@ -198,13 +214,24 @@ func (m *Module) handle(ctx context.Context, c *Client, body []byte) (resp *resp
 // instructions : ce que le jeton permet, dit au client à l'initialisation.
 func instructions(c *Client) string {
 	vhost := "The vhost cannot be read or changed with this token."
-	if c.manager() && c.readOnly() {
+	if c.manager() && c.access() != AccessFull {
 		vhost = "The vhost template of the site can be read."
 	} else if c.manager() {
 		vhost = "The vhost template can be read and changed: its {{…}} placeholders must stay unchanged and in the same order, " +
 			"and new paths or targets must stay inside the site; the previous vhost is copied before each change."
 	}
-	if c.readOnly() {
+	// access : ce que permet un jeton en lecture et écriture ou en accès complet (G-463).
+	var databases, settings string
+	switch c.access() {
+	case AccessFull:
+		databases = "The databases of the site can be listed, created, read, changed (execute_sql for the rows, change_tables for the tables) and deleted; " +
+			"the database is always backed up before a change or a deletion. "
+		settings = "the Node.js version (PHP and Node.js sites) and the Redis of the site can be changed; the PHP and Python versions can only be read. "
+	case AccessWrite:
+		databases = "The databases of the site can be listed and read, and their rows changed (execute_sql, after a backup). " +
+			"This token cannot create, change or delete tables, databases or database users, nor change the settings of the site: that needs a token with full access, created by the user in the panel. Do not work around it with a script. "
+		settings = "these can only be read. "
+	default:
 		return "Website " + c.Site.Domain + " only. This token is read-only: the files, databases, logs and settings of the site can be read, nothing can be changed. " +
 			"File paths are relative to the directory of the site; \"/\" is its root. query_database runs one read statement with an account that can only read. " +
 			"get_site_info gives the type of the site, its domains, its PHP, Node.js or Python version and its Redis. " +
@@ -213,11 +240,9 @@ func instructions(c *Client) string {
 	return "Website " + c.Site.Domain + " only. File paths are relative to the directory of the site; \"/\" is its root. " +
 		"The website itself cannot be deleted: its root directory, the directory it serves and that directory's parents cannot be deleted, " +
 		"renamed or moved; permissions can only be lowered, one entry at a time. " +
-		"The databases of the site can be listed, created, read, changed (execute_sql for the rows, change_tables for the tables) and deleted; " +
-		"the database is always backed up before a change or a deletion. The nginx and PHP-FPM logs of the site can be read. " +
+		databases + "The nginx and PHP-FPM logs of the site can be read. " +
 		"get_site_info gives the type of the site, its domains, its PHP, Node.js or Python version and its Redis; " +
-		"the Node.js version (PHP and Node.js sites) and the Redis of the site can be changed; the PHP and Python versions can only be read. " +
-		vhost + " No command, other site or panel setting can be reached."
+		settings + vhost + " No command, other site or panel setting can be reached."
 }
 
 func toolResult(text string, isError bool) map[string]any {

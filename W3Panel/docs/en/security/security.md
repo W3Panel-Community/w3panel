@@ -184,8 +184,8 @@ routes. Details: [`../api/rest-api.md`](../api/rest-api.md) and [`../api/rest-ap
 
 `internal/modules/mcp/token.go`: token `lpmcp_<public identifier>_<secret>` (256-bit secret, only the SHA-256
 digest kept, constant-time comparison), valid for **one site and one owner**, lifetime of 7,
-30, 90 or 365 days, never unlimited; read-only option fixed at creation (`ReadOnly`, write tools
-refused, `TestReadOnlyToken`). Accepted only in the `Authorization` header of `/mcp`; it does not open the API.
+30, 90 or 365 days, never unlimited; access fixed at creation (`Access`: read only by default,
+read and write, full; other tools refused, `TestReadOnlyToken`, `TestReadWriteToken`). Accepted only in the `Authorization` header of `/mcp`; it does not open the API.
 Revoking erases the row; an expired token stays displayed then is erased 90 days later (`Store.purge`). The token
 never has more rights than its owner in the panel, reread on every call. 20 refused tokens within
 10 minutes from one address block it for 15 minutes; an IPv6 address counts for its /64 (`limits.go`, §2.2). Details:

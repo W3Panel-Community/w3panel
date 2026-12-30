@@ -7470,13 +7470,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>請立即複製權杖：它只會顯示一次，之後無法再讀取。持有它的任何人都可以讀取此網站的檔案和資料庫，直到它過期或被撤銷。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>讀取並變更網站的檔案、資料庫和設定。</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>讀取網站的檔案、資料庫、日誌和設定，不變更任何內容。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>此權杖可以讀取網站的檔案、資料庫、日誌和設定，不會變更任何內容。取消勾選即可允許其變更；權杖的存取權限之後無法變更。</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>還可變更網站的檔案及其資料庫中的資料列。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>還可建立、變更和刪除資料庫和資料表，並變更網站的設定。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>權杖的存取權限之後無法變更。</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

@@ -2,10 +2,10 @@ package mcp
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/url"
-	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -397,17 +397,17 @@ func TestUpdateVhostRules(t *testing.T) {
 
 // G-427 : jeton en lecture seule. Seuls les outils de lecture sont listés (avec readOnlyHint) et
 // appelables ; un outil d'écriture est refusé comme un outil inconnu, sans rien changer. Les
-// consignes le disent ; l'onglet montre l'accès de chaque jeton, la case est cochée d'office ;
+// consignes le disent ; l'onglet montre l'accès de chaque jeton, la lecture seule est choisie d'office ;
 // l'audit note le mode ; un jeton à accès complet garde tous ses outils.
 func TestReadOnlyToken(t *testing.T) {
 	s := siteSetup(t)
 	client, admin := s.login("client"), s.login("admin")
 	_, page := s.get(client, tabURL(domain))
-	if !regexp.MustCompile(`id="mcp_token_read_only" name="read_only" value="1" checked`).MatchString(page) {
-		t.Fatalf("case Read only non cochée d'office :\n%s", page)
+	if !strings.Contains(page, `<option value="read" selected>Read only</option><option value="write">Read and Write</option><option value="full">Full access</option>`) {
+		t.Fatalf("choix de l'accès, lecture seule d'office :\n%s", page)
 	}
-	ro := s.createWith(client, url.Values{"name": {"reader"}, "days": {"30"}, "read_only": {"1"}})
-	roAdmin := s.createWith(admin, url.Values{"name": {"admin-reader"}, "days": {"30"}, "read_only": {"1"}})
+	ro := s.createWith(client, url.Values{"name": {"reader"}, "days": {"30"}, "access": {"read"}})
+	roAdmin := s.createWith(admin, url.Values{"name": {"admin-reader"}, "days": {"30"}, "access": {"read"}})
 	const reads = "list_files,get_file_info,read_file,download_file,list_databases,query_database,read_logs"
 	if got := s.toolNames(ro); got != reads+",get_site_info" {
 		t.Fatalf("outils du client en lecture seule : %s", got)
@@ -465,12 +465,125 @@ func TestReadOnlyToken(t *testing.T) {
 		t.Errorf("consignes en lecture seule : %s", in)
 	}
 	_, page = s.get(client, tabURL(domain))
-	if !strings.Contains(page, `data-mcp-access-mode="read-only"`) || !strings.Contains(page, `data-mcp-access-mode="full"`) {
+	if !strings.Contains(page, `data-mcp-access-mode="read"`) || !strings.Contains(page, `data-mcp-access-mode="full"`) {
 		t.Errorf("accès des jetons non montré :\n%s", page)
 	}
 	var data string
 	s.db.QueryRow(`SELECT event_data FROM event WHERE event_name = ? AND user_name = 'client' ORDER BY id DESC LIMIT 1`, EventTokenCreated).Scan(&data)
-	if !strings.Contains(data, `"read_only":true`) {
+	if !strings.Contains(data, `"access":"read"`) {
 		t.Errorf("audit : %q", data)
+	}
+}
+
+// G-463 : jeton en lecture et écriture. Il change les fichiers et les lignes des bases, rien
+// d'autre : tables, bases, utilisateurs SQL et réglages du site sont refusés comme des outils
+// inconnus, sans rien changer, même pour un administrateur. Les consignes, l'onglet et l'audit le
+// disent.
+func TestReadWriteToken(t *testing.T) {
+	s := siteSetup(t)
+	client, admin := s.login("client"), s.login("admin")
+	rw := s.createWith(client, url.Values{"name": {"editor"}, "days": {"30"}, "access": {"write"}})
+	rwAdmin := s.createWith(admin, url.Values{"name": {"admin-editor"}, "days": {"30"}, "access": {"write"}})
+	const files = "list_files,get_file_info,read_file,write_file,upload_file,download_file,rename_file,rename_directory,create_directory,delete_file,delete_directory,change_permissions"
+	if got := s.toolNames(rw); got != files+",list_databases,query_database,execute_sql,read_logs,get_site_info" {
+		t.Fatalf("outils du client en lecture et écriture : %s", got)
+	}
+	if got := s.toolNames(rwAdmin); got != files+",list_databases,query_database,execute_sql,read_logs,read_vhost,get_site_info" {
+		t.Fatalf("outils de l'administrateur en lecture et écriture : %s", got)
+	}
+	for name, args := range map[string]map[string]any{
+		"create_database":      {"name": "newdb1", "user": "newus1", "password": "Some-pass-42"},
+		"create_database_user": {"database": "shopdb", "user": "newus1", "password": "Some-pass-42"},
+		"change_tables":        {"database": "shopdb", "sql": "DROP TABLE t"},
+		"delete_database":      {"database": "shopdb"},
+		"update_vhost":         {"template": "server { }"},
+		"set_nodejs_version":   {"version": "22"},
+		"set_redis":            {"enabled": true},
+	} {
+		for _, tok := range []string{rw, rwAdmin} {
+			if text, isErr, logged := s.toolAs(tok, name, args); !isErr || logged != "unknown_tool" {
+				t.Errorf("%s en lecture et écriture : %q %v %q", name, text, isErr, logged)
+			}
+		}
+	}
+	if got := s.sql.all(); got != "" {
+		t.Errorf("base touchée : %s", got)
+	}
+	if text, isErr, logged := s.toolAs(rw, "execute_sql", map[string]any{"database": "shopdb", "sql": "DELETE FROM t"}); isErr {
+		t.Errorf("execute_sql en lecture et écriture : %q %q", text, logged)
+	}
+	_, body := s.rpc(rw, "/mcp", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}`)
+	if in := decode(t, body).Result["instructions"].(string); !strings.Contains(in, "cannot create, change or delete tables") || strings.Contains(in, "change_tables") || strings.Contains(in, "Redis of the site can be changed") {
+		t.Errorf("consignes en lecture et écriture : %s", in)
+	}
+	if _, page := s.get(client, tabURL(domain)); !strings.Contains(page, `data-mcp-access-mode="write"><span class="badge badge-amber">Read and Write</span>`) {
+		t.Errorf("accès du jeton non montré :\n%s", page)
+	}
+	var data string
+	s.db.QueryRow(`SELECT event_data FROM event WHERE event_name = ? AND user_name = 'client' ORDER BY id DESC LIMIT 1`, EventTokenCreated).Scan(&data)
+	if !strings.Contains(data, `"access":"write"`) {
+		t.Errorf("audit : %q", data)
+	}
+	// Accès absent ou inconnu : aucun jeton.
+	for _, access := range []string{"", "admin"} {
+		if loc := s.post(client, tabURL(domain)+"/tokens", url.Values{"name": {"x"}, "days": {"30"}, "access": {access}}).Header.Get("Location"); strings.Contains(loc, "created=") {
+			t.Errorf("jeton créé avec l'accès %q", access)
+		}
+	}
+}
+
+// G-463 : un outil sans marque est réservé à l'accès complet (oubli sans danger), et un jeton dont
+// l'accès n'est pas connu n'a que la lecture.
+func TestToolAllowed(t *testing.T) {
+	for _, c := range []struct {
+		tool Tool
+		want string // accès permis
+	}{{Tool{}, "full"}, {Tool{Write: true}, "write,full"}, {Tool{ReadOnly: true}, "read,write,full,?"}, {Tool{Managers: true}, ""}} {
+		var got []string
+		for _, a := range []Access{AccessRead, AccessWrite, AccessFull, "?"} {
+			if c.tool.allowed(&Client{Token: &Token{Access: a}}) {
+				got = append(got, string(a))
+			}
+		}
+		if strings.Join(got, ",") != c.want {
+			t.Errorf("%+v : %v, attendu %s", c.tool, got, c.want)
+		}
+	}
+	if (Tool{Write: true}).allowed(&Client{}) {
+		t.Error("écriture permise sans jeton")
+	}
+}
+
+// G-463, migration 4 : les jetons d'avant gardent leur accès ; read_only reste à 1 pour un jeton
+// en lecture et écriture, qu'une version d'avant ne tient donc jamais pour complet.
+func TestAccessMigration(t *testing.T) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	for _, q := range []string{migration0001, migration0003,
+		`INSERT INTO w3panel_mcp_token (site_id, user_id, public_id, secret_hash, name, created_at, expires_at, read_only) VALUES (1, 1, 'a', '', 'ro', '', '', 1), (1, 1, 'b', '', 'full', '', '', 0)`,
+		migration0004} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var got string
+	if err := db.QueryRow(`SELECT group_concat(name || '=' || access) FROM w3panel_mcp_token`).Scan(&got); err != nil || got != "ro=read,full=full" {
+		t.Errorf("accès après la migration : %q %v", got, err)
+	}
+	s := siteSetup(t)
+	for access, want := range map[Access]int{AccessRead: 1, AccessWrite: 1, AccessFull: 0} {
+		_, tk, err := (&Store{DB: s.db}).Create(context.Background(), s.site, s.users["client"], "t", 30, access)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ro int
+		s.db.QueryRow(`SELECT read_only FROM w3panel_mcp_token WHERE id = ?`, tk.ID).Scan(&ro)
+		if ro != want {
+			t.Errorf("read_only d'un jeton %s : %d", access, ro)
+		}
 	}
 }

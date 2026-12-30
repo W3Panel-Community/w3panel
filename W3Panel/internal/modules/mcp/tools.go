@@ -189,7 +189,7 @@ func fileTools() []Tool {
 				}
 				return string(data), path, nil
 			})},
-		{Name: "write_file", Description: "Create or replace a text file of the site with the given content (8 MiB at most). Missing directories are created. The content is checked by the antivirus of the server when it is enabled.",
+		{Name: "write_file", Write: true, Description: "Create or replace a text file of the site with the given content (8 MiB at most). Missing directories are created. The content is checked by the antivirus of the server when it is enabled.",
 			InputSchema: schema([]string{"path", "content"}, map[string]any{"path": p, "content": map[string]any{"type": "string", "description": "Full new content of the file."}}),
 			Handle: withFiles(func(ctx context.Context, f module.SiteFiles, raw json.RawMessage) (string, string, error) {
 				a, err := args(raw, "path", "content")
@@ -198,7 +198,7 @@ func fileTools() []Tool {
 				}
 				return write(ctx, f, *a.Path, []byte(*a.Content))
 			})},
-		{Name: "upload_file", Description: "Create or replace a file of the site, binary or not, from base64 content (8 MiB at most once decoded). Missing directories are created. The content is checked by the antivirus of the server when it is enabled.",
+		{Name: "upload_file", Write: true, Description: "Create or replace a file of the site, binary or not, from base64 content (8 MiB at most once decoded). Missing directories are created. The content is checked by the antivirus of the server when it is enabled.",
 			InputSchema: schema([]string{"path", "content_base64"}, map[string]any{"path": p, "content_base64": map[string]any{"type": "string", "description": "Content of the file, encoded in base64."}}),
 			Handle: withFiles(func(ctx context.Context, f module.SiteFiles, raw json.RawMessage) (string, string, error) {
 				a, err := args(raw, "path", "content_base64")
@@ -226,7 +226,7 @@ func fileTools() []Tool {
 				return base64.StdEncoding.EncodeToString(data), path, nil
 			})},
 		renameTool("rename_file", false), renameTool("rename_directory", true),
-		{Name: "create_directory", Description: "Create a directory in the site (its parent directory must exist).",
+		{Name: "create_directory", Write: true, Description: "Create a directory in the site (its parent directory must exist).",
 			InputSchema: schema([]string{"path"}, map[string]any{"path": p}),
 			Handle: withFiles(func(ctx context.Context, f module.SiteFiles, raw json.RawMessage) (string, string, error) {
 				a, err := args(raw, "path")
@@ -240,7 +240,7 @@ func fileTools() []Tool {
 				return "Directory created: " + path, path, nil
 			})},
 		deleteTool("delete_file", false), deleteTool("delete_directory", true),
-		{Name: "change_permissions", Description: "Lower the permissions of one file or directory of the site (octal mode such as 644, 640 or 600). Only this entry changes, never what a directory contains. Permissions can only be lowered: a mode that adds a permission the entry does not have is refused. The root directory, the directory served by the website and its parent directories cannot be changed.",
+		{Name: "change_permissions", Write: true, Description: "Lower the permissions of one file or directory of the site (octal mode such as 644, 640 or 600). Only this entry changes, never what a directory contains. Permissions can only be lowered: a mode that adds a permission the entry does not have is refused. The root directory, the directory served by the website and its parent directories cannot be changed.",
 			InputSchema: schema([]string{"path", "mode"}, map[string]any{"path": p, "mode": map[string]any{"type": "string", "description": "Octal mode, 3 or 4 digits: 644, 755, 640, 600."}}),
 			Handle: withFiles(func(ctx context.Context, f module.SiteFiles, raw json.RawMessage) (string, string, error) {
 				a, err := args(raw, "path", "mode")
@@ -273,7 +273,7 @@ func renameTool(name string, dir bool) Tool {
 	if dir {
 		what = "directory"
 	}
-	return Tool{Name: name, Description: "Rename or move a " + what + " of the site to a new path. Nothing is overwritten: the new path must not exist. The root directory, the directory served by the website and its parent directories cannot be renamed or moved.",
+	return Tool{Name: name, Write: true, Description: "Rename or move a " + what + " of the site to a new path. Nothing is overwritten: the new path must not exist. The root directory, the directory served by the website and its parent directories cannot be renamed or moved.",
 		InputSchema: schema([]string{"path", "new_path"}, map[string]any{"path": pathProp("Current path of the " + what + "."), "new_path": pathProp("New path of the " + what + ".")}),
 		Handle: withFiles(func(ctx context.Context, f module.SiteFiles, raw json.RawMessage) (string, string, error) {
 			a, err := args(raw, "path", "new_path")
@@ -304,7 +304,7 @@ func deleteTool(name string, dir bool) Tool {
 			"recursive": map[string]any{"type": "boolean", "description": "Delete the directory with all its content; without it, only an empty directory is deleted."}}
 		desc = "Delete a directory of the site. A directory that is not empty is deleted only with recursive set to true. The root directory, the directory served by the website and its parent directories cannot be deleted; their content can."
 	}
-	return Tool{Name: name, Description: desc, InputSchema: schema([]string{"path"}, props),
+	return Tool{Name: name, Write: true, Description: desc, InputSchema: schema([]string{"path"}, props),
 		Handle: withFiles(func(ctx context.Context, f module.SiteFiles, raw json.RawMessage) (string, string, error) {
 			a, err := args(raw, "path")
 			if err != nil {

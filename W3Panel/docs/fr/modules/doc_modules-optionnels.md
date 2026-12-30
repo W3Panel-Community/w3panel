@@ -371,19 +371,23 @@ Donner à un client MCP (Claude Code, Cursor, VS Code…) l'accès à un seul si
 
 | Fichier | Rôle |
 |---|---|
-| `module.go` | `Module` (`Now`, `host`, `reveals`, `limits`, `tools`), migrations 1 à 3, onglet `Tab{Key: "mcp", Label: "MCP Access", Page: "mcp"}` |
-| `token.go` | `Store` : `Create`, `List`, `Get`, `Revoke` (supprime la ligne), `Verify`, `MarkUsed`, `purge`. Jeton `lpmcp_<12 hex>_<43 car.>`, seule l'empreinte SHA-256 du secret est gardée. Durées `Durations = 7, 30, 90, 365` jours (défaut 30). Jetons expirés effacés 90 jours après leur expiration |
+| `module.go` | `Module` (`Now`, `host`, `reveals`, `limits`, `tools`), migrations 1 à 4, onglet `Tab{Key: "mcp", Label: "MCP Access", Page: "mcp"}` |
+| `token.go` | `Store` : `Create`, `List`, `Get`, `Revoke` (supprime la ligne), `Verify`, `MarkUsed`, `purge`. Jeton `lpmcp_<12 hex>_<43 car.>`, seule l'empreinte SHA-256 du secret est gardée. Durées `Durations = 7, 30, 90, 365` jours (défaut 30). Accès `Access`, fixé à la création : `read` (défaut), `write`, `full`. Jetons expirés effacés 90 jours après leur expiration |
 | `endpoint.go` | `Endpoint(h)` : jeton `Bearer` seulement (`bearer`), `Authenticate` (jeton, expiration, `EndpointHost.Access`), corps de 12 Mio au plus (`maxBody`), en-tête `Origin` d'un autre site refusé (`sameOrigin`) |
-| `protocol.go` | JSON-RPC : `initialize` (versions `2025-11-25`, `2025-06-18`, `2025-03-26`), `ping`, `tools/list`, `tools/call` ; `Tool` (`Name`, `InputSchema`, `Handle`, `Managers`, `ReadOnly`) ; un jeton en lecture seule ne voit et n'appelle que les outils `ReadOnly` |
+| `protocol.go` | JSON-RPC : `initialize` (versions `2025-11-25`, `2025-06-18`, `2025-03-26`), `ping`, `tools/list`, `tools/call` ; `Tool` (`Name`, `InputSchema`, `Handle`, `Managers`, `ReadOnly`, `Write`) ; `Tool.allowed` : un jeton `read` ne voit et n'appelle que les outils `ReadOnly`, un jeton `write` aussi les outils `Write` (fichiers, `execute_sql`), un jeton `full` tous. Un outil sans marque est réservé à `full` |
 | `tools.go` | outils de fichiers, par `EndpointHost.Files` |
-| `sitetools.go` | bases, journaux, vhost (`Databases`, `Logs`, `Vhost`). `execute_sql` : lignes seulement, tout ou rien ; `change_tables` : créer, modifier, vider, supprimer des tables et des index, outil séparé pour qu'un client MCP puisse demander un accord pour lui seul. Tous deux après copie de la base, jamais avec un jeton en lecture seule |
+| `sitetools.go` | bases, journaux, vhost (`Databases`, `Logs`, `Vhost`). `execute_sql` : lignes seulement, tout ou rien ; `change_tables` : créer, modifier, vider, supprimer des tables et des index, outil séparé pour qu'un client MCP puisse demander un accord pour lui seul. Tous deux après copie de la base ; `execute_sql` demande l'accès `write`, `change_tables` et le reste des changements l'accès `full` |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
 | `limits.go` | 120 appels par minute et par jeton ; 20 refus depuis une adresse (IPv6 : son /64) en 10 min la bloquent 15 min ; 50 000 adresses suivies au plus ; état en mémoire |
 | `journal.go` | `Journal` : historique des appels (`w3panel_mcp_log`) |
 | `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke` |
 | `sitedata.go` | `SitesWithData` : sites qui ont des jetons non révoqués |
 
-Tables : `w3panel_mcp_token` (colonne `read_only` ajoutée par la migration 3) et `w3panel_mcp_log`. Migrations : `internal/modules/mcp/migrations/0001_tokens.sql`, `0002_log.sql`, `0003_read_only.sql`.
+Tables : `w3panel_mcp_token` (colonne `read_only` ajoutée par la migration 3, `access` par la migration 4 ; `read_only` reste à 1 pour tout jeton qui n'est pas `full`, afin qu'une version d'avant ne lui donne jamais plus) et `w3panel_mcp_log`. Migrations : `internal/modules/mcp/migrations/0001_tokens.sql`, `0002_log.sql`, `0003_read_only.sql`, `0004_access.sql`.
+
+L'accès `write` évite les erreurs, il n'enferme pas : un assistant qui écrit des fichiers PHP peut leur faire modifier les tables avec le mot de passe du site (L400).
+
+Historique des opérations : chemin entier dans une info-bulle ; colonne de l'adresse montrée seulement si un appel vient d'une adresse qui n'est pas locale.
 
 ## 8. Écarts constatés
 

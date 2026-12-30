@@ -7478,13 +7478,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>今すぐトークンをコピーしてください。表示は一度だけで、再び読むことはできません。トークンを持つ人は、期限切れまたは取り消しまで、このサイトのファイルとデータベースを読むことができます。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>サイトのファイル、データベース、設定を読み取り、変更します。</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>サイトのファイル、データベース、ログ、設定を読み取り、何も変更しません。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>トークンはサイトのファイル、データベース、ログ、設定を読み取れますが、何も変更しません。変更を許可するにはチェックを外してください。トークンのアクセス権は後から変更できません。</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>サイトのファイルとデータベースの行も変更します。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>データベースとテーブルの作成・変更・削除と、サイトの設定の変更も行います。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>トークンのアクセス権は後から変更できません。</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

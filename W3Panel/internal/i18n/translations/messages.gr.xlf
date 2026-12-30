@@ -7475,13 +7475,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Αντιγράψτε το διακριτικό τώρα: εμφανίζεται μόνο μία φορά και δεν μπορεί να διαβαστεί ξανά. Όποιος το έχει μπορεί να διαβάζει τα αρχεία και τις βάσεις δεδομένων αυτού του ιστότοπου μέχρι να λήξει ή να ανακληθεί.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Διαβάζει και αλλάζει τα αρχεία, τις βάσεις δεδομένων και τις ρυθμίσεις του ιστότοπου.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Διαβάζει τα αρχεία, τις βάσεις δεδομένων, τα αρχεία καταγραφής και τις ρυθμίσεις του ιστότοπου, χωρίς να αλλάζει τίποτα.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>Το διακριτικό μπορεί να διαβάζει τα αρχεία, τις βάσεις δεδομένων, τα αρχεία καταγραφής και τις ρυθμίσεις του ιστότοπου, χωρίς να αλλάζει τίποτα. Καταργήστε την επιλογή για να του επιτρέψετε να τα αλλάζει· η πρόσβαση ενός διακριτικού δεν μπορεί να αλλάξει αργότερα.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>Αλλάζει επίσης τα αρχεία του ιστότοπου και τις γραμμές των βάσεων δεδομένων του.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>Επίσης δημιουργεί, αλλάζει και διαγράφει βάσεις δεδομένων και πίνακες, και αλλάζει τις ρυθμίσεις του ιστότοπου.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>Η πρόσβαση ενός διακριτικού δεν μπορεί να αλλάξει αργότερα.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

@@ -30,6 +30,9 @@ var migration0002 string
 //go:embed migrations/0003_read_only.sql
 var migration0003 string
 
+//go:embed migrations/0004_access.sql
+var migration0004 string
+
 // Module : module MCP.
 type Module struct {
 	// Now : horloge (nil : time.Now) ; essais.
@@ -60,7 +63,7 @@ func (m *Module) Requirements() []module.Requirement { return nil }
 
 func (m *Module) Migrations() []module.Migration {
 	return []module.Migration{{Version: 1, Name: "tokens", SQL: migration0001}, {Version: 2, Name: "log", SQL: migration0002},
-		{Version: 3, Name: "read_only", SQL: migration0003}}
+		{Version: 3, Name: "read_only", SQL: migration0003}, {Version: 4, Name: "access", SQL: migration0004}}
 }
 
 // SiteTabs : onglet MCP Access de chaque site.

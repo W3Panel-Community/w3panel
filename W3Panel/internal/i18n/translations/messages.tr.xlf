@@ -7470,13 +7470,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Belirteci şimdi kopyalayın: yalnızca bir kez gösterilir ve tekrar okunamaz. Ona sahip olan herkes, süresi dolana veya iptal edilene kadar bu sitenin dosyalarını ve veritabanlarını okuyabilir.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Sitenin dosyalarını, veritabanlarını ve ayarlarını okur ve değiştirir.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Sitenin dosyalarını, veritabanlarını, günlüklerini ve ayarlarını okur, hiçbir şeyi değiştirmez.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>Belirteç sitenin dosyalarını, veritabanlarını, günlüklerini ve ayarlarını okuyabilir, hiçbir şeyi değiştirmez. Bunları değiştirmesine izin vermek için işareti kaldırın; bir belirtecin erişimi sonradan değiştirilemez.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>Sitenin dosyalarını ve veritabanlarındaki satırları da değiştirir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>Ayrıca veritabanlarını ve tabloları oluşturur, değiştirir ve siler, sitenin ayarlarını değiştirir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>Bir belirtecin erişimi sonradan değiştirilemez.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

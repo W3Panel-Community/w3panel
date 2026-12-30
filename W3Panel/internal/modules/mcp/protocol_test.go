@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -222,22 +223,31 @@ func TestProtocolLimits(t *testing.T) {
 }
 
 // ipCell : cellule de l'adresse d'un appel dans l'historique.
-const ipCell = `<td class="whitespace-nowrap font-mono text-xs">127.0.0.1</td>`
+const ipCell = `<td class="whitespace-nowrap font-mono text-xs">203.0.113.7</td>`
 
-// Onglet : historique des appels, adresse montrée au client pour ses jetons seulement ; lignes
-// de plus de 90 jours effacées.
+// Onglet : historique des appels, chemin entier dans une info-bulle, adresse montrée au client
+// pour ses jetons seulement ; pas de colonne d'adresse tant qu'elle est toujours locale ; lignes de
+// plus de 90 jours effacées.
 func TestProtocolHistoryTab(t *testing.T) {
 	e, tok := protocolEnv(t)
 	admin := e.login("admin")
 	tokAdmin := e.create(admin, "admin-laptop", 7)
 	e.rpc(tok, "/mcp", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"echo","arguments":{"path":"/client.txt"}}}`)
 	e.rpc(tokAdmin, "/mcp", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"echo","arguments":{"path":"/admin.txt"}}}`)
+	if _, body := e.get(admin, tabURL(domain)); strings.Contains(body, `<th scope="col">IP Address</th>`) || strings.Contains(body, "127.0.0.1</td>") {
+		t.Fatal("colonne de l'adresse montrée alors que tous les appels sont locaux")
+	}
+	e.db.Exec(`UPDATE w3panel_mcp_log SET ip = '203.0.113.7'`)
+	tip := func(body, path string) bool {
+		m := regexp.MustCompile(`data-tooltip-target="(mcp-path-\d+)"[^>]*>` + path + `</span>`).FindStringSubmatch(body)
+		return m != nil && regexp.MustCompile(`<div id="`+m[1]+`" role="tooltip"[^>]*>`+path+`<div`).MatchString(body)
+	}
 	_, body := e.get(admin, tabURL(domain))
-	if !strings.Contains(body, `title="/client.txt"`) || !strings.Contains(body, `title="/admin.txt"`) || strings.Count(body, ipCell) != 2 {
+	if !tip(body, "/client.txt") || !tip(body, "/admin.txt") || !strings.Contains(body, `<th scope="col">IP Address</th>`) || strings.Count(body, ipCell) != 2 {
 		t.Fatalf("historique, administrateur :\n%s", body)
 	}
 	_, body = e.get(e.login("client"), tabURL(domain))
-	if !strings.Contains(body, `title="/admin.txt"`) || strings.Count(body, ipCell) != 1 {
+	if !tip(body, "/admin.txt") || strings.Count(body, ipCell) != 1 {
 		t.Fatalf("historique, client : adresse de l'administrateur montrée ou ligne absente")
 	}
 	e.clock.Add(91 * 24 * time.Hour)

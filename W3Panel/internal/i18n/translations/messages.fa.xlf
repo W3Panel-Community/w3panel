@@ -7470,13 +7470,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>توکن را اکنون کپی کنید: فقط یک بار نمایش داده می‌شود و دیگر قابل خواندن نیست. هر کسی که آن را داشته باشد می‌تواند فایل‌ها و پایگاه‌های دادهٔ این سایت را تا زمان انقضا یا لغو آن بخواند.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>فایل‌ها، پایگاه‌های داده و تنظیمات سایت را می‌خواند و تغییر می‌دهد.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>فایل‌ها، پایگاه‌های داده، گزارش‌ها و تنظیمات سایت را می‌خواند و چیزی را تغییر نمی‌دهد.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>توکن می‌تواند فایل‌ها، پایگاه‌های داده، گزارش‌ها و تنظیمات سایت را بخواند و چیزی را تغییر نمی‌دهد. برای اجازهٔ تغییر آن‌ها، علامت را بردارید؛ دسترسی یک توکن بعداً قابل تغییر نیست.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>فایل‌های سایت و سطرهای پایگاه‌های دادهٔ آن را نیز تغییر می‌دهد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>پایگاه‌های داده و جدول‌ها را نیز می‌سازد، تغییر می‌دهد و حذف می‌کند و تنظیمات سایت را تغییر می‌دهد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>دسترسی یک توکن بعداً قابل تغییر نیست.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

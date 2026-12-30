@@ -7478,13 +7478,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Másolja ki a tokent most: csak egyszer jelenik meg, és nem olvasható ki újra. Aki birtokolja, olvashatja a webhely fájljait és adatbázisait, amíg le nem jár vagy vissza nem vonják.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Olvassa és módosítja a webhely fájljait, adatbázisait és beállításait.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Olvassa a webhely fájljait, adatbázisait, naplóit és beállításait, és semmit sem módosít.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>A token olvashatja a webhely fájljait, adatbázisait, naplóit és beállításait, és semmit sem módosít. Törölje a jelölést, hogy módosíthassa őket; egy token hozzáférése később nem változtatható meg.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>A webhely fájljait és adatbázisainak sorait is módosítja.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>Adatbázisokat és táblákat is létrehoz, módosít és töröl, valamint módosítja a webhely beállításait.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>Egy token hozzáférése később nem változtatható meg.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

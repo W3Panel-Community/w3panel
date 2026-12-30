@@ -371,19 +371,23 @@ Give an MCP client (Claude Code, Cursor, VS Code…) access to a single site thr
 
 | File | Role |
 |---|---|
-| `module.go` | `Module` (`Now`, `host`, `reveals`, `limits`, `tools`), migrations 1 to 3, tab `Tab{Key: "mcp", Label: "MCP Access", Page: "mcp"}` |
-| `token.go` | `Store`: `Create`, `List`, `Get`, `Revoke` (deletes the row), `Verify`, `MarkUsed`, `purge`. Token `lpmcp_<12 hex>_<43 chars>`, only the SHA-256 hash of the secret is kept. Lifetimes `Durations = 7, 30, 90, 365` days (default 30). Expired tokens erased 90 days after they expire |
+| `module.go` | `Module` (`Now`, `host`, `reveals`, `limits`, `tools`), migrations 1 to 4, tab `Tab{Key: "mcp", Label: "MCP Access", Page: "mcp"}` |
+| `token.go` | `Store`: `Create`, `List`, `Get`, `Revoke` (deletes the row), `Verify`, `MarkUsed`, `purge`. Token `lpmcp_<12 hex>_<43 chars>`, only the SHA-256 hash of the secret is kept. Lifetimes `Durations = 7, 30, 90, 365` days (default 30). Access `Access`, fixed at creation: `read` (default), `write`, `full`. Expired tokens erased 90 days after they expire |
 | `endpoint.go` | `Endpoint(h)`: `Bearer` token only (`bearer`), `Authenticate` (token, expiration, `EndpointHost.Access`), body of 12 MiB at most (`maxBody`), `Origin` header from another site refused (`sameOrigin`) |
-| `protocol.go` | JSON-RPC: `initialize` (versions `2025-11-25`, `2025-06-18`, `2025-03-26`), `ping`, `tools/list`, `tools/call`; `Tool` (`Name`, `InputSchema`, `Handle`, `Managers`, `ReadOnly`); a read-only token only sees and calls `ReadOnly` tools |
+| `protocol.go` | JSON-RPC: `initialize` (versions `2025-11-25`, `2025-06-18`, `2025-03-26`), `ping`, `tools/list`, `tools/call`; `Tool` (`Name`, `InputSchema`, `Handle`, `Managers`, `ReadOnly`, `Write`); `Tool.allowed`: a `read` token only sees and calls `ReadOnly` tools, a `write` token also `Write` tools (files, `execute_sql`), a `full` token all of them. An unmarked tool is reserved for `full` |
 | `tools.go` | file tools, through `EndpointHost.Files` |
-| `sitetools.go` | databases, logs, vhost (`Databases`, `Logs`, `Vhost`). `execute_sql`: rows only, all or nothing; `change_tables`: create, alter, empty and drop tables and indexes, a separate tool so that an MCP client can ask for approval for it alone. Both after a copy of the database, never with a read-only token |
+| `sitetools.go` | databases, logs, vhost (`Databases`, `Logs`, `Vhost`). `execute_sql`: rows only, all or nothing; `change_tables`: create, alter, empty and drop tables and indexes, a separate tool so that an MCP client can ask for approval for it alone. Both after a copy of the database; `execute_sql` needs `write` access, `change_tables` and the other changes `full` access |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
 | `limits.go` | 120 calls per minute per token; 20 refusals from one address (IPv6: its /64) within 10 min block it for 15 min; at most 50,000 tracked addresses; in-memory state |
 | `journal.go` | `Journal`: call history (`w3panel_mcp_log`) |
 | `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke` |
 | `sitedata.go` | `SitesWithData`: sites that have non-revoked tokens |
 
-Tables: `w3panel_mcp_token` (column `read_only` added by migration 3) and `w3panel_mcp_log`. Migrations: `internal/modules/mcp/migrations/0001_tokens.sql`, `0002_log.sql`, `0003_read_only.sql`.
+Tables: `w3panel_mcp_token` (column `read_only` added by migration 3, `access` by migration 4; `read_only` stays at 1 for every token that is not `full`, so that an earlier version never gives it more) and `w3panel_mcp_log`. Migrations: `internal/modules/mcp/migrations/0001_tokens.sql`, `0002_log.sql`, `0003_read_only.sql`, `0004_access.sql`.
+
+`write` access avoids mistakes, it does not confine: an assistant that writes PHP files can make them change the tables with the password of the site (L400).
+
+Operation history: whole path in a tooltip; address column shown only if a call comes from an address that is not local.
 
 ## 8. Discrepancies found
 

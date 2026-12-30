@@ -7470,13 +7470,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Копирайте токена сега: той се показва само веднъж и не може да бъде прочетен отново. Всеки, който го притежава, може да чете файловете и базите данни на този сайт, докато не изтече или не бъде отменен.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Чете и променя файловете, базите данни и настройките на сайта.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Чете файловете, базите данни, журналите и настройките на сайта, без да променя нищо.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>Токенът може да чете файловете, базите данни, журналите и настройките на сайта, без да променя нищо. Премахнете отметката, за да му позволите да ги променя; достъпът на токен не може да се промени по-късно.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>Променя също файловете на сайта и редовете в базите му данни.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>Също създава, променя и изтрива бази данни и таблици и променя настройките на сайта.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>Достъпът на токен не може да се промени по-късно.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

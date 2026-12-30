@@ -26,7 +26,7 @@
 <section class="card" data-mcp-new-token>
   <div class="card-header"><h2 class="card-title">{{ t("New token") }}</h2></div>
   <div class="card-body space-y-4">
-    <div class="alert alert-info" role="status">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{% if newReadOnly %}{{ t("Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.") }}{% else %}{{ t("Copy the token now: it is shown only once and cannot be read again. Anyone who has it can change the files of this site until it expires or is revoked.") }}{% endif %}</div></div>
+    <div class="alert alert-info" role="status">{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{% if newAccess == 'read' %}{{ t("Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.") }}{% else %}{{ t("Copy the token now: it is shown only once and cannot be read again. Anyone who has it can change the files of this site until it expires or is revoked.") }}{% endif %}</div></div>
     <div class="form-modern">
       <label for="mcp_new_token">{{ t("Token") }}</label>
       <div class="mt-1 flex gap-2">
@@ -49,7 +49,7 @@
 <section class="card overflow-hidden" data-mcp-tokens>
   <div class="card-header"><h2 class="card-title">{{ t("Tokens") }}</h2></div>
   {% if tokens %}
-  <div class="overflow-x-auto">
+  <div class="relative overflow-x-auto">
     <table class="table-modern">
       <thead><tr><th scope="col">{{ t("Name") }}</th><th scope="col">{{ t("Owner") }}</th><th scope="col">{{ t("Access") }}</th><th scope="col">{{ t("Created") }}</th><th scope="col">{{ t("Expires") }}</th><th scope="col">{{ t("Last Used") }}</th><th scope="col">{{ t("Status") }}</th><th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th></tr></thead>
       <tbody>
@@ -57,7 +57,7 @@
         <tr data-mcp-token-row="{{ tk.publicId }}" data-mcp-state="{{ tk.state }}">
           <td><span class="font-medium">{{ tk.name }}</span> <code class="font-mono text-xs text-gray-500 dark:text-gray-400">lpmcp_{{ tk.publicId }}_…</code></td>
           <td>{{ tk.owner }}</td>
-          <td data-mcp-access-mode="{% if tk.readOnly %}read-only{% else %}full{% endif %}">{% if tk.readOnly %}<span class="badge badge-gray">{{ t("Read only") }}</span>{% else %}<span class="badge badge-amber" title="{{ t("Reads and changes the files, databases and settings of the site.") }}">{{ t("Full access") }}</span>{% endif %}</td>
+          <td data-mcp-access-mode="{{ tk.access }}">{% if tk.access == 'full' %}<span class="badge badge-red">{{ t("Full access") }}</span>{% elif tk.access == 'write' %}<span class="badge badge-amber">{{ t("Read and Write") }}</span>{% else %}<span class="badge badge-gray">{{ t("Read only") }}</span>{% endif %}</td>
           <td class="whitespace-nowrap">{{ tk.createdAt }}</td>
           <td class="whitespace-nowrap">{{ tk.expiresAt }}</td>
           <td class="whitespace-nowrap">{% if tk.lastUsedAt %}{{ tk.lastUsedAt }}{% else %}—{% endif %}</td>
@@ -95,12 +95,19 @@
         {% for d in durations %}<option value="{{ d }}"{% if d == defaultDays %} selected{% endif %}>{{ t("%count% days", {'%count%': d}) }}</option>{% endfor %}
       </select>
     </div>
-    {#- G-427 : lecture seule cochée d'office ; décochée, le jeton a l'accès complet. -#}
-    <div class="switch flex items-center gap-3 sm:pt-7">
-      <input type="checkbox" id="mcp_token_read_only" name="read_only" value="1" checked aria-describedby="mcp_token_read_only_help">
-      <label for="mcp_token_read_only" class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ t("Read only") }}</label>
+    {#- G-463 : lecture seule choisie d'office. -#}
+    <div>
+      <label class="required" for="mcp_token_access">{{ t("Access") }}</label>
+      <select id="mcp_token_access" name="access" aria-describedby="mcp_token_access_help">
+        {% for a in accesses %}<option value="{{ a }}"{% if loop.first %} selected{% endif %}>{% if a == 'full' %}{{ t("Full access") }}{% elif a == 'write' %}{{ t("Read and Write") }}{% else %}{{ t("Read only") }}{% endif %}</option>{% endfor %}
+      </select>
     </div>
-    <p id="mcp_token_read_only_help" class="text-sm text-gray-500 dark:text-gray-400 sm:col-span-2">{{ t("The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.") }}</p>
+    <ul id="mcp_token_access_help" class="space-y-1 text-sm text-gray-500 dark:text-gray-400 sm:col-span-2">
+      <li><strong class="font-medium">{{ t("Read only") }}</strong> · {{ t("Reads the files, databases, logs and settings of the site, and changes nothing.") }}</li>
+      <li><strong class="font-medium">{{ t("Read and Write") }}</strong> · {{ t("Also changes the files of the site and the rows of its databases.") }}</li>
+      <li><strong class="font-medium">{{ t("Full access") }}</strong> · {{ t("Also creates, changes and deletes databases and tables, and changes the settings of the site.") }}</li>
+      <li>{{ t("The access of a token cannot be changed later.") }}</li>
+    </ul>
     <div class="flex items-end justify-end"><button type="submit" class="btn btn-primary">{{ icon('plus', 'size-4') }}{{ t("Create a token") }}</button></div>
   </form>
 </section>
@@ -112,7 +119,7 @@
   {% if operations %}
   <div class="overflow-x-auto">
     <table class="table-modern">
-      <thead><tr><th scope="col">{{ t("Date") }}</th><th scope="col">{{ t("Token") }}</th><th scope="col">{{ t("Owner") }}</th><th scope="col">{{ t("Tool") }}</th><th scope="col">{{ t("Path") }}</th><th scope="col">{{ t("Result") }}</th><th scope="col">{{ t("IP Address") }}</th></tr></thead>
+      <thead><tr><th scope="col">{{ t("Date") }}</th><th scope="col">{{ t("Token") }}</th><th scope="col">{{ t("Owner") }}</th><th scope="col">{{ t("Tool") }}</th><th scope="col" class="w-2/5 min-w-40">{{ t("Path") }}</th><th scope="col">{{ t("Result") }}</th>{% if showIP %}<th scope="col">{{ t("IP Address") }}</th>{% endif %}</tr></thead>
       <tbody>
       {% for op in operations %}
         <tr data-mcp-operation="{{ op.tool }}">
@@ -120,9 +127,9 @@
           <td><span title="lpmcp_{{ op.tokenId }}_…">{{ op.token }}</span></td>
           <td>{{ op.owner }}</td>
           <td><code class="font-mono text-xs">{{ op.tool }}</code></td>
-          <td class="max-w-0"><span class="block truncate font-mono text-xs" title="{{ op.path }}">{{ op.path }}</span></td>
+          <td class="max-w-0">{% if op.path %}<span class="block truncate font-mono text-xs" tabindex="0" data-tooltip-target="mcp-path-{{ loop.index }}" data-tooltip-placement="top" aria-describedby="mcp-path-{{ loop.index }}">{{ op.path }}</span>{% endif %}</td>
           <td>{% if op.ok %}<span class="badge badge-green">{{ t("Success") }}</span>{% else %}<span class="badge badge-amber" title="{{ op.result }}">{{ t("Failure") }}</span> <code class="font-mono text-xs">{{ op.result }}</code>{% endif %}</td>
-          <td class="whitespace-nowrap font-mono text-xs">{% if op.ip is defined %}{{ op.ip }}{% else %}—{% endif %}</td>
+          {% if showIP %}<td class="whitespace-nowrap font-mono text-xs">{% if op.ip is defined %}{{ op.ip }}{% else %}—{% endif %}</td>{% endif %}
         </tr>
       {% endfor %}
       </tbody>
@@ -132,4 +139,8 @@
   <div class="card-body text-sm text-gray-500 dark:text-gray-400">{{ t("No operation yet.") }}</div>
   {% endif %}
 </section>
+{#- Info-bulles hors de la carte, dont le bord les couperait (comme l'onglet Applications). -#}
+{% for op in operations %}{% if op.path %}
+<div id="mcp-path-{{ loop.index }}" role="tooltip" class="tooltip invisible absolute z-10 inline-block max-w-xs rounded-lg bg-gray-900 px-3 py-2 font-mono text-xs break-all sm:max-w-md text-white opacity-0 shadow-xs transition-opacity duration-300 dark:bg-gray-700">{{ op.path }}<div class="tooltip-arrow" data-popper-arrow></div></div>
+{% endif %}{% endfor %}
 {% endblock %}

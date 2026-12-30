@@ -7474,13 +7474,21 @@
                 <source>Copy the token now: it is shown only once and cannot be read again. Anyone who has it can read the files and databases of this site until it expires or is revoked.</source>
                 <target>Kopioi tunnus nyt: se näytetään vain kerran, eikä sitä voi lukea uudelleen. Kuka tahansa, jolla se on, voi lukea tämän sivuston tiedostoja ja tietokantoja, kunnes se vanhenee tai mitätöidään.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-003">
-                <source>Reads and changes the files, databases and settings of the site.</source>
-                <target>Lukee ja muuttaa sivuston tiedostoja, tietokantoja ja asetuksia.</target>
+            <trans-unit id="w3panel-g463-001">
+                <source>Reads the files, databases, logs and settings of the site, and changes nothing.</source>
+                <target>Lukee sivuston tiedostoja, tietokantoja, lokeja ja asetuksia muuttamatta mitään.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g427-004">
-                <source>The token can read the files, databases, logs and settings of the site, and change nothing. Uncheck to let it change them; the access of a token cannot be changed later.</source>
-                <target>Tunnus voi lukea sivuston tiedostoja, tietokantoja, lokeja ja asetuksia muuttamatta mitään. Poista valinta, jotta se voi muuttaa niitä; tunnuksen käyttöoikeutta ei voi muuttaa myöhemmin.</target>
+            <trans-unit id="w3panel-g463-002">
+                <source>Also changes the files of the site and the rows of its databases.</source>
+                <target>Muuttaa myös sivuston tiedostoja ja sen tietokantojen rivejä.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-003">
+                <source>Also creates, changes and deletes databases and tables, and changes the settings of the site.</source>
+                <target>Myös luo, muuttaa ja poistaa tietokantoja ja tauluja sekä muuttaa sivuston asetuksia.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g463-004">
+                <source>The access of a token cannot be changed later.</source>
+                <target>Tunnuksen käyttöoikeutta ei voi muuttaa myöhemmin.</target>
             </trans-unit>
             <trans-unit id="w3panel-g427-005">
                 <source>Read only</source>

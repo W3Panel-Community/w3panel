@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -37,7 +38,7 @@ const (
 type reveal struct {
 	userID, siteID int64
 	token          string
-	readOnly       bool
+	access         Access
 	expires        time.Time
 }
 
@@ -58,7 +59,7 @@ func canRevoke(u module.UserRef, t *Token) bool {
 }
 
 // putReveal garde le jeton créé et rend l'identifiant à mettre dans l'adresse de la page.
-func (m *Module) putReveal(userID, siteID int64, token string, readOnly bool) (string, error) {
+func (m *Module) putReveal(userID, siteID int64, token string, access Access) (string, error) {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
@@ -75,23 +76,24 @@ func (m *Module) putReveal(userID, siteID int64, token string, readOnly bool) (s
 			delete(m.reveals, k)
 		}
 	}
-	m.reveals[id] = reveal{userID: userID, siteID: siteID, token: token, readOnly: readOnly, expires: now.Add(revealFor)}
+	m.reveals[id] = reveal{userID: userID, siteID: siteID, token: token, access: access, expires: now.Add(revealFor)}
 	return id, nil
 }
 
-// takeReveal rend le jeton gardé sous id, une seule fois, à son créateur et sur son site.
-func (m *Module) takeReveal(id string, userID, siteID int64) (string, bool) {
+// takeReveal rend le jeton gardé sous id et son accès, une seule fois, à son créateur et sur son
+// site.
+func (m *Module) takeReveal(id string, userID, siteID int64) (string, Access) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	v, ok := m.reveals[id]
 	if !ok || v.userID != userID || v.siteID != siteID {
-		return "", false
+		return "", ""
 	}
 	delete(m.reveals, id)
 	if m.now().After(v.expires) {
-		return "", false
+		return "", ""
 	}
-	return v.token, v.readOnly
+	return v.token, v.access
 }
 
 // serverName : nom du serveur MCP proposé dans la commande de Claude Code (lettres, chiffres,
@@ -149,20 +151,24 @@ func (m *Module) sitePage(h module.PanelHost, w http.ResponseWriter, r *http.Req
 	for _, t := range list {
 		rows = append(rows, map[string]any{"id": t.ID, "name": t.Name, "owner": t.UserName, "publicId": t.PublicID,
 			"createdAt": formatTime(&t.CreatedAt), "expiresAt": formatTime(&t.ExpiresAt), "lastUsedAt": formatTime(t.LastUsedAt),
-			"revokedAt": formatTime(t.RevokedAt), "revokedBy": t.RevokedBy, "state": m.state(ctx, t, s.ID), "canRevoke": canRevoke(u, t), "mine": t.UserID == u.ID, "readOnly": t.ReadOnly})
+			"revokedAt": formatTime(t.RevokedAt), "revokedBy": t.RevokedBy, "state": m.state(ctx, t, s.ID), "canRevoke": canRevoke(u, t), "mine": t.UserID == u.ID, "access": string(t.Access)})
 	}
 	entries, err := (&Journal{DB: h.DB(), Now: m.Now}).Recent(ctx, s.ID, logShown)
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-	operations := []any{}
+	// Colonne de l'adresse : montrée seulement s'il y a autre chose que des adresses locales.
+	operations, showIP := []any{}, false
 	for _, e := range entries {
 		op := map[string]any{"date": e.Time.Format(dateFormat), "token": e.TokenName, "tokenId": e.TokenID, "owner": e.UserName, "tool": e.Tool,
 			"path": e.Path, "result": e.Result, "ok": e.Result == "ok"}
 		// Adresse d'un appel : montrée au client pour ses propres jetons seulement.
 		if u.Role != roleUser || e.UserName == u.Name {
 			op["ip"] = e.IP
+			if a, err := netip.ParseAddr(e.IP); err == nil && !a.Unmap().IsLoopback() {
+				showIP = true
+			}
 		}
 		operations = append(operations, op)
 	}
@@ -171,11 +177,15 @@ func (m *Module) sitePage(h module.PanelHost, w http.ResponseWriter, r *http.Req
 	if eh := m.endpointHost(); eh != nil {
 		url, trusted = eh.URL(r)
 	}
-	data := map[string]any{"tokens": rows, "operations": operations, "endpoint": url, "trusted": trusted, "csrfTokens": tokensCSRF,
-		"durations": Durations, "defaultDays": DefaultDays, "maxName": maxNameLength}
+	accesses := []string{}
+	for _, a := range Accesses {
+		accesses = append(accesses, string(a))
+	}
+	data := map[string]any{"tokens": rows, "operations": operations, "showIP": showIP, "endpoint": url, "trusted": trusted, "csrfTokens": tokensCSRF,
+		"durations": Durations, "defaultDays": DefaultDays, "maxName": maxNameLength, "accesses": accesses}
 	if id := r.URL.Query().Get("created"); id != "" {
-		if tok, readOnly := m.takeReveal(id, u.ID, s.ID); tok != "" {
-			data["newToken"], data["newReadOnly"] = tok, readOnly
+		if tok, access := m.takeReveal(id, u.ID, s.ID); tok != "" {
+			data["newToken"], data["newAccess"] = tok, string(access)
 			data["command"] = "claude mcp add --transport http " + serverName(s.Domain) + " " + url + ` --header "Authorization: Bearer ` + tok + `"`
 		}
 	}
@@ -198,9 +208,8 @@ func (m *Module) createToken(h module.PanelHost, w http.ResponseWriter, r *http.
 	defer func() { http.Redirect(w, r, target, http.StatusFound) }()
 	days, _ := strconv.Atoi(r.PostFormValue("days"))
 	u := h.User(r)
-	// Case « Read only » cochée d'office (G-427) : absente du formulaire envoyé, accès complet.
-	readOnly := r.PostFormValue("read_only") == "1"
-	tok, t, err := m.tokens(h).Create(r.Context(), s.ID, u.ID, r.PostFormValue("name"), days, readOnly)
+	access := Access(r.PostFormValue("access"))
+	tok, t, err := m.tokens(h).Create(r.Context(), s.ID, u.ID, r.PostFormValue("name"), days, access)
 	switch {
 	case errors.Is(err, ErrName):
 		h.Flash(r, "danger", h.Translate(r, "The name of the token must have 1 to 64 characters."))
@@ -212,8 +221,8 @@ func (m *Module) createToken(h module.PanelHost, w http.ResponseWriter, r *http.
 		h.Flash(r, "danger", h.Translate(r, "The token could not be created."))
 		return
 	}
-	h.Audit(r, EventTokenCreated, map[string]any{"site": s.Domain, "token": t.PublicID, "name": t.Name, "days": days, "read_only": readOnly})
-	id, err := m.putReveal(u.ID, s.ID, tok, readOnly)
+	h.Audit(r, EventTokenCreated, map[string]any{"site": s.Domain, "token": t.PublicID, "name": t.Name, "days": days, "access": string(access)})
+	id, err := m.putReveal(u.ID, s.ID, tok, access)
 	if err != nil {
 		h.Flash(r, "danger", h.Translate(r, "The token could not be created."))
 		return
