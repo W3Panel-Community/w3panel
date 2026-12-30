@@ -325,8 +325,8 @@ func setup(t *testing.T) fixture {
 	os.WriteFile(filepath.Join(bin, "python3.11"), nil, 0o755)
 	m := &server{t: t, root: t.TempDir(), sql: map[string]string{}, users: map[string]string{}, wp: map[string]string{}}
 	now := func() time.Time { return time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC) }
-	ops := &siteops.Ops{DB: db, Run: m, VhostDir: t.TempDir(), PHPRoot: php, FPMDir: php, Now: now, PortInUse: func(p int) bool { return p == 3001 }}
 	cipher, _ := secret.New([]byte("app-secret"))
+	ops := &siteops.Ops{DB: db, Run: m, VhostDir: t.TempDir(), PHPRoot: php, FPMDir: php, Now: now, Cipher: cipher, PortInUse: func(p int) bool { return p == 3001 }}
 	dbs := &databases.Service{DB: db, Cipher: cipher, Now: now, Open: func(context.Context, mysqladmin.Server) (databases.Admin, error) { return admin{m}, nil }}
 	f := fixture{m: m, t: t, Service: &Service{DB: db, Run: m, Ops: ops, Databases: dbs, Now: now,
 		Sites: &sitecreate.Creator{Ops: ops, ResourcesDir: res, BinDir: bin, KeyBits: 1024, SystemFileDirs: []string{t.TempDir()},

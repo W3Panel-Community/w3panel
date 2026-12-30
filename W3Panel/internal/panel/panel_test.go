@@ -18,6 +18,7 @@ import (
 
 	"w3panel/internal/account"
 	"w3panel/internal/auth"
+	"w3panel/internal/secret"
 	"w3panel/internal/session"
 	"w3panel/internal/store"
 	"w3panel/internal/view"
@@ -53,7 +54,7 @@ func setupWith(t *testing.T, configure func(*Panel), serverOptions ...func(*web.
 	clock := func() time.Time { return now }
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	st := session.NewStore(db)
-	p := &Panel{DB: db, Sessions: st, Accounts: &account.Service{DB: db, Limiter: auth.NewLimiter(), Now: clock},
+	p := &Panel{DB: db, Sessions: st, Accounts: &account.Service{DB: db, Limiter: auth.NewLimiter(), Now: clock, Cipher: testCipher()},
 		View: v, Log: log, TokenDir: t.TempDir(), Now: clock}
 	// Jeton d'installation de la création du premier administrateur (audit AE-1).
 	p.SetupTokenFile = filepath.Join(t.TempDir(), "setup_token")
@@ -417,4 +418,10 @@ func TestLoginThrottledPluralForm(t *testing.T) {
 	if !strings.Contains(body, "повторите попытку через 15 минут.") || strings.Contains(body, "минуту.|") {
 		t.Fatalf("message de blocage : %s", body)
 	}
+}
+
+// testCipher : chiffreur des essais (secret applicatif fixe).
+func testCipher() *secret.Cipher {
+	c, _ := secret.New([]byte("app-secret"))
+	return c
 }

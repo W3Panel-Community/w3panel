@@ -242,7 +242,7 @@ The panel stops before opening its port at the first error (order: secret, datab
 |---|---|---|
 | `configuration invalide :` followed by the list | unknown key or out-of-range value in `config.toml` | fix it, `w3panel config check` |
 | `secret applicatif /etc/w3panel/app_secret : lisible par tous (mode …), attendu 0640 ou plus strict` | permissions of the secret | `chown root:wpanel` and `chmod 0640` |
-| `secret applicatif … : fichier vide` or missing file | secret lost | put back the secret from the backup; a new secret makes the encrypted values of the database unreadable (L266) |
+| `secret applicatif … : fichier vide` or missing file | secret lost | put back the secret from the backup; a new secret makes the encrypted values of the database unreadable; what to redo: L266 |
 | `base de données absente : … (pour une installation neuve : w3panel db migrate --create)` | wrong `database.path` or database deleted | fix the path or restore the database |
 | `base … : N migration(s) en attente (w3panel db migrate)` | interrupted update | `w3panel db migrate` (under `wpanel`) |
 | `base … : schéma non conforme (N écart(s), voir w3panel db check)` | database modified by hand or from another version | `w3panel db check`, then restore a copy |
@@ -266,6 +266,18 @@ runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db migra
 | `database is locked` | another process is writing (cron, `wpanelctl`) beyond `busy_timeout_ms`: run again |
 
 Once the cause is fixed: `dpkg --configure -a`. With `--update`, a failure triggers the automatic rollback (databases put back from `/var/lib/w3panel/pre-update`, old package reinstalled; limitations: L239).
+
+After the migrations, `w3panel-setup` runs `w3panel db encrypt-secrets` (secrets written in plain text by an earlier version: [../data/data-model.md](../data/data-model.md), sections 3 and 9). The panel stays stopped meanwhile: about 13 s per 100 certificates in the history on a development machine, more on a small server. A failure does not stop the update: warning "secrets de la base pas tous chiffrés ou fichier non nettoyé", values still readable, resumed at the next update or by hand:
+
+```sh
+runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db encrypt-secrets
+```
+
+| Output | Meaning |
+|---|---|
+| `secrets chiffrés : N/N` then `fichier de la base nettoyé` | everything is done |
+| `secrets de la base déjà chiffrés` | nothing to do |
+| `… (VACUUM : …)` (exit code 1) | secrets encrypted, but cleaning impossible (disk space: it needs that of a second database; database busy): free some space and run again |
 
 ### 7.3 Certificate
 

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"w3panel/internal/auth"
+	"w3panel/internal/secret"
 	"w3panel/internal/store"
 )
 
@@ -28,7 +29,7 @@ func setup(t *testing.T) (*Service, *time.Time) {
 		t.Fatal(err)
 	}
 	now := time.Unix(1_800_000_000, 0).UTC()
-	return &Service{DB: db, Limiter: auth.NewLimiter(), Now: func() time.Time { return now }}, &now
+	return &Service{DB: db, Limiter: auth.NewLimiter(), Now: func() time.Time { return now }, Cipher: testCipher()}, &now
 }
 
 func addUser(t *testing.T, s *Service, name, hash, role string, mfa, active bool, secret string) int64 {
@@ -236,5 +237,49 @@ func TestVerifyCurrentPassword(t *testing.T) {
 	}
 	if err := s.VerifyCurrentPassword(ctx, id, "admin123!", Client{IP: "198.51.100.4"}); !errors.Is(err, ErrThrottled) {
 		t.Fatalf("pas de blocage après 5 échecs : %v", err)
+	}
+}
+
+// testCipher : chiffreur des essais (secret applicatif fixe).
+func testCipher() *secret.Cipher {
+	c, _ := secret.New([]byte("app-secret"))
+	return c
+}
+
+// Secret TOTP chiffré en base : la connexion passe par le secret déchiffré. Un secret applicatif
+// changé ou absent refuse la connexion, sans jamais admettre un compte sans code valide ;
+// l'activation est refusée aussi, plutôt qu'un secret écrit en clair.
+func TestMFASecretSealed(t *testing.T) {
+	s, now := setup(t)
+	totp, _ := auth.NewTOTPSecret()
+	id := addUser(t, s, "admin", "x", RoleAdmin, false, true, "ANCIENSECRET")
+	code, _ := auth.TOTPCode(totp, auth.TimeSlice(*now))
+	good := s.Cipher
+	s.Cipher = nil
+	if ok, err := s.EnableMFA(ctx, id, totp, code); ok || !errors.Is(err, secret.ErrUnavailable) {
+		t.Fatalf("activation sans secret applicatif : %v %v", ok, err)
+	}
+	if u, _ := (Repo{s.DB}).ByID(ctx, id); u.MFA || u.MFASecret != "ANCIENSECRET" {
+		t.Fatalf("compte modifié : %+v", u)
+	}
+	s.Cipher = good
+	if ok, err := s.EnableMFA(ctx, id, totp, code); !ok || err != nil {
+		t.Fatalf("activation : %v %v", ok, err)
+	}
+	*now = now.Add(30 * time.Second)
+	next, _ := auth.TOTPCode(totp, auth.TimeSlice(*now))
+	other, _ := secret.New([]byte("autre secret"))
+	for name, tc := range map[string]struct {
+		cipher *secret.Cipher
+		want   error
+	}{"secret changé": {other, secret.ErrInvalid}, "secret absent": {nil, secret.ErrUnavailable}} {
+		s.Cipher = tc.cipher
+		if err := s.VerifyMFA(ctx, id, next, Client{IP: "1.1.1.1"}); !errors.Is(err, tc.want) {
+			t.Fatalf("%s : %v", name, err)
+		}
+	}
+	s.Cipher = good
+	if err := s.VerifyMFA(ctx, id, next, Client{IP: "1.1.1.1"}); err != nil {
+		t.Fatalf("code valide refusé : %v", err)
 	}
 }

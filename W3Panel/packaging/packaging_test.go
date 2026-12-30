@@ -109,6 +109,7 @@ case "$args" in
   *" tls selfsigned "*)
     cert=$(printf '%s\n' "$@" | sed -n '/^--cert$/{n;p}'); key=$(printf '%s\n' "$@" | sed -n '/^--key$/{n;p}')
     echo cert > "$STUB_ROOT$cert"; echo key > "$STUB_ROOT$key" ;;
+  *" db encrypt-secrets "*) [ -z "$STUB_ENCRYPT_FAIL" ] ;;
   *" db migrate --create "*) echo db > "$STUB_ROOT/opt/w3panel/htdocs/app/data/db.sq3" ;;
   *" register-server "*"--check"*) [ -n "$STUB_PG_REGISTERED" ] ;;
   *" register-server "*"--update"*) cat > "$STUB_ROOT/.pg-registered"; [ -z "$STUB_PG_REGISTER_FAIL" ] ;;
@@ -453,6 +454,25 @@ func TestSetupStopsServicesBeforeMigrate(t *testing.T) {
 	log, _ = e.run(t)
 	if !strings.Contains(log, "systemctl stop w3panel.service w3panel-api.service\n") || strings.Contains(log, "restart w3panel-api") {
 		t.Fatalf("API arrêtée relancée, ou arrêt absent :\n%s", log)
+	}
+}
+
+// Secrets de la base chiffrés à la mise à jour : panneau arrêté, après les migrations et avant le
+// redémarrage ; un échec avertit sans arrêter la mise à jour. Base neuve : rien à convertir.
+func TestSetupEncryptsSecrets(t *testing.T) {
+	const encrypt = "runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db encrypt-secrets\n"
+	e := newEnv(t)
+	if log, _ := e.run(t); strings.Contains(log, "encrypt-secrets") {
+		t.Fatalf("lancé sur une base neuve :\n%s", log)
+	}
+	log, _ := e.run(t)
+	stop, migrate, at, start := strings.Index(log, "systemctl stop w3panel.service"), strings.Index(log, " db migrate\n"), strings.Index(log, encrypt), strings.Index(log, "restart w3panel.service")
+	if stop < 0 || migrate < stop || at < migrate || start < at {
+		t.Fatalf("ordre arrêt %d, migrations %d, chiffrement %d, démarrage %d :\n%s", stop, migrate, at, start, log)
+	}
+	log, stderr := e.run(t, "STUB_ENCRYPT_FAIL=1")
+	if !strings.Contains(stderr, "secrets de la base pas tous chiffrés") || !strings.Contains(log, "restart w3panel.service") {
+		t.Fatalf("échec du chiffrement : %s\n%s", stderr, log)
 	}
 }
 

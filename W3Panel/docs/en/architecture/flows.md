@@ -149,7 +149,8 @@ port is opened:
 | 13 | HTTP handler (`web.New`); port opened (`httpserver.Listen`) then serving (`httpserver.Serve`) | fatal if the port is taken |
 
 Migrations are never applied by `serve`: `w3panel-setup` (the package's postinst) stops the panel and
-the API, runs `w3panel db migrate` (`--create` on the first installation), then restarts the services and waits for
+the API, runs `w3panel db migrate` (`--create` on the first installation), `w3panel db encrypt-secrets` on an update,
+then restarts the services and waits for
 `/healthz` (`packaging/w3panel-setup`). See [installation.md](../installation/installation.md).
 
 ## Starting the other processes

@@ -458,6 +458,10 @@ if [[ -f "$R$DB" ]]; then
     systemctl stop w3panel.service w3panel-api.service >/dev/null 2>&1 || true
   fi
   w3panel db migrate
+  # Secrets écrits en clair par une version d'avant (clés des certificats, double
+  # authentification, hébergeurs) : chiffrés tant que le panneau est arrêté. Échec : ils restent
+  # lisibles, la mise à jour continue.
+  w3panel db encrypt-secrets || warn "secrets de la base pas tous chiffrés ou fichier non nettoyé (voir ci-dessus) : repris à la prochaine mise à jour, ou par « runuser -u wpanel -- w3panel db encrypt-secrets »"
 else
   w3panel db migrate --create
   # Jeton d'installation (audit AE-1) : exigé par la page de création du premier

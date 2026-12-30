@@ -44,6 +44,8 @@ Commandes :
                          écrit un certificat auto-signé (première installation)
   db check               compare le schéma de la base au schéma attendu (lecture seule)
   db migrate [--create]  applique les migrations ; --create crée une base absente
+  db encrypt-secrets     chiffre les secrets écrits en clair par une version antérieure, puis
+                         nettoie le fichier de la base (lancé par la mise à jour ; rejouable)
   db backup [--dir D] [--keep N]
                          copie cohérente de la base dans D (défaut /opt/w3panel/backups),
                          N copies gardées (défaut 3)
@@ -182,6 +184,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return app.DBMigrate(context.Background(), cfg, false, stdout, stderr)
 	case "db migrate --create":
 		return app.DBMigrate(context.Background(), cfg, true, stdout, stderr)
+	case "db encrypt-secrets":
+		return app.DBEncryptSecrets(context.Background(), cfg, stdout, stderr)
 	case "metrics site-disk":
 		return app.MetricsSiteDisk(context.Background(), cfg, nil, stdout, stderr)
 	}

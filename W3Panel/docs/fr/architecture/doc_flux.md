@@ -149,7 +149,8 @@ port :
 | 13 | gestionnaire HTTP (`web.New`) ; port ouvert (`httpserver.Listen`) puis service (`httpserver.Serve`) | fatal si le port est pris |
 
 Les migrations ne sont jamais appliquées par `serve` : `w3panel-setup` (postinst du paquet) arrête le panneau et
-l'API, lance `w3panel db migrate` (`--create` à la première installation), puis redémarre les services et attend
+l'API, lance `w3panel db migrate` (`--create` à la première installation), `w3panel db encrypt-secrets` à une mise à jour,
+puis redémarre les services et attend
 `/healthz` (`packaging/w3panel-setup`). Voir [doc_installation.md](../installation/doc_installation.md).
 
 ## Démarrage des autres processus

@@ -99,11 +99,12 @@ type Manager struct {
 	NewIssuer func(staging bool, accountKey crypto.Signer) Issuer // nil : Let's Encrypt
 	DNS       DNSLookup                                  // champs nil : DNS réel
 	AutoDNS   AutoDNS                                    // nil : ACME-DNS non configuré
+	Cipher    *secret.Cipher                             // clés chiffrées en base ; nil : ni commande ni ajout
 }
 ```
 
 En service, `services.Build` pose `NewIssuer: certs.Directories(cfg.App.ACMEDirectoryURL, cfg.App.ACMEStagingDirectoryURL)`
-et `AutoDNS: acmedns.NewService(db, cipher)` (si le secret applicatif est lisible). `KeyBits` reste à 0, donc
+ainsi que `Cipher` et `AutoDNS: acmedns.NewService(db, cipher)` (si le secret applicatif est lisible). `KeyBits` reste à 0, donc
 RSA 4096.
 
 ### Installation des fichiers (`install`, `writeFiles`)
@@ -115,7 +116,7 @@ RSA 4096.
    contexte non annulable (`system.UndoContext`). Un échec avant les renommages retire les `.new` et laisse la
    paire en place intacte.
 4. `nginx -t` (`system.NginxTest`). En cas d'échec (écriture, contrôle ou rechargement), l'ancien certificat
-   (`prev`, lu en base) est réécrit avant de rendre l'erreur.
+   (`prev`, lu en base) est réécrit avant de rendre l'erreur, sauf si sa clé est illisible (voir plus bas).
 5. `systemctl reload nginx`, lancé même si le client HTTP est parti.
 
 Un échec d'installation est enveloppé dans le type interne `installError`. Pour un certificat Let's Encrypt
@@ -134,12 +135,26 @@ renvoie « the certificate has been issued and added to the list, but could not 
 
 Un certificat désigné sous un autre site, ou inconnu, donne `ErrNotFound`.
 
+### Clés privées en base
+
+`certificate.private_key` est chiffrée par le secret applicatif (`secret.Seal`, préfixe `enc:`) ; une clé en clair d'une
+version d'avant se lit encore. La clé est chiffrée **avant** de toucher à nginx : il ne sert jamais un certificat que la
+base n'a pas gardé. `byUID` ne la déchiffre pas (`Stored.Cert.KeyPEM` est vide) : `Manager.open` le fait pour réinstaller
+ou préparer le retour arrière, `siteops.WriteCertificateFiles` pour reconstruire un site. Une clé vide ou chiffrée n'est
+jamais écrite dans `/etc/nginx/ssl-certificates`.
+
+| `app_secret` | Reste possible | Refusé |
+|---|---|---|
+| changé (`secret.ErrInvalid`) | renouvellement, import, suppression ; sans retour arrière si nginx refuse (avertissement au journal) | réinstallation d'un ancien certificat, reconstruction du site : renouveler ou importer d'abord |
+| indisponible (`secret.ErrUnavailable`) | suppression | création de site, import, commande chez Let's Encrypt, avant toute modification du serveur |
+
 ### Clé du compte ACME
 
-`AccountKey` lit la clé PEM dans la table `config`, clé `le_private_key` (`ConfigAccountKey`). Absente, elle est
+`AccountKey` lit la clé PEM, chiffrée, dans la table `config`, clé `le_private_key` (`ConfigAccountKey`). Absente, elle est
 générée (RSA, `KeyBits`) à la première demande et enregistrée par un `INSERT … ON CONFLICT … WHERE TRIM(value) = ''`
 puis relue : si deux processus la créent en même temps, la valeur enregistrée en premier gagne. Toutes les
-commandes de tous les sites passent par ce compte unique.
+commandes de tous les sites passent par ce compte unique. Une clé que `app_secret` ne déchiffre plus est remplacée par
+celle d'un nouveau compte (avertissement au journal), pour que les renouvellements continuent.
 
 ### Let's Encrypt par HTTP-01
 
@@ -269,10 +284,10 @@ Les messages destinés à l'utilisateur sont en anglais ; les erreurs techniques
 
 | Table | Migration | Rôle |
 |---|---|---|
-| `certificate` | `0001_base_schema.sql`, colonne `challenge_type` en `0006_certificate_challenge.sql` | historique des certificats d'un site (clé privée en clair dans la base) |
+| `certificate` | `0001_base_schema.sql`, colonne `challenge_type` en `0006_certificate_challenge.sql` | historique des certificats d'un site (clé privée chiffrée) |
 | `w3panel_dns_order` | `0009_dns_order.sql` | commande DNS-01 manuel en attente, une par site |
 | `w3panel_certificate_order` | `0022_certificate_order.sql` | horodatage des commandes comptées par site |
-| `config` (`le_private_key`) | — | clé du compte ACME |
+| `config` (`le_private_key`) | — | clé du compte ACME (chiffrée) |
 
 Le détail des colonnes est dans [../donnees/doc_modele-donnees.md](../donnees/doc_modele-donnees.md).
 
@@ -542,7 +557,6 @@ L223 (HTTP-01 du domaine du panneau), L289 et L290 (ACME-DNS pas encore essayé 
 
 Points relevés dans le code :
 
-- La clé privée des certificats des sites est stockée en clair dans la table `certificate`.
 - `customdomain.publish` écrit la clé puis le certificat en deux écritures séparées ; si le contrôle périodique de
   `tlsconf` tombe entre les deux, la paire est refusée et l'ancienne reste servie jusqu'au contrôle suivant.
 - `acmedns.Service.CheckCNAME` ignore une erreur d'écriture en base du résultat du contrôle.

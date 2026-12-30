@@ -116,6 +116,10 @@ clés bloquées en dernier. La remplir n'efface donc pas les blocages en cours t
 renvoie toute requête vers `/login/mfa` (sauf `/logout`) tant que le code n'est pas validé. Le QR code d'enrôlement
 est produit côté serveur en SVG (`internal/qrcode`), sans service externe.
 
+Le secret est chiffré en base par `app_secret` et déchiffré seulement au contrôle d'un code (`Service.VerifyMFA`),
+après le limiteur. S'il est illisible (`app_secret` changé ou absent), la connexion est refusée, jamais admise sans
+code : `wpanelctl user:disable:mfa --userName=…`, en root, rend l'accès.
+
 ### 2.4 Sessions et cookies
 
 `internal/session` :
@@ -373,7 +377,7 @@ s'il porte une seule adresse valide. Cette adresse sert au limiteur, au journal 
 | Secret | Stockage | Protection | Code |
 |---|---|---|---|
 | `app_secret` | `/etc/w3panel/app_secret`, root:wpanel 0640, créé par `w3panel-setup` | refusé au démarrage s'il est lisible par tous ou vide ; jamais journalisé | `config.Config.LoadSecret` |
-| Mots de passe des serveurs SQL, utilisateurs SQL des sites, SMTP, webhook, comptes ACME-DNS, secrets de la sauvegarde distante | base du panneau | chiffrés avec `app_secret` au format defuse v2 : PBKDF2-SHA256 (100 000 itérations), HKDF, AES-256-CTR, HMAC-SHA256 | `internal/secret/defuse.go` |
+| Mots de passe des serveurs SQL, utilisateurs SQL des sites, SMTP, webhook, comptes ACME-DNS, secrets de la sauvegarde distante, clés SSH Git, secret TOTP des comptes, clés privées des certificats des sites, clé du compte ACME, identifiants des hébergeurs | base du panneau | chiffrés avec `app_secret` au format defuse v2 : PBKDF2-SHA256 (100 000 itérations), HKDF, AES-256-CTR, HMAC-SHA256 | `internal/secret/defuse.go`, `seal.go` |
 | Mots de passe du panneau | table `user` | Argon2id (§2.1) | `internal/auth/password.go` |
 | Identifiants de session | table `w3panel_session` | SHA-256 de l'identifiant | `internal/session` |
 | Clés d'API, jetons MCP | base de l'API, table `w3panel_mcp_token` | SHA-256 du secret de 256 bits, montré une seule fois | `internal/api/apikey`, `internal/modules/mcp/token.go` |
@@ -471,9 +475,9 @@ qu'un indice.
 
 Constats faits en vérifiant le code pour ce document :
 
-- Le secret TOTP est gardé **en clair** dans `user.mfa_secret` (`account.Service`, `internal/account/settings.go`),
-  contrairement aux autres secrets réversibles, chiffrés par `app_secret`. Quiconque lit `db.sq3` (compte `wpanel`,
-  sauvegardes de la base) peut produire des codes.
+- Le chiffrement des secrets en base protège une copie de la base sortie **seule** du serveur. Il ne protège ni d'un
+  compte `wpanel` ou root compromis, ni d'une image complète du serveur : `app_secret` y est aussi. Les copies de la
+  base faites avant la conversion gardent leurs secrets en clair (L398).
 - Les **échecs** de connexion au panneau ne sont pas inscrits dans la table `event` (seul `LOGIN` réussi l'est) ; ils
   ne laissent qu'une ligne d'accès `POST /login` et l'état en mémoire du limiteur, perdu au redémarrage.
 - La page Swagger UI de `/api/docs/` permet `style-src 'unsafe-inline'` (`internal/api/openapi.go`) ; le reste du
@@ -490,7 +494,5 @@ qu'une empreinte SHA-256 (`packaging/release-site/install`).
 
 Ces points ne sont pas implémentés ; ils sont proposés au vu des constats du §11.
 
-- **Recommandation** : chiffrer `user.mfa_secret` avec `app_secret` (`internal/secret`), comme les autres secrets
-  réversibles.
 - **Recommandation** : inscrire les échecs de connexion et les blocages du limiteur au journal d'audit, pour
   l'analyse après coup.

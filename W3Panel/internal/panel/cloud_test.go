@@ -17,6 +17,7 @@ import (
 
 	"w3panel/internal/account"
 	"w3panel/internal/cloud"
+	"w3panel/internal/secret"
 	"w3panel/internal/system"
 )
 
@@ -61,7 +62,7 @@ func cloudEnv(t *testing.T) (*env, *panelStubCloud) {
 			sp.NewLocal = func(system.Runner, func() time.Time) cloud.Provider { return stub }
 		}
 	}
-	e.p.Cloud = &cloud.Service{DB: e.p.DB, Now: time.Now, Run: &system.Fake{}}
+	e.p.Cloud = &cloud.Service{DB: e.p.DB, Now: time.Now, Run: &system.Fake{}, Cipher: testCipher()}
 	e.p.CloudSpecs = specs
 	return e, stub
 }
@@ -346,4 +347,45 @@ func testServiceAccount(t *testing.T) string {
 		"private_key": string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})), "client_email": "a@essai.iam.gserviceaccount.com",
 		"token_uri": "https://oauth2.googleapis.com/token"}, "", "  ")
 	return string(b)
+}
+
+// Jeton chiffré en base. Secret applicatif changé : la page s'ouvre, demande de le ressaisir et
+// l'enregistre de nouveau ; l'onglet Cloud Snapshots le dit non configuré.
+func TestCloudCredentialUnreadable(t *testing.T) {
+	e, _ := cloudEnv(t)
+	token := strings.Repeat("Zq81LmP0", 8)
+	send := func(body string) *http.Response {
+		resp, _ := e.postForm(t, "/admin/hetzner/settings", url.Values{"admin_hetzner_api_token[_token]": {formToken(t, body, "admin_hetzner_api_token")}, "admin_hetzner_api_token[apiToken]": {token}})
+		return resp
+	}
+	stored := func() (v string) {
+		e.p.DB.QueryRow(`SELECT value FROM config WHERE "key" = 'hetzner_api_token'`).Scan(&v)
+		return v
+	}
+	e.p.DB.Exec(`INSERT INTO config ("key", value) VALUES ('cloud', 'hetzner')`)
+	_, body := e.get(t, "/admin/hetzner/settings")
+	if resp := send(body); resp.Header.Get("Location") != "/admin/hetzner/settings" || !secret.Sealed(stored()) {
+		t.Fatalf("jeton en base : %q", stored())
+	}
+	if _, body = e.get(t, "/admin/hetzner/settings"); strings.Contains(body, cloud.MsgCredentialsUnreadable) {
+		t.Fatal("jeton lisible annoncé illisible")
+	}
+	before := stored()
+	e.p.Cloud.Cipher, _ = secret.New([]byte("autre secret"))
+	resp, body := e.get(t, "/admin/hetzner/settings")
+	if resp.StatusCode != 200 || !strings.Contains(body, cloud.MsgCredentialsUnreadable) {
+		t.Fatalf("page des réglages : %d", resp.StatusCode)
+	}
+	if out := e.xhr(t, "/admin/hetzner/snapshots/load"); !strings.Contains(out, "can no longer be read") {
+		t.Fatalf("liste : %s", out)
+	}
+	if resp, _ := e.get(t, "/admin/hetzner/snapshot/create"); resp.StatusCode != 302 || resp.Header.Get("Location") != "/admin/hetzner/settings" {
+		t.Fatalf("création d'un instantané : %d vers %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	if resp := send(body); resp.Header.Get("Location") != "/admin/hetzner/settings" || stored() == before {
+		t.Fatal("jeton non ressaisi")
+	}
+	if _, body = e.get(t, "/admin/hetzner/settings"); strings.Contains(body, cloud.MsgCredentialsUnreadable) {
+		t.Fatal("toujours illisible après la ressaisie")
+	}
 }

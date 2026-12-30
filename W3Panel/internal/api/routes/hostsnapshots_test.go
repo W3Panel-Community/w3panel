@@ -13,6 +13,7 @@ import (
 	"w3panel/internal/api/jobs"
 	"w3panel/internal/cloud"
 	"w3panel/internal/remotebackup"
+	"w3panel/internal/secret"
 	"w3panel/internal/system"
 )
 
@@ -294,5 +295,22 @@ func TestBackupTypesMatchPackagedCron(t *testing.T) {
 	}
 	if databasesBackupRetention != 7 || panelBackupKeep != 3 {
 		t.Fatal("constantes changées sans ce test")
+	}
+}
+
+// Identifiant que le secret applicatif ne déchiffre plus : l'API répond, comme sans identifiant.
+func TestHostSnapshotsUnreadableCredential(t *testing.T) {
+	e, _ := snapshotEnv(t, false, true)
+	other, _ := secret.New([]byte("autre secret"))
+	sealed, err := secret.Seal(other, "jeton-secret-de-hetzner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.panel.Exec(`UPDATE config SET value = ? WHERE "key" = 'hetzner_api_token'`, sealed)
+	if status, env := e.call("GET", "/api/v1/host/backup-types", e.token(apikey.ScopeHostRead), ""); status != 200 {
+		t.Fatalf("types de sauvegarde : %d %v", status, env)
+	}
+	if status, env := e.call("GET", "/api/v1/host/snapshots", e.token(apikey.ScopeHostRead), ""); status == 500 {
+		t.Fatalf("instantanés : %d %v", status, env)
 	}
 }

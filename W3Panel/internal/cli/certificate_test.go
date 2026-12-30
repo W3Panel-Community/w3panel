@@ -73,7 +73,7 @@ func TestSiteInstallCertificate(t *testing.T) {
 	h := newHarness(t)
 	h.certSite(t)
 	fake := &system.Fake{}
-	m := &certs.Manager{DB: h.db, Run: fake, Now: func() time.Time { return h.now }}
+	m := &certs.Manager{DB: h.db, Run: fake, Now: func() time.Time { return h.now }, Cipher: testCipher()}
 	dir := t.TempDir()
 	crt, key, _ := tlsconf.SelfSigned([]string{"www.example.com"}, 24*time.Hour, time.Now())
 	_, other, _ := tlsconf.SelfSigned([]string{"x.com"}, 24*time.Hour, time.Now())
@@ -125,7 +125,7 @@ func TestLetsEncryptCommands(t *testing.T) {
 	fake := &system.Fake{}
 	fail := map[string]string{}
 	var asked []string
-	m := &certs.Manager{DB: h.db, Run: fake, Now: func() time.Time { return h.now }, KeyBits: 1024,
+	m := &certs.Manager{DB: h.db, Run: fake, Now: func() time.Time { return h.now }, KeyBits: 1024, Cipher: testCipher(),
 		NewIssuer: func(staging bool, _ crypto.Signer) certs.Issuer {
 			if staging {
 				return nil
@@ -284,7 +284,7 @@ func TestLetsEncryptInstallHasNoValidationMethod(t *testing.T) {
 	h := newHarness(t)
 	h.certSite(t)
 	var asked []string
-	m := &certs.Manager{DB: h.db, Run: &system.Fake{}, Now: func() time.Time { return h.now }, KeyBits: 1024,
+	m := &certs.Manager{DB: h.db, Run: &system.Fake{}, Now: func() time.Time { return h.now }, KeyBits: 1024, Cipher: testCipher(),
 		NewIssuer: func(bool, crypto.Signer) certs.Issuer { return recordIssuer{cliIssuer{map[string]string{}}, &asked} }}
 	if code, _ := h.runCerts(t, m, "root", "lets-encrypt:install:certificate", "--domainName=www.example.com", "--validationMethod=dns-01"); code != 1 || len(asked) != 0 {
 		t.Fatalf("option --validationMethod acceptée : code %d, domaines %v", code, asked)
@@ -302,7 +302,7 @@ func TestInstallCustomDomainCertificate(t *testing.T) {
 	cd := &customdomain.Service{DB: h.db, Run: run, Now: func() time.Time { return h.now }, CertFile: filepath.Join(dir, "cd.crt"), KeyFile: filepath.Join(dir, "cd.key"),
 		LegacyVhost: filepath.Join(dir, "old.conf"), MotdFile: filepath.Join(dir, "motd"), Vhost: filepath.Join(dir, "vhost.conf"), ChallengeRoot: filepath.Join(dir, "acme"),
 		PanelPort: 8443, ServedWait: time.Millisecond,
-		Certs:      &certs.Manager{DB: h.db, Run: run, Now: time.Now, KeyBits: 2048, NewIssuer: func(bool, crypto.Signer) certs.Issuer { return cliIssuer{} }},
+		Certs:      &certs.Manager{DB: h.db, Run: run, Now: time.Now, KeyBits: 2048, Cipher: testCipher(), NewIssuer: func(bool, crypto.Signer) certs.Issuer { return cliIssuer{} }},
 		LookupHost: func(context.Context, string) ([]string, error) { return nil, errors.New("no such host") },
 		HTTPGet: func(_ context.Context, u string) (int, string, error) {
 			return 200, u[strings.LastIndex(u, "/")+1:], nil

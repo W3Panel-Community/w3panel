@@ -263,6 +263,8 @@ type CredField struct {
 	Label       string
 	Placeholder string
 	Textarea    bool
+	// Secret : valeur chiffrée en base par le secret applicatif (secret.Seal).
+	Secret bool
 	// Mask : valeur réaffichée (nil : telle quelle). Renvoyer le masque inchangé conserve la
 	// valeur enregistrée.
 	Mask func(string) string
@@ -343,14 +345,22 @@ var Frequencies = []Choice{{"Every Hour", 1}, {"Every Three Hours", 3}, {"Every 
 // Settings : réglages enregistrés.
 type Settings struct {
 	Credentials []string // une valeur par champ de Spec.Creds
-	Automatic   bool
-	Frequency   int
-	Retention   int
+	// Unreadable : champ enregistré que le secret applicatif actuel ne déchiffre pas (il a
+	// changé) ; sa valeur est vide dans Credentials, elle est à ressaisir.
+	Unreadable bool
+	Automatic  bool
+	Frequency  int
+	Retention  int
 }
 
-// Configured : identifiant présent (premier champ non vide, comme le PHP).
+// Configured : identifiant présent (premier champ non vide, comme le PHP) et lisible.
 // Un fournisseur sans identifiant (ZFS) est toujours configuré.
-func (st Settings) Configured() bool { return len(st.Credentials) == 0 || st.Credentials[0] != "" }
+func (st Settings) Configured() bool {
+	return len(st.Credentials) == 0 || (st.Credentials[0] != "" && !st.Unreadable)
+}
+
+// ErrCredentialsUnreadable : identifiant enregistré, mais illisible (Settings.Unreadable).
+var ErrCredentialsUnreadable = errors.New(MsgCredentialsUnreadable)
 
 // Service : réglages et tâches d'un fournisseur.
 type Service struct {
@@ -359,6 +369,8 @@ type Service struct {
 	Log *slog.Logger
 	// Run : exécuteur des commandes système, pour les fournisseurs locaux (ZFS).
 	Run system.Runner
+	// Cipher : identifiants secrets chiffrés en base (CredField.Secret).
+	Cipher *secret.Cipher
 }
 
 // configValue lit une valeur de la table config (ok : présente).
@@ -420,6 +432,15 @@ func (s *Service) Load(ctx context.Context, sp *Spec) (Settings, error) {
 		v, _, err := s.configValue(ctx, c.Key)
 		if err != nil {
 			return st, err
+		}
+		if c.Secret {
+			switch v, err = secret.Open(s.Cipher, v); {
+			case errors.Is(err, secret.ErrInvalid):
+				// Pas une erreur : la page des réglages doit s'ouvrir pour ressaisir la valeur.
+				v, st.Unreadable = "", true
+			case err != nil:
+				return st, fmt.Errorf("%s : %w", c.Key, err)
+			}
 		}
 		st.Credentials = append(st.Credentials, v)
 	}
@@ -526,8 +547,16 @@ func (s *Service) SaveCredential(ctx context.Context, sp *Spec, values []string)
 		}
 		return nil, false, ErrInvalidCredential
 	}
+	stored := make([]string, len(saved))
+	for i, c := range sp.Creds { // tout est chiffré avant la première écriture
+		if stored[i] = saved[i]; c.Secret {
+			if stored[i], err = secret.Seal(s.Cipher, saved[i]); err != nil {
+				return nil, false, err
+			}
+		}
+	}
 	for i, c := range sp.Creds {
-		if err := s.setConfigValue(ctx, c.Key, saved[i]); err != nil {
+		if err := s.setConfigValue(ctx, c.Key, stored[i]); err != nil {
 			return nil, false, err
 		}
 	}
@@ -559,7 +588,8 @@ func ValidChoice(v int, list []Choice) bool {
 }
 
 // Provider : client avec l'identifiant enregistré ; nil, nil sans identifiant, ou pour un
-// fournisseur local indisponible ou sans exécuteur (Run).
+// fournisseur local indisponible ou sans exécuteur (Run) ; ErrCredentialsUnreadable si
+// l'identifiant ne se déchiffre plus.
 func (s *Service) Provider(ctx context.Context, sp *Spec) (Provider, error) {
 	if sp.Local() {
 		if !sp.Available() || s.Run == nil {
@@ -568,6 +598,9 @@ func (s *Service) Provider(ctx context.Context, sp *Spec) (Provider, error) {
 		return sp.NewLocal(s.Run, s.Now), nil
 	}
 	st, err := s.Load(ctx, sp)
+	if err == nil && st.Unreadable {
+		err = ErrCredentialsUnreadable
+	}
 	if err != nil || !st.Configured() {
 		return nil, err
 	}
@@ -620,7 +653,7 @@ func (s *Service) RunAutomatic(ctx context.Context, sp *Spec, frequency int) err
 		// Création automatique désactivée : plus d'alerte de fraîcheur (LP-AUDIT-202).
 		_ = taskstate.Forget(ctx, s.DB, taskstate.CloudSnapshots)
 	}
-	if !here || !st.Automatic || !st.Configured() || st.Frequency != frequency {
+	if !here || !st.Automatic || (!st.Configured() && !st.Unreadable) || st.Frequency != frequency {
 		return nil
 	}
 	p, err := s.Provider(ctx, sp)

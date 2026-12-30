@@ -14,9 +14,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/netip"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -228,6 +230,15 @@ const keyPrefix = "remote_backup_"
 // rclone, jeton Dropbox, en clair jusque-là). Le fichier de rclone, écrit en root (0600), les
 // garde en clair : rclone les lit.
 var secretKeys = map[string]bool{"secret_access_key": true, "service_account": true, "password": true, "refresh_token": true}
+
+// SecretKeys : clés de config de ces réglages, pour « w3panel db encrypt-secrets ».
+func SecretKeys() []string {
+	var out []string
+	for _, k := range slices.Sorted(maps.Keys(secretKeys)) {
+		out = append(out, keyPrefix+k)
+	}
+	return out
+}
 
 // encPrefix : valeur chiffrée (sinon : valeur en clair d'avant G-205).
 const encPrefix = "enc:"

@@ -150,7 +150,7 @@ func TestAdminSettingsCustomDomainLetsEncrypt(t *testing.T) {
 	cd := e.p.CustomDomain
 	dir := t.TempDir()
 	cd.Vhost, cd.ChallengeRoot, cd.PanelPort, cd.ServedWait = filepath.Join(dir, "vhost.conf"), filepath.Join(dir, "acme"), 8443, time.Millisecond
-	cd.Certs = &certs.Manager{DB: e.p.DB, Run: run, Now: time.Now, KeyBits: 2048, NewIssuer: func(bool, crypto.Signer) certs.Issuer { return panelCA{} }}
+	cd.Certs = &certs.Manager{DB: e.p.DB, Run: run, Now: time.Now, KeyBits: 2048, Cipher: testCipher(), NewIssuer: func(bool, crypto.Signer) certs.Issuer { return panelCA{} }}
 	cd.HTTPGet = func(_ context.Context, u string) (int, string, error) { return 200, path.Base(u), nil }
 	cd.LocalGet = func(_ context.Context, _, p string) (int, string, error) { return 200, path.Base(p), nil }
 	cd.ServedLeaf = func(context.Context, string, string) ([]byte, error) {

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"w3panel/internal/secret"
 	"w3panel/internal/site"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
@@ -38,7 +39,7 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	f := &fixture{db: db, run: &system.Fake{}, ca: newTestCA(t), now: time.Now().UTC().Truncate(time.Second)}
-	f.m = &Manager{DB: db, Run: f.run, Now: func() time.Time { return f.now }, KeyBits: 1024}
+	f.m = &Manager{DB: db, Run: f.run, Now: func() time.Time { return f.now }, KeyBits: 1024, Cipher: testCipher()}
 	f.site = f.addSite(t, "www.example.com", "example", "www.example.com/public")
 	return f
 }
@@ -514,5 +515,60 @@ func TestInstallSurvivesCancelledRequest(t *testing.T) {
 	}
 	if last, _, _ := written(calls, "/etc/nginx/ssl-certificates/www.example.com.key"); last != prevKey+"\n" {
 		t.Fatal("paire précédente non remise après l'échec du contrôle")
+	}
+}
+
+// testCipher : chiffreur des essais (secret applicatif fixe).
+func testCipher() *secret.Cipher {
+	c, _ := secret.New([]byte("app-secret"))
+	return c
+}
+
+// Clé du compte ACME en base : chiffrée ; une clé en clair d'avant reste lue ; indéchiffrable
+// (secret applicatif changé), elle est remplacée ; secret applicatif absent, elle est gardée.
+func TestAccountKeySealed(t *testing.T) {
+	f := setup(t)
+	stored := func() string {
+		var v string
+		if err := f.db.QueryRow(`SELECT value FROM config WHERE "key" = ?`, ConfigAccountKey).Scan(&v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	same := func(a, b crypto.Signer) bool {
+		return a.Public().(interface{ Equal(crypto.PublicKey) bool }).Equal(b.Public())
+	}
+	first, err := f.m.AccountKey(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed := stored()
+	if !secret.Sealed(sealed) || strings.Contains(sealed, "PRIVATE KEY") {
+		t.Fatalf("clé en clair : %.40s", sealed)
+	}
+
+	good := f.m.Cipher
+	f.m.Cipher = nil
+	if _, err := f.m.AccountKey(ctx); !errors.Is(err, secret.ErrUnavailable) || stored() != sealed {
+		t.Fatalf("secret applicatif absent : %v", err)
+	}
+
+	f.m.Cipher, _ = secret.New([]byte("autre secret"))
+	second, err := f.m.AccountKey(ctx)
+	if err != nil || same(first, second) || stored() == sealed {
+		t.Fatalf("secret applicatif changé : %v", err)
+	}
+	if again, err := f.m.AccountKey(ctx); err != nil || !same(second, again) {
+		t.Fatalf("nouveau compte non conservé : %v", err)
+	}
+
+	f.m.Cipher = good
+	plain, err := secret.Open(good, sealed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.db.Exec(`UPDATE config SET value = ? WHERE "key" = ?`, plain, ConfigAccountKey)
+	if k, err := f.m.AccountKey(ctx); err != nil || !same(first, k) {
+		t.Fatalf("clé en clair d'avant : %v", err)
 	}
 }

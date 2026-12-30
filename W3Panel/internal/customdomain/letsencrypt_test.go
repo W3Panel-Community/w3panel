@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"w3panel/internal/certs"
+	"w3panel/internal/secret"
 	"w3panel/internal/system"
 	"w3panel/internal/tlsconf"
 )
@@ -64,7 +65,7 @@ func leFixture(t *testing.T, ca fakeCA) *fixture {
 	f.s.ChallengeRoot = filepath.Join(f.dir, "acme")
 	f.s.PanelPort = 8443
 	f.s.ServedWait = time.Millisecond
-	f.s.Certs = &certs.Manager{DB: f.db, Run: f.run, Now: time.Now, KeyBits: 2048,
+	f.s.Certs = &certs.Manager{DB: f.db, Run: f.run, Now: time.Now, KeyBits: 2048, Cipher: testCipher(),
 		NewIssuer: func(bool, crypto.Signer) certs.Issuer { return ca }}
 	f.s.LookupHost = func(context.Context, string) ([]string, error) { return []string{"203.0.113.5"}, nil }
 	f.s.HTTPGet = func(_ context.Context, url string) (int, string, error) { return 200, path.Base(url), nil }
@@ -433,4 +434,10 @@ func TestVhostConfigPassesNginx(t *testing.T) {
 	if err != nil || strings.Contains(string(out), "[warn]") {
 		t.Fatalf("nginx -t : %v\n%s", err, out)
 	}
+}
+
+// testCipher : chiffreur des essais (secret applicatif fixe).
+func testCipher() *secret.Cipher {
+	c, _ := secret.New([]byte("app-secret"))
+	return c
 }

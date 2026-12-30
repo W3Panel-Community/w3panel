@@ -7,8 +7,11 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"w3panel/internal/account"
+	"w3panel/internal/databases"
+	"w3panel/internal/secret"
 	"w3panel/internal/system"
 )
 
@@ -31,6 +34,9 @@ func (e *env) newSiteSetup(t *testing.T) *system.Fake {
 	e.p.ResourcesDir = res
 	for _, tpl := range [][3]string{{"Static", "server { {{server_name}} {{root}} }", ""}, {"WordPress", "server { {{server_name}} }", "8.3"}, {"Nodejs", "x", ""}} {
 		e.p.DB.Exec(`INSERT INTO vhost_template (created_at, updated_at, name, template, php_version, type) VALUES ('2024-01-01 00:00:00', '2024-01-01 00:00:00', ?, ?, ?, 1)`, tpl[0], tpl[1], tpl[2])
+	}
+	if e.p.Databases == nil { // chiffreur des clés de certificat (Panel.cipher)
+		e.p.Databases = &databases.Service{DB: e.p.DB, Cipher: testCipher(), Now: time.Now}
 	}
 	return fake
 }
@@ -141,6 +147,12 @@ func TestCreateStaticSiteFlow(t *testing.T) {
 	}
 	if typ != "static" || user != "staticsite" || app != "Static" {
 		t.Fatalf("site : %s %s %s", typ, user, app)
+	}
+	// Le panneau construit ses propres opérations (siteOperations) : elles ont le chiffreur.
+	var key string
+	e.p.DB.QueryRow(`SELECT private_key FROM certificate`).Scan(&key)
+	if plain, err := secret.Open(testCipher(), key); !secret.Sealed(key) || err != nil || !strings.Contains(plain, "PRIVATE KEY") {
+		t.Fatalf("clé du certificat en base : %.40q %v", key, err)
 	}
 	var ev string
 	e.p.DB.QueryRow(`SELECT event_data FROM event WHERE event_name = 'SITE_STATIC_CREATE'`).Scan(&ev)

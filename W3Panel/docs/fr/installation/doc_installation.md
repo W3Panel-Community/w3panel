@@ -194,7 +194,7 @@ Ordre des étapes (les étapes marquées « non bloquant » ne font qu'avertir e
 | 4 | Configuration | `/etc/w3panel` (0751 `root:wpanel`), `/etc/w3panel/redis` (0755), `php-forbidden-extensions` (0644, vide, jamais écrasé) ; `config.toml` 0640 `root:wpanel` ; `version_check_url = ""` remplacé une seule fois (marqueur `/var/lib/w3panel/version-check-enabled`) ; `app_secret` généré s'il est vide (32 octets aléatoires en hexadécimal), 0640 `root:wpanel` |
 | 5 | Certificat | si `cert.crt` ou `private.key` manque : `w3panel tls selfsigned` pour `localhost`, `127.0.0.1`, `hostname -f` et `hostname -I` (validité 3650 jours, clé 0640, certificat 0644) |
 | 6 | PHP-FPM d'Adminer | lien `/usr/lib/w3panel/php-fpm` vers le `php-fpmX.Y` le plus récent qui a `mysqli` ; avertissement si `sqlite3` manque |
-| 7 | Base | base existante : `w3panel` et `w3panel-api` arrêtés, puis `w3panel db migrate` ; base absente : `w3panel db migrate --create` et jeton d'installation (48 caractères hexadécimaux, 0600, écrit sous `wpanel`) |
+| 7 | Base | base existante : `w3panel` et `w3panel-api` arrêtés, puis `w3panel db migrate` et `w3panel db encrypt-secrets` (échec : avertissement) ; base absente : `w3panel db migrate --create` et jeton d'installation (48 caractères hexadécimaux, 0600, écrit sous `wpanel`) |
 | 8 | Rôle PostgreSQL | une seule fois (marqueur `/var/lib/w3panel/pg-password-g368`) : mot de passe du rôle `w3panel` remplacé si PostgreSQL est enregistré |
 | 9 | sudoers | `visudo -cf /etc/sudoers.d/w3panel` ; refusé ou absent : copie de référence `/usr/share/w3panel/sudoers/w3panel` remise (ancien fichier gardé dans `/var/lib/w3panel/sudoers-w3panel.refuse`) ; si la référence est elle aussi refusée, arrêt du script |
 | 10 | cron | `/etc/cron.d/w3panel` remplacé par `/usr/share/w3panel/cron/w3panel` (version modifiée copiée dans `/var/lib/w3panel/cron.d-w3panel.old`) ; ligne ancienne de `/etc/cron.d/wpanel-rclone` réécrite |
@@ -279,7 +279,7 @@ Fichiers et dossiers créés sur la machine (par `w3panel-install`, `w3panel-set
 | Chemin | Contenu | Propriétaire, mode |
 |---|---|---|
 | `/etc/w3panel/` | configuration | `root:wpanel` 0751 |
-| `/etc/w3panel/app_secret` | secret applicatif (chiffre les mots de passe en base) | `root:wpanel` 0640 |
+| `/etc/w3panel/app_secret` | secret applicatif (chiffre les secrets en base) | `root:wpanel` 0640 |
 | `/etc/w3panel/redis/`, `php-forbidden-extensions` | réglages des Redis des sites, extensions PHP interdites | `root` 0755, 0644 |
 | `/etc/w3panel/php-fpm/<version>/…`, `php-fpm-main/`, `app-ports/`, `clamav/` | pools des sites, réglages du maître PHP-FPM par site, ports des applications, configuration de ClamAV (écrits par `w3panel-root` et les scripts root) | **Non vérifié** : modes exacts de chaque fichier |
 | `/opt/w3panel/` | dossier de `wpanel` (données du panneau) | `wpanel:wpanel` 0750 |
@@ -475,7 +475,7 @@ Déroulement (`update_with_rollback` dans `packaging/release-site/install`) :
 5. **Phase critique** : `INT`, `TERM`, `HUP` et `PIPE` ignorés, sortie doublée dans `/var/log/w3panel-update.log`.
    `apt-get install --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold` du
    paquet, avec au besoin `proftpd-mod-crypto`, `libnginx-mod-http-cache-purge`, `php<v>-sqlite3` (PHP d'Adminer) et
-   `varnish-` (désinstallation). Le `postinst` relance `w3panel-setup` (migrations, synchronisations, services). Puis
+   `varnish-` (désinstallation). Le `postinst` relance `w3panel-setup` (migrations, chiffrement des secrets, synchronisations, services). Puis
    `healthy` pour la nouvelle version.
 6. **Succès** : Composer de la distribution installé s'il manque (hors transaction, un échec n'est qu'un avertissement).
 7. **Échec** : `systemctl stop w3panel w3panel-api w3paneld`, bases remises (fichiers `-journal`, `-wal`,
@@ -511,7 +511,9 @@ est celui, automatique, d'une mise à jour qui échoue. Après une mise à jour 
 contient encore l'ancien paquet et la copie des bases (jusqu'à la mise à jour suivante).
 
 Un retour manuel consisterait à arrêter les services, remettre les bases de `pre-update` avec leur propriétaire et leur
-mode, puis `apt-get install --allow-downgrades ./<ancien paquet>`, comme le fait l'étape 7. **Non vérifié** : aucune
+mode, puis `apt-get install --allow-downgrades ./<ancien paquet>`, comme le fait l'étape 7. Remettre ces bases est
+indispensable pour revenir avant le chiffrement des secrets : l'ancienne version ne sait pas lire les valeurs `enc:…`
+(double authentification refusée, plus de renouvellement des certificats, hébergeurs injoignables). **Non vérifié** : aucune
 procédure ni aucun essai de ce retour manuel n'existe dans le dépôt. Un ancien binaire démarre sur une base plus récente
 tant que les écarts ne sont que des tables, colonnes ou index en plus (`store.Check` les classe en « info »), mais les
 données écrites par la nouvelle version ne sont pas garanties.

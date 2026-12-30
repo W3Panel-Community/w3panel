@@ -88,7 +88,7 @@ Base du panneau `db.sq3` (modèle complet : [doc_modele-donnees.md](../donnees/d
 |---|---|---|
 | `site` | type, domaine principal, compte (`user`), racine, modèle de vhost **rendu partiellement** (`vhost_template`), modèle choisi (`application`), indicateurs `names_by_account`, `fpm_by_account`, `varnish_cache` (cache de pages présent), `allow_traffic_from_cloudflare_only`, `reverse_proxy_url`, `certificate_id`, `suspended_at`, `suspended_by` | `sitecreate`, `siteops` |
 | `php_settings`, `nodejs_settings`, `python_settings` | réglages du type (version, limites PHP, port, `app_socket`, `nodejs_version` d'un site PHP) | `sitecreate`, `siteops` |
-| `certificate` | certificats du site (clé comprise) | `sitecreate`, `certs` |
+| `certificate` | certificats du site (clé comprise, chiffrée) | `sitecreate`, `certs` |
 | `user_sites` | rattachement des comptes du panneau (rôle Client) aux sites | panneau |
 | `w3panel_site_domain` | domaines associés (`name`, redirection) | `siteops` (via `sitedomain`) |
 | `w3panel_site_limits` | limites propres (mémoire, processeur, tâches, disque) | `siteops` |
@@ -320,7 +320,8 @@ après la création supprime tout le site, bases comprises (`Ops.DeleteSite`). `
 annulation : compte (sauf reprise), limites, journaux, racine, logrotate, certificat depuis la base
 (`Ops.WriteCertificateFiles`), pool et cache de pages ou porte de l'application, vhost, droits, ACL, connexion. Le
 site passe directement aux noms du compte. Erreurs : `ErrAccountExists` (compte présent sans reprise),
-`ErrAccountMissing` (reprise sans compte) ; sinon l'erreur nomme l'étape (« vhost : … »).
+`ErrAccountMissing` (reprise sans compte) ; sinon l'erreur nomme l'étape (« vhost : … »). Une clé de certificat que
+`app_secret` ne déchiffre plus arrête l'étape « certificat » : importer un certificat pour le site, puis relancer.
 
 **Erreurs exportées.** `ErrTaken`, `ErrTemplateNotFound`, `ErrAccountExists`, `ErrAccountMissing` ;
 `MsgReserved`.

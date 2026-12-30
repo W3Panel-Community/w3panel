@@ -33,7 +33,7 @@ func domainEnv(t *testing.T) (*testEnv, *customdomain.Service) {
 	cd.HTTPGet = func(_ context.Context, url string) (int, string, error) { return 200, path.Base(url), nil }
 	cd.LocalGet = func(_ context.Context, _, p string) (int, string, error) { return 200, path.Base(p), nil }
 	cd.ServedLeaf = func(context.Context, string, string) ([]byte, error) { return nil, errors.New("pas encore servi") }
-	cd.Certs = &certs.Manager{DB: e.panel, Run: e.fake, Now: time.Now, KeyBits: 1024, NewIssuer: func(bool, crypto.Signer) certs.Issuer { return acceptingCA{} }}
+	cd.Certs = &certs.Manager{DB: e.panel, Run: e.fake, Now: time.Now, KeyBits: 1024, Cipher: e.deps.Services.Databases.Cipher, NewIssuer: func(bool, crypto.Signer) certs.Issuer { return acceptingCA{} }}
 	e.deps.Services.CustomDomain = cd
 	return e, cd
 }

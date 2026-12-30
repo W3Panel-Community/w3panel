@@ -89,7 +89,7 @@ Panel database `db.sq3` (full model: [data-model.md](../data/data-model.md)).
 |---|---|---|
 | `site` | type, primary domain, account (`user`), root, **partially rendered** vhost template (`vhost_template`), chosen template (`application`), flags `names_by_account`, `fpm_by_account`, `varnish_cache` (page cache present), `allow_traffic_from_cloudflare_only`, `reverse_proxy_url`, `certificate_id`, `suspended_at`, `suspended_by` | `sitecreate`, `siteops` |
 | `php_settings`, `nodejs_settings`, `python_settings` | type settings (version, PHP limits, port, `app_socket`, `nodejs_version` of a PHP site) | `sitecreate`, `siteops` |
-| `certificate` | site certificates (key included) | `sitecreate`, `certs` |
+| `certificate` | site certificates (key included, encrypted) | `sitecreate`, `certs` |
 | `user_sites` | assignment of panel accounts (Customer role) to sites | panel |
 | `w3panel_site_domain` | associated domains (`name`, redirect) | `siteops` (via `sitedomain`) |
 | `w3panel_site_limits` | site-specific limits (memory, CPU, tasks, disk) | `siteops` |
@@ -321,7 +321,8 @@ once.
 rollback: account (unless resuming), limits, logs, root, logrotate, certificate from the database
 (`Ops.WriteCertificateFiles`), pool and page cache or application gate, vhost, permissions, ACLs, login. The site
 switches directly to the account names. Errors: `ErrAccountExists` (account present without resume),
-`ErrAccountMissing` (resume without account); otherwise the error names the step ("vhost : …").
+`ErrAccountMissing` (resume without account); otherwise the error names the step ("vhost : …"). A certificate key that
+`app_secret` can no longer decrypt stops the "certificat" step: import a certificate for the site, then run it again.
 
 **Exported errors.** `ErrTaken`, `ErrTemplateNotFound`, `ErrAccountExists`, `ErrAccountMissing`;
 `MsgReserved`.

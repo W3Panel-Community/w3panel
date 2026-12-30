@@ -31,6 +31,7 @@ import (
 	"w3panel/internal/phpversions"
 	"w3panel/internal/psl"
 	"w3panel/internal/rootop"
+	"w3panel/internal/secret"
 	"w3panel/internal/site"
 	"w3panel/internal/sitedomain"
 	"w3panel/internal/siteops"
@@ -592,6 +593,10 @@ func (c *Creator) Create(ctx context.Context, r *Request) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	sealedKey, err := secret.Seal(ops.Cipher, cert.KeyPEM) // avant de toucher au serveur
+	if err != nil {
+		return 0, fmt.Errorf("clé privée du certificat : %w", err)
+	}
 
 	var undo undoStack
 	// runCtx : contexte des commandes ; le retour arrière passe sur un contexte non annulé
@@ -795,7 +800,7 @@ func (c *Creator) Create(ctx context.Context, r *Request) (int64, error) {
 		return fail(err)
 	}
 	// 10. Enregistrement (texte du modèle avec noms rendus, Creator : rendu partiel).
-	id, err := c.persist(ctx, r, newSite, vhost.RenderNames(vhostText, vs), tpl.Name, poolPort, cert, cacheSet, now)
+	id, err := c.persist(ctx, r, newSite, vhost.RenderNames(vhostText, vs), tpl.Name, poolPort, cert, sealedKey, cacheSet, now)
 	if err != nil {
 		return fail(err)
 	}
@@ -949,8 +954,9 @@ func runUnlessFailed(ctx context.Context, run system.Runner, cm system.Cmd, err 
 	return err
 }
 
-// persist enregistre le site créé en base (site, réglages, certificat, application).
-func (c *Creator) persist(ctx context.Context, r *Request, s *site.Site, vhostText, application string, poolPort int, cert *Certificate, cacheSet *pagecache.Settings, now time.Time) (int64, error) {
+// persist enregistre le site créé en base (site, réglages, certificat, application) ; sealedKey :
+// clé du certificat chiffrée (secret.Seal).
+func (c *Creator) persist(ctx context.Context, r *Request, s *site.Site, vhostText, application string, poolPort int, cert *Certificate, sealedKey string, cacheSet *pagecache.Settings, now time.Time) (int64, error) {
 	ts := store.FormatTime(now)
 	var id int64
 	err := c.Ops.DB.InTx(ctx, func(tx *sql.Tx) error {
@@ -1004,7 +1010,7 @@ func (c *Creator) persist(ctx context.Context, r *Request, s *site.Site, vhostTe
 			return err
 		}
 		res, err = tx.ExecContext(ctx, `INSERT INTO certificate (site_id, uid, created_at, updated_at, expires_at, default_certificate, type, csr, private_key, certificate)
-			VALUES (?, ?, ?, ?, ?, 1, '1', ?, ?, ?)`, id, cert.UID, ts, ts, store.FormatTime(cert.ExpiresAt), cert.CSRPEM, cert.KeyPEM, cert.CertPEM)
+			VALUES (?, ?, ?, ?, ?, 1, '1', ?, ?, ?)`, id, cert.UID, ts, ts, store.FormatTime(cert.ExpiresAt), cert.CSRPEM, sealedKey, cert.CertPEM)
 		if err != nil {
 			return err
 		}

@@ -104,6 +104,8 @@ module git, migration 4 (publication) : appliquée
 
 Database already up to date: `base à jour`.
 
+**Conversion of the secrets**: `w3panel db encrypt-secrets` (`app.DBEncryptSecrets`) encrypts the secrets written in plain text by an earlier version (§9), then cleans the database file (`PRAGMA secure_delete`, `VACUUM`), where SQLite leaves the old values in its free pages. `w3panel-setup` runs it at every update, after the migrations, with the panel and API stopped, and also during `w3panel-rebuild` (recovering a server from an old database). It is not a migration: it needs `app_secret`. Each value is read back before it replaces the old one; a value already encrypted is skipped; if interrupted, it resumes on the next run. Codes: 0, 1 (values left in plain text stay readable). The cleaning is only redone after a conversion (marker `config.secrets_cleaned_at`). Time measured on a development machine: 40 s for 300 certificates, 0.1 s when there is nothing to do.
+
 ### 3.2 List of migrations
 
 | Version | Name | Purpose |
@@ -258,7 +260,7 @@ Deleting a site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`): `DELET
 
 | Table | Role | Columns (excluding `id`, dates) | Keys, indexes, relations |
 |---|---|---|---|
-| `user` | panel accounts | `timezone_id` INTEGER → timezone (cascade); `user_name` VARCHAR(64) NN; `first_name`, `last_name` VARCHAR(64) NN; `email` VARCHAR(128) NN; `password` VARCHAR(255) NN (Argon2id hash; bcrypt still verified); `role` VARCHAR(255) NN (`ROLE_ADMIN`, `ROLE_SITE_MANAGER`, `ROLE_USER` = client, `internal/account/account.go`); `mfa` BOOLEAN NN; `mfa_secret` VARCHAR(64) NN; `status` BOOLEAN NN (active) | UNIQUE `user_name`, `email`, `mfa_secret`; index `timezone_id` |
+| `user` | panel accounts | `timezone_id` INTEGER → timezone (cascade); `user_name` VARCHAR(64) NN; `first_name`, `last_name` VARCHAR(64) NN; `email` VARCHAR(128) NN; `password` VARCHAR(255) NN (Argon2id hash; bcrypt still verified); `role` VARCHAR(255) NN (`ROLE_ADMIN`, `ROLE_SITE_MANAGER`, `ROLE_USER` = client, `internal/account/account.go`); `mfa` BOOLEAN NN; `mfa_secret` VARCHAR(64) NN (encrypted); `status` BOOLEAN NN (active) | UNIQUE `user_name`, `email`, `mfa_secret`; index `timezone_id` |
 | `user_sites` | a customer's sites | `user_id` → user (cascade); `site_id` → site (cascade) | PK (`user_id`, `site_id`); index on each column. The "one customer per site" rule is enforced by the code (`internal/account/manage.go`), not by the schema |
 | `timezone` | time zones (initial data) | `name` VARCHAR(255) NN | UNIQUE `name` |
 | `w3panel_session` | web sessions | `id_hash` TEXT PK (SHA-256 of the session ID: a copy of the database does not allow resuming a session); `data` TEXT NN (JSON, including `uid`); `created_at`, `last_seen_at` INTEGER NN (Unix seconds) | index `last_seen_at` |
@@ -302,13 +304,13 @@ Deleting a site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`): `DELET
 
 | Table | Role | Columns | Keys, indexes |
 |---|---|---|---|
-| `certificate` | a site's certificates | `site_id` → site (cascade); `uid` VARCHAR(64) NN; `expires_at` DATETIME NN; `default_certificate` BOOLEAN NN; `type` VARCHAR(64) NN (`1` self-signed, `2` Let's Encrypt, `3` imported); `csr` CLOB; `private_key` CLOB NN (PEM); `certificate` CLOB NN; `certificate_chain` CLOB; `challenge_type` VARCHAR(16) (NULL: HTTP-01; `dns-01`); dates | UNIQUE `uid`; index `site_id`; `site.certificate_id` points to the active certificate |
+| `certificate` | a site's certificates | `site_id` → site (cascade); `uid` VARCHAR(64) NN; `expires_at` DATETIME NN; `default_certificate` BOOLEAN NN; `type` VARCHAR(64) NN (`1` self-signed, `2` Let's Encrypt, `3` imported); `csr` CLOB; `private_key` CLOB NN (PEM, encrypted); `certificate` CLOB NN; `certificate_chain` CLOB; `challenge_type` VARCHAR(16) (NULL: HTTP-01; `dns-01`); dates | UNIQUE `uid`; index `site_id`; `site.certificate_id` points to the active certificate |
 | `w3panel_dns_order` | open manual DNS-01 order (one per site) | `site_id` → site (cascade); `domains`, `order_url`, `challenges` (JSON) TEXT NN; `expires_at` DATETIME; `status` VARCHAR(16) NN (`pending`, `invalid`); `renew_certificate_id` → certificate (null); `last_error` TEXT; dates | UNIQUE `site_id` |
 | `w3panel_certificate_order` | orders requested by a person (limit per site) | `site_id` → site (cascade); `created_at` | index (`site_id`, `created_at`) |
 | `w3panel_acmedns_account` | a site's ACME-DNS accounts | `site_id` → site (cascade); `record_name` VARCHAR(255) NN; `username` VARCHAR(64) NN; `password` TEXT NN (encrypted); `subdomain` VARCHAR(64) NN; `fulldomain` VARCHAR(255) NN; `cname_ok` INTEGER NN DEFAULT 0; `cname_checked_at` DATETIME; `created_at` | UNIQUE (`site_id`, `record_name`) |
 | `w3panel_acmedns_panel_account` | ACME-DNS account of the panel domain | same columns, without `site_id` | UNIQUE `record_name` |
 
-The ACME account key is in `config.le_private_key` (PEM, generated at the first issuance, `certs.Manager.AccountKey`). Details: [../modules/certificates.md](../modules/certificates.md).
+The ACME account key is in `config.le_private_key` (encrypted PEM, generated at the first issuance, `certs.Manager.AccountKey`). Details: [../modules/certificates.md](../modules/certificates.md).
 
 ### 7.6 Site SQL databases
 
@@ -399,12 +401,14 @@ Encryption: `internal/secret` (Defuse v2 format, password mode: PBKDF2-SHA256 10
 | a site's HTTP authentication | `basic_auth.password` | hashed |
 | secrets of API keys and MCP tokens | `api_key.secret_hash`, `w3panel_mcp_token.secret_hash` | SHA-256 only (256-bit random secret) |
 | session ID | `w3panel_session.id_hash` | SHA-256 |
-| **private key of the sites' certificates** | `certificate.private_key` | **plain text** (PEM) |
-| **ACME account key** | `config.le_private_key` | **plain text** (PEM) |
-| **accounts' TOTP secret** | `user.mfa_secret` | **plain text** |
-| **cloud provider credentials** | `config` (`hetzner_api_token`, `aws_secret_access_key`…) | **plain text** (L120) |
+| private key of the sites' certificates | `certificate.private_key` | encrypted, `enc:` prefix (`certs.Manager`, `sitecreate`); plain text in `/etc/nginx/ssl-certificates` (root, 0600) |
+| ACME account key | `config.le_private_key` | encrypted, `enc:` prefix (`certs.Manager.AccountKey`) |
+| accounts' TOTP secret | `user.mfa_secret` | encrypted, `enc:` prefix (`account.Service`); the value of an account without two-factor authentication is plain text and never used |
+| cloud provider credentials | `config` (`hetzner_api_token`, `aws_secret_access_key`…) | encrypted, `enc:` prefix (`cloud.Service`); `aws_access_key`, which is not secret, stays in plain text |
 
-Copies of the database (`db backup`, `db snapshot`, system archive) therefore contain this data in plain text: they are written at 0600 and the system archive is encrypted with `age` when a public key is configured.
+`enc:` prefix (`secret.Seal`, `secret.Open`): a value without the prefix comes from an earlier version and is read as plain text, until `db encrypt-secrets` (§3). Without `app_secret`, nothing is written in plain text: the operation fails.
+
+Copies of the database (`db backup`, `db snapshot`) are written at 0600 and do not give these secrets away without `app_secret`, except those made before the conversion (L398). The system archive contains the database **and** `app_secret`: it is always encrypted with `age`, and is not made without a configured public key.
 
 ## 10. Transactions, locks and concurrent access
 
@@ -483,12 +487,14 @@ No command restores a database: it is a manual operation. Based on server recove
 systemctl stop w3panel w3panel-api w3paneld
 install -o wpanel -g wpanel -m 0600 /opt/w3panel/backups/db-20261208-041500.sq3 /opt/w3panel/htdocs/app/data/db.sq3
 runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db migrate
+runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db encrypt-secrets
 runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db check
 systemctl start w3paneld w3panel
 ```
 
 - A copy older than the binary is brought up to date by `db migrate`; the panel refuses to start as long as a migration is pending.
-- Encrypted values can only be read with the same `/etc/w3panel/app_secret`.
+- A copy from before the secrets were encrypted brings them back in plain text: they stay readable, `db encrypt-secrets` encrypts them.
+- Encrypted values can only be read with the same `/etc/w3panel/app_secret` (otherwise: L266).
 - Putting the database back does not restore the system state (accounts, vhosts, pools): a site created or deleted after the copy becomes inconsistent. `wpanelctl tasks:check` reports leftovers without a site in the database ("Leftovers of interrupted site operations").
 - **Not verified**: this manual restore has no automated test; the rollback of the update (which puts back the `db snapshot` copies) is described in [../installation/installation.md](../installation/installation.md#rolling-back-to-a-previous-version) (limitations: L239).
 

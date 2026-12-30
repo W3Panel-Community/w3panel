@@ -98,6 +98,9 @@ func (d *Deps) snapshotSources(ctx context.Context) ([]snapshotSource, error) {
 			continue
 		}
 		p, err := d.Services.Cloud.Provider(ctx, sp)
+		if errors.Is(err, cloud.ErrCredentialsUnreadable) {
+			p, err = nil, nil // à ressaisir dans le panneau : comme un hébergeur sans identifiant
+		}
 		if err != nil {
 			return nil, err
 		}

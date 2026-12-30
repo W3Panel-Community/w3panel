@@ -99,11 +99,12 @@ type Manager struct {
 	NewIssuer func(staging bool, accountKey crypto.Signer) Issuer // nil: Let's Encrypt
 	DNS       DNSLookup                                  // nil fields: real DNS
 	AutoDNS   AutoDNS                                    // nil: ACME-DNS not configured
+	Cipher    *secret.Cipher                             // keys encrypted in the database; nil: no order, nothing added
 }
 ```
 
 In service, `services.Build` sets `NewIssuer: certs.Directories(cfg.App.ACMEDirectoryURL, cfg.App.ACMEStagingDirectoryURL)`
-and `AutoDNS: acmedns.NewService(db, cipher)` (if the application secret is readable). `KeyBits` stays at 0, hence
+as well as `Cipher` and `AutoDNS: acmedns.NewService(db, cipher)` (if the application secret is readable). `KeyBits` stays at 0, hence
 RSA 4096.
 
 ### Installing the files (`install`, `writeFiles`)
@@ -115,7 +116,7 @@ RSA 4096.
    non-cancellable context (`system.UndoContext`). A failure before the renames removes the `.new` files and leaves the
    pair in place untouched.
 4. `nginx -t` (`system.NginxTest`). On failure (write, check or reload), the previous certificate
-   (`prev`, read from the database) is written back before the error is returned.
+   (`prev`, read from the database) is written back before the error is returned, unless its key cannot be read (see below).
 5. `systemctl reload nginx`, run even if the HTTP client has gone.
 
 An installation failure is wrapped in the internal `installError` type. For a Let's Encrypt certificate
@@ -134,12 +135,26 @@ returns "the certificate has been issued and added to the list, but could not be
 
 A certificate designated under another site, or unknown, gives `ErrNotFound`.
 
+### Private keys in the database
+
+`certificate.private_key` is encrypted with the application secret (`secret.Seal`, `enc:` prefix); a plain-text key from an
+earlier version can still be read. The key is encrypted **before** nginx is touched: nginx never serves a certificate the
+database did not keep. `byUID` does not decrypt it (`Stored.Cert.KeyPEM` is empty): `Manager.open` does so to reinstall
+or to prepare the rollback, `siteops.WriteCertificateFiles` to rebuild a site. An empty or encrypted key is never written
+to `/etc/nginx/ssl-certificates`.
+
+| `app_secret` | Still possible | Refused |
+|---|---|---|
+| changed (`secret.ErrInvalid`) | renewal, import, deletion; without rollback if nginx refuses (warning in the log) | reinstalling an old certificate, rebuilding the site: renew or import first |
+| unavailable (`secret.ErrUnavailable`) | deletion | site creation, import, Let's Encrypt order, before anything is changed on the server |
+
 ### ACME account key
 
-`AccountKey` reads the PEM key from the `config` table, key `le_private_key` (`ConfigAccountKey`). When missing, it is
+`AccountKey` reads the encrypted PEM key from the `config` table, key `le_private_key` (`ConfigAccountKey`). When missing, it is
 generated (RSA, `KeyBits`) on the first request and stored by an `INSERT … ON CONFLICT … WHERE TRIM(value) = ''`
 then read back: if two processes create it at the same time, the value stored first wins. All the
-orders of all the sites go through this single account.
+orders of all the sites go through this single account. A key that `app_secret` can no longer decrypt is replaced by that
+of a new account (warning in the log), so that renewals continue.
 
 ### Let's Encrypt through HTTP-01
 
@@ -269,10 +284,10 @@ Messages intended for the user are in English; internal technical errors are in 
 
 | Table | Migration | Role |
 |---|---|---|
-| `certificate` | `0001_base_schema.sql`, column `challenge_type` in `0006_certificate_challenge.sql` | history of a site's certificates (private key in clear in the database) |
+| `certificate` | `0001_base_schema.sql`, column `challenge_type` in `0006_certificate_challenge.sql` | history of a site's certificates (private key encrypted) |
 | `w3panel_dns_order` | `0009_dns_order.sql` | pending manual DNS-01 order, one per site |
 | `w3panel_certificate_order` | `0022_certificate_order.sql` | timestamps of the counted orders per site |
-| `config` (`le_private_key`) | — | ACME account key |
+| `config` (`le_private_key`) | — | ACME account key (encrypted) |
 
 Column details are in [../data/data-model.md](../data/data-model.md).
 
@@ -542,7 +557,6 @@ L223 (HTTP-01 for the panel domain), L289 and L290 (ACME-DNS not yet tested with
 
 Points noted in the code:
 
-- The private key of the site certificates is stored in clear in the `certificate` table.
 - `customdomain.publish` writes the key then the certificate in two separate writes; if the periodic check of
   `tlsconf` falls between the two, the pair is refused and the old one keeps being served until the next check.
 - `acmedns.Service.CheckCNAME` ignores a database write error for the check result.

@@ -188,7 +188,8 @@ SFTP :
    (`writeSchedule`, `RenderCron`), en root par `system.WriteFile` ;
 5. enregistrement : toutes les clés `remote_backup_*` sont supprimées puis réécrites dans une transaction
    (`store`). Les quatre secrets (`secret_access_key`, `service_account`, `password`, `refresh_token`) sont
-   chiffrés avec le préfixe `enc:` ; une valeur en clair trouvée à la lecture (`Load`) est rechiffrée aussitôt.
+   chiffrés avec le préfixe `enc:` ; une valeur en clair trouvée à la lecture (`Load`) est rechiffrée aussitôt
+   (déjà fait par `w3panel db encrypt-secrets` à la mise à jour).
 
 Rendu des violations : `Violations` (messages par champ, `""` pour une erreur globale) ; rien n'est écrit tant
 qu'il en reste.
@@ -415,8 +416,10 @@ enregistre les mêmes routes pour chacun (`internal/panel/cloud.go`).
 Autres clés config : `cloud` (hébergeur de la machine, réglé dans Paramètres > Général ou par
 `POST /admin/cloud-snapshots/provider`, `Service.SetCloud`) et `instance_uid` (16 caractères hexadécimaux créés
 au premier besoin par `Service.InstanceUID`, qui marquent les images de ce panneau). Les identifiants des
-hébergeurs sont enregistrés **en clair** dans la table `config` (L120) ; ils sont masqués à l'affichage
-(`Mask`, `MaskServiceAccount`) et dans le journal d'audit (`AuditMask`).
+hébergeurs sont chiffrés par le secret applicatif dans la table `config` (`CredField.Secret`, préfixe `enc:`), sauf
+`aws_access_key`, qui n'est pas secret ; ils sont masqués à l'affichage (`Mask`, `MaskServiceAccount`) et dans le journal
+d'audit (`AuditMask`). Illisibles (`app_secret` changé), ils sont à ressaisir : la page des réglages le dit
+(`Settings.Unreadable`), les instantanés automatiques échouent avec une notification (`ErrCredentialsUnreadable`).
 
 Réglages par défaut (`Service.Load`) : fréquence 12 h, rétention 7 jours. Valeurs proposées : `Frequencies`
 (1, 3, 6, 12, 24 h) et `Retentions` (1, 3, 7, 14, 21, 30 jours).
@@ -568,8 +571,8 @@ Voir [doc_limites-et-constats.md](../developpement/doc_limites-et-constats.md) :
 - L103, L204 : sauvegarde et restauration lancées depuis le panneau tournent dans son processus ; un arrêt
   brutal laisse une restauration non réglée ;
 - L106, L184 : exclusions limitées aux dossiers des sites ; chemin SFTP pris depuis la racine du serveur ;
-- L110, L111, L119, L120, L121 : rotation des instantanés, volumes DigitalOcean, noms GCE, identifiants des
-  hébergeurs en clair ;
+- L110, L111, L119, L120, L121 : rotation des instantanés, volumes DigitalOcean, noms GCE, `token_uri` de la clé
+  GCE ;
 - L164, L209, L108 : ZFS, plusieurs fournisseurs de stockage et API d'hébergeurs jamais essayés en réel ;
 - L202 : un site supprimé ne se restaure pas (ses archives restent listées) ;
 - L203 : clé SFTP lue par `ssh-keyscan`, empreinte à comparer par l'administrateur ;

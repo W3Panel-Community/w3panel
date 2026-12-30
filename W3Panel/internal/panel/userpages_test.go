@@ -173,7 +173,7 @@ func TestEnableDisableMFA(t *testing.T) {
 		t.Fatalf("activation : %d %s", resp.StatusCode, resp.Header.Get("Location"))
 	}
 	u, _ := account.Repo{DB: e.p.DB}.ByID(context.Background(), id)
-	if !u.MFA || u.MFASecret != secret {
+	if !u.MFA || !strings.HasPrefix(u.MFASecret, "enc:") || strings.Contains(u.MFASecret, secret) {
 		t.Fatalf("MFA en base : %v %s", u.MFA, u.MFASecret)
 	}
 	// Le code d'activation ne sert pas une seconde fois (anti-rejeu partagé avec la connexion).

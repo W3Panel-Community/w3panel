@@ -17,6 +17,7 @@ import (
 
 	"w3panel/internal/phpfpm"
 	"w3panel/internal/psl"
+	"w3panel/internal/secret"
 	"w3panel/internal/site"
 	"w3panel/internal/sitedomain"
 	"w3panel/internal/store"
@@ -32,6 +33,9 @@ type Ops struct {
 	VhostDir string // /etc/nginx/sites-enabled
 	PHPRoot  string // /etc/php
 	Now      func() time.Time
+	// Cipher : clés privées des certificats chiffrées en base par le secret applicatif ; nil :
+	// aucun site ne peut être créé (sitecreate).
+	Cipher *secret.Cipher
 	// PortInUse remplace la lecture de /proc/net (tests) ; nil : fonction PortInUse.
 	PortInUse func(port int) bool
 	// Resolvers remplace la lecture de /etc/resolv.conf (tests) ; nil : serveurs de la machine.
@@ -476,6 +480,9 @@ func (o *Ops) WriteCertificateFiles(ctx context.Context, s *site.Site, key strin
 	}
 	if err != nil {
 		return err
+	}
+	if pkey, err = secret.Open(o.Cipher, pkey); err != nil { // jamais le texte chiffré dans un fichier de nginx
+		return fmt.Errorf("clé privée du certificat enregistré : %w", err)
 	}
 	full := strings.TrimRight(crt, "\n") + "\n"
 	if chain.Valid && strings.TrimSpace(chain.String) != "" {

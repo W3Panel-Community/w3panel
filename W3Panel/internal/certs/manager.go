@@ -10,6 +10,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"path"
 	"sort"
@@ -20,6 +21,7 @@ import (
 
 	"w3panel/internal/notify"
 	"w3panel/internal/psl"
+	"w3panel/internal/secret"
 	"w3panel/internal/site"
 	"w3panel/internal/sitelock"
 	"w3panel/internal/store"
@@ -64,6 +66,10 @@ type Manager struct {
 	// AutoDNS : publication des TXT du DNS-01 automatique (ACME-DNS, G-191) ; nil : non
 	// configuré.
 	AutoDNS AutoDNS
+	// Cipher : clé du compte ACME et clés des certificats chiffrées en base par le secret
+	// applicatif ; nil : une clé encore en clair peut être réinstallée, mais aucun certificat
+	// n'est commandé ni ajouté.
+	Cipher *secret.Cipher
 }
 
 // now renvoie l'heure courante (horloge du test si fournie).
@@ -89,7 +95,8 @@ var (
 	ErrRefused  = errors.New("action refusée sur ce certificat")
 )
 
-// Stored : ligne de la table certificate.
+// Stored : ligne de la table certificate. Cert.KeyPEM est vide : la clé n'est déchiffrée qu'au
+// moment de s'en servir (Manager.open).
 type Stored struct {
 	ID        int64
 	UID       string
@@ -98,15 +105,37 @@ type Stored struct {
 	Default   bool
 	ExpiresAt time.Time
 	Cert      Cert
+	key       string // clé telle qu'enregistrée : chiffrée (secret.Seal), ou en clair avant
 }
 
-// byUID charge un certificat enregistré par son identifiant.
+// open rend le certificat enregistré avec sa clé déchiffrée.
+func (m *Manager) open(st *Stored) (Cert, error) {
+	c := st.Cert
+	var err error
+	if c.KeyPEM, err = secret.Open(m.Cipher, st.key); err != nil {
+		return Cert{}, fmt.Errorf("clé privée du certificat enregistré : %w", err)
+	}
+	return c, nil
+}
+
+// seal chiffre la clé de c pour l'enregistrer. À appeler avant de toucher aux fichiers de nginx :
+// il ne doit pas servir un certificat que la base n'a pas pu garder.
+func (m *Manager) seal(c Cert) (string, error) {
+	key, err := secret.Seal(m.Cipher, c.KeyPEM)
+	if err != nil {
+		return "", fmt.Errorf("clé privée du certificat : %w", err)
+	}
+	return key, nil
+}
+
+// byUID charge un certificat enregistré par son identifiant, sans déchiffrer sa clé : une clé
+// illisible ne doit pas empêcher de renouveler ou de supprimer le certificat.
 func (m *Manager) byUID(ctx context.Context, uid string) (*Stored, error) {
 	var s Stored
 	var typ string
 	var csr, chain sql.NullString
 	err := m.DB.QueryRowContext(ctx, `SELECT id, uid, site_id, type, default_certificate, expires_at, csr, private_key, certificate, certificate_chain FROM certificate WHERE uid = ?`, uid).
-		Scan(&s.ID, &s.UID, &s.SiteID, &typ, &s.Default, &s.ExpiresAt, &csr, &s.Cert.KeyPEM, &s.Cert.CertPEM, &chain)
+		Scan(&s.ID, &s.UID, &s.SiteID, &typ, &s.Default, &s.ExpiresAt, &csr, &s.key, &s.Cert.CertPEM, &chain)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -144,6 +173,9 @@ func sitePaths(fileKey string) (key, crt string) {
 // certificat dépareillés, et « nginx -t » échouait alors pour tout le serveur (revue du 17 nov.
 // 2026, L234). Un échec avant les renommages ne touche pas à la paire en place.
 func (m *Manager) writeFiles(ctx context.Context, domain string, c Cert) error {
+	if c.KeyPEM == "" || secret.Sealed(c.KeyPEM) { // nginx refuserait toute sa configuration
+		return errors.New("clé privée absente ou chiffrée : fichiers de nginx non écrits")
+	}
 	key, crt := sitePaths(domain)
 	newKey, newCrt := key+".new", crt+".new"
 	undo, cancel := system.UndoContext(ctx)
@@ -218,18 +250,32 @@ func (m *Manager) install(ctx context.Context, domain string, c Cert, prev *Cert
 	return err
 }
 
-// previous charge le certificat installé du site (nil s'il n'y en a pas).
+// previous charge le certificat installé du site, à remettre si nginx refuse le nouveau (nil
+// s'il n'y en a pas, ou si sa clé est illisible : voir rollback).
 func (m *Manager) previous(ctx context.Context, siteID int64) (*Cert, error) {
 	cur, err := m.active(ctx, siteID)
 	if err != nil || cur == nil {
 		return nil, err
 	}
-	return &cur.Cert, nil
+	return m.rollback(cur), nil
+}
+
+// rollback : certificat cur, clé déchiffrée, pour le retour arrière de install. Clé illisible :
+// nil, l'installation se fait sans retour arrière ; sinon un secret applicatif changé
+// empêcherait tout remplacement du certificat.
+func (m *Manager) rollback(cur *Stored) *Cert {
+	c, err := m.open(cur)
+	if err != nil {
+		slog.Warn("certificat en place impossible à remettre en cas d'échec", "certificat", cur.UID, "erreur", err)
+		return nil
+	}
+	return &c
 }
 
 // insert ajoute un certificat à l'historique du site et, si activate, le rend actif ;
-// challenge : défi de l'émission (ChallengeDNS01, sinon vide : NULL, HTTP-01 ou sans objet).
-func insert(ctx context.Context, tx *sql.Tx, siteID int64, typ int, c Cert, now time.Time, activate bool, challenge string) (string, error) {
+// sealedKey : clé chiffrée (seal) ; challenge : défi de l'émission (ChallengeDNS01, sinon vide :
+// NULL, HTTP-01 ou sans objet).
+func insert(ctx context.Context, tx *sql.Tx, siteID int64, typ int, c Cert, sealedKey string, now time.Time, activate bool, challenge string) (string, error) {
 	exp, err := ExpiresAt(c.CertPEM)
 	if err != nil {
 		return "", err
@@ -240,7 +286,7 @@ func insert(ctx context.Context, tx *sql.Tx, siteID int64, typ int, c Cert, now 
 	}
 	ts := store.FormatTime(now)
 	res, err := tx.ExecContext(ctx, `INSERT INTO certificate (site_id, uid, created_at, updated_at, expires_at, default_certificate, type, csr, private_key, certificate, certificate_chain, challenge_type)
-		VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`, siteID, uid, ts, ts, store.FormatTime(exp), strconv.Itoa(typ), nullable(c.CSRPEM), c.KeyPEM, c.CertPEM, nullable(c.ChainPEM), nullable(challenge))
+		VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`, siteID, uid, ts, ts, store.FormatTime(exp), strconv.Itoa(typ), nullable(c.CSRPEM), sealedKey, c.CertPEM, nullable(c.ChainPEM), nullable(challenge))
 	if err != nil {
 		return "", err
 	}
@@ -286,6 +332,10 @@ func (m *Manager) addChallenge(ctx context.Context, s *site.Site, typ int, c Cer
 	if _, err := ExpiresAt(c.CertPEM); err != nil {
 		return "", err
 	}
+	sealedKey, err := m.seal(c)
+	if err != nil {
+		return "", err
+	}
 	prev, err := m.previous(ctx, s.ID)
 	if err != nil {
 		return "", err
@@ -301,7 +351,7 @@ func (m *Manager) addChallenge(ctx context.Context, s *site.Site, typ int, c Cer
 			}
 		}
 		var err error
-		uid, err = insert(ctx, tx, s.ID, typ, c, m.now(), true, challenge)
+		uid, err = insert(ctx, tx, s.ID, typ, c, sealedKey, m.now(), true, challenge)
 		return err
 	})
 	return uid, err
@@ -315,8 +365,12 @@ func (m *Manager) keepIssued(ctx context.Context, s *site.Site, c Cert, installE
 
 // keepIssuedChallenge : keepIssued, avec le défi de l'émission.
 func (m *Manager) keepIssuedChallenge(ctx context.Context, s *site.Site, c Cert, installErr error, challenge string) error {
-	err := m.DB.InTx(ctx, func(tx *sql.Tx) error {
-		_, err := insert(ctx, tx, s.ID, site.CertLetsEncrypt, c, m.now(), false, challenge)
+	sealedKey, err := m.seal(c)
+	if err != nil {
+		return errors.Join(installErr, err)
+	}
+	err = m.DB.InTx(ctx, func(tx *sql.Tx) error {
+		_, err := insert(ctx, tx, s.ID, site.CertLetsEncrypt, c, sealedKey, m.now(), false, challenge)
 		return err
 	})
 	if err != nil {
@@ -354,11 +408,15 @@ func (m *Manager) Reinstall(ctx context.Context, s *site.Site, uid string) error
 	if err != nil {
 		return err
 	}
+	cert, err := m.open(c)
+	if err != nil {
+		return err
+	}
 	prev, err := m.previous(ctx, s.ID)
 	if err != nil {
 		return err
 	}
-	if err := m.install(ctx, s.FileKey(), c.Cert, prev); err != nil {
+	if err := m.install(ctx, s.FileKey(), cert, prev); err != nil {
 		return err
 	}
 	_, err = m.DB.ExecContext(ctx, `UPDATE site SET certificate_id = ?, updated_at = ? WHERE id = ?`, c.ID, store.FormatTime(m.now()), s.ID)
@@ -398,39 +456,61 @@ func DefaultDomains(domain string) []string {
 	return []string{domain}
 }
 
-// AccountKey : clé du compte ACME (configuration le_private_key). Le PHP la générait
-// (RSA 4096) dès qu'un utilisateur existait ; elle est ici générée à la première demande
-// si elle est absente, puis conservée.
+// AccountKey : clé du compte ACME (configuration le_private_key), chiffrée en base. Le PHP la
+// générait (RSA 4096) dès qu'un utilisateur existait ; elle est ici générée à la première
+// demande si elle est absente, puis conservée. Une clé que le secret applicatif ne déchiffre plus
+// (il a changé) est remplacée par celle d'un nouveau compte : sans cela, plus aucun certificat
+// ne serait renouvelé. Secret applicatif indisponible : erreur, rien n'est remplacé, et rien
+// n'est commandé : la clé du certificat obtenu ne pourrait pas être enregistrée.
 func (m *Manager) AccountKey(ctx context.Context) (crypto.Signer, error) {
+	if m.Cipher == nil {
+		return nil, fmt.Errorf("clé du compte ACME : %w", secret.ErrUnavailable)
+	}
 	read := func() (string, error) {
 		var v string
 		err := m.DB.QueryRowContext(ctx, `SELECT value FROM config WHERE "key" = ?`, ConfigAccountKey).Scan(&v)
 		if errors.Is(err, sql.ErrNoRows) {
 			return "", nil
 		}
-		return strings.TrimSpace(v), err
+		return v, err
 	}
-	v, err := read()
+	stored, err := read()
 	if err != nil {
 		return nil, err
 	}
-	if v == "" {
-		key, err := rsa.GenerateKey(rand.Reader, m.keyBits())
-		if err != nil {
-			return nil, err
+	if strings.TrimSpace(stored) != "" {
+		v, err := secret.Open(m.Cipher, strings.TrimSpace(stored))
+		if err == nil {
+			return ParsePrivateKey(v)
 		}
-		der, err := x509.MarshalPKCS8PrivateKey(key)
-		if err != nil {
-			return nil, err
+		if !errors.Is(err, secret.ErrInvalid) {
+			return nil, fmt.Errorf("clé du compte ACME : %w", err)
 		}
-		pemKey := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
-		// Une autre instance a pu l'écrire entre-temps : la valeur enregistrée prime.
-		if _, err := m.DB.ExecContext(ctx, `INSERT INTO config ("key", value) VALUES (?, ?) ON CONFLICT("key") DO UPDATE SET value = excluded.value WHERE TRIM(config.value) = ''`, ConfigAccountKey, pemKey); err != nil {
-			return nil, err
-		}
-		if v, err = read(); err != nil {
-			return nil, err
-		}
+		slog.Warn("clé du compte ACME indéchiffrable (secret applicatif changé) : nouveau compte créé")
+	}
+	key, err := rsa.GenerateKey(rand.Reader, m.keyBits())
+	if err != nil {
+		return nil, err
+	}
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		return nil, err
+	}
+	sealed, err := secret.Seal(m.Cipher, string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})))
+	if err != nil {
+		return nil, fmt.Errorf("clé du compte ACME : %w", err)
+	}
+	// Une autre instance a pu l'écrire entre-temps : la valeur enregistrée prime, sauf celle qui
+	// vient d'être lue et jugée indéchiffrable.
+	if _, err := m.DB.ExecContext(ctx, `INSERT INTO config ("key", value) VALUES (?, ?) ON CONFLICT("key") DO UPDATE SET value = excluded.value WHERE TRIM(config.value) = '' OR config.value = ?`, ConfigAccountKey, sealed, stored); err != nil {
+		return nil, err
+	}
+	if stored, err = read(); err != nil {
+		return nil, err
+	}
+	v, err := secret.Open(m.Cipher, strings.TrimSpace(stored))
+	if err != nil {
+		return nil, fmt.Errorf("clé du compte ACME : %w", err)
 	}
 	return ParsePrivateKey(v)
 }
@@ -868,7 +948,11 @@ func (m *Manager) renew(ctx context.Context, domain string, cur *Stored) error {
 // enregistre le défi de l'émission (vide : HTTP-01). Si l'installation échoue, c est gardé
 // inactif dans l'historique (keepIssued) et cur reste en place.
 func (m *Manager) replaceInPlace(ctx context.Context, s *site.Site, cur *Stored, c Cert, challenge string) error {
-	if err := m.install(ctx, s.FileKey(), c, &cur.Cert); err != nil {
+	sealedKey, err := m.seal(c)
+	if err != nil {
+		return err
+	}
+	if err := m.install(ctx, s.FileKey(), c, m.rollback(cur)); err != nil {
 		return m.keepIssuedChallenge(ctx, s, c, err, challenge)
 	}
 	exp, err := ExpiresAt(c.CertPEM)
@@ -877,6 +961,6 @@ func (m *Manager) replaceInPlace(ctx context.Context, s *site.Site, cur *Stored,
 	}
 	ts := store.FormatTime(m.now())
 	_, err = m.DB.ExecContext(ctx, `UPDATE certificate SET csr = ?, private_key = ?, certificate = ?, certificate_chain = ?, expires_at = ?, challenge_type = ?, updated_at = ? WHERE id = ?`,
-		nullable(c.CSRPEM), c.KeyPEM, c.CertPEM, nullable(c.ChainPEM), store.FormatTime(exp), nullable(challenge), ts, cur.ID)
+		nullable(c.CSRPEM), sealedKey, c.CertPEM, nullable(c.ChainPEM), store.FormatTime(exp), nullable(challenge), ts, cur.ID)
 	return err
 }

@@ -76,15 +76,18 @@ type Services struct {
 // vide : seuls les cas d'usage qui déchiffrent en ont besoin.
 func Build(cfg *config.Config, db *store.DB, run system.Runner, secretValue []byte, log *slog.Logger) *Services {
 	s := &Services{DB: db, Run: run, Secret: secretValue}
+	var cipher *secret.Cipher // nil : secret applicatif illisible
 	if c, err := secret.New(secretValue); err == nil {
+		cipher = c
 		s.Databases = &databases.Service{DB: db, Cipher: c, Now: time.Now}
 	}
-	s.Ops = &siteops.Ops{DB: db, Run: run, VhostDir: "/etc/nginx/sites-enabled", PHPRoot: "/etc/php", Now: time.Now}
+	s.Ops = &siteops.Ops{DB: db, Run: run, VhostDir: "/etc/nginx/sites-enabled", PHPRoot: "/etc/php", Now: time.Now, Cipher: cipher}
 	s.SiteUsers = &siteusers.Service{DB: db, Run: run, Now: time.Now}
 	s.CronJobs = &cronjobs.Service{DB: db, Run: run, Now: time.Now}
 	s.Sites = &sitecreate.Creator{Ops: s.Ops, ResourcesDir: cfg.App.ResourcesDir, BinDir: "/usr/bin", HTTP3: cfg.App.HTTP3,
 		LockFile: filepath.Join(filepath.Dir(db.Path), sitecreate.LockFileName)} // à côté de la base ouverte, commune aux trois entrées
-	s.Certs = &certs.Manager{DB: db, Run: run, Now: time.Now, NewIssuer: certs.Directories(cfg.App.ACMEDirectoryURL, cfg.App.ACMEStagingDirectoryURL)}
+	s.Certs = &certs.Manager{DB: db, Run: run, Now: time.Now, Cipher: cipher,
+		NewIssuer: certs.Directories(cfg.App.ACMEDirectoryURL, cfg.App.ACMEStagingDirectoryURL)}
 	if c, err := secret.New(secretValue); err == nil {
 		s.ACMEDNS = acmedns.NewService(db, c) // DNS-01 automatique (G-191) : renouvellement par la CLI, API
 		s.Certs.AutoDNS = s.ACMEDNS
@@ -108,7 +111,7 @@ func Build(cfg *config.Config, db *store.DB, run system.Runner, secretValue []by
 	// Cache de pages de nginx (todo_cache-nginx.md) : zone retirée avec le site.
 	s.PageCache = &pagecache.Service{Ops: s.Ops, ResourcesDir: cfg.App.ResourcesDir}
 	s.Ops.OnDelete = append(s.Ops.OnDelete, s.PageCache.SiteDeleted, sitestaging.SiteDeleted(db)) // note d'un Staging (G-451)
-	s.Cloud = &cloud.Service{DB: db, Now: time.Now, Log: log, Run: run}
+	s.Cloud = &cloud.Service{DB: db, Now: time.Now, Log: log, Run: run, Cipher: cipher}
 	s.CloudSpecs = cloud.Specs(time.Now)
 	s.AliasCerts = func(ctx context.Context, st *site.Site) {
 		go func() {

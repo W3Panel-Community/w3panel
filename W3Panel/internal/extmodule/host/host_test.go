@@ -83,8 +83,8 @@ func setup(t *testing.T) *world {
 			id, strings.ToLower(u), strings.ToLower(u)+"@a.test", u, u)
 	}
 	fake := &system.Fake{}
-	ops := &siteops.Ops{DB: db, Run: fake, VhostDir: t.TempDir(), PHPRoot: php, Now: now}
 	cipher, _ := secret.New([]byte("app-secret"))
+	ops := &siteops.Ops{DB: db, Run: fake, VhostDir: t.TempDir(), PHPRoot: php, Now: now, Cipher: cipher}
 	w.Host = &Host{DB: db, Cipher: cipher, Tasks: lifecycle.New(), Now: now, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), HTTP: FetchClient(),
 		Modules: &extmanage.Manager{DB: db, Now: now, FSRoot: root},
 		Creator: func() *sitecreate.Creator {

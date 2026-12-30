@@ -15,6 +15,7 @@ import (
 
 	"w3panel/internal/addrkey"
 	"w3panel/internal/auth"
+	"w3panel/internal/secret"
 	"w3panel/internal/store"
 )
 
@@ -35,7 +36,7 @@ type User struct {
 	Password   string // hachage
 	Role       string
 	MFA        bool
-	MFASecret  string
+	MFASecret  string // tel qu'enregistré : chiffré (secret.Seal), ou en clair avant ; ouvert par VerifyMFA seulement
 	Active     bool
 	TimezoneID sql.NullInt64
 }
@@ -167,6 +168,9 @@ type Service struct {
 	DB      *store.DB
 	Limiter *auth.Limiter
 	Now     func() time.Time
+	// Cipher : secret TOTP des comptes chiffré en base par le secret applicatif ; nil : seul un
+	// secret encore en clair est lu, et la double authentification ne peut pas être activée.
+	Cipher *secret.Cipher
 	// Exempt : adresses jamais limitées (exceptions de Sécurité > Login Protection, G-397) ;
 	// nil : aucune.
 	Exempt func(ip string) bool
@@ -288,7 +292,13 @@ func (s *Service) VerifyMFA(ctx context.Context, userID int64, code string, c Cl
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	slice, ok := auth.VerifyTOTP(u.MFASecret, code, now, last)
+	// Secret illisible (secret applicatif changé ou absent) : connexion refusée, jamais admise
+	// sans code ; « wpanelctl user:disable:mfa » en root rend l'accès.
+	totp, err := secret.Open(s.Cipher, u.MFASecret)
+	if err != nil {
+		return fmt.Errorf("secret de double authentification du compte %q : %w", u.UserName, err)
+	}
+	slice, ok := auth.VerifyTOTP(totp, code, now, last)
 	if !ok {
 		return ErrBadMFACode // échec déjà compté par Reserve
 	}

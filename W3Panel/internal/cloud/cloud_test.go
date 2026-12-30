@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"w3panel/internal/secret"
 	"w3panel/internal/store"
 	"w3panel/internal/taskstate"
 )
@@ -361,7 +362,7 @@ func serviceFixture(t *testing.T) (*Service, *store.DB) {
 	if _, err := store.Migrate(ctx, db, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	return &Service{DB: db, Now: func() time.Time { return now }}, db
+	return &Service{DB: db, Now: func() time.Time { return now }, Cipher: testCipher()}, db
 }
 
 func TestServiceCredentialAndAutomatic(t *testing.T) {
@@ -548,6 +549,90 @@ func TestCredentialFormat(t *testing.T) {
 		sp.New = func([]string, string) Provider { return &stubProvider{} }
 		if _, _, err := svc.SaveCredential(ctx, sp, v); err != nil {
 			t.Errorf("%s : %v", cloudName, err)
+		}
+	}
+}
+
+// testCipher : chiffreur des essais (secret applicatif fixe).
+func testCipher() *secret.Cipher {
+	c, _ := secret.New([]byte("app-secret"))
+	return c
+}
+
+// Identifiants secrets chiffrés en base, l'identifiant de clé AWS excepté (il n'est pas secret).
+// Secret applicatif changé : réglages lisibles, identifiant à ressaisir, tâche planifiée en échec
+// et notifiée. Secret applicatif absent : erreur, rien n'est écrit en clair.
+func TestCredentialsSealed(t *testing.T) {
+	s, db := serviceFixture(t)
+	sp := SpecFor(Specs(func() time.Time { return now }), "aws")
+	fake := &stubProvider{}
+	sp.New = func([]string, string) Provider { return fake }
+	key, value := "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+	stored := func(k string) string {
+		v, _, err := s.configValue(ctx, k)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	good := s.Cipher
+	s.Cipher = nil
+	if _, _, err := s.SaveCredential(ctx, sp, []string{key, value}); !errors.Is(err, secret.ErrUnavailable) || stored("aws_access_key") != "" {
+		t.Fatalf("sans secret applicatif : %v", err)
+	}
+	s.Cipher = good
+	if _, changed, err := s.SaveCredential(ctx, sp, []string{key, value}); err != nil || !changed {
+		t.Fatal(changed, err)
+	}
+	if stored("aws_access_key") != key || !secret.Sealed(stored("aws_secret_access_key")) {
+		t.Fatalf("en base : %q %q", stored("aws_access_key"), stored("aws_secret_access_key"))
+	}
+	if st, err := s.Load(ctx, sp); err != nil || !st.Configured() || st.Credentials[1] != value {
+		t.Fatalf("%+v %v", st, err)
+	}
+	if err := s.SaveAutomatic(ctx, sp, true, 24, 7); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetCloud(ctx, "aws"); err != nil {
+		t.Fatal(err)
+	}
+
+	s.Cipher, _ = secret.New([]byte("autre secret"))
+	st, err := s.Load(ctx, sp)
+	if err != nil || !st.Unreadable || st.Configured() || st.Credentials[1] != "" || !st.Automatic {
+		t.Fatalf("secret changé : %+v %v", st, err)
+	}
+	if p, err := s.Provider(ctx, sp); p != nil || !errors.Is(err, ErrCredentialsUnreadable) {
+		t.Fatalf("client : %v %v", p, err)
+	}
+	if err := s.RunAutomatic(ctx, sp, 24); !errors.Is(err, ErrFailed) {
+		t.Fatalf("tâche planifiée : %v", err)
+	}
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM notification WHERE message = ?`, MsgCredentialsUnreadable).Scan(&n)
+	if n != 1 {
+		t.Fatalf("%d notification(s)", n)
+	}
+	if _, changed, err := s.SaveCredential(ctx, sp, []string{key, value}); err != nil || !changed {
+		t.Fatalf("ressaisie : %v %v", changed, err)
+	}
+	if st, err := s.Load(ctx, sp); err != nil || !st.Configured() || st.Credentials[1] != value {
+		t.Fatalf("après ressaisie : %+v %v", st, err)
+	}
+	// Valeur en clair d'une version précédente.
+	db.Exec(`UPDATE config SET value = ? WHERE "key" = 'aws_secret_access_key'`, value)
+	if st, err := s.Load(ctx, sp); err != nil || st.Credentials[1] != value {
+		t.Fatalf("valeur en clair : %+v %v", st, err)
+	}
+}
+
+// Tout champ masqué à l'affichage est un secret : il doit être chiffré en base.
+func TestMaskedCredentialsAreSecret(t *testing.T) {
+	for _, sp := range Specs(nil) {
+		for _, c := range sp.Creds {
+			if (c.Mask != nil) != c.Secret {
+				t.Errorf("%s : masqué %v, chiffré %v", c.Key, c.Mask != nil, c.Secret)
+			}
 		}
 	}
 }

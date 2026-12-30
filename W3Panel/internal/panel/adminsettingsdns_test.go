@@ -64,7 +64,7 @@ func TestAdminSettingsCustomDomainDNS(t *testing.T) {
 	}
 	ts := startACMEDNS(t, e)
 	validated := 0
-	cd.Certs = &certs.Manager{DB: e.p.DB, Run: run, Now: time.Now, KeyBits: 2048, AutoDNS: e.p.ACMEDNS,
+	cd.Certs = &certs.Manager{DB: e.p.DB, Run: run, Now: time.Now, KeyBits: 2048, Cipher: testCipher(), AutoDNS: e.p.ACMEDNS,
 		NewIssuer: func(bool, crypto.Signer) certs.Issuer { return panelDNSCA{validated: &validated} }}
 	ctx := context.Background()
 	form := map[string]string{"domainName": "panel.example.com", "certificateSource": customdomain.SourceLetsEncryptDNS}

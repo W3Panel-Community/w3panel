@@ -255,7 +255,7 @@ Command-line read and write: `wpanelctl app:get:config-value '<key>'` (any key) 
 | `w3panel_alerts_repeat_hours` | integer 1 to 168; 6 | reminder interval for a lasting problem | Settings > Alerts |
 | `remote_backup_*` | see below | remote backup | Admin > Backups (`/admin/remote-backup`) |
 | `cloud` | `hetzner`, `vultr`, `do`, `aws`, `gce` or empty | hosting provider of the machine (snapshot pages and tasks) | Snapshots (`/admin/cloud-snapshots`), `wpanelctl app:set:config-value` |
-| `hetzner_api_token`, `vultr_api_key`, `do_access_token`, `aws_access_key`, `aws_secret_access_key`, `gce_service_account_keys` | **plain** text (L120) | provider credentials | `/admin/<provider>/settings` |
+| `hetzner_api_token`, `vultr_api_key`, `do_access_token`, `aws_access_key`, `aws_secret_access_key`, `gce_service_account_keys` | text, encrypted (`enc:` prefix) except `aws_access_key` | provider credentials | `/admin/<provider>/settings` |
 | `<f>_automatic_snapshots` (`aws_automatic_images`), `<f>_snapshots_frequency` (`aws_images_frequency`), `<f>_snapshots_retention_period` (`aws_images_retention_period`), for `hetzner`, `vultr`, `do`, `gce`, `zfs` | `1`/empty; 1, 3, 6, 12, 24 (hours); 1, 3, 7, 14, 21, 30 (days) | automatic snapshots | same; ZFS: `/admin/cloud-snapshots` |
 | `timezone` | IANA name | time zone of the machine (applied by `hostadmin.SetTimezone`), also used by the remote backup | Admin > Instance > Settings (`/admin/instance/settings`) |
 | `masquerade_address` | IP address or name | ProFTPD `MasqueradeAddress` (`hostadmin.SetMasquerade`) | same |
@@ -271,14 +271,15 @@ transaction on every save): `storage_provider` (absent: backup not configured), 
 when a site is deleted), `bucket`, `region`, `access_key`, `secret_access_key` (encrypted), `space`,
 `space_endpoint`, `email`, `service_account` (encrypted), `authentication_method`, `host`, `user`, `port`, `password`
 (encrypted), `key_file`, `refresh_token` (encrypted), `age_recipient`, `host_key`. Encrypted values carry the prefix
-`enc:`; a plain value from an older version is encrypted on the next read. `wpanelctl
+`enc:`; a plain value from an older version is encrypted at the update (`w3panel db encrypt-secrets`). `wpanelctl
 remote-backup:key-file --path=…` rewrites `remote_backup_key_file`.
 
 ### Internal state (never set by hand)
 
 | Key | Written by | Role |
 |---|---|---|
-| `le_private_key` | `internal/certs` | ACME account key (PEM), created at the first issuance |
+| `le_private_key` | `internal/certs` | ACME account key (PEM, encrypted), created at the first issuance |
+| `secrets_cleaned_at` | `internal/app` | last cleaning of the database file by `w3panel db encrypt-secrets`; deleted: cleaning redone at the next update |
 | `instance_uid` | `internal/cloud` | 16 hexadecimal characters, label for images and snapshots |
 | `w3panel_alerts_cursor` | `internal/alerts` | last notification processed by the alert sender |
 | `monitor_oom_kill_last` | `internal/monitor` | last `oom_kill` counter seen by `monitor:check` |

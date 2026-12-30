@@ -24,7 +24,7 @@ func TestSiteDomainCommands(t *testing.T) {
 		var out, errw bytes.Buffer
 		e := &Env{Out: &out, Err: &errw, In: strings.NewReader(""), DB: h.db, Caller: caller, Now: func() time.Time { return h.now }, Registry: Registry(),
 			AppName: "W3Panel CLI", Ops: &siteops.Ops{DB: h.db, Run: fake, VhostDir: t.TempDir(), Now: func() time.Time { return h.now }},
-			Certs: &certs.Manager{DB: h.db, Run: fake, Now: func() time.Time { return h.now }, KeyBits: 1024}}
+			Certs: &certs.Manager{DB: h.db, Run: fake, Now: func() time.Time { return h.now }, KeyBits: 1024, Cipher: testCipher()}}
 		return Run(ctx, e, args), out.String() + errw.String()
 	}
 	if code, out := exec("wpanel", "site:domain:list", "--domainName=www.example.com"); code != 1 || !strings.Contains(out, `Command "site:domain:list" is not defined.`) {
@@ -73,7 +73,7 @@ func TestSiteDomainPrimaryCommand(t *testing.T) {
 		var out, errw bytes.Buffer
 		e := &Env{Out: &out, Err: &errw, In: strings.NewReader(""), DB: h.db, Caller: "root", Now: func() time.Time { return h.now }, Registry: Registry(),
 			AppName: "W3Panel CLI", Ops: &siteops.Ops{DB: h.db, Run: fake, VhostDir: t.TempDir(), Now: func() time.Time { return h.now }},
-			Certs: &certs.Manager{DB: h.db, Run: fake, Now: func() time.Time { return h.now }, KeyBits: 1024}}
+			Certs: &certs.Manager{DB: h.db, Run: fake, Now: func() time.Time { return h.now }, KeyBits: 1024, Cipher: testCipher()}}
 		return Run(ctx, e, args), out.String() + errw.String()
 	}
 	if code, out := exec("site:domain:add", "--domainName=www.example.com", "--name=shop.example.net", "--no-certificate"); code != 0 {

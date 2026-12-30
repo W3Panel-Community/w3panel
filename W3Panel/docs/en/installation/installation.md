@@ -194,7 +194,7 @@ Order of the steps (steps marked "non-blocking" only produce a warning on failur
 | 4 | Configuration | `/etc/w3panel` (0751 `root:wpanel`), `/etc/w3panel/redis` (0755), `php-forbidden-extensions` (0644, empty, never overwritten); `config.toml` 0640 `root:wpanel`; `version_check_url = ""` replaced only once (marker `/var/lib/w3panel/version-check-enabled`); `app_secret` generated if empty (32 random bytes in hexadecimal), 0640 `root:wpanel` |
 | 5 | Certificate | if `cert.crt` or `private.key` is missing: `w3panel tls selfsigned` for `localhost`, `127.0.0.1`, `hostname -f` and `hostname -I` (valid 3650 days, key 0640, certificate 0644) |
 | 6 | Adminer's PHP-FPM | link `/usr/lib/w3panel/php-fpm` to the most recent `php-fpmX.Y` that has `mysqli`; warning if `sqlite3` is missing |
-| 7 | Database | existing database: `w3panel` and `w3panel-api` stopped, then `w3panel db migrate`; missing database: `w3panel db migrate --create` and setup token (48 hexadecimal characters, 0600, written as `wpanel`) |
+| 7 | Database | existing database: `w3panel` and `w3panel-api` stopped, then `w3panel db migrate` and `w3panel db encrypt-secrets` (failure: warning); missing database: `w3panel db migrate --create` and setup token (48 hexadecimal characters, 0600, written as `wpanel`) |
 | 8 | PostgreSQL role | only once (marker `/var/lib/w3panel/pg-password-g368`): password of the `w3panel` role replaced if PostgreSQL is registered |
 | 9 | sudoers | `visudo -cf /etc/sudoers.d/w3panel`; refused or missing: reference copy `/usr/share/w3panel/sudoers/w3panel` put back (old file kept in `/var/lib/w3panel/sudoers-w3panel.refuse`); if the reference is refused too, the script stops |
 | 10 | cron | `/etc/cron.d/w3panel` replaced by `/usr/share/w3panel/cron/w3panel` (modified version copied to `/var/lib/w3panel/cron.d-w3panel.old`); old line of `/etc/cron.d/wpanel-rclone` rewritten |
@@ -279,7 +279,7 @@ Files and folders created on the machine (by `w3panel-install`, `w3panel-setup` 
 | Path | Contents | Owner, mode |
 |---|---|---|
 | `/etc/w3panel/` | configuration | `root:wpanel` 0751 |
-| `/etc/w3panel/app_secret` | application secret (encrypts the passwords stored in the database) | `root:wpanel` 0640 |
+| `/etc/w3panel/app_secret` | application secret (encrypts the secrets stored in the database) | `root:wpanel` 0640 |
 | `/etc/w3panel/redis/`, `php-forbidden-extensions` | settings of the sites' Redis instances, forbidden PHP extensions | `root` 0755, 0644 |
 | `/etc/w3panel/php-fpm/<version>/…`, `php-fpm-main/`, `app-ports/`, `clamav/` | sites' pools, per-site PHP-FPM master settings, application ports, ClamAV configuration (written by `w3panel-root` and the root scripts) | **Not verified**: exact modes of each file |
 | `/opt/w3panel/` | `wpanel` folder (panel data) | `wpanel:wpanel` 0750 |
@@ -475,7 +475,7 @@ Sequence (`update_with_rollback` in `packaging/release-site/install`):
 5. **Critical phase**: `INT`, `TERM`, `HUP` and `PIPE` ignored, output duplicated to `/var/log/w3panel-update.log`.
    `apt-get install --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold` of the
    package, with if needed `proftpd-mod-crypto`, `libnginx-mod-http-cache-purge`, `php<v>-sqlite3` (Adminer's PHP) and
-   `varnish-` (uninstallation). The `postinst` runs `w3panel-setup` again (migrations, synchronizations, services). Then
+   `varnish-` (uninstallation). The `postinst` runs `w3panel-setup` again (migrations, encryption of the secrets, synchronizations, services). Then
    `healthy` for the new version.
 6. **Success**: the distribution's Composer installed if missing (outside the transaction, a failure is only a warning).
 7. **Failure**: `systemctl stop w3panel w3panel-api w3paneld`, databases put back (`-journal`, `-wal`,
@@ -511,7 +511,9 @@ is the automatic one of an update that fails. After a successful update, `/var/l
 still contains the old package and the copy of the databases (until the next update).
 
 A manual rollback would consist of stopping the services, putting back the databases from `pre-update` with their owner and
-mode, then `apt-get install --allow-downgrades ./<old package>`, as step 7 does. **Not verified**: no
+mode, then `apt-get install --allow-downgrades ./<old package>`, as step 7 does. Putting these databases back is
+essential to go back to a version from before the secrets were encrypted: the old version cannot read the `enc:…` values
+(two-factor authentication refused, certificates no longer renewed, hosting providers unreachable). **Not verified**: no
 procedure for or test of this manual rollback exists in the repository. An old binary starts on a newer database
 as long as the differences are only extra tables, columns or indexes (`store.Check` classifies them as "info"), but the
 data written by the new version are not guaranteed.

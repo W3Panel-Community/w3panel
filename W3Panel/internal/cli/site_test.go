@@ -40,7 +40,7 @@ func TestSiteAdd(t *testing.T) {
 	for _, n := range []string{"Static", "Nodejs"} {
 		h.db.Exec(`INSERT INTO vhost_template (created_at, updated_at, name, template, type) VALUES ('2024-01-01 00:00:00', '2024-01-01 00:00:00', ?, 'server { {{server_name}} }', 1)`, n)
 	}
-	c := &sitecreate.Creator{Ops: &siteops.Ops{DB: h.db, Run: fake, VhostDir: t.TempDir(), PHPRoot: phpRoot, Now: func() time.Time { return h.now }},
+	c := &sitecreate.Creator{Ops: &siteops.Ops{DB: h.db, Run: fake, VhostDir: t.TempDir(), PHPRoot: phpRoot, Now: func() time.Time { return h.now }, Cipher: testCipher()},
 		ResourcesDir: res, BinDir: t.TempDir(), KeyBits: 1024, LookupUser: func(n string) bool { return n == "root" || n == "sysuser" }}
 
 	// --siteUser obligatoire, 6 à 12 caractères (G-341, G-357).

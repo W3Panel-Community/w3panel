@@ -38,7 +38,7 @@ func (p *Panel) certManager() *certs.Manager {
 	if p.Certs != nil {
 		return p.Certs
 	}
-	return &certs.Manager{DB: p.DB, Run: p.System, Now: p.Now, KeyBits: p.SiteKeyBits}
+	return &certs.Manager{DB: p.DB, Run: p.System, Now: p.Now, KeyBits: p.SiteKeyBits, Cipher: p.cipher()}
 }
 
 // certificatesURL renvoie l'adresse de la page des certificats du site.

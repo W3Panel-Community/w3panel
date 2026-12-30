@@ -19,17 +19,19 @@ var (
 
 // Messages des valeurs d'accès mal formées.
 const (
-	MsgHetznerToken      = "This API token is not valid: 64 letters and digits are expected, created in the Hetzner Cloud Console (Security > API Tokens), for example 9crEB30IharQZjZLa7DQEp1ktjysqYKoS24ClVZIxtrtQImooLgQImW5XOgiEmgZ."
-	MsgVultrKey          = "This API key is not valid: about 36 uppercase letters and digits are expected, shown in the Vultr customer portal (Account > API), for example LMU3HMCA4NBZ6NQ3H6HYRJ7L6Z2XFTQS87GZ."
-	MsgDOToken           = "This access token is not valid: a DigitalOcean personal access token is expected (API > Tokens), dop_v1_ followed by 64 hexadecimal characters, for example dop_v1_0123456789abcdef…."
-	MsgAWSAccessKey      = "This access key ID is not valid: 16 to 128 uppercase letters and digits are expected, for example AKIAIOSFODNN7EXAMPLE."
-	MsgAWSSecretKey      = "This secret access key is not valid: 20 to 128 letters, digits and the characters + / = are expected, for example wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY."
-	MsgGCEServiceAccount = "These service account keys are not valid: paste the whole JSON key file created in Google Cloud, for example {\"type\": \"service_account\", \"project_id\": \"…\", \"private_key\": \"-----BEGIN PRIVATE KEY-----…\", \"client_email\": \"…@….iam.gserviceaccount.com\", …}."
+	MsgHetznerToken = "This API token is not valid: 64 letters and digits are expected, created in the Hetzner Cloud Console (Security > API Tokens), for example 9crEB30IharQZjZLa7DQEp1ktjysqYKoS24ClVZIxtrtQImooLgQImW5XOgiEmgZ."
+	MsgVultrKey     = "This API key is not valid: about 36 uppercase letters and digits are expected, shown in the Vultr customer portal (Account > API), for example LMU3HMCA4NBZ6NQ3H6HYRJ7L6Z2XFTQS87GZ."
+	MsgDOToken      = "This access token is not valid: a DigitalOcean personal access token is expected (API > Tokens), dop_v1_ followed by 64 hexadecimal characters, for example dop_v1_0123456789abcdef…."
+	// MsgCredentialsUnreadable : le secret applicatif a changé (réinstallation, fichier perdu).
+	MsgCredentialsUnreadable = "The saved credentials can no longer be read: enter them again."
+	MsgAWSAccessKey          = "This access key ID is not valid: 16 to 128 uppercase letters and digits are expected, for example AKIAIOSFODNN7EXAMPLE."
+	MsgAWSSecretKey          = "This secret access key is not valid: 20 to 128 letters, digits and the characters + / = are expected, for example wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY."
+	MsgGCEServiceAccount     = "These service account keys are not valid: paste the whole JSON key file created in Google Cloud, for example {\"type\": \"service_account\", \"project_id\": \"…\", \"private_key\": \"-----BEGIN PRIVATE KEY-----…\", \"client_email\": \"…@….iam.gserviceaccount.com\", …}."
 )
 
 // tokenField : identifiant d'un seul jeton (Hetzner, Vultr, DigitalOcean).
 func tokenField(name, key, label, placeholder string, format *regexp.Regexp, msg string) []CredField {
-	return []CredField{{Name: name, Key: key, Label: label, Placeholder: placeholder, Mask: Mask, Audit: AuditMask, Format: format.MatchString, FormatMessage: msg}}
+	return []CredField{{Name: name, Key: key, Label: label, Placeholder: placeholder, Secret: true, Mask: Mask, Audit: AuditMask, Format: format.MatchString, FormatMessage: msg}}
 }
 
 // Specs : fournisseurs livrés, avec leurs vrais points d'accès. now : horloge des noms datés.
@@ -74,7 +76,7 @@ func Specs(now func() time.Time) []*Spec {
 			Creds: []CredField{
 				// L'identifiant de clé n'est pas secret : réaffiché tel quel, comme le PHP.
 				{Name: "accessKey", Key: "aws_access_key", Label: "AWS Access Key", Placeholder: "AKIAJPX1RHHVYWQ45NSA87", Audit: AuditMask, Format: awsAccessKeyRe.MatchString, FormatMessage: MsgAWSAccessKey},
-				{Name: "secretAccessKey", Key: "aws_secret_access_key", Label: "AWS Secret Access Key", Placeholder: "lubkWMvb5f46GWoniX7oYbh1wq7XP+LUObym+HG1", Mask: Mask, Audit: AuditMask,
+				{Name: "secretAccessKey", Key: "aws_secret_access_key", Label: "AWS Secret Access Key", Secret: true, Placeholder: "lubkWMvb5f46GWoniX7oYbh1wq7XP+LUObym+HG1", Mask: Mask, Audit: AuditMask,
 					Format: awsSecretKeyRe.MatchString, FormatMessage: MsgAWSSecretKey},
 			},
 			CredForm: "accessKeysForm", CredEvent: "AWS_ACCESS_KEYS_UPDATE",
@@ -91,7 +93,7 @@ func Specs(now func() time.Time) []*Spec {
 			Creds: []CredField{
 				// Clé JSON réaffichée sans private_key ni private_key_id ; absente du journal
 				// d'audit (le PHP n'y écrivait rien non plus).
-				{Name: "serviceAccountKeys", Key: "gce_service_account_keys", Label: "Service Account Keys", Textarea: true, Mask: MaskServiceAccount,
+				{Name: "serviceAccountKeys", Key: "gce_service_account_keys", Label: "Service Account Keys", Textarea: true, Secret: true, Mask: MaskServiceAccount,
 					Format: func(v string) bool { _, err := ParseServiceAccount(v); return err == nil }, FormatMessage: MsgGCEServiceAccount},
 			},
 			CredForm: "serviceAccountKeysForm", CredEvent: "GCE_SERVICE_ACCOUNTS_UPDATE",
@@ -128,4 +130,17 @@ func SpecFor(specs []*Spec, cloud string) *Spec {
 		}
 	}
 	return nil
+}
+
+// SecretKeys : clés de config des identifiants chiffrés en base (CredField.Secret).
+func SecretKeys() []string {
+	var out []string
+	for _, sp := range Specs(time.Now) {
+		for _, c := range sp.Creds {
+			if c.Secret {
+				out = append(out, c.Key)
+			}
+		}
+	}
+	return out
 }

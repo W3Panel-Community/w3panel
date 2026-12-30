@@ -255,7 +255,7 @@ Lecture et écriture en ligne de commande : `wpanelctl app:get:config-value '<cl
 | `w3panel_alerts_repeat_hours` | entier 1 à 168 ; 6 | intervalle de rappel d'un problème qui dure | Paramètres > Alerts |
 | `remote_backup_*` | voir ci-dessous | sauvegarde distante | Admin > Backups (`/admin/remote-backup`) |
 | `cloud` | `hetzner`, `vultr`, `do`, `aws`, `gce` ou vide | hébergeur de la machine (pages et tâches d'instantanés) | Instantanés (`/admin/cloud-snapshots`), `wpanelctl app:set:config-value` |
-| `hetzner_api_token`, `vultr_api_key`, `do_access_token`, `aws_access_key`, `aws_secret_access_key`, `gce_service_account_keys` | texte **en clair** (L120) | identifiants des fournisseurs | `/admin/<fournisseur>/settings` |
+| `hetzner_api_token`, `vultr_api_key`, `do_access_token`, `aws_access_key`, `aws_secret_access_key`, `gce_service_account_keys` | texte, chiffré (préfixe `enc:`) sauf `aws_access_key` | identifiants des fournisseurs | `/admin/<fournisseur>/settings` |
 | `<f>_automatic_snapshots` (`aws_automatic_images`), `<f>_snapshots_frequency` (`aws_images_frequency`), `<f>_snapshots_retention_period` (`aws_images_retention_period`), pour `hetzner`, `vultr`, `do`, `gce`, `zfs` | `1`/vide ; 1, 3, 6, 12, 24 (heures) ; 1, 3, 7, 14, 21, 30 (jours) | instantanés automatiques | idem ; ZFS : `/admin/cloud-snapshots` |
 | `timezone` | nom IANA | fuseau de la machine (appliqué par `hostadmin.SetTimezone`), aussi utilisé par la sauvegarde distante | Admin > Instance > Settings (`/admin/instance/settings`) |
 | `masquerade_address` | adresse IP ou nom | `MasqueradeAddress` de ProFTPD (`hostadmin.SetMasquerade`) | idem |
@@ -271,14 +271,15 @@ transaction à chaque enregistrement) : `storage_provider` (absent : sauvegarde 
 à la suppression d'un site), `bucket`, `region`, `access_key`, `secret_access_key` (chiffré), `space`,
 `space_endpoint`, `email`, `service_account` (chiffré), `authentication_method`, `host`, `user`, `port`, `password`
 (chiffré), `key_file`, `refresh_token` (chiffré), `age_recipient`, `host_key`. Les valeurs chiffrées portent le préfixe
-`enc:` ; une valeur en clair d'une ancienne version est chiffrée à la lecture suivante. `wpanelctl
+`enc:` ; une valeur en clair d'une ancienne version est chiffrée à la mise à jour (`w3panel db encrypt-secrets`). `wpanelctl
 remote-backup:key-file --path=…` réécrit `remote_backup_key_file`.
 
 ### État interne (jamais réglé à la main)
 
 | Clé | Écrit par | Rôle |
 |---|---|---|
-| `le_private_key` | `internal/certs` | clé du compte ACME (PEM), créée à la première émission |
+| `le_private_key` | `internal/certs` | clé du compte ACME (PEM, chiffré), créée à la première émission |
+| `secrets_cleaned_at` | `internal/app` | dernier nettoyage du fichier de la base par `w3panel db encrypt-secrets` ; effacée : nettoyage refait à la mise à jour suivante |
 | `instance_uid` | `internal/cloud` | 16 caractères hexadécimaux, étiquette des images et instantanés |
 | `w3panel_alerts_cursor` | `internal/alerts` | dernière notification traitée par l'envoi des alertes |
 | `monitor_oom_kill_last` | `internal/monitor` | dernier compteur `oom_kill` vu par `monitor:check` |

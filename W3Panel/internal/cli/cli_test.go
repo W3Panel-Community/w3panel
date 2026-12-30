@@ -377,3 +377,9 @@ func TestDatabaseCommands(t *testing.T) {
 		t.Fatalf("inconnue : %q", out)
 	}
 }
+
+// testCipher : chiffreur des essais (secret applicatif fixe).
+func testCipher() *secret.Cipher {
+	c, _ := secret.New([]byte("app-secret"))
+	return c
+}

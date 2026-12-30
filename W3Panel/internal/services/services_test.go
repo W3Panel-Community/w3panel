@@ -40,6 +40,10 @@ func TestBuildWithSecret(t *testing.T) {
 	if s.Databases == nil || s.Databases.Cipher == nil || s.Backup.Databases != s.Databases || s.Dumps.Databases != s.Databases {
 		t.Fatal("bases sans chiffrement ou non partagées")
 	}
+	// Clés des certificats chiffrées en base : création des sites, émission, reconstruction.
+	if s.Ops.Cipher == nil || s.Certs.Cipher == nil {
+		t.Fatal("clés des certificats sans chiffrement")
+	}
 	if s.ACMEDNS == nil || s.ACMEDNS.Cipher == nil || s.Certs.AutoDNS == nil || len(s.Ops.OnDelete) != 3 {
 		t.Fatalf("ACME-DNS : %+v, crochets %d", s.ACMEDNS, len(s.Ops.OnDelete))
 	}

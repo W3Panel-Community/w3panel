@@ -188,7 +188,8 @@ SFTP:
    (`writeSchedule`, `RenderCron`), as root through `system.WriteFile`;
 5. saving: all `remote_backup_*` keys are deleted then rewritten in a transaction
    (`store`). The four secrets (`secret_access_key`, `service_account`, `password`, `refresh_token`) are
-   encrypted with the `enc:` prefix; a plaintext value found on read (`Load`) is re-encrypted immediately.
+   encrypted with the `enc:` prefix; a plaintext value found on read (`Load`) is re-encrypted immediately
+   (already done by `w3panel db encrypt-secrets` at the update).
 
 Rendering of violations: `Violations` (messages per field, `""` for a global error); nothing is written as long
 as any remain.
@@ -415,8 +416,10 @@ registers the same routes for each of them (`internal/panel/cloud.go`).
 Other config keys: `cloud` (hosting provider of the machine, set in Settings > General or through
 `POST /admin/cloud-snapshots/provider`, `Service.SetCloud`) and `instance_uid` (16 hexadecimal characters created
 when first needed by `Service.InstanceUID`, which mark this panel's images). The hosting providers' credentials
-are stored **in plaintext** in the `config` table (L120); they are masked on display
-(`Mask`, `MaskServiceAccount`) and in the audit log (`AuditMask`).
+are encrypted with the application secret in the `config` table (`CredField.Secret`, `enc:` prefix), except
+`aws_access_key`, which is not secret; they are masked on display (`Mask`, `MaskServiceAccount`) and in the audit log
+(`AuditMask`). If they cannot be read (`app_secret` changed), they must be entered again: the settings page says so
+(`Settings.Unreadable`), and automatic snapshots fail with a notification (`ErrCredentialsUnreadable`).
 
 Default settings (`Service.Load`): frequency 12 h, retention 7 days. Values offered: `Frequencies`
 (1, 3, 6, 12, 24 h) and `Retentions` (1, 3, 7, 14, 21, 30 days).
@@ -568,8 +571,8 @@ See [limits-and-findings.md](../development/limits-and-findings.md):
 - L103, L204: backup and restore started from the panel run in its process; an abrupt
   shutdown leaves an unresolved restore;
 - L106, L184: exclusions limited to site folders; SFTP path taken from the server root;
-- L110, L111, L119, L120, L121: snapshot rotation, DigitalOcean volumes, GCE names, hosting provider
-  credentials in plaintext;
+- L110, L111, L119, L120, L121: snapshot rotation, DigitalOcean volumes, GCE names, `token_uri` of the
+  GCE key;
 - L164, L209, L108: ZFS, several storage providers and hosting provider APIs never tried for real;
 - L202: a deleted site cannot be restored (its archives remain listed);
 - L203: SFTP key read by `ssh-keyscan`, fingerprint to be compared by the administrator;

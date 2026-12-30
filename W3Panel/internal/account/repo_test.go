@@ -460,22 +460,22 @@ func TestEnableMFA(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ok, err := EnableMFA(ctx, s.DB, id, secret, "12345", *now); ok || err != nil {
+	if ok, err := s.EnableMFA(ctx, id, secret, "12345"); ok || err != nil {
 		t.Fatalf("code faux : %v %v", ok, err)
 	}
 	if u, _ := repo.ByID(ctx, id); u.MFA || u.MFASecret != "ANCIENSECRET" {
 		t.Fatalf("activation malgré le code faux : %+v", u)
 	}
-	if ok, err := EnableMFA(ctx, s.DB, id, secret, code, *now); !ok || err != nil {
+	if ok, err := s.EnableMFA(ctx, id, secret, code); !ok || err != nil {
 		t.Fatalf("code juste : %v %v", ok, err)
 	}
-	if u, _ := repo.ByID(ctx, id); !u.MFA || u.MFASecret != secret {
+	if u, _ := repo.ByID(ctx, id); !u.MFA || !strings.HasPrefix(u.MFASecret, "enc:") || strings.Contains(u.MFASecret, secret) {
 		t.Fatalf("activation : %+v", u)
 	}
 	if err := s.VerifyMFA(ctx, id, code, Client{IP: "192.0.2.1"}); !errors.Is(err, ErrBadMFACode) {
 		t.Fatalf("code d'activation réutilisé à la connexion : %v", err)
 	}
-	if ok, err := EnableMFA(ctx, s.DB, id, secret, code, *now); ok || !errors.Is(err, ErrMFAAlreadyEnabled) {
+	if ok, err := s.EnableMFA(ctx, id, secret, code); ok || !errors.Is(err, ErrMFAAlreadyEnabled) {
 		t.Fatalf("seconde activation : %v %v", ok, err)
 	}
 }

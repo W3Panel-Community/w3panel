@@ -67,7 +67,7 @@ func certEnv(t *testing.T) (*env, *system.Fake, *[]string, map[string]string) {
 	e.p.System = run
 	var domains []string
 	fail := map[string]string{}
-	e.p.Certs = &certs.Manager{DB: e.p.DB, Run: run, Now: time.Now, KeyBits: 1024,
+	e.p.Certs = &certs.Manager{DB: e.p.DB, Run: run, Now: time.Now, KeyBits: 1024, Cipher: testCipher(),
 		NewIssuer: func(staging bool, _ crypto.Signer) certs.Issuer {
 			if staging {
 				return nil

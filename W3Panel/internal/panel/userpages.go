@@ -212,7 +212,7 @@ func (p *Panel) enableMFA(w http.ResponseWriter, r *http.Request) {
 		if code == "" {
 			f.Field("mfaCode").Errors = append(f.Field("mfaCode").Errors, validate.MsgNotNull)
 		} else {
-			ok, err := account.EnableMFA(ctx, p.DB, u.ID, secret, code, p.Now())
+			ok, err := p.Accounts.EnableMFA(ctx, u.ID, secret, code)
 			switch {
 			case errors.Is(err, account.ErrMFAAlreadyEnabled):
 				http.Redirect(w, r, "/security", http.StatusFound)

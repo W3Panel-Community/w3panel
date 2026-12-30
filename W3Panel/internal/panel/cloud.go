@@ -102,6 +102,9 @@ func (p *Panel) cloudSettings(sp *cloud.Spec) http.HandlerFunc {
 		url := "/admin/" + sp.Cloud + "/settings"
 		cf, sf, autoField, plural := cloudForms(sp, st)
 		s := session.From(ctx)
+		if st.Unreadable && r.Method != http.MethodPost {
+			cf.Errors = append(cf.Errors, p.translator(r)(cloud.MsgCredentialsUnreadable))
+		}
 		if r.Method == http.MethodPost {
 			switch {
 			case len(sp.Creds) > 0 && cf.Submitted(r) && cf.Bind(r, s.ValidCSRF):
@@ -277,6 +280,10 @@ func (p *Panel) cloudSnapshotCreate(sp *cloud.Spec) http.HandlerFunc {
 		s := session.From(ctx)
 		settingsURL := "/admin/" + sp.Cloud + "/settings"
 		prov, err := p.Cloud.Provider(ctx, sp)
+		if errors.Is(err, cloud.ErrCredentialsUnreadable) {
+			http.Redirect(w, r, settingsURL, http.StatusFound) // la page des réglages dit de le ressaisir
+			return
+		}
 		if err != nil {
 			p.renderInternalError(w, r, err)
 			return

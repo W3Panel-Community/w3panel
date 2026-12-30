@@ -175,7 +175,7 @@ func serve(ctx context.Context, cfg *config.Config, version string, logw io.Writ
 		Tasks:           settings.Tasks,
 		DB:              db,
 		Sessions:        sessions,
-		Accounts:        &account.Service{DB: db, Limiter: loginLimiter, Now: time.Now, Exempt: loginExceptions.Contains},
+		Accounts:        &account.Service{DB: db, Limiter: loginLimiter, Now: time.Now, Cipher: cipher, Exempt: loginExceptions.Contains},
 		LoginExceptions: loginExceptions,
 		View:            engine,
 		Log:             log,

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"w3panel/internal/auth"
+	"w3panel/internal/secret"
 	"w3panel/internal/store"
 	"w3panel/internal/validate"
 )
@@ -90,14 +91,20 @@ var ErrMFAAlreadyEnabled = errors.New("double authentification déjà active")
 // authentification avec ce secret, dans une transaction. Le PHP réutilisait le secret créé
 // avec le compte, jamais renouvelé : un secret vu une fois (désactivation puis réactivation,
 // sauvegarde de la base) restait valable. Le pas TOTP accepté est enregistré : le même code
-// ne sert pas une seconde fois à la connexion. Renvoie false si le code est faux.
-func EnableMFA(ctx context.Context, db *store.DB, userID int64, secret, code string, now time.Time) (bool, error) {
-	slice, ok := auth.VerifyTOTP(secret, code, now, 0)
+// ne sert pas une seconde fois à la connexion. Le secret est chiffré par le secret applicatif
+// avant d'entrer en base. Renvoie false si le code est faux.
+func (s *Service) EnableMFA(ctx context.Context, userID int64, totp, code string) (bool, error) {
+	now := s.Now()
+	slice, ok := auth.VerifyTOTP(totp, code, now, 0)
 	if !ok {
 		return false, nil
 	}
-	err := db.InTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `UPDATE user SET mfa = 1, mfa_secret = ?, updated_at = ? WHERE id = ? AND mfa = 0`, secret, store.FormatTime(now), userID)
+	sealed, err := secret.Seal(s.Cipher, totp) // hors de la transaction : calcul long
+	if err != nil {
+		return false, err
+	}
+	err = s.DB.InTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `UPDATE user SET mfa = 1, mfa_secret = ?, updated_at = ? WHERE id = ? AND mfa = 0`, sealed, store.FormatTime(now), userID)
 		if err != nil {
 			return err
 		}

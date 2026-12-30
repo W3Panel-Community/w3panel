@@ -12,6 +12,7 @@ import (
 	"w3panel/internal/form"
 	"w3panel/internal/i18n"
 	"w3panel/internal/pagecache"
+	"w3panel/internal/secret"
 	"w3panel/internal/session"
 	"w3panel/internal/site"
 	"w3panel/internal/sitecreate"
@@ -237,9 +238,17 @@ func (p *Panel) renderSiteSettings(w http.ResponseWriter, r *http.Request, s *si
 // settingsHandler traite un formulaire lié ; true si la réponse est écrite (redirection).
 type settingsHandler func(w http.ResponseWriter, r *http.Request, s *site.Site, f *form.Form) bool
 
+// cipher : chiffreur des secrets en base, celui des mots de passe SQL (nil : non configuré).
+func (p *Panel) cipher() *secret.Cipher {
+	if p.Databases == nil {
+		return nil
+	}
+	return p.Databases.Cipher
+}
+
 // siteOperations renvoie le service des opérations sur les sites (vhost, PHP, permissions).
 func (p *Panel) siteOperations() *siteops.Ops {
-	ops := &siteops.Ops{DB: p.DB, Run: p.System, VhostDir: p.VhostDir, PHPRoot: p.PHPDir, Now: p.Now,
+	ops := &siteops.Ops{DB: p.DB, Run: p.System, VhostDir: p.VhostDir, PHPRoot: p.PHPDir, Now: p.Now, Cipher: p.cipher(),
 		OnDelete: []siteops.DeleteHook{p.acmeDNSService().SiteDeleted}} // G-202
 	// Cache de pages : zone retirée avec le site (todo_cache-nginx.md).
 	ops.OnDelete = append(ops.OnDelete, (&pagecache.Service{Ops: ops}).SiteDeleted, sitestaging.SiteDeleted(p.DB))

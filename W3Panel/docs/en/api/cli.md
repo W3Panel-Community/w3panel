@@ -262,6 +262,7 @@ w3panel [--config FILE] <command>
 | `tls selfsigned --cert F --key F [--host H]… [--days N] [--force]` | writes a self-signed certificate (3650 days by default, key at 0640); refuses to overwrite without `--force`; does not read the configuration | 0, 1, 2 |
 | `db check` | compares the database schema to the expected schema (read-only) | 0 compliant, 1 error, 2 drift or pending migrations |
 | `db migrate [--create]` | applies the migrations; `--create` creates a missing database | 0, 1, 2 (partial schema) |
+| `db encrypt-secrets` | encrypts the secrets written in plain text by an earlier version, then cleans the database file; run by the update, can be run again | 0, 1 |
 | `db backup [--dir D] [--keep N]` | consistent copy of the panel database (and of the API database in `D/api`); default `/opt/w3panel/backups`, 3 copies; failure notified | 0, 1, 2 (usage) |
 | `db snapshot --dir D` | copy of the panel and API databases without stopping the services (update with rollback) | 0, 1, 2 |
 | `db register-server --user U [--engine mysql\|postgresql] [--host H] [--port P] [--check] [--update] < password` | registers a SQL server (test connection, encrypted password, read from standard input); `--check`: 0 if it is already registered; `--update`: replaces the password | 0, 1, 2 |

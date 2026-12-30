@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"w3panel/internal/phpfpm"
+	"w3panel/internal/secret"
 	"w3panel/internal/site"
 	"w3panel/internal/siteops"
 	"w3panel/internal/stagingname"
@@ -88,7 +89,8 @@ func setup(t *testing.T) fixture {
 	os.WriteFile(filepath.Join(bin, "python3.11"), nil, 0o755)
 	fake := &system.Fake{Responses: map[string]system.FakeResponse{}}
 	users := map[string]bool{"root": true}
-	ops := &siteops.Ops{DB: db, Run: fake, VhostDir: t.TempDir(), PHPRoot: phpRoot, FPMDir: phpRoot,
+	cipher, _ := secret.New([]byte("app-secret"))
+	ops := &siteops.Ops{DB: db, Run: fake, VhostDir: t.TempDir(), PHPRoot: phpRoot, FPMDir: phpRoot, Cipher: cipher,
 		Now: func() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }, PortInUse: func(p int) bool { return p == 9999 }}
 	// Dossiers des fichiers au nom des comptes (AM-16) : vides, propres à l'essai.
 	sysDirs := []string{filepath.Join(t.TempDir(), "cron.d"), filepath.Join(t.TempDir(), "logrotate.d")}

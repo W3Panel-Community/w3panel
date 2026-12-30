@@ -116,6 +116,10 @@ Filling it therefore does not clear current blocks as long as other keys remain.
 sends every request to `/login/mfa` (except `/logout`) until the code is validated. The enrollment QR code
 is generated server-side as SVG (`internal/qrcode`), with no external service.
 
+The secret is encrypted in the database with `app_secret` and decrypted only when a code is checked
+(`Service.VerifyMFA`), after the limiter. If it cannot be read (`app_secret` changed or missing), the login is refused,
+never accepted without a code: `wpanelctl user:disable:mfa --userName=…`, as root, gives access back.
+
 ### 2.4 Sessions and cookies
 
 `internal/session`:
@@ -373,7 +377,7 @@ if it carries a single valid address. This address is used by the limiter, the a
 | Secret | Storage | Protection | Code |
 |---|---|---|---|
 | `app_secret` | `/etc/w3panel/app_secret`, root:wpanel 0640, created by `w3panel-setup` | refused at startup if world-readable or empty; never logged | `config.Config.LoadSecret` |
-| Passwords of the SQL servers, the sites' SQL users, SMTP, webhook, ACME-DNS accounts, remote backup secrets | panel database | encrypted with `app_secret` in defuse v2 format: PBKDF2-SHA256 (100,000 iterations), HKDF, AES-256-CTR, HMAC-SHA256 | `internal/secret/defuse.go` |
+| Passwords of the SQL servers, the sites' SQL users, SMTP, webhook, ACME-DNS accounts, remote backup secrets, Git SSH keys, accounts' TOTP secret, private keys of the sites' certificates, ACME account key, hosting providers' credentials | panel database | encrypted with `app_secret` in defuse v2 format: PBKDF2-SHA256 (100,000 iterations), HKDF, AES-256-CTR, HMAC-SHA256 | `internal/secret/defuse.go`, `seal.go` |
 | Panel passwords | table `user` | Argon2id (§2.1) | `internal/auth/password.go` |
 | Session identifiers | table `w3panel_session` | SHA-256 of the identifier | `internal/session` |
 | API keys, MCP tokens | API database, table `w3panel_mcp_token` | SHA-256 of the 256-bit secret, shown only once | `internal/api/apikey`, `internal/modules/mcp/token.go` |
@@ -471,9 +475,9 @@ a hint of them.
 
 Findings made while checking the code for this document:
 
-- The TOTP secret is kept **in plain text** in `user.mfa_secret` (`account.Service`, `internal/account/settings.go`),
-  unlike the other reversible secrets, which are encrypted with `app_secret`. Anyone who reads `db.sq3` (`wpanel` account,
-  database backups) can produce codes.
+- Encrypting the secrets in the database protects a copy of the database that leaves the server **alone**. It does not
+  protect against a compromised `wpanel` or root account, nor a full image of the server: `app_secret` is there too.
+  Database copies made before the conversion keep their secrets in plain text (L398).
 - Panel login **failures** are not recorded in the `event` table (only a successful `LOGIN` is); they
   only leave an access line `POST /login` and the limiter's in-memory state, lost on restart.
 - The Swagger UI page of `/api/docs/` allows `style-src 'unsafe-inline'` (`internal/api/openapi.go`); the rest of the
@@ -490,7 +494,5 @@ a SHA-256 checksum (`packaging/release-site/install`).
 
 These points are not implemented; they are proposed in light of the findings in §11.
 
-- **Recommendation**: encrypt `user.mfa_secret` with `app_secret` (`internal/secret`), like the other reversible
-  secrets.
 - **Recommendation**: record login failures and limiter blocks in the audit log, for
   after-the-fact analysis.

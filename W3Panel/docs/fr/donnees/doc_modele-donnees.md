@@ -104,6 +104,8 @@ module git, migration 4 (publication) : appliquée
 
 Base déjà à jour : `base à jour`.
 
+**Conversion des secrets** : `w3panel db encrypt-secrets` (`app.DBEncryptSecrets`) chiffre les secrets écrits en clair par une version d'avant (§9), puis nettoie le fichier de la base (`PRAGMA secure_delete`, `VACUUM`), où SQLite laisse les anciennes valeurs dans ses pages libres. `w3panel-setup` la lance à chaque mise à jour, après les migrations, panneau et API arrêtés, et aussi pendant `w3panel-rebuild` (reprise d'un serveur avec une base ancienne). Elle n'est pas une migration : elle a besoin de `app_secret`. Chaque valeur est relue avant de remplacer l'ancienne ; une valeur déjà chiffrée est passée ; coupée, elle reprend au passage suivant. Codes : 0, 1 (les valeurs restées en clair restent lisibles). Le nettoyage n'est refait qu'après une conversion (repère `config.secrets_cleaned_at`). Durée mesurée sur un poste de développement : 40 s pour 300 certificats, 0,1 s quand il n'y a rien à faire.
+
 ### 3.2 Liste des migrations
 
 | Version | Nom | Objet |
@@ -258,7 +260,7 @@ Suppression d'un site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`) :
 
 | Table | Rôle | Colonnes (hors `id`, dates) | Clés, index, relations |
 |---|---|---|---|
-| `user` | comptes du panneau | `timezone_id` INTEGER → timezone (cascade) ; `user_name` VARCHAR(64) NN ; `first_name`, `last_name` VARCHAR(64) NN ; `email` VARCHAR(128) NN ; `password` VARCHAR(255) NN (hachage Argon2id ; bcrypt encore vérifié) ; `role` VARCHAR(255) NN (`ROLE_ADMIN`, `ROLE_SITE_MANAGER`, `ROLE_USER` = client, `internal/account/account.go`) ; `mfa` BOOLEAN NN ; `mfa_secret` VARCHAR(64) NN ; `status` BOOLEAN NN (actif) | UNIQUE `user_name`, `email`, `mfa_secret` ; index `timezone_id` |
+| `user` | comptes du panneau | `timezone_id` INTEGER → timezone (cascade) ; `user_name` VARCHAR(64) NN ; `first_name`, `last_name` VARCHAR(64) NN ; `email` VARCHAR(128) NN ; `password` VARCHAR(255) NN (hachage Argon2id ; bcrypt encore vérifié) ; `role` VARCHAR(255) NN (`ROLE_ADMIN`, `ROLE_SITE_MANAGER`, `ROLE_USER` = client, `internal/account/account.go`) ; `mfa` BOOLEAN NN ; `mfa_secret` VARCHAR(64) NN (chiffré) ; `status` BOOLEAN NN (actif) | UNIQUE `user_name`, `email`, `mfa_secret` ; index `timezone_id` |
 | `user_sites` | sites d'un client | `user_id` → user (cascade) ; `site_id` → site (cascade) | PK (`user_id`, `site_id`) ; index sur chaque colonne. Règle « un seul client par site » appliquée par le code (`internal/account/manage.go`), pas par le schéma |
 | `timezone` | fuseaux horaires (données initiales) | `name` VARCHAR(255) NN | UNIQUE `name` |
 | `w3panel_session` | sessions web | `id_hash` TEXT PK (SHA-256 de l'identifiant de session : une copie de la base ne permet pas de reprendre une session) ; `data` TEXT NN (JSON, dont `uid`) ; `created_at`, `last_seen_at` INTEGER NN (secondes Unix) | index `last_seen_at` |
@@ -302,13 +304,13 @@ Suppression d'un site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`) :
 
 | Table | Rôle | Colonnes | Clés, index |
 |---|---|---|---|
-| `certificate` | certificats d'un site | `site_id` → site (cascade) ; `uid` VARCHAR(64) NN ; `expires_at` DATETIME NN ; `default_certificate` BOOLEAN NN ; `type` VARCHAR(64) NN (`1` auto-signé, `2` Let's Encrypt, `3` importé) ; `csr` CLOB ; `private_key` CLOB NN (PEM) ; `certificate` CLOB NN ; `certificate_chain` CLOB ; `challenge_type` VARCHAR(16) (NULL : HTTP-01 ; `dns-01`) ; dates | UNIQUE `uid` ; index `site_id` ; `site.certificate_id` désigne le certificat actif |
+| `certificate` | certificats d'un site | `site_id` → site (cascade) ; `uid` VARCHAR(64) NN ; `expires_at` DATETIME NN ; `default_certificate` BOOLEAN NN ; `type` VARCHAR(64) NN (`1` auto-signé, `2` Let's Encrypt, `3` importé) ; `csr` CLOB ; `private_key` CLOB NN (PEM, chiffré) ; `certificate` CLOB NN ; `certificate_chain` CLOB ; `challenge_type` VARCHAR(16) (NULL : HTTP-01 ; `dns-01`) ; dates | UNIQUE `uid` ; index `site_id` ; `site.certificate_id` désigne le certificat actif |
 | `w3panel_dns_order` | commande DNS-01 manuelle ouverte (une par site) | `site_id` → site (cascade) ; `domains`, `order_url`, `challenges` (JSON) TEXT NN ; `expires_at` DATETIME ; `status` VARCHAR(16) NN (`pending`, `invalid`) ; `renew_certificate_id` → certificate (null) ; `last_error` TEXT ; dates | UNIQUE `site_id` |
 | `w3panel_certificate_order` | commandes demandées par une personne (limite par site) | `site_id` → site (cascade) ; `created_at` | index (`site_id`, `created_at`) |
 | `w3panel_acmedns_account` | comptes ACME-DNS d'un site | `site_id` → site (cascade) ; `record_name` VARCHAR(255) NN ; `username` VARCHAR(64) NN ; `password` TEXT NN (chiffré) ; `subdomain` VARCHAR(64) NN ; `fulldomain` VARCHAR(255) NN ; `cname_ok` INTEGER NN DEFAULT 0 ; `cname_checked_at` DATETIME ; `created_at` | UNIQUE (`site_id`, `record_name`) |
 | `w3panel_acmedns_panel_account` | compte ACME-DNS du domaine du panneau | mêmes colonnes, sans `site_id` | UNIQUE `record_name` |
 
-La clé du compte ACME est dans `config.le_private_key` (PEM, générée à la première émission, `certs.Manager.AccountKey`). Détail : [../modules/doc_certificats.md](../modules/doc_certificats.md).
+La clé du compte ACME est dans `config.le_private_key` (PEM chiffré, générée à la première émission, `certs.Manager.AccountKey`). Détail : [../modules/doc_certificats.md](../modules/doc_certificats.md).
 
 ### 7.6 Bases SQL des sites
 
@@ -399,12 +401,14 @@ Chiffrement : `internal/secret` (format Defuse v2, mode mot de passe : PBKDF2-SH
 | authentification HTTP d'un site | `basic_auth.password` | haché |
 | secrets des clés d'API et des jetons MCP | `api_key.secret_hash`, `w3panel_mcp_token.secret_hash` | SHA-256 seul (secret aléatoire de 256 bits) |
 | identifiant de session | `w3panel_session.id_hash` | SHA-256 |
-| **clé privée des certificats des sites** | `certificate.private_key` | **en clair** (PEM) |
-| **clé du compte ACME** | `config.le_private_key` | **en clair** (PEM) |
-| **secret TOTP des comptes** | `user.mfa_secret` | **en clair** |
-| **identifiants des fournisseurs cloud** | `config` (`hetzner_api_token`, `aws_secret_access_key`…) | **en clair** (L120) |
+| clé privée des certificats des sites | `certificate.private_key` | chiffrée, préfixe `enc:` (`certs.Manager`, `sitecreate`) ; en clair dans `/etc/nginx/ssl-certificates` (root, 0600) |
+| clé du compte ACME | `config.le_private_key` | chiffrée, préfixe `enc:` (`certs.Manager.AccountKey`) |
+| secret TOTP des comptes | `user.mfa_secret` | chiffré, préfixe `enc:` (`account.Service`) ; la valeur d'un compte sans double authentification est en clair et ne sert jamais |
+| identifiants des fournisseurs cloud | `config` (`hetzner_api_token`, `aws_secret_access_key`…) | chiffrés, préfixe `enc:` (`cloud.Service`) ; `aws_access_key`, qui n'est pas secret, reste en clair |
 
-Les copies de la base (`db backup`, `db snapshot`, archive système) contiennent donc ces données en clair : elles sont écrites en 0600 et l'archive système est chiffrée par `age` quand une clé publique est réglée.
+Préfixe `enc:` (`secret.Seal`, `secret.Open`) : une valeur sans préfixe vient d'une version d'avant et se lit en clair, jusqu'à `db encrypt-secrets` (§3). Sans `app_secret`, rien n'est écrit en clair : l'opération échoue.
+
+Les copies de la base (`db backup`, `db snapshot`) sont écrites en 0600 et ne livrent pas ces secrets sans `app_secret`, sauf celles faites avant la conversion (L398). L'archive système contient la base **et** `app_secret` : elle est toujours chiffrée par `age`, et n'est pas faite sans clé publique réglée.
 
 ## 10. Transactions, verrous et accès concurrents
 
@@ -483,12 +487,14 @@ Aucune commande ne restaure une base : c'est une opération manuelle. D'après l
 systemctl stop w3panel w3panel-api w3paneld
 install -o wpanel -g wpanel -m 0600 /opt/w3panel/backups/db-20261208-041500.sq3 /opt/w3panel/htdocs/app/data/db.sq3
 runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db migrate
+runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db encrypt-secrets
 runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db check
 systemctl start w3paneld w3panel
 ```
 
 - Une copie plus ancienne que le binaire est remise à niveau par `db migrate` ; le panneau refuse de démarrer tant qu'une migration est en attente.
-- Les valeurs chiffrées ne sont lisibles qu'avec le même `/etc/w3panel/app_secret`.
+- Une copie d'avant le chiffrement des secrets les remet en clair : ils restent lisibles, `db encrypt-secrets` les chiffre.
+- Les valeurs chiffrées ne sont lisibles qu'avec le même `/etc/w3panel/app_secret` (sinon : L266).
 - Remettre la base ne remet pas l'état du système (comptes, vhosts, pools) : un site créé ou supprimé après la copie devient incohérent. `wpanelctl tasks:check` signale les restes sans site en base (« Leftovers of interrupted site operations »).
 - **Non vérifié** : cette restauration à la main n'a pas d'essai automatisé ; le retour arrière de la mise à jour (qui remet les copies de `db snapshot`) est décrit dans [../installation/doc_installation.md](../installation/doc_installation.md#revenir-à-une-version-précédente) (limites : L239).
 
