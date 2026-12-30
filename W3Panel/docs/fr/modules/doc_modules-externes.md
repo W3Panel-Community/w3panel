@@ -4,7 +4,7 @@
 
 > **Disponible à partir de la 0.60.0.** Où trouver le code : paquets et catalogue signé dans `internal/extmodule`, opérations root dans `internal/rootop/extmodule.go`, onglet « Modules externes » et page Configuration dans `internal/extmanage` et `internal/panel` (`extmodules.go`, `extconfig.go`), pages des modules dans `internal/extpage` et `internal/panel/extpages.go`, socket des capacités dans `internal/extmodule/host`, routes d'API dans `internal/api/routes/extmodules.go`, outil de l'éditeur dans `cmd/w3panel-modtool` et `internal/modtool`. Premier module : [Dolibarr](doc_dolibarr.md).
 
-Le protocole entre le panneau et un module est décrit dans [docs/fr/modules/doc_modules-externes-protocole.md](doc_modules-externes-protocole.md). Les modules compilés dans W3Panel (Git, Console, MCP) sont décrits dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
+Le protocole entre le panneau et un module est décrit dans [docs/fr/modules/doc_modules-externes-protocole.md](doc_modules-externes-protocole.md). Les modules compilés dans W3Panel (Git, Console, MCP, Staging) sont décrits dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
 
 ## Sommaire
 
@@ -36,7 +36,7 @@ Le protocole entre le panneau et un module est décrit dans [docs/fr/modules/doc
 
 Seuls les modules **officiels** sont acceptés : ceux du dépôt de W3Panel, signés par sa clé. Il n'y a pas de dépôt tiers, et aucun moyen d'en ajouter un. Un paquet non signé ne s'installe qu'en ligne de commande, par root, pour le développement (§12).
 
-Un module externe ne peut pas porter le nom d'un module intégré (`git`, `console`, `mcp`). Les deux familles partagent donc les mêmes adresses (§11).
+Un module externe ne peut pas porter le nom d'un module intégré (`git`, `console`, `mcp`, `staging`). Les deux familles partagent donc les mêmes adresses (§11).
 
 ## 2. Principes de sécurité
 

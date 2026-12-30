@@ -10,10 +10,7 @@ described in [certificates.md](certificates.md), the web application firewall an
 operations (`w3panel-root`, `internal/rootop`, `internal/system`) in
 [root-system.md](root-system.md).
 
-Existing documents to read alongside this one (checked against the code, discrepancies reported in §4):
-[docs/en/architecture/flows.md](../architecture/flows.md) (step-by-step creation, commands and SQL),
-[docs/en/modules/sites.md](sites.md) (associated domains, "Make primary"),
-[docs/en/modules/sites.md](sites.md) (suspension).
+To read alongside this one: [flows.md](../architecture/flows.md) (creation of a site step by step).
 
 Contents:
 
@@ -65,7 +62,7 @@ Example: domain `exemple.fr`, account `exemplefr`, PHP 8.3. `<key>` is the name 
 
 The site does not depend on the panel to serve: nginx, the PHP-FPM unit and the gates are site-specific units in
 `/etc/systemd/system`, which only start programs from the distribution (except the port-mode gate, L365). The
-path of a request is detailed in §7 of [docs/en/architecture/flows.md](../architecture/flows.md).
+exchanges between processes are in [flows.md](../architecture/flows.md#communication-flows).
 
 ### 1.3 File names: `FileKey` and `FPMKey`
 
@@ -175,7 +172,7 @@ proxies, default limits) take the lock site by site. Every vhost rewrite rereads
 site from the database (`Ops.VhostSite`): associated domains, basic auth, blocked robots and addresses, web
 application firewall, login limit, cache, suspension.
 
-**Suspension** (`siteops.Ops.Suspend`, `Reactivate`, [docs/en/modules/sites.md](sites.md)). The vhost is
+**Suspension** (`siteops.Ops.Suspend`, `Reactivate`). The vhost is
 rewritten with `vhost.SuspendedBlock` at the start of each `server` block (`return 503`, page
 `/usr/share/w3panel/suspended/index.html`, ACME challenge let through); the saved template is not modified.
 `suspended_at` and `suspended_by` are written afterwards; the state of the site's uptime probe
@@ -449,8 +446,7 @@ name under it belongs to another site; an exact name is refused if another site'
 | `Aliases(ctx, q, siteID)` | `[]Alias{Name, Redirect}` |
 | `Querier` | `*sql.DB`, `*store.DB` or `*sql.Tx`: the check is redone within the write transaction |
 
-Wildcards are only allowed if ACME-DNS is active (`siteops.Ops.WildcardsAllowed`). Detailed behavior:
-[docs/en/modules/sites.md](sites.md).
+Wildcards are only allowed if ACME-DNS is active (`siteops.Ops.WildcardsAllowed`).
 
 ### 2.6 `internal/sitenames`: switching files to the account name
 
@@ -776,15 +772,6 @@ ExecReload=/bin/kill -USR2 $MAINPID
 | `w3panel-adminer-sqlite@.service` | account | site account | Adminer for linked SQLite databases; see [sql-databases.md](sql-databases.md) |
 
 ## 4. Discrepancies found and known limits
-
-**Existing documentation lagging behind the code** (as of Dec. 8, 2026, version 0.40.2):
-
-- [docs/en/architecture/flows.md](../architecture/flows.md) §6 shows a pool that starts with `[exemple.fr]`: a site
-  created today has `FPMByAccount` true, its pool starts with `[exemplefr]` and is named
-  `/etc/w3panel/php-fpm/8.3/exemplefr.conf` (the text of §6 does cite this path).
-- The same document does not mention, in the list of commands, the user slice limits and the disk threshold set
-  right after the account, the creation of the log files and of the `~/logs/nginx` link, the application gate, or
-  `w3panel-root unit write` before `service enable-now`.
 
 **Code comments at odds with the code** (to be fixed in the code, not here):
 

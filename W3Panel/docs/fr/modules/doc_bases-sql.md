@@ -354,7 +354,7 @@ Client FastCGI minimal (rôle « responder »), car la bibliothèque standard n'
 
 ## 9. internal/sitesqlite
 
-Bases SQLite3 **existantes** liées à un site (G-407, G-408). Le panneau ne crée, ne copie, ne déplace ni ne supprime jamais le fichier. Le fonctionnement vu de l'utilisateur est décrit dans [docs/fr/modules/doc_bases-sql.md](doc_bases-sql.md), conforme au code.
+Bases SQLite3 **existantes** liées à un site (G-407, G-408). Le panneau ne crée, ne copie, ne déplace ni ne supprime jamais le fichier.
 
 | Élément | Rôle |
 |---|---|
@@ -417,7 +417,7 @@ Ressource `/databases` (`internal/api/routes/databases.go`, portées `databases:
 
 ### Module MCP
 
-Outils de bases du module MCP (`internal/modules/mcp/sitetools.go`, servis par le type `siteDatabases` de `internal/panel/modulesite.go`) : création de base et d'utilisateur, lecture (`QueryData`), modification (`ExecuteData`, après copie de la base), modification des tables (`ExecuteTables`, après copie) et suppression (après copie). Voir [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md) et [doc_modules-optionnels.md](doc_modules-optionnels.md).
+Outils de bases du module MCP (`internal/modules/mcp/sitetools.go`, servis par le type `siteDatabases` de `internal/panel/modulesite.go`) : création de base et d'utilisateur, lecture (`QueryData`), modification (`ExecuteData`, après copie de la base), modification des tables (`ExecuteTables`, après copie) et suppression (après copie). Accès de jeton exigé par chaque outil : [doc_modules-optionnels.md](doc_modules-optionnels.md), §7.
 
 ## 11. Paramètres
 

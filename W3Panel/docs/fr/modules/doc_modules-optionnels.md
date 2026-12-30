@@ -4,7 +4,7 @@
 
 Un module est un paquet Go compilé dans les binaires de W3Panel. Il est désactivé par défaut et ne parle au cœur que par un contrat (`internal/module`). Quatre modules existent : Git (`internal/modules/git`), Console (`internal/modules/console`), MCP (`internal/modules/mcp`) et Staging (`internal/modules/staging`, décrit dans [doc_staging.md](doc_staging.md)).
 
-Ce document décrit le contrat, la façon dont le cœur le met en œuvre, la façon d'écrire un nouveau module, puis l'architecture interne des modules Git, Console et MCP. L'usage côté administrateur est décrit dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md), [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md) et [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md).
+Ce document décrit le contrat, la façon dont le cœur le met en œuvre, la façon d'écrire un nouveau module, puis l'architecture interne des modules Git, Console et MCP. L'usage, écran par écran, est dans le guide utilisateur ([w3panel.io](https://w3panel.io/guide/fr/discover/introduction)).
 
 ## Sommaire
 
@@ -272,8 +272,6 @@ Règles :
 
 ## 5. Module Git
 
-Usage, sécurité et limites : [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md). Ce document est en retard sur le code pour la publication vers le dépôt du client (§8).
-
 ### Rôle
 
 Relier un dossier d'un site à un dépôt Git distant (GitHub, GitLab, Bitbucket ou serveur personnel), le cloner ou le reprendre, mettre le site à jour en avance rapide, revenir en arrière, changer de branche, lancer des commandes après une mise à jour. Il gère aussi un dépôt local du dossier du site (add, commit, retour arrière local) et la publication de ses commits vers le dépôt du client (push, pull). Programmes requis : `/usr/bin/git` (paquet `git`) et `/usr/bin/ssh` (`openssh-client`). Onglet : `Tab{Key: "git", Page: "git"}`. Présent dans les trois binaires.
@@ -339,8 +337,6 @@ Le test `TestNoDestructiveGit` (`gitexec/update_test.go`) parcourt le code et re
 
 ## 6. Module Console
 
-Usage, réglages et confinement : [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md). Ce document a été comparé au code (limites par défaut, bornes, propriétés de l'unité, événements) : il est exact.
-
 ### Rôle
 
 Ouvrir un terminal Bash dans le navigateur, sous le compte du site, dans une unité systemd transitoire confinée. Programmes requis : `systemd-run` (paquet `systemd`) et `bash`. Aucune migration : les sessions sont en mémoire du panneau. Présent dans `w3panel` et `w3panel-root`.
@@ -360,8 +356,6 @@ Ouvrir un terminal Bash dans le navigateur, sous le compte du site, dans une uni
 Le JavaScript du terminal est `web/src/console.js`, chargé à la demande par `web/src/main.js` quand la page contient `[data-console]`, avec `web/src/xterm.js`.
 
 ## 7. Module MCP
-
-Usage, outils, sécurité et suivi : [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md). Ce document a été comparé au code (préfixe et durées des jetons, limites, corps maximal, révocation qui efface le jeton) : il est exact. Il présente la section 4.4 avant la 4.1, ce qui n'est qu'une question d'ordre.
 
 ### Rôle
 
@@ -385,14 +379,82 @@ Donner à un client MCP (Claude Code, Cursor, VS Code…) l'accès à un seul si
 
 Tables : `w3panel_mcp_token` (colonne `read_only` ajoutée par la migration 3, `access` par la migration 4 ; `read_only` reste à 1 pour tout jeton qui n'est pas `full`, afin qu'une version d'avant ne lui donne jamais plus) et `w3panel_mcp_log`. Migrations : `internal/modules/mcp/migrations/0001_tokens.sql`, `0002_log.sql`, `0003_read_only.sql`, `0004_access.sql`.
 
-L'accès `write` évite les erreurs, il n'enferme pas : un assistant qui écrit des fichiers PHP peut leur faire modifier les tables avec le mot de passe du site (L400).
+### Accès des jetons et outils
 
-Historique des opérations : chemin entier dans une info-bulle ; colonne de l'adresse montrée seulement si un appel vient d'une adresse qui n'est pas locale.
+L'accès est choisi à la création du jeton et ne change plus. `Tool.allowed` l'applique deux fois : un outil interdit est absent de `tools/list`, et refusé comme inconnu par `tools/call`.
+
+| Accès | Libellé | Permet |
+|---|---|---|
+| `read` (défaut) | Lecture seule | lire les fichiers, les bases, les journaux et les réglages du site |
+| `write` | Lecture et écriture | en plus, modifier les fichiers du site et les lignes de ses bases |
+| `full` | Accès complet | en plus, gérer les tables, les bases, les utilisateurs SQL et les réglages du site |
+
+Un jeton créé avant la migration 4 garde son accès : `read` s'il était en lecture seule, `full` sinon.
+
+| Outil | Accès minimal | Rôle et bornes |
+|---|---|---|
+| `list_files`, `get_file_info` | `read` | contenu direct d'un dossier (1 000 entrées au plus) ; type, taille, date, droits |
+| `read_file`, `download_file` | `read` | fichier texte UTF-8, ou tout fichier en base64 ; 8 Mio au plus |
+| `list_databases` | `read` | bases, moteur, utilisateurs ; jamais les mots de passe |
+| `query_database` | `read` | une instruction de lecture, compte temporaire en lecture ; 500 lignes et 1 Mio au plus |
+| `read_logs` | `read` | dernières lignes des journaux nginx ou PHP-FPM (100 par défaut) |
+| `get_site_info` | `read` | type, domaines, versions de PHP, Node.js et Python, Redis |
+| `read_vhost` | `read` | modèle de vhost ; administrateur et gestionnaire de sites seulement |
+| `write_file`, `upload_file` | `write` | crée ou remplace un fichier, 8 Mio au plus, contrôlé par l'antivirus s'il est activé |
+| `create_directory`, `rename_file`, `rename_directory`, `delete_file`, `delete_directory` | `write` | jamais la racine du site, le dossier servi ni ses parents ; un renommage n'écrase rien ; un dossier non vide n'est supprimé qu'avec `recursive` |
+| `change_permissions` | `write` | droits d'une seule entrée, à la baisse seulement |
+| `execute_sql` | `write` | `INSERT`, `UPDATE`, `DELETE` ; tout ou rien |
+| `change_tables` | `full` | tables et index (`CREATE`, `ALTER`, `TRUNCATE`, `DROP`…) ; tout ou rien avec PostgreSQL seulement (L399) |
+| `create_database`, `create_database_user` | `full` | règles de nommage du panneau |
+| `delete_database` | `full` | supprime la base et ses utilisateurs |
+| `set_nodejs_version`, `set_redis` | `full` | version proposée par `get_site_info` ; Redis du site activé ou désactivé |
+| `update_vhost` | `full` | administrateur et gestionnaire seulement ; repères `{{…}}` inchangés, chemins dans le site, aucune nouvelle cible |
+
+`execute_sql`, `change_tables` et `delete_database` copient d'abord la base ; si la copie échoue, rien n'est exécuté. `update_vhost` copie d'abord le vhost.
+
+**Limite de l'accès `write`** : il évite les erreurs, il n'enferme pas. Un assistant qui écrit des fichiers PHP peut leur faire modifier les tables avec le mot de passe du site (L400).
+
+Un nouvel outil sans marque `ReadOnly` ni `Write` est réservé à `full` : un oubli ne donne jamais trop de droits. `TestToolAllowed` fixe cette règle.
+
+### Connecter un client
+
+L'onglet « Accès MCP » du site montre l'adresse du serveur, puis, à la création du jeton et une seule fois, le jeton et la commande de Claude Code :
+
+```sh
+claude mcp add --transport http <nom> https://panel.example.com:8443/mcp --header "Authorization: Bearer <jeton>"
+```
+
+Il faut un domaine du panneau avec un certificat valide : les clients refusent un certificat auto-signé. Un client doit savoir envoyer l'en-tête `Authorization` ; `/mcp` n'a pas d'OAuth, ce qui exclut aujourd'hui les connecteurs du site claude.ai.
+
+Appel direct, pour un diagnostic :
+
+```sh
+curl -sS https://panel.example.com:8443/mcp \
+  -H "Authorization: Bearer $JETON" -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+### Réponses HTTP
+
+| Code | Cause |
+|---|---|
+| 200 | réponse JSON-RPC, y compris un refus d'outil (`isError` vrai, avec un message pour l'assistant) |
+| 202 | notification, sans corps |
+| 400 | paramètre dans l'adresse, version du protocole inconnue, JSON illisible |
+| 401 | jeton absent, faux ou expiré ; compte inactif, sans accès au site ; module désactivé ou site non coché. La cause n'est pas dite |
+| 403 | en-tête `Origin` d'un autre site |
+| 405 | méthode autre que `POST` (ni flux SSE, ni session) |
+| 413 | corps de plus de 12 Mio |
+| 415 | type autre que `application/json` |
+| 429 | plus de 120 appels par minute, ou adresse bloquée après 20 refus ; en-tête `Retry-After` |
+
+### Suivi
+
+- **Historique de l'onglet** : 100 derniers appels du site (`logShown`), gardés 90 jours. Le chemin entier est dans une info-bulle. La colonne de l'adresse n'est montrée que si un appel affiché vient d'une adresse qui n'est pas locale.
+- **Journal d'audit du panneau** : `MCP_TOKEN_CREATED`, `MCP_TOKEN_REVOKED`, `SITE_DATABASE_ADD`, `SITE_DATABASE_USER_ADD`, `SITE_DATABASE_SQL` (4 096 premiers octets du SQL), `SITE_DATABASE_DELETE`, et les événements des réglages du site. Les données portent `mcp` et l'identifiant public du jeton.
+- **Révoquer** : un client ne révoque que ses jetons ; un administrateur ou un gestionnaire, tous ceux du site.
 
 ## 8. Écarts constatés
 
-- **`docs/fr/modules/doc_modules-optionnels.md` est en retard sur le code.** Il est daté du 4 déc. 2026 (0.31.0) et affirme que le module « ne pousse jamais rien vers le dépôt distant » et qu'il n'y a « ni `push` » parmi les commandes. Le code contient le dépôt local (lots L1 et L3a : `local.go`, `gitexec/local.go`) et la publication vers le dépôt du client (lots L2 et L3b : `remote.go`, `gitexec/sync.go`, `OpPush`, `OpPull`, migration `0004_publication.sql`). Le push n'est jamais forcé. Ces fonctions ne sont pas décrites dans ce document d'usage.
 - **Commentaires d'en-tête anciens** : `internal/modules/git/module.go` ne décrit que le lot G1, `internal/modules/console/module.go` annonce sessions et WebSocket « avec les lots C2 et C3 », `internal/modules/mcp/module.go` présente le module comme un accès « aux fichiers » seulement. Le code va plus loin dans les trois cas.
-- **README** : l'arborescence de `README.md` ne cite pas `internal/modules/mcp/`.
 - **Commentaires des modules** : plusieurs parlent de « Paramètres > Modules ». La page est `/admin/modules`, dans le menu principal, depuis G-355 (`internal/panel/modules.go`).
-- **Non vérifié** : le comportement de la Console et du MCP sur une machine réelle. La vérification a porté sur le code et sur les documents d'usage seulement.

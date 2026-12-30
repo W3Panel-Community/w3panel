@@ -132,4 +132,4 @@ To be run after any change to the documentation, the templates or the translatio
 ### Points to check
 
 - **Outdated exception**: `vendorNameExceptions` cites `packaging/waf/sources/coreruleset-4.25.2-minimal.tar.gz`. This file no longer exists: the shipped archive is `coreruleset-4.30.0-minimal.tar.gz`. The test passes today, which shows that the new archive does not contain the forbidden letters. The exception is therefore useless.
-- **Scope of `TestReadmeListsEveryPackage`**: only the top level is checked. `internal/modules/mcp/` is missing from the tree of `README.md` without the test reporting it.
+- **Scope of `TestReadmeListsEveryPackage`**: only the top level of `internal/` is checked; a subpackage missing from the tree of `README.md` is not reported.

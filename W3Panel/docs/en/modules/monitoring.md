@@ -148,7 +148,7 @@ accounts and writing does not cancel the whole minute.
 states that neither `ProtectProc=invisible` nor `ProcSubset=pid` must be added: they would hide
 the sites' processes. `/proc` is mounted with `hidepid=invisible,gid=w3proc`; `wpanel` is
 a member of `w3proc` and therefore sees all processes (see
-[../architecture/overview.md](../architecture/overview.md), § 2).
+[../security/security.md](../security/security.md), §4.1).
 
 **Point of attention**: if `database.path` changes in `config.toml`, `ReadWritePaths` must
 be adjusted by hand, otherwise `w3paneld` can no longer write.

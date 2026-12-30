@@ -354,7 +354,7 @@ Minimal FastCGI client ("responder" role), because the standard library only has
 
 ## 9. internal/sitesqlite
 
-**Existing** SQLite3 databases linked to a site (G-407, G-408). The panel never creates, copies, moves or deletes the file. The behavior as seen by the user is described in [docs/en/modules/sql-databases.md](sql-databases.md), consistent with the code.
+**Existing** SQLite3 databases linked to a site (G-407, G-408). The panel never creates, copies, moves or deletes the file.
 
 | Element | Role |
 |---|---|
@@ -417,7 +417,7 @@ Resource `/databases` (`internal/api/routes/databases.go`, scopes `databases:rea
 
 ### MCP module
 
-Database tools of the MCP module (`internal/modules/mcp/sitetools.go`, served by the `siteDatabases` type of `internal/panel/modulesite.go`): creation of a database and a user, read (`QueryData`), modification (`ExecuteData`, after a copy of the database), change of the tables (`ExecuteTables`, after a copy) and deletion (after a copy). See [docs/en/modules/optional-modules.md](optional-modules.md) and [optional-modules.md](optional-modules.md).
+Database tools of the MCP module (`internal/modules/mcp/sitetools.go`, served by the `siteDatabases` type of `internal/panel/modulesite.go`): creation of a database and a user, read (`QueryData`), modification (`ExecuteData`, after a copy of the database), change of the tables (`ExecuteTables`, after a copy) and deletion (after a copy). Token access required by each tool: [optional-modules.md](optional-modules.md), §7.
 
 ## 11. Settings
 

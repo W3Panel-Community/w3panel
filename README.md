@@ -30,7 +30,7 @@
 - **Security**: ModSecurity and OWASP CRS, ClamAV, UFW, Login Protection
 - **Access**: SSH, SFTP, FTPS
 - **Backups**: rclone (S3, Google Drive, SFTP), `age` encryption
-- **Modules**: Git, Console, MCP
+- **Modules**: Git, Console, MCP (three access levels), Staging, signed external modules
 - **Automation**: REST API (OpenAPI 3.1), `wpanelctl` CLI
 - **Interface**: 8 themes, 33 languages
 

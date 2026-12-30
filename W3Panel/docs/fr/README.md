@@ -2,7 +2,7 @@
 
 [English](../en/README.md) · **Français**
 
-Documentation de référence pour les développeurs et les administrateurs qui interviennent sur W3Panel : architecture, modules, installation, configuration, API, données, sécurité, exploitation et développement. Elle décrit le logiciel tel qu'il est dans le code source de `W3Panel/` (version 0.39.0, `packaging/VERSION`) ; chaque document cite les fichiers, fonctions et types sur lesquels il s'appuie. Ce qui n'a pas pu être vérifié est marqué « **Non vérifié** ».
+Documentation de référence pour les développeurs et les administrateurs qui interviennent sur W3Panel : architecture, modules, installation, configuration, API, données, sécurité, exploitation et développement. Elle décrit le logiciel tel qu'il est dans le code source de `W3Panel/` (version 0.61.5, `packaging/VERSION`) ; chaque document cite les fichiers, fonctions et types sur lesquels il s'appuie. Ce qui n'a pas pu être vérifié est marqué « **Non vérifié** ».
 
 Le produit s'appelle W3Panel partout depuis la 0.40.0 (G-430) : module Go, paquet Debian, binaires, services systemd, chemins (`/opt/w3panel`, `/etc/w3panel`), tables `w3panel_*`, compte système `wpanel`, CLI `wpanelctl`. Site de distribution : w3panel.siladel.fr. Serveurs installés avant : [passage aux noms W3Panel](installation/doc_installation.md#mettre-à-jour).
 
@@ -38,7 +38,7 @@ Le produit s'appelle W3Panel partout depuis la 0.40.0 (G-430) : module Go, paque
 - [Sauvegardes](modules/doc_sauvegardes.md) — sauvegardes locales et distantes, restauration, instantanés.
 - [Supervision](modules/doc_supervision.md) — mesures, tableau de bord, seuils, notifications, alertes externes, sonde de disponibilité, quotas.
 - [Sécurité des sites et du serveur](modules/doc_securite-sites.md) — pare-feu applicatif, pare-feu, Login Protection, antivirus, protections par site, administration de l'hôte.
-- [Modules optionnels](modules/doc_modules-optionnels.md) — système de modules, Git, Console, MCP ; écrire un nouveau module.
+- [Modules optionnels](modules/doc_modules-optionnels.md) — système de modules, Git, Console, MCP (outils, accès des jetons) ; écrire un nouveau module.
 - [Modules externes officiels](modules/doc_modules-externes.md) et leur [protocole](modules/doc_modules-externes-protocole.md) — modules signés, confinés, installés depuis la page Modules (0.60.0).
 - [Module Staging](modules/doc_staging.md) — copie isolée d'un site, actualisée depuis la production ; exclusions, droits, reprise, limites.
 - [Module Dolibarr](modules/doc_dolibarr.md) — créer des sites Dolibarr depuis le panneau et par l'API, versions épinglées, dépannage, limites.
@@ -61,26 +61,21 @@ Le produit s'appelle W3Panel partout depuis la 0.40.0 (G-430) : module Go, paque
 - [Exploitation et dépannage](exploitation/doc_exploitation.md) — journaux, surveillance, santé, maintenance, procédures de dépannage.
 - [Développement](developpement/doc_developpement.md) — environnement, conventions, compilation, tests, CI, contribution, publication.
 
-## Documents thématiques existants
+## Trouver un sujet précis
 
-Ces documents de `W3Panel/docs/` restent la référence détaillée de leur sujet ; la documentation technique les résume et y renvoie.
-
-| Document | Sujet |
+| Sujet | Où |
 |---|---|
-| [docs/fr/architecture/doc_vue-ensemble.md](architecture/doc_vue-ensemble.md) | processus, privilèges, données et fichiers (synthèse historique, avec numéros de décision) |
-| [doc_installation.md](installation/doc_installation.md) | installation pas à pas, publication, reprise d'un serveur |
-| [docs/fr/api/doc_api-rest.md](api/doc_api-rest.md) | API REST |
-| [docs/fr/modules/doc_modules-optionnels.md](modules/doc_modules-optionnels.md) | module MCP |
-| [docs/fr/modules/doc_modules-optionnels.md](modules/doc_modules-optionnels.md) | module Console |
-| [docs/fr/modules/doc_modules-optionnels.md](modules/doc_modules-optionnels.md) | module Git |
-| [docs/fr/modules/doc_securite-sites.md](modules/doc_securite-sites.md#4-internalloginprotection--protection-des-connexions) | Login Protection |
-| [docs/fr/modules/doc_bases-sql.md](modules/doc_bases-sql.md) | bases SQLite liées aux sites |
-| [docs/fr/modules/doc_sites.md](modules/doc_sites.md) | plusieurs domaines par site |
-| [docs/fr/modules/doc_sites.md](modules/doc_sites.md) | suspension des sites |
-| [docs/fr/architecture/doc_flux.md](architecture/doc_flux.md) | déroulé de la création d'un site |
-| [docs/fr/api/doc_cli.md](api/doc_cli.md) | chaîne d'appel de `wpanelctl` |
-| [docs/fr/developpement/doc_limites-et-constats.md](developpement/doc_limites-et-constats.md) | limites connues et questions ouvertes (numéros L…) |
-| decisions.md | journal des décisions (numéros G-…) |
+| Module MCP : outils, accès des jetons, connexion d'un client | [Modules optionnels, §7](modules/doc_modules-optionnels.md#7-module-mcp) |
+| Module Console | [Modules optionnels, §6](modules/doc_modules-optionnels.md#6-module-console) |
+| Module Git | [Modules optionnels, §5](modules/doc_modules-optionnels.md#5-module-git) |
+| Login Protection | [Sécurité des sites](modules/doc_securite-sites.md#4-internalloginprotection--protection-des-connexions) |
+| Bases SQLite liées aux sites | [Bases SQL](modules/doc_bases-sql.md) |
+| Secrets chiffrés en base | [Modèle de données, §9](donnees/doc_modele-donnees.md#9-données-sensibles) |
+| Création d'un site, pas à pas | [Flux](architecture/doc_flux.md#requête-type--création-dun-site-php) |
+| Reprise d'un serveur perdu | [Installation](installation/doc_installation.md#reprendre-un-serveur-perdu) |
+| Limites connues et questions ouvertes (numéros L…) | [Limites et constats](developpement/doc_limites-et-constats.md) |
+
+Le guide utilisateur, pour qui se sert du panneau, est un autre document : [w3panel.io](https://w3panel.io/guide/fr/discover/introduction).
 
 ## Conventions de cette documentation
 

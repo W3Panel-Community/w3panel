@@ -385,12 +385,13 @@ Contrôles automatiques : `TestModernPagesCSP` et `checkModernHTML` (`internal/p
 | `src/sqlitepicker.test.js` | 4 | `decodeEntities`, `selectable`, `crumbs`, `visible` |
 | `src/remotebackup.test.js` | 3 | `hostKeyOutcome`, `installRemoteBackup` |
 | `src/postgresql.test.js` | 2 | `installPostgreSQL` |
+| `src/modulejob.test.js` | 2 | `nextDelay`, `outcome` |
 | `src/services.test.js` | 2 | `restartOutcome` |
 | `src/siteaction.test.js` | 2 | `nextDelay`, `outcome` |
 | `src/applications.test.js` | 1 | `operationDone` |
 | `src/domain.test.js` | 1 | `adminEmailFromDomain` |
 
-Total : 64 cas, tous réussis le 8 déc. 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` et `xterm.js` n'ont pas de test ; les parties qui manipulent le DOM réel (Alpine, xterm.js, Ace, Chart.js) ne sont essayées que dans un navigateur. Côté Go, les tests des gabarits et du build sont listés aux § 2.3, 3.4 et 8.
+Total : 71 cas, tous réussis le 30 déc. 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` et `xterm.js` n'ont pas de test ; les parties qui manipulent le DOM réel (Alpine, xterm.js, Ace, Chart.js) ne sont essayées que dans un navigateur. Côté Go, les tests des gabarits et du build sont listés aux § 2.3, 3.4 et 8.
 
 ## 10. Ajouter une page ou un composant
 

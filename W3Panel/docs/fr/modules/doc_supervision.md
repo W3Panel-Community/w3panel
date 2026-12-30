@@ -148,7 +148,7 @@ comptes et l'écriture n'annule pas toute la minute.
 précise qu'il ne faut ajouter ni `ProtectProc=invisible` ni `ProcSubset=pid` : ils cacheraient
 les processus des sites. `/proc` est monté avec `hidepid=invisible,gid=w3proc` ; `wpanel` est
 membre de `w3proc` et voit donc tous les processus (voir
-[../architecture/doc_vue-ensemble.md](../architecture/doc_vue-ensemble.md), § 2).
+[../securite/doc_securite.md](../securite/doc_securite.md), §4.1).
 
 **Point d'attention** : si `database.path` change dans `config.toml`, `ReadWritePaths` doit
 être adapté à la main, sinon `w3paneld` ne peut plus écrire.

@@ -2,7 +2,7 @@
 
 [English](../../en/data/data-model.md) · **Français**
 
-État du code au 8 déc. 2026 (version 0.40.2). Ce document décrit les bases SQLite de W3Panel : fichiers, ouverture, schéma, migrations, tables, transactions, accès concurrents, sauvegarde et autres données sur disque. Les réglages rangés dans la table `config` sont décrits dans [../configuration/doc_configuration.md](../configuration/doc_configuration.md).
+État du code au 30 déc. 2026 (version 0.61.5). Ce document décrit les bases SQLite de W3Panel : fichiers, ouverture, schéma, migrations, tables, transactions, accès concurrents, sauvegarde et autres données sur disque. Les réglages rangés dans la table `config` sont décrits dans [../configuration/doc_configuration.md](../configuration/doc_configuration.md).
 
 Sommaire :
 
@@ -69,7 +69,7 @@ Exception aux dates : `w3panel_session.created_at` et `last_seen_at` sont des en
    - aucune table de base : schéma et données créés (« créée ») ;
    - toutes les tables de base présentes : version enregistrée sans rien modifier (« reconnue ») ;
    - une partie seulement : `store.ErrPartialSchema`, rien n'est modifié, code de sortie 2.
-2. **Versions 2 à 46** : chaque fichier de `store.Migrations` qui n'est pas encore enregistré, chacun dans sa propre transaction (`DB.InTx`). Une erreur arrête la suite ; les migrations déjà passées restent appliquées.
+2. **Versions 2 à 47** : chaque fichier de `store.Migrations` qui n'est pas encore enregistré, chacun dans sa propre transaction (`DB.InTx`). Une erreur arrête la suite ; les migrations déjà passées restent appliquées.
 
 La table de suivi est créée au besoin dans la transaction de la première migration (`store.record`) :
 
@@ -176,7 +176,7 @@ Sévérités (`store.Drift`) :
 | index non unique absent | `info` |
 | table ou colonne supplémentaire (migrations, modules) | `info` |
 
-Codes de sortie : 0 (« schéma conforme »), 1 (erreur d'ouverture ou de lecture), 2 (écart bloquant ou migration en attente). Sur une base à jour, les tables des migrations 2 à 46 et des modules ressortent en `[info] table supplémentaire : …`, et les colonnes ajoutées aux tables de base (par exemple `site.suspended_at`) en `[info] … colonne supplémentaire`. Le panneau refuse de démarrer sur tout écart de sévérité `erreur`.
+Codes de sortie : 0 (« schéma conforme »), 1 (erreur d'ouverture ou de lecture), 2 (écart bloquant ou migration en attente). Sur une base à jour, les tables des migrations 2 à 47 et des modules ressortent en `[info] table supplémentaire : …`, et les colonnes ajoutées aux tables de base (par exemple `site.suspended_at`) en `[info] … colonne supplémentaire`. Le panneau refuse de démarrer sur tout écart de sévérité `erreur`.
 
 ## 5. Migrations des modules
 
@@ -502,7 +502,7 @@ Sauvegarde des sites et archive système : [../modules/doc_sauvegardes.md](../mo
 
 ## 13. Autres données sur disque
 
-Le tableau complet des chemins est dans [../architecture/doc_vue-ensemble.md](../architecture/doc_vue-ensemble.md) (section 3). Résumé de ce qui touche aux données du panneau, d'après `packaging/w3panel-setup` :
+Les fichiers posés par le paquet sont dans [../installation/doc_installation.md](../installation/doc_installation.md#fichiers-installés). Résumé de ce qui touche aux données du panneau, d'après `packaging/w3panel-setup` :
 
 | Chemin | Propriétaire, mode | Contenu |
 |---|---|---|

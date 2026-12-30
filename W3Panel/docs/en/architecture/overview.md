@@ -6,7 +6,7 @@ Contents: [Goals](#goals) · [Features](#main-features) ·
 [Architecture on one page](#architecture-on-one-page) · [Technologies](#technologies) ·
 [Prerequisites](#prerequisites) · [Runtime environment](#runtime-environment) · [Further reading](#further-reading)
 
-State described: version 0.40.2 (`packaging/VERSION`), Dec. 8, 2026.
+State described: version 0.61.5 (`packaging/VERSION`), Dec. 30, 2026.
 
 ## Goals
 
@@ -46,7 +46,7 @@ paths `/opt/w3panel`, `/etc/w3panel`, account `wpanel`.
 | Monitoring | server and site metrics (`w3paneld`), uptime probe, disk quotas, thresholds, e-mail and webhook alerts | `metrics`, `sitemetrics`, `uptime`, `diskquota`, `monitor`, `notify`, `alerts` | [monitoring.md](../modules/monitoring.md) |
 | Panel accounts | Admin, Site Manager, Customer roles; server-side sessions; theme per account; 33 languages (XLIFF) | `account`, `session`, `auth`, `uiskin`, `i18n` | [panel-core.md](../modules/panel-core.md) |
 | Automation | REST API (`/api/v1`: `/sites`, `/users`, `/databases`, `/jobs`, `/host`), hashed keys, asynchronous jobs; CLI `wpanelctl` | `api`, `api/apikey`, `api/jobs`, `api/routes`, `cli` | [rest-api.md](../api/rest-api.md), [cli.md](../api/cli.md) |
-| Modules | Git (Git tab of a site), Console (terminal of the site account), MCP (tools for an AI assistant, entry point `/mcp`); enabled and allowed site by site | `module`, `modules/git`, `modules/console`, `modules/mcp` | [optional-modules.md](../modules/optional-modules.md) |
+| Modules | Git (Git tab of a site), Console (terminal of the site account), MCP (tools for an AI assistant, entry point `/mcp`), Staging (isolated copy of a site); enabled and allowed site by site. Official external modules, signed, installed separately ([external-modules.md](../modules/external-modules.md)) | `module`, `modules/git`, `modules/console`, `modules/mcp`, `modules/staging`, `extmodule` | [optional-modules.md](../modules/optional-modules.md) |
 
 ## Architecture on one page
 
@@ -127,8 +127,8 @@ Key points (details of the flows in [flows.md](flows.md)):
 - Standard library for the HTTP and TLS server (`net/http`, `http.ServeMux` router with "method
   path" patterns, HTTP/2 through `ServeTLS`), logging (`log/slog`) and the reverse proxy (`net/http/httputil`). No
   web framework.
-- Size: about 111,700 lines of Go excluding tests and 89,300 lines of tests (`cmd/`, `internal/`, `resources/`,
-  `packaging/`), 99 packages under `internal/`.
+- Size: about 127,900 lines of Go excluding tests and 101,700 lines of tests (`cmd/`, `internal/`, `resources/`,
+  `packaging/`), 110 packages under `internal/`.
 
 Direct dependencies (`go.mod`) and the packages that import them:
 
@@ -162,8 +162,8 @@ Sources in `web/`, built by Vite **before** Go then embedded in the binary throu
 | Inter (`@fontsource-variable/inter`) | 5.3.0 | font served by the panel |
 
 Node.js `^20.19.0 || >=22.12.0` is needed to build, never on the server. Templates are rendered server-side
-by gonja (`web/templates/`, layouts `Layout/`, components `UI/`). Details: section 5 of
-[docs/en/architecture/overview.md](overview.md) and [development.md](../development/development.md).
+by gonja (`web/templates/`, layouts `Layout/`, components `UI/`). Details:
+[frontend.md](../modules/frontend.md) and [development.md](../development/development.md).
 
 ### System services
 
@@ -240,8 +240,8 @@ requires root, nginx, PHP-FPM or MariaDB. See [development.md](../development/de
 
 Units specific to each site (written to `/etc/systemd/system` by `w3panel-root unit write`):
 `w3panel-php-fpm@<version>-<key>`, `w3panel-redis@<account>`, `w3panel-app@<account>.socket` / `.service`,
-`w3panel-app-port@<account>.socket` / `.service`, `w3panel-adminer-sqlite@<account>`. Full table of units,
-accounts and groups: sections 1 and 2 of [docs/en/architecture/overview.md](overview.md).
+`w3panel-app-port@<account>.socket` / `.service`, `w3panel-adminer-sqlite@<account>`. Units, accounts and
+groups: [installation.md](../installation/installation.md#systemd-services).
 
 ### Main files
 
@@ -249,7 +249,7 @@ accounts and groups: sections 1 and 2 of [docs/en/architecture/overview.md](over
 |---|---|
 | `/etc/w3panel/config.toml` | configuration ([configuration.md](../configuration/configuration.md)) |
 | `/etc/w3panel/app_secret` | application secret (0640, root:wpanel) |
-| `/opt/w3panel/htdocs/app/data/db.sq3` | panel database (45 migrations in `internal/store/sql/`) |
+| `/opt/w3panel/htdocs/app/data/db.sq3` | panel database (47 migrations in `internal/store/sql/`) |
 | `/opt/w3panel/htdocs/app/data/w3panel-api.sq3` | API database |
 | `/opt/w3panel/services/nginx/ssl-certificates/` | certificate of the panel and of the panel domain |
 | `/usr/lib/w3panel/libexec/` | root programs allowed by the sudoers file |
@@ -257,12 +257,11 @@ accounts and groups: sections 1 and 2 of [docs/en/architecture/overview.md](over
 | `/home/<account>/` | site: `htdocs/`, `logs/`, `tmp/` |
 | `/etc/cron.d/w3panel` | scheduled tasks, under `wpanel` |
 
-Full list of paths: section 3 of [docs/en/architecture/overview.md](overview.md).
+Files of the package: [installation.md](../installation/installation.md#installed-files). Files of a site:
+[sites.md](../modules/sites.md), §1.2.
 
 ## Further reading
 
 - [components.md](components.md): directories, binaries, packages and their dependencies.
 - [flows.md](flows.md): communication flows and process lifecycle.
-- [docs/en/architecture/overview.md](overview.md): processes, privileges, data, front end, tests (existing reference
-  document).
 - decisions.md: reasons for the choices (G-xxx); [limits-and-findings.md](../development/limits-and-findings.md): known limitations (L…).

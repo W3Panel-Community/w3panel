@@ -49,13 +49,13 @@ La carte des répertoires, des binaires et des paquets est dans
 [`../architecture/doc_composants.md`](../architecture/doc_composants.md) ; la liste de référence des paquets de
 `internal/` est l'arborescence de `README.md` (fixée par `TestReadmeListsEveryPackage`). En bref : binaires dans
 `cmd/` (`w3panel`, `w3panel-api`, `w3paneld`, `w3panel-root`, `w3panel-chown-tree`,
-`w3panel-restore-files`, `w3panel-acmedns`), 109 paquets Go au total (`go list ./...`, hors dossiers de `build/`), front dans `web/`,
+`w3panel-restore-files`, `w3panel-acmedns`, `w3panel-modtool`), 121 paquets Go au total (`go list ./...`, hors dossiers de `build/`), front dans `web/`,
 paquet Debian dans `packaging/`, ressources installées dans `resources/`, migrations SQLite dans
 `internal/store/sql/`, documentation dans `docs/`.
 
 ## 3. Conventions
 
-Règles du projet (`README.md`, « Conventions du code », `docs/fr/architecture/doc_vue-ensemble.md` §4, tests de
+Règles du projet (`README.md`, « Conventions du code », tests de
 `internal/doccheck`) :
 
 - **Commentaire en français** au-dessus de chaque fonction, méthode et type ; noms explicites, sans abréviation
@@ -198,7 +198,7 @@ cd ~/w3panel-dev
 mkdir -p data
 head -c 48 /dev/urandom | base64 -w0 > app_secret && chmod 600 app_secret   # refusé s'il est lisible par tous
 ./w3panel --config config.toml config check                  # « configuration valide »
-./w3panel --config config.toml db migrate --create           # crée la base, applique les 45 migrations
+./w3panel --config config.toml db migrate --create           # crée la base, applique les 47 migrations
 ./w3panel --config config.toml serve                         # http://127.0.0.1:8080
 ```
 

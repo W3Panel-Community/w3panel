@@ -6,7 +6,7 @@ Sommaire : [Objectifs](#objectifs) · [Fonctionnalités](#fonctionnalités-princ
 [Architecture en une page](#architecture-en-une-page) · [Technologies](#technologies) ·
 [Prérequis](#prérequis) · [Environnement d'exécution](#environnement-dexécution) · [Pour aller plus loin](#pour-aller-plus-loin)
 
-État décrit : version 0.40.2 (`packaging/VERSION`), 8 déc. 2026.
+État décrit : version 0.61.5 (`packaging/VERSION`), 30 déc. 2026.
 
 ## Objectifs
 
@@ -46,7 +46,7 @@ chemins `/opt/w3panel`, `/etc/w3panel`, compte `wpanel`.
 | Supervision | mesures du serveur et des sites (`w3paneld`), sonde de disponibilité, quotas de disque, seuils, alertes e-mail et webhook | `metrics`, `sitemetrics`, `uptime`, `diskquota`, `monitor`, `notify`, `alerts` | [doc_supervision.md](../modules/doc_supervision.md) |
 | Comptes du panneau | rôles Administrateur, Gestionnaire de sites, Client ; sessions serveur ; thème par compte ; 33 langues (XLIFF) | `account`, `session`, `auth`, `uiskin`, `i18n` | [doc_noyau-panneau.md](../modules/doc_noyau-panneau.md) |
 | Automatisation | API REST (`/api/v1` : `/sites`, `/users`, `/databases`, `/jobs`, `/host`), clés hachées, tâches asynchrones ; CLI `wpanelctl` | `api`, `api/apikey`, `api/jobs`, `api/routes`, `cli` | [doc_api-rest.md](../api/doc_api-rest.md), [doc_cli.md](../api/doc_cli.md) |
-| Modules | Git (onglet Git d'un site), Console (terminal du compte du site), MCP (outils pour un assistant IA, point d'entrée `/mcp`) ; activés et permis site par site | `module`, `modules/git`, `modules/console`, `modules/mcp` | [doc_modules-optionnels.md](../modules/doc_modules-optionnels.md) |
+| Modules | Git (onglet Git d'un site), Console (terminal du compte du site), MCP (outils pour un assistant IA, point d'entrée `/mcp`), Staging (copie isolée d'un site) ; activés et permis site par site. Modules externes officiels, signés, installés à part ([doc_modules-externes.md](../modules/doc_modules-externes.md)) | `module`, `modules/git`, `modules/console`, `modules/mcp`, `modules/staging`, `extmodule` | [doc_modules-optionnels.md](../modules/doc_modules-optionnels.md) |
 
 ## Architecture en une page
 
@@ -127,8 +127,8 @@ Points clés (détail des flux dans [doc_flux.md](doc_flux.md)) :
 - Bibliothèque standard pour le serveur HTTP et TLS (`net/http`, routeur `http.ServeMux` avec motifs « méthode
   chemin », HTTP/2 par `ServeTLS`), le journal (`log/slog`) et le relais inverse (`net/http/httputil`). Aucun
   framework web.
-- Taille : environ 111 700 lignes de Go hors tests et 89 300 lignes de tests (`cmd/`, `internal/`, `resources/`,
-  `packaging/`), 99 paquets sous `internal/`.
+- Taille : environ 127 900 lignes de Go hors tests et 101 700 lignes de tests (`cmd/`, `internal/`, `resources/`,
+  `packaging/`), 110 paquets sous `internal/`.
 
 Dépendances directes (`go.mod`) et paquets qui les importent :
 
@@ -162,8 +162,8 @@ Sources dans `web/`, compilées par Vite **avant** Go puis intégrées au binair
 | Inter (`@fontsource-variable/inter`) | 5.3.0 | police servie par le panneau |
 
 Node.js `^20.19.0 || >=22.12.0` est nécessaire pour compiler, jamais sur le serveur. Les gabarits sont rendus côté
-serveur par gonja (`web/templates/`, mises en page `Layout/`, composants `UI/`). Détail : section 5 de
-[docs/fr/architecture/doc_vue-ensemble.md](doc_vue-ensemble.md) et [doc_developpement.md](../developpement/doc_developpement.md).
+serveur par gonja (`web/templates/`, mises en page `Layout/`, composants `UI/`). Détail :
+[doc_front.md](../modules/doc_front.md) et [doc_developpement.md](../developpement/doc_developpement.md).
 
 ### Services du système
 
@@ -240,8 +240,8 @@ n'exige root, nginx, PHP-FPM ni MariaDB. Voir [doc_developpement.md](../developp
 
 Unités propres à chaque site (écrites dans `/etc/systemd/system` par `w3panel-root unit write`) :
 `w3panel-php-fpm@<version>-<clé>`, `w3panel-redis@<compte>`, `w3panel-app@<compte>.socket` / `.service`,
-`w3panel-app-port@<compte>.socket` / `.service`, `w3panel-adminer-sqlite@<compte>`. Tableau complet des unités,
-comptes et groupes : sections 1 et 2 de [docs/fr/architecture/doc_vue-ensemble.md](doc_vue-ensemble.md).
+`w3panel-app-port@<compte>.socket` / `.service`, `w3panel-adminer-sqlite@<compte>`. Unités, comptes et
+groupes : [doc_installation.md](../installation/doc_installation.md#services-systemd).
 
 ### Fichiers principaux
 
@@ -249,7 +249,7 @@ comptes et groupes : sections 1 et 2 de [docs/fr/architecture/doc_vue-ensemble.m
 |---|---|
 | `/etc/w3panel/config.toml` | configuration ([doc_configuration.md](../configuration/doc_configuration.md)) |
 | `/etc/w3panel/app_secret` | secret applicatif (0640, root:wpanel) |
-| `/opt/w3panel/htdocs/app/data/db.sq3` | base du panneau (45 migrations dans `internal/store/sql/`) |
+| `/opt/w3panel/htdocs/app/data/db.sq3` | base du panneau (47 migrations dans `internal/store/sql/`) |
 | `/opt/w3panel/htdocs/app/data/w3panel-api.sq3` | base de l'API |
 | `/opt/w3panel/services/nginx/ssl-certificates/` | certificat du panneau et du domaine du panneau |
 | `/usr/lib/w3panel/libexec/` | programmes root permis par le sudoers |
@@ -257,12 +257,11 @@ comptes et groupes : sections 1 et 2 de [docs/fr/architecture/doc_vue-ensemble.m
 | `/home/<compte>/` | site : `htdocs/`, `logs/`, `tmp/` |
 | `/etc/cron.d/w3panel` | tâches planifiées, sous `wpanel` |
 
-Liste complète des chemins : section 3 de [docs/fr/architecture/doc_vue-ensemble.md](doc_vue-ensemble.md).
+Fichiers du paquet : [doc_installation.md](../installation/doc_installation.md#fichiers-installés). Fichiers d'un site :
+[doc_sites.md](../modules/doc_sites.md), §1.2.
 
 ## Pour aller plus loin
 
 - [doc_composants.md](doc_composants.md) : répertoires, binaires, paquets et leurs dépendances.
 - [doc_flux.md](doc_flux.md) : flux de communication et cycle de vie des processus.
-- [docs/fr/architecture/doc_vue-ensemble.md](doc_vue-ensemble.md) : processus, privilèges, données, front, tests (document de
-  référence existant).
 - decisions.md : raisons des choix (G-xxx) ; [doc_limites-et-constats.md](../developpement/doc_limites-et-constats.md) : limites connues (L…).

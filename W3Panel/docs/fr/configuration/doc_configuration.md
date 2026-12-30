@@ -261,7 +261,7 @@ Lecture et écriture en ligne de commande : `wpanelctl app:get:config-value '<cl
 | `masquerade_address` | adresse IP ou nom | `MasqueradeAddress` de ProFTPD (`hostadmin.SetMasquerade`) | idem |
 | `public_ipv4` | adresse IPv4 | adresse publique affichée (sinon adresse source de la route par défaut si elle est publique) ; rendue par `/api/v1/host` | `wpanelctl app:set:config-value` |
 | `release_channel` | `stable` ou `test` ; vide = `stable` | canal du contrôle de version (`-test` ajouté à `version_check_url`) | `wpanelctl wpanel:set:release-channel --channel=test` (root) |
-| `module.<nom>.enabled` | `1`/`0` ; `0` | module activé (`git`, `console`, `mcp`) | Modules (`/admin/modules`), `wpanelctl module:enable` |
+| `module.<nom>.enabled` | `1`/`0` ; `0` | module activé (`git`, `console`, `mcp`, `staging`) | Modules (`/admin/modules`), `wpanelctl module:enable` |
 | `module.console.sessions_per_site`, `sessions_per_user`, `sessions_total`, `idle_minutes`, `max_hours` | entiers ; 2, 4, 20, 30, 8 ; bornes 1-10, 1-20, 1-200, 1-1440, 1-24 | limites des sessions de la console | Modules > Console (`/admin/modules/console`) ; voir `../modules/doc_modules-optionnels.md` |
 | `module.git.allowedHosts` | un nom d'hôte par ligne | hôtes Git permis sur un réseau privé | Modules > Git (`/admin/modules/git`) ; voir `../modules/doc_modules-optionnels.md` |
 

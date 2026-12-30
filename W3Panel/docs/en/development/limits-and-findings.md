@@ -6,8 +6,8 @@ Reference document: every limit of W3Panel, every finding made during developmen
 the documentation and the code, library pitfall) and every open question is recorded here, with its source. G-…
 numbers refer to the decision journal (`decisions.md`, not published).
 
-State as of Dec. 8, 2026: version 0.40.2. The register was reviewed against the code on that date; the entries
-resolved since 0.31.0 were removed.
+State as of Dec. 30, 2026: version 0.61.5. Last full review against the code: Dec. 8, 2026 (0.40.2); since then, entries
+are added, changed or removed with each change.
 
 State legend: **open** (to handle), **accepted** (assumed limit; also "intended", "kept", "maintenance
 constraint"), **worked around** (solution in place, to watch), **to decide** (choice pending), **partly done**,

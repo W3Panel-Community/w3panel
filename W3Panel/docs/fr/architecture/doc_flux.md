@@ -9,7 +9,7 @@ Sommaire : [Flux de communication](#flux-de-communication) · [Traitement d'une 
 [Requête type : création d'un site](#requête-type--création-dun-site-php)
 
 Les composants cités sont présentés dans [doc_composants.md](doc_composants.md). Les comptes, unités et chemins du
-serveur sont listés dans [docs/fr/architecture/doc_vue-ensemble.md](doc_vue-ensemble.md) (sections 1 à 3).
+serveur sont listés dans [doc_installation.md](../installation/doc_installation.md#fichiers-installés).
 
 ## Flux de communication
 
@@ -229,8 +229,7 @@ vers `systemd-cat -t w3panel-cron`. Exemples exacts :
 
 La sauvegarde distante a son propre fichier, `/etc/cron.d/wpanel-rclone`, écrit selon ses réglages
 (`remotebackup.CronFile`). Les tâches cron des sites sont dans `/etc/cron.d/<compte>` (`internal/cronjobs`). Liste
-commentée des tâches : section 3 de [docs/fr/architecture/doc_vue-ensemble.md](doc_vue-ensemble.md) et
-[doc_exploitation.md](../exploitation/doc_exploitation.md).
+commentée des tâches : [doc_exploitation.md](../exploitation/doc_exploitation.md), §5.1.
 
 ## Unités transitoires (`systemd-run`)
 
@@ -252,8 +251,7 @@ du confinement : [doc_modules-optionnels.md](../modules/doc_modules-optionnels.m
 
 ## Requête type : création d'un site PHP
 
-Le déroulé complet (20 étapes, commandes exactes, contrôles de `w3panel-root` sur l'écriture du pool, version par
-l'API) est dans [docs/fr/architecture/doc_flux.md](doc_flux.md). Ci-dessous, le chemin dans le code.
+Le chemin dans le code, étape par étape. Détail des opérations : [doc_sites.md](../modules/doc_sites.md), §2.2 et §2.3.
 
 | # | Étape | Code |
 |---|---|---|
@@ -286,7 +284,3 @@ Exemple d'appel root produit à l'étape 10 :
 /usr/bin/sudo -n -- /usr/lib/w3panel/libexec/w3panel-root unit write w3panel-php-fpm@8.3-exemplefr.service
 /usr/bin/sudo -n -- /usr/lib/w3panel/libexec/w3panel-root service enable-now w3panel-php-fpm@8.3-exemplefr.service
 ```
-
-Écart relevé : le tableau de `docs/fr/architecture/doc_flux.md` (étapes 10 et 11) ne cite pas l'écriture de l'unité propre
-au site (`w3panel-root unit write`, `system.SiteUnitWrite`), faite avant `service enable-now` par
-`siteops.Ops.runPool`.

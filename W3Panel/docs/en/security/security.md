@@ -189,7 +189,7 @@ read and write, full; other tools refused, `TestReadOnlyToken`, `TestReadWriteTo
 Revoking erases the row; an expired token stays displayed then is erased 90 days later (`Store.purge`). The token
 never has more rights than its owner in the panel, reread on every call. 20 refused tokens within
 10 minutes from one address block it for 15 minutes; an IPv6 address counts for its /64 (`limits.go`, §2.2). Details:
-[`../modules/optional-modules.md`](../modules/optional-modules.md) §5 and §6.
+[`../modules/optional-modules.md`](../modules/optional-modules.md) §7.
 
 ## 3. Authorization
 
@@ -241,7 +241,7 @@ surface: [`../api/cli.md`](../api/cli.md).
 ### 4.1 System accounts
 
 Created by `w3panel-setup`; full list and roles in
-[`../architecture/overview.md`](../architecture/overview.md) §2. Structuring points:
+[`../installation/installation.md`](../installation/installation.md#system-accounts-and-groups). Structuring points:
 
 - The panel, the API and `w3paneld` run as `wpanel`, never as root.
 - **One Linux account per site**, chosen with 6 to 12 characters, in the groups `w3panel-sites` (managed accounts) and
@@ -390,7 +390,7 @@ if it carries a single valid address. This address is used by the limiter, the a
 Transmission: secrets go through the commands' **standard input** (`system.Cmd.Stdin`), never as an argument
 nor in error messages (`system.Error` contains neither the arguments nor the input; the `dry_run`
 simulation logs the arguments but never the input). The SQL credentials and the `age` private key of a
-restore follow this path down to the `libexec` scripts (`docs/en/architecture/overview.md` §2). Secrets displayed
+restore follow this path down to the `libexec` scripts ([`../modules/root-system.md`](../modules/root-system.md) §8.2). Secrets displayed
 only once (API key, MCP token) can no longer be read afterwards; `secret.Hint` and `secret.Tail` only show
 a hint of them.
 

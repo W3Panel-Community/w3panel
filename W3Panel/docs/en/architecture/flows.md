@@ -9,7 +9,7 @@ Contents: [Communication flows](#communication-flows) · [Handling a panel reque
 [Typical request: creating a site](#typical-request-creating-a-php-site)
 
 The components mentioned are presented in [components.md](components.md). The server's accounts, units and paths
-are listed in [docs/en/architecture/overview.md](overview.md) (sections 1 to 3).
+are listed in [installation.md](../installation/installation.md#installed-files).
 
 ## Communication flows
 
@@ -229,8 +229,7 @@ sent to `systemd-cat -t w3panel-cron`. Exact examples:
 
 The remote backup has its own file, `/etc/cron.d/wpanel-rclone`, written according to its settings
 (`remotebackup.CronFile`). Site cron jobs are in `/etc/cron.d/<account>` (`internal/cronjobs`). Annotated
-list of the tasks: section 3 of [docs/en/architecture/overview.md](overview.md) and
-[operations.md](../operations/operations.md).
+list of the tasks: [operations.md](../operations/operations.md), §5.1.
 
 ## Transient units (`systemd-run`)
 
@@ -252,8 +251,7 @@ of the confinement: [optional-modules.md](../modules/optional-modules.md) and
 
 ## Typical request: creating a PHP site
 
-The full sequence (20 steps, exact commands, `w3panel-root` checks on writing the pool, API
-version) is in [docs/en/architecture/flows.md](flows.md). Below, the path through the code.
+The path through the code, step by step. Details of the operations: [sites.md](../modules/sites.md), §2.2 and §2.3.
 
 | # | Step | Code |
 |---|---|---|
@@ -286,7 +284,3 @@ Example of a root call made at step 10:
 /usr/bin/sudo -n -- /usr/lib/w3panel/libexec/w3panel-root unit write w3panel-php-fpm@8.3-exemplefr.service
 /usr/bin/sudo -n -- /usr/lib/w3panel/libexec/w3panel-root service enable-now w3panel-php-fpm@8.3-exemplefr.service
 ```
-
-Discrepancy noted: the table of `docs/en/architecture/flows.md` (steps 10 and 11) does not mention writing the
-site-specific unit (`w3panel-root unit write`, `system.SiteUnitWrite`), done before `service enable-now` by
-`siteops.Ops.runPool`.

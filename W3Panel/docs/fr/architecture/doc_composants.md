@@ -15,7 +15,7 @@ Ce document décrit l'organisation du code de `W3Panel/` (module Go `w3panel` de
 | Répertoire | Contenu | Livré sur le serveur |
 |---|---|---|
 | `cmd/` | un dossier par binaire (`main.go`) et, pour les binaires à modules, `modules.go` et `modules_<nom>.go` | binaires dans `/usr/bin` et `/usr/lib/w3panel/libexec` |
-| `internal/` | 99 paquets Go : tout le code métier, le serveur HTTP, la CLI, l'API, les modules | dans les binaires |
+| `internal/` | 110 paquets Go : tout le code métier, le serveur HTTP, la CLI, l'API, les modules | dans les binaires |
 | `internal/store/sql/` | migrations SQLite du panneau (`0001_base_schema.sql` à `0047_extmodule_job_api.sql`) | intégrées au binaire (`go:embed`) |
 | `internal/i18n/translations/` | XLIFF : `messages` et `validators` en 33 langues, `security` | intégrées au binaire |
 | `internal/frontend/dist/` | front compilé par Vite (non versionné, sauf les `.keep`) | intégré au binaire |
@@ -30,23 +30,23 @@ Ce document décrit l'organisation du code de `W3Panel/` (module Go `w3panel` de
 
 ## Binaires
 
-Tous sont compilés en statique (`CGO_ENABLED=0 go build -trimpath`) par `packaging/build-deb.sh` ; seuls
+Tous, sauf `w3panel-modtool`, sont compilés en statique (`CGO_ENABLED=0 go build -trimpath`) par `packaging/build-deb.sh` ; seuls
 `w3panel`, `w3paneld` et `w3panel-api` reçoivent la version (`-X main.version=<version>`).
 
 | Binaire (`cmd/…`) | Installé en | Lancé par, sous | Rôle | Paquets internes importés directement |
 |---|---|---|---|---|
-| `w3panel` | `/usr/bin/w3panel` ; lien `/usr/lib/w3panel/wpanelctl` | `w3panel.service` (`wpanel`) ; cron, `w3panel-setup` ; unités `w3panel-clamav-relay` (`clamav`) et `w3panel-app-port@` (compte du site) | `serve` (panneau), commandes d'exploitation (`config check`, `tls check`, `tls selfsigned`, `db check`, `db migrate`, `db encrypt-secrets`, `db backup`, `db snapshot`, `db register-server`, `db purge-events`, `metrics site-disk`, `repos …`, `version`), relais `clamav-relay` et `app-port-relay` ; sous le nom `wpanelctl` ou par `w3panel ctl`, la CLI (`app.RunCtl`) | `app`, `appproxy`, `clamrelay`, `config`, `repos`, `tlsconf` ; modules `git`, `console`, `mcp` |
+| `w3panel` | `/usr/bin/w3panel` ; lien `/usr/lib/w3panel/wpanelctl` | `w3panel.service` (`wpanel`) ; cron, `w3panel-setup` ; unités `w3panel-clamav-relay` (`clamav`) et `w3panel-app-port@` (compte du site) | `serve` (panneau), commandes d'exploitation (`config check`, `tls check`, `tls selfsigned`, `db check`, `db migrate`, `db encrypt-secrets`, `db backup`, `db snapshot`, `db register-server`, `db purge-events`, `metrics site-disk`, `repos …`, `version`), relais `clamav-relay` et `app-port-relay` ; sous le nom `wpanelctl` ou par `w3panel ctl`, la CLI (`app.RunCtl`) | `app`, `appproxy`, `clamrelay`, `config`, `repos`, `tlsconf` ; modules `git`, `console`, `mcp`, `staging` |
 | `w3panel-api` | `/usr/bin/w3panel-api` | `w3panel-api.service` (`wpanel`, désactivée par défaut) | `serve` (API REST), `keys` (`create`, `renew`, `list`, `set-ips`, `revoke`), `jobs active`, `openapi`, `version` | `app`, `account`, `api/apikey`, `api/jobs`, `config`, `sitesecurity`, `store` ; module `git` |
 | `w3paneld` | `/usr/bin/w3paneld` | `w3paneld.service` (`wpanel`) | mesures du serveur et des sites chaque minute (`--once` : une mesure) | `config`, `metrics`, `store` |
-| `w3panel-root` | `/usr/lib/w3panel/libexec/w3panel-root` | `sudo -n` depuis `wpanel` (root) | opérations root contrôlées : domaines `account`, `service`, `unit`, `nginx`, `cache`, `sshd`, `proftpd`, `firewall`, `timezone`, `file`, `apps`, `antivirus`, `quota`, `proc`, `shell`, `module` ; code 2 = refus | `module`, `rootop`, `siteshell` ; modules `git`, `console` |
+| `w3panel-root` | `/usr/lib/w3panel/libexec/w3panel-root` | `sudo -n` depuis `wpanel` (root) | opérations root contrôlées : domaines `account`, `service`, `unit`, `nginx`, `cache`, `sshd`, `proftpd`, `firewall`, `timezone`, `file`, `apps`, `antivirus`, `quota`, `proc`, `shell`, `module`, `extmodule` ; code 2 = refus | `extmodule`, `module`, `rootop`, `siteshell` ; modules `git`, `console` |
 | `w3panel-chown-tree` | `/usr/lib/w3panel/libexec/` | `sudo -n` (root) | change le propriétaire d'un arbre sous `/home/<compte>` sans suivre les liens | `chowntree`, `rootop` |
 | `w3panel-restore-files` | `/usr/lib/w3panel/libexec/` | `sudo -u <site>` (panneau) ou `runuser` (`w3panel-rclone fetch`) ; refuse root | `extract`, `swap`, `rollback` des fichiers restaurés ; `staging-*` : fichiers d'un Staging | `restorefiles`, `stagingfiles` |
+| `w3panel-modtool` | poste de l'éditeur, hors du paquet | à la main | clé, paquets et catalogue signé des modules externes ([doc_modules-externes.md](../modules/doc_modules-externes.md)) | `modtool` |
 | `w3panel-acmedns` | `/usr/lib/w3panel/libexec/` | `w3panel-acmedns.service` (`w3panel-acmedns`) | serveur DNS de la zone déléguée et API sur `/run/w3panel-acmedns/api.sock` | `acmedns` |
 
 Les scripts shell de `packaging/libexec/` (`w3panel-db-export`, `-db-import`, `-pg-export`, `-pg-import`,
 `-rclone`, `-journal`, `-zfs`, `-php`, `-postgresql`, `-nginx-modules`, `-clamav`, `-php-fpm`) sont décrits dans
-[doc_systeme-root.md](../modules/doc_systeme-root.md) et dans la section 2 de
-[docs/fr/architecture/doc_vue-ensemble.md](doc_vue-ensemble.md).
+[doc_systeme-root.md](../modules/doc_systeme-root.md) (§8.2).
 
 ### Modules assemblés par binaire
 
@@ -226,6 +226,15 @@ un outil, sauf pour les modules (`TestImportBoundaries`).
 | `modules/git/provider` | fournisseurs Git, clés d'hôte épinglées | [doc_modules-optionnels.md](../modules/doc_modules-optionnels.md) |
 | `modules/console` | module Console (terminal) | [doc_modules-optionnels.md](../modules/doc_modules-optionnels.md) |
 | `modules/mcp` | module MCP | [doc_modules-optionnels.md](../modules/doc_modules-optionnels.md) |
+| `modules/staging` | module Staging : onglet, droits, lien entre les deux sites, suivi des copies | [doc_staging.md](../modules/doc_staging.md) |
+| `sitestaging` | cœur du Staging : création du site isolé, copie des fichiers et de la base | [doc_staging.md](../modules/doc_staging.md) |
+| `stagingfiles` | copie des fichiers d'un Staging, sous le compte des sites | [doc_staging.md](../modules/doc_staging.md) |
+| `stagingname` | noms d'un Staging, préfixe réservé | [doc_staging.md](../modules/doc_staging.md) |
+| `extmodule` | modules externes : manifeste, paquet, catalogue signé, versions | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
+| `extmanage` | modules externes côté panneau et `wpanelctl` : installation, mise à jour, retrait, état en base | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
+| `extmodule/host` | socket des capacités : permissions, tâches, retour arrière | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
+| `extpage` | pages décrites en JSON par les modules externes | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
+| `modtool` | outils de publication de `w3panel-modtool`, hors du paquet | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
 
 ### Utilitaires
 
@@ -233,6 +242,7 @@ un outil, sauf pour les modules (`TestImportBoundaries`).
 |---|---|---|
 | `repos` | dépôts APT tiers, plateformes prises en charge | [doc_utilitaires.md](../modules/doc_utilitaires.md) |
 | `phpjson` | équivalent de `json_encode` de PHP (ordre des clés) | [doc_utilitaires.md](../modules/doc_utilitaires.md) |
+| `legacyname` | noms d'avant la 0.40.0 et migration d'un serveur installé sous ces noms (`w3panel migrate-name`) | [doc_installation.md](../installation/doc_installation.md) |
 | `doccheck` | tests seuls : cohérence de la documentation, mots interdits | [doc_utilitaires.md](../modules/doc_utilitaires.md) |
 
 Hors de `internal/` : `w3panel/resources` (`resources/resources.go` : modèle du pool, blocs de redirection) et
@@ -240,7 +250,7 @@ Hors de `internal/` : `w3panel/resources` (`resources/resources.go` : modèle du
 
 ## Dépendances entre paquets
 
-Relevé le 8 déc. 2026 avec la commande suivante (imports de production, sans les fichiers `_test.go`), filtré sur
+Relevé le 30 déc. 2026 avec la commande suivante (imports de production, sans les fichiers `_test.go`), filtré sur
 le module :
 
 ```sh
@@ -255,7 +265,7 @@ ignoré par Git), omis ici.
 
 | Paquet | Imports internes |
 |---|---|
-| `account` | `addrkey`, `auth`, `store`, `validate` |
+| `account` | `addrkey`, `auth`, `secret`, `store`, `validate` |
 | `acmedns` | `certs`, `secret`, `site`, `store` |
 | `addrkey` | — |
 | `adminer` | `fastcgi`, `sqlserver` |
@@ -263,26 +273,27 @@ ignoré par Git), omis ici.
 | `antivirus` | `notify`, `phpversions`, `rootop`, `site`, `store`, `system` |
 | `api` | `addrkey`, `api/apikey`, `sitelock`, `store`, `web` |
 | `api/apikey` | `module`, `store` |
-| `api/jobs` | `store` |
-| `api/routes` | `account`, `antivirus`, `api`, `api/apikey`, `api/jobs`, `auth`, `backup`, `certs`, `cloud`, `config`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `filemanager`, `hostadmin`, `instance`, `module`, `notify`, `pagecache`, `phpversions`, `remotebackup`, `rootop`, `services`, `session`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `validate`, `vhost`, `vhosttpl`, `waf` |
-| `app` | `account`, `adminer`, `alerts`, `api`, `api/apikey`, `api/jobs`, `api/routes`, `auth`, `cli`, `cloud`, `config`, `databases`, `diskquota`, `fastcgi`, `httpserver`, `instance`, `lifecycle`, `loginprotection`, `module`, `notify`, `panel`, `secret`, `services`, `session`, `sitecreate`, `sitemetrics`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `tlsconf`, `uptime`, `versioncheck`, `view`, `web` |
+| `api/jobs` | `sitelock`, `store` |
+| `api/routes` | `account`, `antivirus`, `api`, `api/apikey`, `api/jobs`, `auth`, `backup`, `certs`, `cloud`, `config`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `extmanage`, `extmodule`, `extmodule/host`, `filemanager`, `hostadmin`, `instance`, `module`, `notify`, `pagecache`, `phpversions`, `remotebackup`, `rootop`, `services`, `session`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `validate`, `vhost`, `vhosttpl`, `waf` |
+| `app` | `account`, `adminer`, `alerts`, `api`, `api/apikey`, `api/jobs`, `api/routes`, `auth`, `certs`, `cli`, `cloud`, `config`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `fastcgi`, `httpserver`, `instance`, `lifecycle`, `loginprotection`, `module`, `notify`, `panel`, `remotebackup`, `secret`, `services`, `session`, `sitecreate`, `sitemetrics`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `tlsconf`, `uptime`, `versioncheck`, `view`, `web` |
 | `appproxy` | — |
 | `appupgrade` | — |
 | `appversions` | `appupgrade`, `repos`, `system` |
 | `auth` | — |
 | `backup` | `databases`, `sqlserver`, `store`, `system` |
 | `backupexcludes` | `phpjson` |
-| `certs` | `notify`, `psl`, `site`, `sitedomain`, `sitelock`, `store`, `system` |
+| `certs` | `notify`, `psl`, `secret`, `site`, `sitedomain`, `sitelock`, `store`, `system` |
 | `chowntree` | — |
 | `clamrelay` | — |
-| `cli` | `account`, `acmedns`, `alerts`, `antivirus`, `api/apikey`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `databases`, `diskquota`, `hostadmin`, `hostrebuild`, `i18n`, `leftovers`, `loginprotection`, `module`, `monitor`, `notify`, `pagecache`, `remotebackup`, `secret`, `session`, `site`, `sitecreate`, `sitedomain`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `validate`, `vhosttpl`, `waf`, `webaccess` |
+| `cli` | `account`, `acmedns`, `alerts`, `antivirus`, `api/apikey`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `databases`, `diskquota`, `extmanage`, `extmodule`, `hostadmin`, `hostrebuild`, `i18n`, `leftovers`, `loginprotection`, `module`, `monitor`, `notify`, `pagecache`, `remotebackup`, `secret`, `session`, `site`, `sitecreate`, `sitedomain`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `validate`, `vhosttpl`, `waf`, `webaccess` |
 | `cloud` | `instance`, `notify`, `secret`, `store`, `system`, `taskstate` |
-| `cmd/w3panel` | `app`, `appproxy`, `clamrelay`, `config`, `modules/console`, `modules/git`, `modules/mcp`, `modules/staging`, `repos`, `tlsconf` |
+| `cmd/w3panel` | `app`, `appproxy`, `clamrelay`, `config`, `legacyname`, `modules/console`, `modules/git`, `modules/mcp`, `modules/staging`, `repos`, `tlsconf` |
 | `cmd/w3panel-acmedns` | `acmedns` |
 | `cmd/w3panel-api` | `account`, `api/apikey`, `api/jobs`, `app`, `config`, `modules/git`, `sitesecurity`, `store` |
 | `cmd/w3panel-chown-tree` | `chowntree`, `rootop` |
+| `cmd/w3panel-modtool` | `modtool` |
 | `cmd/w3panel-restore-files` | `restorefiles`, `stagingfiles` |
-| `cmd/w3panel-root` | `module`, `modules/console`, `modules/git`, `rootop`, `siteshell` |
+| `cmd/w3panel-root` | `extmodule`, `module`, `modules/console`, `modules/git`, `rootop`, `siteshell` |
 | `cmd/w3paneld` | `config`, `metrics`, `store` |
 | `config` | — |
 | `cronjobs` | `site`, `sitelock`, `store`, `system`, `validate` |
@@ -291,6 +302,10 @@ ignoré par Git), omis ici.
 | `databases` | `mysqladmin`, `pgadmin`, `secret`, `site`, `sitelock`, `sqlserver`, `stagingname`, `store`, `validate` |
 | `diskquota` | `notify`, `sitemetrics`, `store`, `system` |
 | `doccheck` | — (tests seuls) |
+| `extmanage` | `account`, `extmodule`, `store`, `system` |
+| `extmodule` | — |
+| `extmodule/host` | `account`, `alerts`, `databases`, `extmanage`, `extmodule`, `lifecycle`, `notify`, `secret`, `site`, `sitecreate`, `sitelock`, `siteops`, `siteusers`, `sqlserver`, `store`, `system` |
+| `extpage` | `extmodule`, `validate` |
 | `fastcgi` | — |
 | `filemanager` | `system` |
 | `firewall` | `store`, `system`, `validate` |
@@ -303,9 +318,11 @@ ignoré par Git), omis ici.
 | `i18n` | — |
 | `instance` | — |
 | `leftovers` | `store` |
+| `legacyname` | — |
 | `lifecycle` | — |
 | `loginprotection` | `auth`, `store`, `system` |
 | `metrics` | `store` |
+| `modtool` | `extmodule` |
 | `module` | `store` |
 | `modules/console` | `module`, `store` |
 | `modules/git` | `module`, `modules/git/gitexec`, `modules/git/keys`, `modules/git/provider`, `sitelock`, `siteshell`, `store` |
@@ -317,9 +334,10 @@ ignoré par Git), omis ici.
 | `monitor` | `notify`, `store` |
 | `mysqladmin` | `sqlserver` |
 | `notify` | `store` |
+| `packaging` | — (tests seuls) |
 | `packaging/systemd` | — |
 | `pagecache` | `psl`, `rootop`, `site`, `siteops`, `store`, `system`, `validate` |
-| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
+| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
 | `pgadmin` | `sqlserver` |
 | `pginstall` | `phpversions`, `site`, `sqlserver`, `store`, `system` |
 | `phpfpm` | `resources` |
@@ -331,20 +349,20 @@ ignoré par Git), omis ici.
 | `repos` | — |
 | `resources` | — |
 | `restorefiles` | — |
-| `rootop` | `appupgrade`, `module`, `phpfpm`, `packaging/systemd` |
+| `rootop` | `appupgrade`, `extmodule`, `module`, `packaging/systemd`, `phpfpm` |
 | `routes` | — |
 | `secret` | — |
 | `services` | `acmedns`, `backup`, `certs`, `cloud`, `config`, `cronjobs`, `customdomain`, `databases`, `firewall`, `hostadmin`, `pagecache`, `remotebackup`, `secret`, `site`, `sitecreate`, `siteops`, `sitesecurity`, `sitestaging`, `siteusers`, `store`, `system`, `waf` |
 | `session` | `store` |
 | `site` | `account`, `sitelock`, `store` |
 | `siteaction` | `siteshell`, `store` |
-| `sitecreate` | `databases`, `pagecache`, `phpfpm`, `phpversions`, `psl`, `rootop`, `site`, `sitedomain`, `sitelock`, `siteops`, `sitesecurity`, `siteusers`, `stagingname`, `store`, `system`, `validate`, `vhost`, `waf`, `webaccess` |
+| `sitecreate` | `databases`, `pagecache`, `phpfpm`, `phpversions`, `psl`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteops`, `sitesecurity`, `siteusers`, `stagingname`, `store`, `system`, `validate`, `vhost`, `waf`, `webaccess` |
 | `sitedomain` | `psl` |
 | `sitelock` | — |
 | `sitelogs` | `system` |
 | `sitemetrics` | `dashboard`, `store`, `system` |
-| `sitenames` | `pagecache`, `rootop`, `site`, `sitelock`, `siteops`, `sitesecurity`, `system`, `vhost`, `waf` |
-| `siteops` | `backupexcludes`, `customdomain`, `phpfpm`, `psl`, `rootop`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess`, `resources` |
+| `sitenames` | `pagecache`, `rootop`, `site`, `siteops`, `sitesecurity`, `system`, `vhost`, `waf` |
+| `siteops` | `backupexcludes`, `customdomain`, `phpfpm`, `psl`, `resources`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess` |
 | `siteredis` | `site`, `store`, `system` |
 | `sitesecurity` | `htpasswd`, `site`, `siteops`, `store`, `system`, `validate`, `vhost` |
 | `siteshell` | `module` |
@@ -354,7 +372,7 @@ ignoré par Git), omis ici.
 | `sqlserver` | — |
 | `stagingfiles` | `restorefiles` |
 | `stagingname` | `psl` |
-| `store` | — |
+| `store` | `legacyname` |
 | `system` | — |
 | `taskstate` | `notify`, `store` |
 | `tlsconf` | — |

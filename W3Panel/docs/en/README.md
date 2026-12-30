@@ -2,7 +2,7 @@
 
 **English** · [Français](../fr/README.md)
 
-Reference documentation for developers and administrators who work on W3Panel: architecture, modules, installation, configuration, API, data, security, operations and development. It describes the software as it is in the source code of `W3Panel/` (version 0.39.0, `packaging/VERSION`); each document cites the files, functions and types it relies on. What could not be verified is marked "**Not verified**".
+Reference documentation for developers and administrators who work on W3Panel: architecture, modules, installation, configuration, API, data, security, operations and development. It describes the software as it is in the source code of `W3Panel/` (version 0.61.5, `packaging/VERSION`); each document cites the files, functions and types it relies on. What could not be verified is marked "**Not verified**".
 
 The product has been called W3Panel everywhere since 0.40.0 (G-430): Go module, Debian package, binaries, systemd services, paths (`/opt/w3panel`, `/etc/w3panel`), `w3panel_*` tables, `wpanel` system account, `wpanelctl` CLI. Distribution site: w3panel.siladel.fr. Servers installed before that: [switch to the W3Panel names](installation/installation.md#updating).
 
@@ -38,7 +38,7 @@ The product has been called W3Panel everywhere since 0.40.0 (G-430): Go module, 
 - [Backups](modules/backups.md) — local and remote backups, restore, snapshots.
 - [Monitoring](modules/monitoring.md) — metrics, dashboard, thresholds, notifications, external alerts, uptime probe, quotas.
 - [Site and server security](modules/site-security.md) — web application firewall, firewall, Login Protection, antivirus, per-site protections, host administration.
-- [Optional modules](modules/optional-modules.md) — module system, Git, Console, MCP; writing a new module.
+- [Optional modules](modules/optional-modules.md) — module system, Git, Console, MCP (tools, token access); writing a new module.
 - [Official external modules](modules/external-modules.md) and their [protocol](modules/external-modules-protocol.md) — signed, confined modules installed from the Modules page (0.60.0).
 - [Staging module](modules/staging.md) — isolated copy of a site, refreshed from production; exclusions, permissions, recovery, limits.
 - [Dolibarr module](modules/dolibarr.md) — create Dolibarr sites from the panel and through the API, pinned versions, troubleshooting, limits.
@@ -61,26 +61,21 @@ The product has been called W3Panel everywhere since 0.40.0 (G-430): Go module, 
 - [Operations and troubleshooting](operations/operations.md) — logs, monitoring, health, maintenance, troubleshooting procedures.
 - [Development](development/development.md) — environment, conventions, build, tests, CI, contribution, release.
 
-## Existing topic documents
+## Finding a specific topic
 
-These documents of `W3Panel/docs/` remain the detailed reference for their topic; the technical documentation summarizes them and points to them.
-
-| Document | Topic |
+| Topic | Where |
 |---|---|
-| [docs/en/architecture/overview.md](architecture/overview.md) | processes, privileges, data and files (historical summary, with decision numbers) |
-| [installation.md](installation/installation.md) | step-by-step installation, release, recovery of a server |
-| [docs/en/api/rest-api.md](api/rest-api.md) | REST API |
-| [docs/en/modules/optional-modules.md](modules/optional-modules.md) | MCP module |
-| [docs/en/modules/optional-modules.md](modules/optional-modules.md) | Console module |
-| [docs/en/modules/optional-modules.md](modules/optional-modules.md) | Git module |
-| [docs/en/modules/site-security.md](modules/site-security.md#4-internalloginprotection-login-protection) | Login Protection |
-| [docs/en/modules/sql-databases.md](modules/sql-databases.md) | SQLite databases linked to sites |
-| [docs/en/modules/sites.md](modules/sites.md) | multiple domains per site |
-| [docs/en/modules/sites.md](modules/sites.md) | site suspension |
-| [docs/en/architecture/flows.md](architecture/flows.md) | walkthrough of a site creation |
-| [docs/en/api/cli.md](api/cli.md) | `wpanelctl` call chain |
-| [docs/en/development/limits-and-findings.md](development/limits-and-findings.md) | known limits and open questions (L… numbers) |
-| decisions.md | decision log (G-… numbers) |
+| MCP module: tools, token access, connecting a client | [Optional modules, §7](modules/optional-modules.md#7-mcp-module) |
+| Console module | [Optional modules, §6](modules/optional-modules.md#6-console-module) |
+| Git module | [Optional modules, §5](modules/optional-modules.md#5-git-module) |
+| Login Protection | [Site security](modules/site-security.md#4-internalloginprotection-login-protection) |
+| SQLite databases linked to sites | [SQL databases](modules/sql-databases.md) |
+| Secrets encrypted in the database | [Data model, §9](data/data-model.md#9-sensitive-data) |
+| Creation of a site, step by step | [Flows](architecture/flows.md#typical-request-creating-a-php-site) |
+| Recovery of a lost server | [Installation](installation/installation.md#recovering-a-lost-server) |
+| Known limits and open questions (L… numbers) | [Limits and findings](development/limits-and-findings.md) |
+
+The user guide, for those who use the panel, is a separate document: [w3panel.io](https://w3panel.io/guide/en/discover/introduction).
 
 ## Conventions of this documentation
 

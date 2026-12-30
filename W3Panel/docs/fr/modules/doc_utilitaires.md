@@ -132,4 +132,4 @@ cd W3Panel && go test ./internal/doccheck/
 ### Points à vérifier
 
 - **Exception périmée** : `vendorNameExceptions` cite `packaging/waf/sources/coreruleset-4.25.2-minimal.tar.gz`. Ce fichier n'existe plus : l'archive livrée est `coreruleset-4.30.0-minimal.tar.gz`. Le test passe aujourd'hui, ce qui indique que la nouvelle archive ne contient pas les lettres interdites. L'exception est donc inutile.
-- **Portée de `TestReadmeListsEveryPackage`** : seul le premier niveau est contrôlé. `internal/modules/mcp/` manque à l'arborescence du `README.md` sans que le test le signale.
+- **Portée de `TestReadmeListsEveryPackage`** : seul le premier niveau de `internal/` est contrôlé ; un sous-paquet absent de l'arborescence du `README.md` n'est pas signalé.

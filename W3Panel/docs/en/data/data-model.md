@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/donnees/doc_modele-donnees.md)
 
-State of the code as of Dec. 8, 2026 (version 0.40.2). This document describes the SQLite databases of W3Panel: files, opening, schema, migrations, tables, transactions, concurrent access, backup and other data on disk. The settings stored in the `config` table are described in [../configuration/configuration.md](../configuration/configuration.md).
+State of the code as of Dec. 30, 2026 (version 0.61.5). This document describes the SQLite databases of W3Panel: files, opening, schema, migrations, tables, transactions, concurrent access, backup and other data on disk. The settings stored in the `config` table are described in [../configuration/configuration.md](../configuration/configuration.md).
 
 Contents:
 
@@ -69,7 +69,7 @@ Exception to the dates: `w3panel_session.created_at` and `last_seen_at` are inte
    - no base table: schema and data created ("créée");
    - all base tables present: version recorded without changing anything ("reconnue");
    - only some of them: `store.ErrPartialSchema`, nothing is changed, exit code 2.
-2. **Versions 2 to 46**: each file of `store.Migrations` that is not yet recorded, each in its own transaction (`DB.InTx`). An error stops the sequence; migrations already run stay applied.
+2. **Versions 2 to 47**: each file of `store.Migrations` that is not yet recorded, each in its own transaction (`DB.InTx`). An error stops the sequence; migrations already run stay applied.
 
 The tracking table is created if needed in the transaction of the first migration (`store.record`):
 
@@ -176,7 +176,7 @@ Severities (`store.Drift`):
 | missing non-unique index | `info` |
 | extra table or column (migrations, modules) | `info` |
 
-Exit codes: 0 ("schéma conforme"), 1 (opening or read error), 2 (blocking drift or pending migration). On an up-to-date database, the tables of migrations 2 to 46 and of the modules show up as `[info] table supplémentaire : …`, and the columns added to base tables (for example `site.suspended_at`) as `[info] … colonne supplémentaire`. The panel refuses to start on any drift of severity `erreur`.
+Exit codes: 0 ("schéma conforme"), 1 (opening or read error), 2 (blocking drift or pending migration). On an up-to-date database, the tables of migrations 2 to 47 and of the modules show up as `[info] table supplémentaire : …`, and the columns added to base tables (for example `site.suspended_at`) as `[info] … colonne supplémentaire`. The panel refuses to start on any drift of severity `erreur`.
 
 ## 5. Module migrations
 
@@ -502,7 +502,7 @@ Site backups and system archive: [../modules/backups.md](../modules/backups.md).
 
 ## 13. Other data on disk
 
-The full table of paths is in [../architecture/overview.md](../architecture/overview.md) (section 3). Summary of what concerns the panel's data, from `packaging/w3panel-setup`:
+The files put in place by the package are in [../installation/installation.md](../installation/installation.md#installed-files). Summary of what concerns the panel's data, from `packaging/w3panel-setup`:
 
 | Path | Owner, mode | Content |
 |---|---|---|

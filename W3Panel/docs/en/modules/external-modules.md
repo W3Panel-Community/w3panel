@@ -4,7 +4,7 @@
 
 > **Available from 0.60.0.** Where the code is: packages and signed index in `internal/extmodule`, root operations in `internal/rootop/extmodule.go`, "External modules" tab and Configuration page in `internal/extmanage` and `internal/panel` (`extmodules.go`, `extconfig.go`), module pages in `internal/extpage` and `internal/panel/extpages.go`, capabilities socket in `internal/extmodule/host`, API routes in `internal/api/routes/extmodules.go`, publisher's tool in `cmd/w3panel-modtool` and `internal/modtool`. First module: [Dolibarr](dolibarr.md).
 
-The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
+The protocol between the panel and a module is described in [docs/en/modules/external-modules-protocol.md](external-modules-protocol.md). The modules compiled into W3Panel (Git, Console, MCP, Staging) are described in [docs/en/modules/optional-modules.md](optional-modules.md).
 
 ## Contents
 
@@ -36,7 +36,7 @@ The protocol between the panel and a module is described in [docs/en/modules/ext
 
 Only **official** modules are accepted: those of the W3Panel repository, signed with its key. There is no third-party repository, and no way to add one. An unsigned package can only be installed from the command line, by root, for development (§12).
 
-An external module cannot use the name of a built-in module (`git`, `console`, `mcp`). Both families therefore share the same addresses (§11).
+An external module cannot use the name of a built-in module (`git`, `console`, `mcp`, `staging`). Both families therefore share the same addresses (§11).
 
 ## 2. Security principles
 

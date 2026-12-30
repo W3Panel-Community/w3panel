@@ -385,12 +385,13 @@ Automatic checks: `TestModernPagesCSP` and `checkModernHTML` (`internal/panel/mo
 | `src/sqlitepicker.test.js` | 4 | `decodeEntities`, `selectable`, `crumbs`, `visible` |
 | `src/remotebackup.test.js` | 3 | `hostKeyOutcome`, `installRemoteBackup` |
 | `src/postgresql.test.js` | 2 | `installPostgreSQL` |
+| `src/modulejob.test.js` | 2 | `nextDelay`, `outcome` |
 | `src/services.test.js` | 2 | `restartOutcome` |
 | `src/siteaction.test.js` | 2 | `nextDelay`, `outcome` |
 | `src/applications.test.js` | 1 | `operationDone` |
 | `src/domain.test.js` | 1 | `adminEmailFromDomain` |
 
-Total: 64 cases, all passing on Dec. 8, 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` and `xterm.js` have no test; the parts that manipulate the real DOM (Alpine, xterm.js, Ace, Chart.js) are only tried in a browser. On the Go side, the template and build tests are listed in § 2.3, 3.4 and 8.
+Total: 71 cases, all passing on Dec. 30, 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` and `xterm.js` have no test; the parts that manipulate the real DOM (Alpine, xterm.js, Ace, Chart.js) are only tried in a browser. On the Go side, the template and build tests are listed in § 2.3, 3.4 and 8.
 
 ## 10. Adding a page or a component
 

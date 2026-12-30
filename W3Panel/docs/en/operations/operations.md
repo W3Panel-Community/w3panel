@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/exploitation/doc_exploitation.md)
 
-State of the code as of Dec. 8, 2026 (version 0.40.2). This document is for whoever runs a W3Panel server: where to read the logs, what is monitored, how to check the panel's health, routine maintenance and the most frequent failures, with the actual commands and messages of the code. Installation and updates are in [../installation/installation.md](../installation/installation.md); the databases in [../data/data-model.md](../data/data-model.md); the `wpanelctl` commands in [../api/cli.md](../api/cli.md).
+State of the code as of Dec. 30, 2026 (version 0.61.5). This document is for whoever runs a W3Panel server: where to read the logs, what is monitored, how to check the panel's health, routine maintenance and the most frequent failures, with the actual commands and messages of the code. Installation and updates are in [../installation/installation.md](../installation/installation.md); the databases in [../data/data-model.md](../data/data-model.md); the `wpanelctl` commands in [../api/cli.md](../api/cli.md).
 
 Contents:
 
@@ -38,7 +38,7 @@ runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db check
 | `w3panel-clamd.service`, `w3panel-clamav-relay.service` | antivirus (if enabled) | `journalctl -u …` |
 | `nginx`, `mariadb`, `proftpd`, `ssh` | distribution services used by the sites | `journalctl -u …` |
 
-`<key>` is the site account for any site created or migrated since 0.20.0, the primary domain otherwise ([../architecture/overview.md](../architecture/overview.md), section 3). Stopping the panel: 20 s to finish the requests, then rollbacks (30 s at most); `TimeoutStopSec=70` (`packaging/systemd/w3panel.service`). Stopping the API: `TimeoutStopSec=360` to let the jobs finish.
+`<key>` is the site account for any site created or migrated since 0.20.0, the primary domain otherwise ([../modules/sites.md](../modules/sites.md), §1.3). Stopping the panel: 20 s to finish the requests, then rollbacks (30 s at most); `TimeoutStopSec=70` (`packaging/systemd/w3panel.service`). Stopping the API: `TimeoutStopSec=360` to let the jobs finish.
 
 Details of the units and their protections: [../architecture/components.md](../architecture/components.md), [../security/security.md](../security/security.md).
 

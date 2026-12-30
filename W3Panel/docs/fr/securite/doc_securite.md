@@ -189,7 +189,7 @@ lecture et écriture, complet ; outils refusés sinon, `TestReadOnlyToken`, `Tes
 Révoquer efface la ligne ; un jeton expiré reste affiché puis est effacé 90 jours après (`Store.purge`). Le jeton
 n'a jamais plus de droits que son propriétaire dans le panneau, relus à chaque appel. 20 jetons refusés en
 10 minutes depuis une adresse la bloquent 15 minutes ; une IPv6 compte pour son /64 (`limits.go`, §2.2). Détails :
-[`../modules/doc_modules-optionnels.md`](../modules/doc_modules-optionnels.md) §5 et §6.
+[`../modules/doc_modules-optionnels.md`](../modules/doc_modules-optionnels.md) §7.
 
 ## 3. Autorisations
 
@@ -241,7 +241,7 @@ d'attaque : [`../api/doc_cli.md`](../api/doc_cli.md).
 ### 4.1 Comptes système
 
 Créés par `w3panel-setup` ; liste complète et rôles dans
-[`../architecture/doc_vue-ensemble.md`](../architecture/doc_vue-ensemble.md) §2. Points structurants :
+[`../installation/doc_installation.md`](../installation/doc_installation.md#comptes-et-groupes-système). Points structurants :
 
 - Le panneau, l'API et `w3paneld` tournent sous `wpanel`, jamais en root.
 - Un **compte Linux par site**, choisi de 6 à 12 caractères, dans les groupes `w3panel-sites` (comptes gérés) et
@@ -390,7 +390,7 @@ s'il porte une seule adresse valide. Cette adresse sert au limiteur, au journal 
 Transmission : les secrets passent par **l'entrée standard** des commandes (`system.Cmd.Stdin`), jamais en argument
 ni dans les messages d'erreur (`system.Error` ne contient ni les arguments ni l'entrée ; la simulation
 `dry_run` journalise les arguments mais jamais l'entrée). Les identifiants SQL et la clé privée `age` d'une
-restauration suivent ce chemin jusqu'aux scripts de `libexec` (`docs/fr/architecture/doc_vue-ensemble.md` §2). Les secrets affichés une
+restauration suivent ce chemin jusqu'aux scripts de `libexec` ([`../modules/doc_systeme-root.md`](../modules/doc_systeme-root.md) §8.2). Les secrets affichés une
 seule fois (clé d'API, jeton MCP) ne sont plus lisibles ensuite ; `secret.Hint` et `secret.Tail` n'en montrent
 qu'un indice.
 

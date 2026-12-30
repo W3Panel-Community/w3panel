@@ -4,7 +4,7 @@
 
 A module is a Go package compiled into the W3Panel binaries. It is disabled by default and talks to the core only through a contract (`internal/module`). Four modules exist: Git (`internal/modules/git`), Console (`internal/modules/console`), MCP (`internal/modules/mcp`) and Staging (`internal/modules/staging`, described in [staging.md](staging.md)).
 
-This document describes the contract, how the core implements it, how to write a new module, then the internal architecture of the Git, Console and MCP modules. Administrator-side usage is described in [docs/en/modules/optional-modules.md](optional-modules.md), [docs/en/modules/optional-modules.md](optional-modules.md) and [docs/en/modules/optional-modules.md](optional-modules.md).
+This document describes the contract, how the core implements it, how to write a new module, then the internal architecture of the Git, Console and MCP modules. Usage, screen by screen, is in the user guide ([w3panel.io](https://w3panel.io/guide/en/discover/introduction)).
 
 ## Contents
 
@@ -272,8 +272,6 @@ Rules:
 
 ## 5. Git module
 
-Usage, security and limits: [docs/en/modules/optional-modules.md](optional-modules.md). That document lags behind the code regarding publishing to the customer's repository (§8).
-
 ### Role
 
 Link a folder of a site to a remote Git repository (GitHub, GitLab, Bitbucket or a self-hosted server), clone it or take it over, update the site by fast-forward, roll back, switch branches, run commands after an update. It also manages a local repository of the site folder (add, commit, local rollback) and publishing its commits to the customer's repository (push, pull). Required programs: `/usr/bin/git` (package `git`) and `/usr/bin/ssh` (`openssh-client`). Tab: `Tab{Key: "git", Page: "git"}`. Present in all three binaries.
@@ -339,8 +337,6 @@ The `TestNoDestructiveGit` test (`gitexec/update_test.go`) scans the code and re
 
 ## 6. Console module
 
-Usage, settings and confinement: [docs/en/modules/optional-modules.md](optional-modules.md). That document has been compared with the code (default limits, bounds, unit properties, events): it is accurate.
-
 ### Role
 
 Open a Bash terminal in the browser, under the site account, in a confined transient systemd unit. Required programs: `systemd-run` (package `systemd`) and `bash`. No migration: sessions are held in the panel's memory. Present in `w3panel` and `w3panel-root`.
@@ -360,8 +356,6 @@ Open a Bash terminal in the browser, under the site account, in a confined trans
 The terminal JavaScript is `web/src/console.js`, loaded on demand by `web/src/main.js` when the page contains `[data-console]`, along with `web/src/xterm.js`.
 
 ## 7. MCP module
-
-Usage, tools, security and monitoring: [docs/en/modules/optional-modules.md](optional-modules.md). That document has been compared with the code (token prefix and lifetimes, limits, maximum body, revocation that erases the token): it is accurate. It presents section 4.4 before 4.1, which is only a matter of ordering.
 
 ### Role
 
@@ -385,14 +379,82 @@ Give an MCP client (Claude Code, Cursor, VS Code…) access to a single site thr
 
 Tables: `w3panel_mcp_token` (column `read_only` added by migration 3, `access` by migration 4; `read_only` stays at 1 for every token that is not `full`, so that an earlier version never gives it more) and `w3panel_mcp_log`. Migrations: `internal/modules/mcp/migrations/0001_tokens.sql`, `0002_log.sql`, `0003_read_only.sql`, `0004_access.sql`.
 
-`write` access avoids mistakes, it does not confine: an assistant that writes PHP files can make them change the tables with the password of the site (L400).
+### Token access and tools
 
-Operation history: whole path in a tooltip; address column shown only if a call comes from an address that is not local.
+The access is chosen when the token is created and never changes. `Tool.allowed` applies it twice: a forbidden tool is missing from `tools/list`, and refused as unknown by `tools/call`.
+
+| Access | Label | Allows |
+|---|---|---|
+| `read` (default) | Read only | reading the files, databases, logs and settings of the site |
+| `write` | Read and Write | in addition, changing the files of the site and the rows of its databases |
+| `full` | Full access | in addition, managing the tables, databases, SQL users and settings of the site |
+
+A token created before migration 4 keeps its access: `read` if it was read-only, `full` otherwise.
+
+| Tool | Minimum access | Role and bounds |
+|---|---|---|
+| `list_files`, `get_file_info` | `read` | direct content of a directory (1,000 entries at most); type, size, date, permissions |
+| `read_file`, `download_file` | `read` | UTF-8 text file, or any file as base64; 8 MiB at most |
+| `list_databases` | `read` | databases, engine, users; never the passwords |
+| `query_database` | `read` | one read statement, temporary read-only account; 500 rows and 1 MiB at most |
+| `read_logs` | `read` | last lines of the nginx or PHP-FPM logs (100 by default) |
+| `get_site_info` | `read` | type, domains, PHP, Node.js and Python versions, Redis |
+| `read_vhost` | `read` | vhost template; administrator and site manager only |
+| `write_file`, `upload_file` | `write` | creates or replaces a file, 8 MiB at most, checked by the antivirus when it is enabled |
+| `create_directory`, `rename_file`, `rename_directory`, `delete_file`, `delete_directory` | `write` | never the root of the site, the served directory or its parents; a rename overwrites nothing; a non-empty directory is deleted only with `recursive` |
+| `change_permissions` | `write` | permissions of a single entry, only downward |
+| `execute_sql` | `write` | `INSERT`, `UPDATE`, `DELETE`; all or nothing |
+| `change_tables` | `full` | tables and indexes (`CREATE`, `ALTER`, `TRUNCATE`, `DROP`…); all or nothing with PostgreSQL only (L399) |
+| `create_database`, `create_database_user` | `full` | naming rules of the panel |
+| `delete_database` | `full` | deletes the database and its users |
+| `set_nodejs_version`, `set_redis` | `full` | version offered by `get_site_info`; Redis of the site enabled or disabled |
+| `update_vhost` | `full` | administrator and site manager only; `{{…}}` placeholders unchanged, paths inside the site, no new target |
+
+`execute_sql`, `change_tables` and `delete_database` copy the database first; if the copy fails, nothing runs. `update_vhost` copies the vhost first.
+
+**Limit of `write` access**: it avoids mistakes, it does not confine. An assistant that writes PHP files can make them change the tables with the password of the site (L400).
+
+A new tool marked neither `ReadOnly` nor `Write` is reserved for `full`: an oversight never gives too many rights. `TestToolAllowed` fixes this rule.
+
+### Connecting a client
+
+The "MCP Access" tab of the site shows the server address, then, when the token is created and only once, the token and the Claude Code command:
+
+```sh
+claude mcp add --transport http <name> https://panel.example.com:8443/mcp --header "Authorization: Bearer <token>"
+```
+
+The panel needs a domain with a valid certificate: clients refuse a self-signed certificate. A client must be able to send the `Authorization` header; `/mcp` has no OAuth, which today rules out the connectors of the claude.ai website.
+
+Direct call, for a diagnosis:
+
+```sh
+curl -sS https://panel.example.com:8443/mcp \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+### HTTP responses
+
+| Code | Cause |
+|---|---|
+| 200 | JSON-RPC response, including a refusal by a tool (`isError` true, with a message for the assistant) |
+| 202 | notification, no body |
+| 400 | parameter in the address, unknown protocol version, unreadable JSON |
+| 401 | missing, wrong or expired token; inactive account, or without access to the site; module disabled or site not checked. The cause is not given |
+| 403 | `Origin` header of another site |
+| 405 | method other than `POST` (no SSE stream, no session) |
+| 413 | body over 12 MiB |
+| 415 | type other than `application/json` |
+| 429 | more than 120 calls per minute, or address blocked after 20 refusals; `Retry-After` header |
+
+### Monitoring
+
+- **History in the tab**: last 100 calls of the site (`logShown`), kept 90 days. The whole path is in a tooltip. The address column is shown only if a displayed call comes from an address that is not local.
+- **Audit log of the panel**: `MCP_TOKEN_CREATED`, `MCP_TOKEN_REVOKED`, `SITE_DATABASE_ADD`, `SITE_DATABASE_USER_ADD`, `SITE_DATABASE_SQL` (first 4,096 bytes of the SQL), `SITE_DATABASE_DELETE`, and the events of the site settings. The data carries `mcp` and the public identifier of the token.
+- **Revoking**: a customer revokes only their own tokens; an administrator or a site manager, all those of the site.
 
 ## 8. Discrepancies found
 
-- **`docs/en/modules/optional-modules.md` lags behind the code.** It is dated Dec. 4, 2026 (0.31.0) and states that the module "never pushes anything to the remote repository" and that there is "no `push`" among the commands. The code contains the local repository (lots L1 and L3a: `local.go`, `gitexec/local.go`) and publishing to the customer's repository (lots L2 and L3b: `remote.go`, `gitexec/sync.go`, `OpPush`, `OpPull`, migration `0004_publication.sql`). The push is never forced. These features are not described in that usage document.
 - **Outdated header comments**: `internal/modules/git/module.go` only describes lot G1, `internal/modules/console/module.go` announces sessions and WebSocket "with lots C2 and C3", `internal/modules/mcp/module.go` presents the module as access "to files" only. The code goes further in all three cases.
-- **README**: the tree in `README.md` does not cite `internal/modules/mcp/`.
 - **Module comments**: several mention "Settings > Modules". The page is `/admin/modules`, in the main menu, since G-355 (`internal/panel/modules.go`).
-- **Not verified**: the behavior of the Console and MCP on a real machine. Verification covered the code and the usage documents only.

@@ -393,7 +393,6 @@ ALL ALL=(root) NOPASSWD: /usr/bin/wpanelctlWrapper
 | `w3panel-php-fpm` | `packaging/libexec/` | `<version>-<clé>`, `check <version>-<clé>` | **pas** dans le sudoers : programme de l'unité modèle `w3panel-php-fpm@.service` ; les unités propres aux sites (`w3panel-root unit write`) lancent `php-fpm` directement |
 | `w3panel-restore-files`, `w3panel-acmedns` | `cmd/` | | voir [doc_sauvegardes.md](doc_sauvegardes.md) et [doc_certificats.md](doc_certificats.md) |
 
-Le détail du rôle de chaque script est aussi dans [docs/fr/architecture/doc_vue-ensemble.md § 2](../architecture/doc_vue-ensemble.md).
 
 ### 8.3 wpanelctl
 

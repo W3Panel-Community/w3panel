@@ -10,10 +10,7 @@ sont décrits dans [doc_certificats.md](doc_certificats.md), le pare-feu applica
 opérations root (`w3panel-root`, `internal/rootop`, `internal/system`) dans
 [doc_systeme-root.md](doc_systeme-root.md).
 
-Documents existants à lire en complément (vérifiés contre le code, écarts signalés au §4) :
-[docs/fr/architecture/doc_flux.md](../architecture/doc_flux.md) (création pas à pas, commandes et SQL),
-[docs/fr/modules/doc_sites.md](doc_sites.md) (domaines associés, « Make primary »),
-[docs/fr/modules/doc_sites.md](doc_sites.md) (suspension).
+À lire en complément : [doc_flux.md](../architecture/doc_flux.md) (création d'un site pas à pas).
 
 Sommaire :
 
@@ -65,7 +62,7 @@ Exemple : domaine `exemple.fr`, compte `exemplefr`, PHP 8.3. `<clé>` est le nom
 
 Le site ne dépend pas du panneau pour servir : nginx, l'unité PHP-FPM et les portes sont des unités propres au
 site dans `/etc/systemd/system`, qui ne lancent que des programmes de la distribution (sauf la porte du mode port,
-L365). Le chemin d'une requête est détaillé au §7 de [docs/fr/architecture/doc_flux.md](../architecture/doc_flux.md).
+L365). Les échanges entre processus sont dans [doc_flux.md](../architecture/doc_flux.md#flux-de-communication).
 
 ### 1.3 Nom des fichiers : `FileKey` et `FPMKey`
 
@@ -175,7 +172,7 @@ applications, proxys inverses, limites par défaut) prennent le verrou site par 
 complet du site (`Ops.VhostSite`) : domaines associés, basic auth, robots et adresses bloqués, pare-feu applicatif,
 limite de connexion, cache, suspension.
 
-**Suspension** (`siteops.Ops.Suspend`, `Reactivate`, [docs/fr/modules/doc_sites.md](doc_sites.md)). Le
+**Suspension** (`siteops.Ops.Suspend`, `Reactivate`). Le
 vhost est réécrit avec `vhost.SuspendedBlock` au début de chaque bloc `server` (`return 503`, page
 `/usr/share/w3panel/suspended/index.html`, défi ACME laissé passer) ; le modèle enregistré n'est pas modifié.
 `suspended_at` et `suspended_by` sont écrits ensuite ; l'état de la sonde de disponibilité du site
@@ -448,8 +445,7 @@ appartient à un autre site ; un nom exact est refusé si le joker d'un autre si
 | `Aliases(ctx, q, siteID)` | `[]Alias{Name, Redirect}` |
 | `Querier` | `*sql.DB`, `*store.DB` ou `*sql.Tx` : le contrôle est refait dans la transaction d'écriture |
 
-Les jokers ne sont permis que si ACME-DNS est actif (`siteops.Ops.WildcardsAllowed`). Comportement détaillé :
-[docs/fr/modules/doc_sites.md](doc_sites.md).
+Les jokers ne sont permis que si ACME-DNS est actif (`siteops.Ops.WildcardsAllowed`).
 
 ### 2.6 `internal/sitenames` : passage des fichiers au nom du compte
 
@@ -780,15 +776,6 @@ ExecReload=/bin/kill -USR2 $MAINPID
 | `w3panel-adminer-sqlite@.service` | compte | compte du site | Adminer des bases SQLite liées ; voir [doc_bases-sql.md](doc_bases-sql.md) |
 
 ## 4. Écarts relevés et limites connues
-
-**Documentation existante en retard sur le code** (au 8 déc. 2026, version 0.40.2) :
-
-- [docs/fr/architecture/doc_flux.md](../architecture/doc_flux.md) §6 montre un pool qui commence par `[exemple.fr]` :
-  un site créé aujourd'hui a `FPMByAccount` vrai, son pool commence par `[exemplefr]` et s'appelle
-  `/etc/w3panel/php-fpm/8.3/exemplefr.conf` (le texte du §6 cite bien ce chemin).
-- Le même document ne mentionne pas, dans la liste des commandes, les limites de la tranche utilisateur et le seuil
-  de disque posés juste après le compte, la création des fichiers de journaux et du lien `~/logs/nginx`, la porte des
-  applications, ni `w3panel-root unit write` avant `service enable-now`.
 
 **Commentaires du code en écart avec le code** (à corriger dans le code, pas ici) :
 
