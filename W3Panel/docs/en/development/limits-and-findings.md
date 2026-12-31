@@ -332,7 +332,7 @@ that explain choices.
 | L403 | Logs page: the masking of secrets (`logevents.Mask`) recognises names ("password", "token"…) and known shapes. A secret written alone, without a name or a known shape, stays visible in the page, the exports and the excerpt sent by e-mail | G-467 | accepted | fix the program that writes the secret |
 | L404 | Logs page: `.gz` archives are not read, a period covers 7 days at most, and the nginx access logs are only in the "Log files" view of a site. A search stops after 6 s (10 s for the numbers, 60 s for an export): the page then says that events may be missing | G-468 | accepted | shorten the period or add a filter |
 | L405 | Notifications of serious events (`logs:watch`): they cover neither the site logs, nor SSH, nor the queries refused by PostgreSQL, nor what an ordinary account writes, external modules included (account with a UID ≥ 1000). Ten errors spread over two runs are not counted together | G-469 | accepted | Login Protection for SSH, uptime probe for the sites |
-| L406 | Logs page, `w3panel-logread` and `logs:watch`: tested by the automatic tests and in Chromium with a fake reader; not yet on a real machine (sudo, journald, file permissions), nor on Debian 13, nor on arm64 | G-468 | open | test on the VM with a candidate package |
+| L406 | Logs page, `w3panel-logread` and `logs:watch`: tested on Ubuntu 26.04 amd64 (systemd 259), not on Debian 13 nor on arm64. A search for CRITICAL events over 7 days can reach the 6 s limit when the journal is large (190,000 entries): the page says so, and "Older events" goes on | G-472 | accepted | shorten the period or choose a service |
 
 ## 2. Findings on W3Panel's behavior (panel, package, installer)
 
