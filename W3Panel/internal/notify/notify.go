@@ -114,21 +114,32 @@ func insert(ctx context.Context, q querier, severity int, subject, message strin
 // webhook) si elles sont réglées, de façon asynchrone par le panneau : Add n'attend aucun
 // envoi et n'échoue jamais à cause d'eux.
 func Add(ctx context.Context, db *store.DB, severity int, subject, message string, now time.Time) (bool, error) {
-	return addEvent(ctx, db, severity, subject, message, now, false)
+	return addEvent(ctx, db, severity, subject, message, "", now, false)
+}
+
+// AddLinked : comme Add, avec une page du panneau à ouvrir depuis la notification (adresse
+// interne ; seule la page Logs est affichée par la page des notifications).
+func AddLinked(ctx context.Context, db *store.DB, severity int, subject, message, link string, now time.Time) (bool, error) {
+	return addEvent(ctx, db, severity, subject, message, link, now, false)
 }
 
 // AddLocal : comme Add, mais la notification reste dans le panneau et n'est jamais envoyée
 // (abandon d'un envoi d'alerte : l'envoyer pourrait échouer de nouveau, en boucle).
 func AddLocal(ctx context.Context, db *store.DB, severity int, subject, message string, now time.Time) (bool, error) {
-	return addEvent(ctx, db, severity, subject, message, now, true)
+	return addEvent(ctx, db, severity, subject, message, "", now, true)
 }
 
-func addEvent(ctx context.Context, db *store.DB, severity int, subject, message string, now time.Time, local bool) (bool, error) {
+func addEvent(ctx context.Context, db *store.DB, severity int, subject, message, link string, now time.Time, local bool) (bool, error) {
 	since := store.FormatTime(now.Add(-time.Duration(RepeatHours(ctx, db)) * time.Hour))
 	id, err := insert(ctx, db, severity, subject, message, now, local, sql.NullInt64{},
 		`NOT EXISTS (SELECT 1 FROM notification WHERE hash = ? AND created_at > ?)`, Hash(subject), since)
 	if err != nil || id == 0 {
 		return false, err
+	}
+	if link != "" {
+		if _, err := db.ExecContext(ctx, `UPDATE notification SET url = ? WHERE id = ?`, link, id); err != nil {
+			return true, err
+		}
 	}
 	signalAdded()
 	return true, nil

@@ -23,16 +23,26 @@ type Tasks struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
+
+	stopping chan struct{}
+	stopOnce sync.Once
 }
 
 // New renvoie un suivi dont le contexte ne s'annule qu'à la fin du délai de grâce de Drain.
 func New() *Tasks {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Tasks{ctx: ctx, cancel: cancel}
+	return &Tasks{ctx: ctx, cancel: cancel, stopping: make(chan struct{})}
 }
 
 // Context renvoie le contexte commun (contexte de base des requêtes du panneau).
 func (t *Tasks) Context() context.Context { return t.ctx }
+
+// Stopping est fermé dès la demande d'arrêt. Seuls les flux sans fin (page Logs) l'écoutent : ils se
+// ferment aussitôt, au lieu de retenir l'arrêt pendant tout le délai de grâce.
+func (t *Tasks) Stopping() <-chan struct{} { return t.stopping }
+
+// Stop annonce l'arrêt (Stopping), sans rien annuler.
+func (t *Tasks) Stop() { t.stopOnce.Do(func() { close(t.stopping) }) }
 
 // Track compte un travail qui commence ; la fonction rendue le marque fini.
 func (t *Tasks) Track() (done func()) {
@@ -53,6 +63,7 @@ func (t *Tasks) Go(f func(ctx context.Context)) {
 // attend encore undo au plus (retours arrière). Rend true si tout est fini. Le contexte est
 // annulé dans tous les cas en sortant.
 func (t *Tasks) Drain(grace, undo time.Duration) (finished, cancelled bool) {
+	t.Stop()
 	done := make(chan struct{})
 	go func() {
 		t.wg.Wait()

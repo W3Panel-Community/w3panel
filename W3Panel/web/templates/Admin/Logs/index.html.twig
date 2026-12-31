@@ -1,0 +1,6 @@
+{% extends 'Layout/app.html.twig' %}
+{% block nav %}logs{% endblock %}
+{% block pageTitle %}{{ t("Logs") }}{% endblock %}
+{% block body %}
+{% include "UI/log-viewer.html.twig" %}
+{% endblock %}

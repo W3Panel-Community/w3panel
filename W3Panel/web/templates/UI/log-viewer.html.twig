@@ -1,0 +1,122 @@
+{#- Vue des journaux (todo_logs-structures.md, lots J4, J5 et J7) : page Logs de l'administration et
+    onglet Logs d'un site (logs.site). Les événements sont demandés et écrits par
+    web/src/logviewer.js (texte seulement, jamais de HTML venu d'un journal). Les filtres sont dans
+    l'adresse de la page. Textes montrés par le script : attributs data-text-*. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6" data-log-viewer{% if logs.site %} data-single-site{% endif %} data-query-url="{{ logs.base }}/query" data-counts-url="{{ logs.base }}/counts" data-stream-url="{{ logs.base }}/stream"
+  data-token="{{ csrf_token('admin-logs') }}" data-timezone="{{ timezone }}"
+  data-text-error="{{ t("The logs could not be read.") }}" data-text-session="{{ t("Your session has ended. Reload the page to log in again.") }}"
+  data-text-live="{{ t("Live") }}" data-text-connecting="{{ t("Connecting…") }}" data-text-retry="{{ t("Reconnecting…") }}" data-text-paused="{{ t("Paused") }}" data-text-off="{{ t("Not live") }}"
+  data-text-busy="{{ t("Too many live views are open. Close one and try again.") }}" data-text-lost="{{ t("Live mode was interrupted.") }}"
+  data-text-new="{{ t("New events: %count%") }}" data-text-dropped="{{ t("Events skipped because they arrived too fast: %count%") }}" data-text-trimmed="{{ t("This page keeps 2,000 events at most: the others have been removed from the list.") }}"
+  data-text-copied="{{ t("Copied") }}">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% if logs.site %}{% with view='events' %}{% include "Frontend/Site/Logs/views.html.twig" %}{% endwith %}
+    {% else %}{% with title=t("Logs"), subtitle=t("Panel, web server, databases, SSH, firewall and system, in one place.") %}{% include "UI/page-header.html.twig" %}{% endwith %}{% endif %}
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="badge badge-gray" role="status" aria-live="polite" data-log-state>{{ t("Not live") }}</span>
+      <button type="button" class="btn btn-sm btn-primary" aria-pressed="false" data-log-live>{{ icon('activity', 'size-4') }}{{ t("Live") }}</button>
+      <button type="button" class="btn btn-sm btn-secondary" data-log-pause hidden aria-pressed="false" data-text-pause="{{ t("Pause") }}" data-text-resume="{{ t("Resume") }}">{{ t("Pause") }}</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-log-refresh>{{ icon('refresh', 'size-4') }}{{ t("Refresh") }}</button>
+      {#- Filtres recopiés par le script à l'envoi. -#}
+      <form method="post" action="{{ logs.base }}/export" class="flex gap-2" data-log-export data-no-busy>
+        <input type="hidden" name="_token" value="{{ csrf_token('admin-logs') }}">
+        <button type="submit" name="format" value="csv" class="btn btn-sm btn-ghost" title="{{ t("Export (CSV)") }}">{{ icon('download', 'size-4') }}CSV</button>
+        <button type="submit" name="format" value="ndjson" class="btn btn-sm btn-ghost" title="{{ t("Export (JSON lines)") }}">{{ icon('download', 'size-4') }}JSON</button>
+      </form>
+    </div>
+  </div>
+  {% if not logs.site %}{% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}{% endif %}
+
+  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4" data-log-counts>
+    {% for l in [['info', 'Info'], ['warning', 'Warning'], ['error', 'Error'], ['critical', 'Critical']] %}
+      <button type="button" class="card log-tile log-tile-{{ l[0] }}" data-log-count="{{ l[0] }}" aria-pressed="false">
+        <span class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ l[1]|trans }}</span>
+        <span class="text-2xl font-bold text-gray-900 tabular-nums dark:text-white" data-log-number>–</span>
+      </button>
+    {% endfor %}
+  </div>
+
+  <section class="card">
+    <form method="get" action="{% if logs.site %}{{ logs.page }}{% else %}{{ logs.base }}{% endif %}" class="card-body form-modern grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-log-filters>
+      <div class="sm:col-span-2">
+        <label for="logs_q">{{ t("Search") }}</label>
+        <input type="search" id="logs_q" name="q" value="{{ form.q }}" maxlength="200" autocomplete="off" placeholder="{{ t("Words of the message, address, account…") }}">
+      </div>
+      <div>
+        <label for="logs_level">{{ t("Level") }}</label>
+        <select id="logs_level" name="level">{% for l in levels %}<option value="{{ l[0] }}"{% if form.level == l[0] %} selected{% endif %}>{{ l[1]|trans }}</option>{% endfor %}</select>
+      </div>
+      <div>
+        <label for="logs_period">{{ t("Period") }}</label>
+        <select id="logs_period" name="period">{% for x in periods %}<option value="{{ x[0] }}"{% if form.period == x[0] %} selected{% endif %}>{{ x[1]|trans }}</option>{% endfor %}<option value="custom"{% if form.period == 'custom' %} selected{% endif %}>{{ t("Custom") }}</option></select>
+      </div>
+      <div class="sm:col-span-2 lg:col-span-4" data-log-custom{% if form.period != 'custom' %} hidden{% endif %}>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div><label for="logs_from">{{ t("Start") }}</label><input type="datetime-local" id="logs_from" name="from" value="{{ form.from }}" class="input"></div>
+          <div><label for="logs_to">{{ t("End") }}</label><input type="datetime-local" id="logs_to" name="to" value="{{ form.to }}" class="input"></div>
+        </div>
+      </div>
+      <div>
+        <label for="logs_service">{{ t("Service") }}</label>
+        <input type="text" id="logs_service" name="service" value="{{ form.service }}" maxlength="64" list="logs_services" autocomplete="off" placeholder="{{ t("All") }}">
+        <datalist id="logs_services">{% for s in services %}<option value="{{ s }}"></option>{% endfor %}</datalist>
+      </div>
+      {% if not logs.site %}
+      <div>
+        <label for="logs_category">{{ t("Category") }}</label>
+        <select id="logs_category" name="category"><option value="">{{ t("All") }}</option>{% for c in categories %}<option value="{{ c }}"{% if form.category == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      </div>
+      <div>
+        <label for="logs_site">{{ t("Site") }}</label>
+        <select id="logs_site" name="site"><option value="">{{ t("All") }}</option>{% for s in sites %}<option value="{{ s }}"{% if form.site == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+      </div>
+      <div>
+        <label for="logs_request">{{ t("Request ID") }}</label>
+        <input type="text" id="logs_request" name="request_id" value="{{ form.request_id }}" maxlength="128" autocomplete="off">
+      </div>
+      {% endif %}
+      <div class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-4">
+        {% if logs.site %}<span></span>{% else %}<label class="mb-0 flex items-center gap-2" for="logs_routine"><input type="checkbox" id="logs_routine" name="routine" value="1"{% if form.routine == '1' %} checked{% endif %}>{{ t("Show routine system entries (scheduled tasks, sessions)") }}</label>{% endif %}
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" data-log-reset>{{ t("Reset") }}</button>
+          <button type="submit" class="btn btn-sm btn-secondary" data-no-busy>{{ t("Apply") }}</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <div class="alert alert-error" role="alert" data-log-error hidden></div>
+  <div class="alert alert-warning" role="status" data-log-partial hidden>{{ t("The search stopped at its time limit: some events may be missing. Shorten the period or add a filter.") }}</div>
+  <div class="alert alert-info" role="status" data-log-archives hidden>{{ t("Part of this period is in compressed archives, which are not read.") }}</div>
+  <div class="alert alert-warning" role="status" data-log-failed hidden>{{ t("Some logs could not be read; the others are shown.") }}</div>
+  <div class="alert alert-info" role="status" data-log-notice hidden></div>
+
+  <section class="card overflow-hidden" aria-busy="true" data-log-box>
+    <button type="button" class="btn btn-sm btn-primary w-full" data-log-new hidden></button>
+    <div class="overflow-x-auto">
+      <table class="table-modern log-table">
+        <thead><tr>
+          <th scope="col">{{ t("Date") }}</th><th scope="col">{{ t("Level") }}</th><th scope="col" class="log-wide">{{ t("Service") }}</th>
+          <th scope="col" class="log-wide">{{ t("Category") }}</th><th scope="col">{{ t("Message") }}</th><th scope="col" class="log-wide">{{ t("Source") }}</th>
+        </tr></thead>
+        <tbody data-log-rows></tbody>
+      </table>
+    </div>
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400" data-log-loading>{{ t("Loading…") }}</div>
+    <div class="card-body text-sm text-gray-500 dark:text-gray-400" data-log-empty hidden>{{ t("No event matches these filters.") }}</div>
+    <div class="card-body text-center" data-log-more hidden><button type="button" class="btn btn-sm btn-ghost" data-log-older>{{ t("Older events") }}</button></div>
+  </section>
+
+  {#- Détail d'un événement, recopié par le script ; seuls les champs présents sont montrés. -#}
+  <template data-log-detail>
+    <dl class="log-fields">
+      {% for f in [['message', 'Message'], ['timestamp', 'Date'], ['service', 'Service'], ['category', 'Category'], ['source', 'Source'], ['site', 'Site'], ['request_id', 'Request ID'], ['process', 'Process'], ['pid', 'PID'], ['line', 'Line']] %}
+        <div data-field="{{ f[0] }}"><dt>{{ f[1]|trans }}</dt><dd></dd></div>
+      {% endfor %}
+    </dl>
+    <p class="mt-3 text-xs text-gray-500" data-field-truncated>{{ t("This entry was too long and has been cut.") }}</p>
+    <pre class="log-stack" tabindex="0" data-field-stack></pre>
+    <button type="button" class="btn btn-sm btn-ghost mt-3" data-log-copy>{{ icon('copy', 'size-4') }}<span>{{ t("Copy") }}</span></button>
+  </template>
+</div>

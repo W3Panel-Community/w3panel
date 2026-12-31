@@ -70,6 +70,7 @@ func Serve(ctx context.Context, ln net.Listener, handler http.Handler, s Setting
 	if s.Tasks != nil {
 		tasks := s.Tasks
 		srv.BaseContext = func(net.Listener) context.Context { return tasks.Context() }
+		srv.RegisterOnShutdown(tasks.Stop)
 		srv.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			done := tasks.Track()
 			defer done()

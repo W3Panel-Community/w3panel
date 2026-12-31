@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"w3panel/internal/phpjson"
@@ -130,7 +131,7 @@ func (p *Panel) adminNotifications(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		list = append(list, map[string]any{"id": id, "createdAt": created, "severity": severity, "subject": subject,
-			"message": message, "url": safeLink(link.String), "isRead": read, "resolved": resolved, "localOnly": local})
+			"message": message, "url": safeLink(link.String), "internal": strings.HasPrefix(link.String, logsLink), "isRead": read, "resolved": resolved, "localOnly": local})
 	}
 	if err := rows.Err(); err != nil {
 		p.renderInternalError(w, r, err)
@@ -141,10 +142,13 @@ func (p *Panel) adminNotifications(w http.ResponseWriter, r *http.Request) {
 	p.render(w, r, "Admin/Notification/index.html.twig", map[string]any{"user": user, "notifications": list})
 }
 
-// safeLink : seuls les liens http(s) sont affichés (le PHP rendait l'URL telle quelle dans
-// href, javascript: compris).
+// logsLink : début des adresses internes acceptées dans une notification (surveillance des journaux).
+const logsLink = logsPath + "?"
+
+// safeLink : seuls les liens http(s) et ceux de la page Logs sont affichés (le PHP rendait l'URL
+// telle quelle dans href, javascript: compris).
 func safeLink(s string) string {
-	if len(s) >= 8 && (s[:7] == "http://" || s[:8] == "https://") {
+	if len(s) >= 8 && (s[:7] == "http://" || s[:8] == "https://") || strings.HasPrefix(s, logsLink) {
 		return s
 	}
 	return ""

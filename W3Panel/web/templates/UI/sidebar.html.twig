@@ -1,5 +1,5 @@
 {#- Barre latérale : fixe en grand écran (position, fond et bordure par le thème : .app-sidebar, G-297), tiroir Flowbite (data-drawer-*) sur mobile.
-    Variable nav : entrée active (sites, dashboard, users, events, instance, site-usage, backups,
+    Variable nav : entrée active (sites, dashboard, users, events, logs, instance, site-usage, backups,
     security, protection, settings, modules, cloud (Cloud Snapshots, ZFS compris)). -#}
 {% from 'UI/ui.html.twig' import icon %}
 <aside id="sidebar" class="app-sidebar z-40 flex -translate-x-full flex-col transition-transform lg:translate-x-0 rtl:translate-x-full rtl:lg:translate-x-0" aria-label="Sidebar" tabindex="-1">
@@ -28,6 +28,7 @@
       <ul class="space-y-1">
         <li><a class="nav-item" href="{{ path('wpanel_admin_users') }}"{% if nav == 'users' %} aria-current="page"{% endif %}>{{ icon('users') }}{{ t("Users") }}</a></li>
         <li><a class="nav-item" href="{{ path('wpanel_admin_events') }}"{% if nav == 'events' %} aria-current="page"{% endif %}>{{ icon('events') }}{{ t("Events") }}</a></li>
+        <li><a class="nav-item" href="/admin/logs"{% if nav == 'logs' %} aria-current="page"{% endif %}>{{ icon('logs') }}{{ t("Logs") }}</a></li>
         <li><a class="nav-item" href="{{ path('wpanel_admin_services') }}"{% if nav == 'instance' %} aria-current="page"{% endif %}>{{ icon('instance') }}{{ t("Instance") }}</a></li>
         <li><a class="nav-item" href="/admin/site-usage"{% if nav == 'site-usage' %} aria-current="page"{% endif %}>{{ icon('dashboard') }}{{ t("Site Usage") }}</a></li>
         {#- Protection des données (24 nov. 2026) : sauvegardes des sites, snapshots de la machine

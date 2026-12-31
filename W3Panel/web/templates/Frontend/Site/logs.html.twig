@@ -5,7 +5,7 @@
 <section class="card overflow-hidden" data-logs data-form="site-logs-form" data-output="log-messages-container"
   data-content-url="{{ path('wpanel_site_log_file_content', {'domainName': site.domainName}) }}"
   data-files-url="{{ path('wpanel_site_load_logfiles_for_service', {'domainName': site.domainName}) }}">
-  <div class="card-header"><h2 class="card-title">{{ t("Logs") }}</h2></div>
+  <div class="card-header"><h2 class="card-title">{{ t("Logs") }}</h2>{% with view='files' %}{% include "Frontend/Site/Logs/views.html.twig" %}{% endwith %}</div>
   <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-800" id="site-logs-form">
     {{ form_start(form) }}
     <div class="form-modern grid gap-3 sm:grid-cols-[1fr_2fr_1fr_auto] [&_button]:w-full">

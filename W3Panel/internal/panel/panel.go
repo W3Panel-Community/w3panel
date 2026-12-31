@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 	"w3panel/internal/acmedns"
 
@@ -36,6 +37,7 @@ import (
 	"w3panel/internal/instance"
 	"w3panel/internal/lifecycle"
 	"w3panel/internal/loginprotection"
+	"w3panel/internal/logview"
 	"w3panel/internal/module"
 	"w3panel/internal/pginstall"
 	"w3panel/internal/phpversions"
@@ -138,6 +140,11 @@ type Panel struct {
 	LookupUser func(name string) bool
 	// APIKeys : clés de w3panel-api (page /admin/api-keys) ; nil : base de l'API indisponible.
 	APIKeys *apikey.Store
+	// Logs : lecture des journaux de la page Logs (nil : créé à la demande avec System).
+	Logs       *logview.Service
+	logsOnce   sync.Once
+	logStreams logStreamCount
+	logTick    time.Duration // essais : intervalle des contrôles du flux
 	// Resolver : résolution des noms de domaine des adresses autorisées des clés (nil :
 	// net.DefaultResolver).
 	Resolver apikey.Resolver

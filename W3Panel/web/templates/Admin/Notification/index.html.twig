@@ -36,7 +36,9 @@
               <summary class="cursor-pointer link">{{ t("Show Message") }}</summary>
               <p class="mt-2 whitespace-pre-line text-gray-600 dark:text-gray-400">{{ notification.message }}</p>
             </details>
-            {% if notification.url is not empty %}
+            {% if notification.internal %}
+              <a class="mt-1 inline-flex items-center gap-1 text-sm link" href="{{ notification.url }}">{{ icon('logs', 'size-3.5') }}{{ t("Show in Logs") }}</a>
+            {% elif notification.url is not empty %}
               <a class="mt-1 inline-flex items-center gap-1 text-sm link" target="_blank" rel="noopener noreferrer" href="{{ notification.url }}">{{ t("More Information") }}{{ icon('external', 'size-3.5') }}</a>
             {% endif %}
           </div>

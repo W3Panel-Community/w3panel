@@ -1,0 +1,7 @@
+{#- Onglet Logs d'un site, vue « Errors » : erreurs de nginx et de PHP de ce site (lot J7). -#}
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Logs") }}{% endblock %}
+{% block siteTab %}logs{% endblock %}
+{% block siteBody %}
+{% include "UI/log-viewer.html.twig" %}
+{% endblock %}

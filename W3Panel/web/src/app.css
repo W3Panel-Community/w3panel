@@ -1009,6 +1009,86 @@
     @apply px-5 py-3.5 align-middle;
   }
 
+  /* Page Logs (logviewer.js) : tuiles des niveaux, message sur une ligne, détail dépliable. */
+  .log-tile {
+    @apply flex flex-col items-start gap-1 border-s-4 px-5 py-4 text-start transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-300 aria-pressed:bg-gray-100 dark:hover:bg-gray-800 dark:aria-pressed:bg-gray-800;
+  }
+  .log-tile-info {
+    border-inline-start-color: var(--color-sky-500);
+  }
+  .log-tile-warning {
+    border-inline-start-color: var(--color-amber-500);
+  }
+  .log-tile-error {
+    border-inline-start-color: var(--color-red-500);
+  }
+  .log-tile-critical {
+    border-inline-start-color: var(--color-red-800);
+  }
+  .log-table {
+    @apply table-fixed;
+  }
+  .log-table thead th,
+  .log-table tbody td {
+    @apply px-3;
+  }
+  .log-table th:nth-child(1) {
+    @apply w-46;
+  }
+  .log-table th:nth-child(2) {
+    @apply w-24;
+  }
+  .log-table th:nth-child(3) {
+    @apply w-28;
+  }
+  .log-table th:nth-child(4) {
+    @apply w-26;
+  }
+  .log-table th:nth-child(6) {
+    @apply w-36;
+  }
+  .log-table .log-row {
+    @apply cursor-pointer;
+  }
+  .log-table .log-row td {
+    @apply truncate py-2;
+  }
+  .log-table .log-row td:nth-child(2) {
+    text-overflow: clip;
+  }
+  .log-table .log-message {
+    @apply font-mono text-xs text-gray-900 dark:text-gray-100;
+  }
+  .badge-critical {
+    @apply bg-red-700 text-white ring-red-800 dark:bg-red-600 dark:ring-red-500;
+  }
+  .badge-sky {
+    @apply bg-sky-50 text-sky-800 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30;
+  }
+  .log-fields {
+    @apply grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2;
+  }
+  .log-fields [data-field="message"] {
+    @apply sm:col-span-2;
+  }
+  .log-fields dt {
+    @apply text-xs font-medium text-gray-500 dark:text-gray-400;
+  }
+  .log-fields dd {
+    @apply font-mono text-xs break-words whitespace-pre-wrap text-gray-900 dark:text-gray-100;
+  }
+  .log-stack {
+    @apply mt-3 max-h-96 overflow-auto rounded-(--lp-radius) bg-gray-50 p-3 font-mono text-xs text-gray-700 dark:bg-gray-950 dark:text-gray-300;
+  }
+  @media (width < 768px) {
+    .log-table .log-wide {
+      display: none;
+    }
+    .log-table th:nth-child(1) {
+      @apply w-24;
+    }
+  }
+
   /* Liens et badges (badge principal : #FFF1F0 / #BC0700). */
   .link {
     @apply font-medium text-primary-600 hover:text-primary-700 hover:underline dark:text-primary-400 dark:hover:text-primary-300;

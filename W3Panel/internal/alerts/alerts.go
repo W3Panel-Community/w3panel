@@ -106,10 +106,20 @@ type Settings struct {
 	// toutes les 5 minutes ; un service extérieur (type healthchecks.io) alerte s'il cesse
 	// (serveur arrêté, cron arrêté). Vide : aucun signal.
 	HeartbeatURL string `json:"heartbeatUrl,omitempty"`
+	// LogEvents : événements des journaux qui créent une notification (page Logs ; LogEvents*).
+	// Vide : LogEventsCritical.
+	LogEvents string `json:"logEvents,omitempty"`
 	// RepeatHours : intervalle de rappel et fenêtre des événements (G-411, D1), gardé par
 	// notify (clé notify.RepeatKey), relu par Load.
 	RepeatHours int `json:"-"`
 }
+
+// Réglages de LogEvents.
+const (
+	LogEventsOff      = "off"
+	LogEventsCritical = "critical" // événements CRITICAL
+	LogEventsError    = "error"    // et erreurs répétées d'un même service
+)
 
 // SMTPSettings : serveur d'envoi des e-mails ; Host vide : e-mail désactivé.
 type SMTPSettings struct {
@@ -169,6 +179,7 @@ type Input struct {
 	WebhookURL            string
 	Secret                string
 	HeartbeatURL          string
+	LogEvents             string
 	// RepeatHours : intervalle de rappel (notify.MinRepeatHours à notify.MaxRepeatHours) ;
 	// 0 : valeur enregistrée gardée.
 	RepeatHours int
@@ -196,12 +207,17 @@ func (s *Service) now() time.Time {
 	return s.Now()
 }
 
+// LogComponent : attribut « composant » des lignes de journal de l'envoi des alertes. La
+// surveillance des journaux (internal/logwatch) les ignore : un envoi en échec créerait une alerte,
+// dont l'envoi échouerait à son tour.
+const LogComponent = "alertes"
+
 // logger renvoie le journal du service (journal par défaut sinon).
 func (s *Service) logger() *slog.Logger {
 	if s.Log == nil {
-		return slog.Default()
+		return slog.Default().With("composant", LogComponent)
 	}
-	return s.Log
+	return s.Log.With("composant", LogComponent)
 }
 
 // mailer renvoie l'envoi SMTP (réglages par défaut si absent).
@@ -224,6 +240,9 @@ func (s *Service) hook() *WebhookSender {
 func (s *Service) Load(ctx context.Context) (Settings, error) {
 	out, err := s.load(ctx)
 	out.RepeatHours = notify.RepeatHours(ctx, s.DB)
+	if out.LogEvents == "" {
+		out.LogEvents = LogEventsCritical
+	}
 	return out, err
 }
 
@@ -370,6 +389,14 @@ func (s *Service) Save(ctx context.Context, in Input, allowInsecureLocalhost boo
 			msgs = append(msgs, strings.Replace(err.Error(), "webhook", "heartbeat", 1))
 		}
 		next.HeartbeatURL = u
+	}
+	switch in.LogEvents {
+	case LogEventsOff, LogEventsCritical, LogEventsError:
+		next.LogEvents = in.LogEvents
+	case "": // réglage gardé
+		next.LogEvents = cur.LogEvents
+	default:
+		msgs = append(msgs, "Choose which log events create a notification.")
 	}
 	if in.RepeatHours != 0 && (in.RepeatHours < notify.MinRepeatHours || in.RepeatHours > notify.MaxRepeatHours) {
 		msgs = append(msgs, "The reminder interval must be between 1 and 168 hours.")

@@ -31,6 +31,11 @@ if (document.querySelector('[data-logs]')) {
   import('./logs.js').then(({ installLogs }) => installLogs(document));
 }
 
+// Journaux structurés (administration, onglet Logs d'un site) : module séparé.
+if (document.querySelector('[data-log-viewer]')) {
+  import('./logviewer.js').then(({ installLogViewer }) => installLogViewer(document));
+}
+
 // Services de l'instance : redémarrage sans rechargement (G-055).
 if (document.querySelector('[data-service-restart]')) {
   import('./services.js').then(({ installServices }) => installServices(document));

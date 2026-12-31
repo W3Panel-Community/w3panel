@@ -11,6 +11,9 @@ MAILTO=""
 5 7 * * * wpanel /usr/bin/wpanelctl tasks:check 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
 # Seuils (disque, inodes, mémoire) et services arrêtés (G-267, LP-AUDIT-014, 015) : notification.
 */5 * * * * wpanel /usr/bin/wpanelctl monitor:check 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+# Événements graves des journaux (page Logs) : notification selon le réglage « Log events » de
+# Settings > Alerts ; sans effet s'il est désactivé.
+*/5 * * * * wpanel /usr/bin/wpanelctl logs:watch 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
 # Place occupée par le dossier de chaque site (du sous l'identité du site, G-068) ; sans effet
 # quand les quotas de disque sont actifs, relevés par quota:check.
 40 3 * * * wpanel /usr/bin/nice -n 10 /usr/bin/ionice -c2 -n7 /usr/bin/w3panel --config /etc/w3panel/config.toml metrics site-disk 2>&1 | /usr/bin/systemd-cat -t w3panel-cron

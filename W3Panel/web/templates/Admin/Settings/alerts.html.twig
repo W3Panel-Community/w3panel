@@ -39,6 +39,18 @@
       </div>
     </section>
 
+    {#- Surveillance des journaux (wpanelctl logs:watch, toutes les 5 minutes). -#}
+    <section class="card form-modern">
+      <div class="card-header"><h2 class="card-title">{{ t("Log events") }}</h2><a class="link text-sm" href="/admin/logs">{{ t("Open Logs") }}</a></div>
+      <div class="card-body">
+        <label for="alerts_log_events">{{ t("Notify administrators of") }}</label>
+        <select id="alerts_log_events" name="log_events">
+          {% for c in logEventChoices %}<option value="{{ c[0] }}"{% if form.logEvents == c[0] %} selected{% endif %}>{{ c[1]|trans }}</option>{% endfor %}
+        </select>
+        <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("The server logs are checked every 5 minutes. A critical event creates a Critical notification; 10 errors of the same service within 5 minutes create a Warning. SSH and the logs of the sites are not watched.") }}</p>
+      </div>
+    </section>
+
     <section class="card form-modern" data-alert-email>
       <div class="card-header">
         <h2 class="card-title">{{ t("E-mail") }}</h2>

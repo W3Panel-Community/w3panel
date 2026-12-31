@@ -51,6 +51,7 @@ func (p *Panel) Register(mux *http.ServeMux) {
 	p.registerUserPages(mux)
 	p.registerAdminUserPages(mux)
 	p.registerAdminEventPages(mux)
+	p.registerAdminLogPages(mux)
 	p.registerLoginProtectionPages(mux)
 	p.registerAdminAPIKeyPages(mux)
 	p.registerAdminSecurityPages(mux)

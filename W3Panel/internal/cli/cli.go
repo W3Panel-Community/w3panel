@@ -18,6 +18,7 @@ import (
 	"w3panel/internal/cloud"
 	"w3panel/internal/customdomain"
 	"w3panel/internal/hostadmin"
+	"w3panel/internal/logview"
 	"w3panel/internal/pagecache"
 	"w3panel/internal/remotebackup"
 	"w3panel/internal/siteops"
@@ -181,6 +182,8 @@ type Env struct {
 	ModuleExecutable func(path string) bool
 	// ExtModules : modules externes (nil : construit sur DB et Ops ; lot O3) ; essais.
 	ExtModules *extmanage.Manager
+	// Logs : lecture des journaux (logs:query ; nil : construit sur DB et Ops).
+	Logs *logview.Service
 }
 
 // Println écrit une ligne sur la sortie standard (les balises de mise en forme sont

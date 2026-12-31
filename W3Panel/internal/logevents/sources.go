@@ -32,6 +32,11 @@ type Source struct {
 	Category string
 	Scope    Scope
 	Kind     Kind
+	// Units : unités systemd de la source (motifs de « journalctl -u »), pour ne lire qu'elles ;
+	// vide : tout le journal. TextLevel : niveau lu dans le texte, la priorité de journald ne peut
+	// pas servir à filtrer.
+	Units     []string
+	TextLevel bool
 	// match : entrée de journald appartenant à la source (Kind Journal).
 	match func(Raw) bool
 	// newEntry : ligne qui commence une entrée ; nil : chaque ligne est une entrée.
@@ -47,16 +52,16 @@ type Source struct {
 // par le programme (voir Raw.Identifier). Ce nom sert ensuite à écarter les commandes lancées par
 // le service (sudo, useradd…), qui écrivent sous la même unité.
 var registry = []Source{
-	{ID: "panel", Service: "w3panel", Category: CategoryPanel, match: matchPanel, parse: parseSlog},
-	{ID: "panel-cron", Service: "w3panel-cron", Category: CategoryPanel, match: matchUnit("cron.service", "w3panel-cron"), parse: parseSlog},
-	{ID: "module", Service: "module", Category: CategoryModule, match: matchModule, parse: parseModule},
-	{ID: "php-fpm", Service: "php-fpm", Category: CategoryRuntime, match: matchPHPFPM, parse: parsePHPFPM},
-	{ID: "nginx", Service: "nginx", Category: CategoryWeb, match: matchUnit("nginx.service", "nginx"), parse: parseNginx},
-	{ID: "mariadb", Service: "mariadb", Category: CategoryDatabase, match: matchUnit("mariadb.service", "mariadbd", "mysqld", "mariadb"), parse: parseMariaDB},
-	{ID: "ssh", Service: "ssh", Category: CategoryAuth, match: matchUnit("ssh.service", "sshd", "sshd-session", "sshd-auth"), parse: parseSSH},
-	{ID: "proftpd", Service: "proftpd", Category: CategoryAuth, match: matchUnit("proftpd.service", "proftpd"), parse: parsePlain},
+	{ID: "panel", Service: "w3panel", Category: CategoryPanel, TextLevel: true, Units: []string{"w3panel.service", "w3panel-api.service", "w3paneld.service"}, match: matchPanel, parse: parseSlog},
+	{ID: "panel-cron", Service: "w3panel-cron", Category: CategoryPanel, TextLevel: true, Units: []string{"cron.service"}, match: matchUnit("cron.service", "w3panel-cron"), parse: parseSlog},
+	{ID: "module", Service: "module", Category: CategoryModule, TextLevel: true, Units: []string{"w3panel-mod-*.service"}, match: matchModule, parse: parseModule},
+	{ID: "php-fpm", Service: "php-fpm", Category: CategoryRuntime, TextLevel: true, Units: []string{"php*-fpm.service", "w3panel-php-fpm@*.service"}, match: matchPHPFPM, parse: parsePHPFPM},
+	{ID: "nginx", Service: "nginx", Category: CategoryWeb, TextLevel: true, Units: []string{"nginx.service"}, match: matchUnit("nginx.service", "nginx"), parse: parseNginx},
+	{ID: "mariadb", Service: "mariadb", Category: CategoryDatabase, TextLevel: true, Units: []string{"mariadb.service"}, match: matchUnit("mariadb.service", "mariadbd", "mysqld", "mariadb"), parse: parseMariaDB},
+	{ID: "ssh", Service: "ssh", Category: CategoryAuth, Units: []string{"ssh.service"}, match: matchUnit("ssh.service", "sshd", "sshd-session", "sshd-auth"), parse: parseSSH},
+	{ID: "proftpd", Service: "proftpd", Category: CategoryAuth, Units: []string{"proftpd.service"}, match: matchUnit("proftpd.service", "proftpd"), parse: parsePlain},
 	{ID: "firewall", Service: "firewall", Category: CategoryFirewall, match: matchFirewall, parse: parseFirewall},
-	{ID: "panel-services", Category: CategoryPanel, match: matchPanelServices, parse: parsePanelService},
+	{ID: "panel-services", Category: CategoryPanel, TextLevel: true, Units: []string{"w3panel-*.service"}, match: matchPanelServices, parse: parsePanelService},
 	{ID: "linux", Category: CategorySystem, match: func(Raw) bool { return true }, parse: parsePlain},
 
 	{ID: "nginx-log", Service: "nginx", Category: CategoryWeb, Kind: File, newEntry: nginxStart.MatchString, parse: parseNginx},

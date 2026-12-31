@@ -180,6 +180,7 @@ cmd/w3panel-api/        API REST (serve, keys, openapi)
 cmd/w3paneld/           démon de métriques, sans réseau
 cmd/w3panel-chown-tree/ changement de propriétaire sans suivre les liens (lancé en root par sudo)
 cmd/w3panel-root/       opérations root contrôlées du côté root : comptes, services, nginx -t, pare-feu, fuseau, fichiers du système (par sudo)
+cmd/w3panel-logread/    lecture des journaux pour la page Logs (root, ou compte du site)
 cmd/w3panel-restore-files/ extraction et mise en place des fichiers restaurés (sous le compte du site)
 cmd/w3panel-acmedns/    serveur ACME-DNS : DNS de la zone déléguée, API sur socket Unix (G-191)
 cmd/w3panel-modtool/    publication des modules externes officiels (clé, contrôle, paquet, catalogue signé) : poste de l'éditeur, jamais dans le paquet
@@ -249,7 +250,10 @@ internal/modules/staging/   module Staging : onglet, droits, lien entre les deux
 internal/modules/console/   module Console : terminal Bash d'un site (onglet, WebSocket, sessions, terminal du panneau ; partie root : bash confiné par systemd-run --pty, sous le compte du site) (docs/fr/modules/doc_modules-optionnels.md)
 internal/siteredis/     Redis propre à chaque site (w3panel-redis@<compte>), limites mémoire
 internal/sitelogs/      journaux des sites
-internal/logevents/     journaux structurés : modèle, masquage des secrets, sources et analyseurs (page Logs, en cours)
+internal/logread/       lecture des journaux de la machine (w3panel-logread) : journald et fichiers, pages, compteurs, suivi
+internal/logview/       page Logs : qui lit quoi, fusion du système et des sites, positions, temps réel
+internal/logwatch/      notification des événements graves des journaux (wpanelctl logs:watch)
+internal/logevents/     journaux structurés : modèle, masquage des secrets, sources et analyseurs (docs/fr/modules/doc_journaux.md)
 internal/filemanager/   gestionnaire de fichiers (sous l'utilisateur du site), lecture des permissions
 internal/sqldump/       lecture d'un dump SQL sans l'exécuter : objets créés ou touchés (import depuis la page des bases)
 internal/sqlserver/     serveur de bases des sites, quel que soit son moteur

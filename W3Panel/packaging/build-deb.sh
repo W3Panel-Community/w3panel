@@ -54,6 +54,10 @@ chmod 0755 "$STAGE/usr/lib/w3panel/libexec/w3panel-root"
 # Extraction et mise en place des fichiers restaurés, sous l'identité du site seulement (G-067).
 GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" \
   -o "$STAGE/usr/lib/w3panel/libexec/w3panel-restore-files" ./cmd/w3panel-restore-files
+# Lecture des journaux pour la page Logs, en root ou sous le compte d'un site.
+GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" \
+  -o "$STAGE/usr/lib/w3panel/libexec/w3panel-logread" ./cmd/w3panel-logread
+chmod 0755 "$STAGE/usr/lib/w3panel/libexec/w3panel-logread"
 # Serveur ACME-DNS (G-191), lancé par w3panel-acmedns.service sous son propre compte.
 GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" \
   -o "$STAGE/usr/lib/w3panel/libexec/w3panel-acmedns" ./cmd/w3panel-acmedns

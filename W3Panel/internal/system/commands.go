@@ -36,6 +36,7 @@ const (
 	ProgRclone     = "/usr/lib/w3panel/libexec/w3panel-rclone"     // sauvegarde distante (packaging/libexec)
 	ProgChownTree  = "/usr/lib/w3panel/libexec/w3panel-chown-tree" // propriétaires sans suivre les liens (cmd/w3panel-chown-tree)
 	ProgJournal    = "/usr/lib/w3panel/libexec/w3panel-journal"    // journal systemd d'un service (packaging/libexec)
+	ProgLogRead    = "/usr/lib/w3panel/libexec/w3panel-logread"    // page Logs, en root ou sous le compte d'un site (cmd/w3panel-logread)
 	ProgZFS        = "/usr/lib/w3panel/libexec/w3panel-zfs"        // instantanés ZFS du dataset de /home (packaging/libexec)
 	ProgPHP        = "/usr/lib/w3panel/libexec/w3panel-php"        // installation et retrait des versions de PHP (G-056)
 	ProgPostgreSQL = "/usr/lib/w3panel/libexec/w3panel-postgresql" // installation de PostgreSQL depuis l'administration (G-064)
@@ -111,13 +112,13 @@ func phpCLIPrograms() []string {
 // TestSudoersMatchesAllowlist).
 func RootPrograms() map[string]bool {
 	return stringSet(ProgChownTree, ProgRoot,
-		ProgDBExport, ProgDBImport, ProgPGExport, ProgPGImport, ProgRclone, ProgJournal, ProgZFS, ProgPHP, ProgPostgreSQL, ProgNginxModules, ProgClamAV)
+		ProgDBExport, ProgDBImport, ProgPGExport, ProgPGImport, ProgRclone, ProgJournal, ProgLogRead, ProgZFS, ProgPHP, ProgPostgreSQL, ProgNginxModules, ProgClamAV)
 }
 
 // UserPrograms : programmes lancés sous l'identité d'un utilisateur de site.
 func UserPrograms() map[string]bool {
 	return stringSet(ProgInstall, ProgMv, ProgRm, ProgChmod, ProgLn, ProgCat, ProgBash, ProgCp, ProgCurl, ProgTar, ProgWp, ProgRealpath, ProgLs, ProgTail,
-		ProgFind, ProgBase64, ProgDd, ProgMkdir, ProgTouch, ProgTest, ProgBsdtar, ProgGunzip, ProgDu, ProgRestoreFiles, ProgClamdScan, ProgSha256sum)
+		ProgFind, ProgBase64, ProgDd, ProgMkdir, ProgTouch, ProgTest, ProgBsdtar, ProgGunzip, ProgDu, ProgRestoreFiles, ProgClamdScan, ProgSha256sum, ProgLogRead)
 }
 
 // PanelPrograms : programmes que le panneau lance sous sa propre identité, sans sudo, en plus
@@ -1290,6 +1291,28 @@ func Journal(unit string, lines int) (Cmd, error) {
 		return Cmd{}, fmt.Errorf("%w : %d lignes", ErrNotAllowed, lines)
 	}
 	return Cmd{Name: "journal de " + unit, Program: ProgJournal, Args: []string{unit, strconv.Itoa(lines)}, As: AsRoot, Timeout: DefaultTimeout, MaxOutput: JournalMaxBytes}, nil
+}
+
+// logReadTimeouts : modes de w3panel-logread et leur délai, plus long que leur budget de lecture
+// (internal/logread). follow vit tant que la page est ouverte ; il est relancé au bout d'une heure.
+var logReadTimeouts = map[string]time.Duration{"query": 20 * time.Second, "count": 25 * time.Second, "export": 90 * time.Second, "since": 60 * time.Second, "follow": time.Hour}
+
+// LogRead : w3panel-logread <mode>, en root (account vide), ou w3panel-logread <mode> <compte>, sous
+// le compte d'un site. La demande JSON passe par l'entrée standard : en argument, sudo écrirait le
+// texte recherché dans le journal d'authentification. L'appelant pose Input et Output.
+func LogRead(mode, account string) (Cmd, error) {
+	timeout, ok := logReadTimeouts[mode]
+	if !ok {
+		return Cmd{}, fmt.Errorf("%w : lecture des journaux %q", ErrNotAllowed, mode)
+	}
+	c := Cmd{Name: "logread " + mode, Program: ProgLogRead, Args: []string{mode}, As: AsRoot, Timeout: timeout}
+	if account != "" {
+		if err := checkUser(account); err != nil {
+			return Cmd{}, err
+		}
+		c.As, c.Args = account, append(c.Args, account)
+	}
+	return c, nil
 }
 
 // ZFSSnapshotNameRe : nom d'instantané ZFS géré par W3Panel (préfixe « w3panel- »), le même

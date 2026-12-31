@@ -32,6 +32,9 @@ func (s Source) Event(raw Raw) (Event, bool) {
 			e.Service = "system"
 		}
 		e.set("unit", raw.Unit)
+		if raw.UID >= 1000 {
+			e.set("uid", strconv.Itoa(raw.UID)) // écrit par un compte ordinaire, pas par le service
+		}
 	}
 	if !s.parse(raw, &e) || e.Timestamp.IsZero() {
 		return Event{}, false

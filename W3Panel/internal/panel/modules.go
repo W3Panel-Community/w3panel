@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"w3panel/internal/account"
 	"w3panel/internal/backup"
 	"w3panel/internal/i18n"
 	"w3panel/internal/module"
@@ -160,28 +159,11 @@ func (h *moduleHost) Site(w http.ResponseWriter, r *http.Request) (module.SiteRe
 // désactivé, rôle changé), accès au site, activation et case du module.
 func (h *moduleHost) Recheck(r *http.Request, ref module.SiteRef) bool {
 	ctx := r.Context()
-	u := CurrentUser(ctx)
-	if u == nil || h.p.Sessions == nil {
+	acct := h.p.liveUser(r)
+	if acct == nil {
 		return false
 	}
-	c, err := r.Cookie(session.Name(h.p.Secure))
-	if err != nil {
-		return false
-	}
-	s, err := h.p.Sessions.Load(ctx, c.Value)
-	if err != nil || s == nil || s.UserID != u.ID || s.MFAPending {
-		return false
-	}
-	acct, err := account.Repo{DB: h.p.DB}.ByID(ctx, u.ID)
-	if err != nil || acct == nil || !acct.Active {
-		return false
-	}
-	repo := site.Repo{DB: h.p.DB}
-	st, err := repo.ByID(ctx, ref.ID)
-	if err != nil || st == nil || st.DomainName != ref.Domain || st.User != ref.User {
-		return false
-	}
-	if ok, err := repo.CanAccess(ctx, acct, st); err != nil || !ok {
+	if !h.p.siteStillAllowed(ctx, acct, ref.ID, ref.Domain, ref.User) {
 		return false
 	}
 	if module.PerSite(h.p.modules().Get(h.name)) {

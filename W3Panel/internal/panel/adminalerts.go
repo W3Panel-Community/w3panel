@@ -56,7 +56,7 @@ func savedInput(st alerts.Settings) alerts.Input {
 	return alerts.Input{MinSeverity: st.MinSeverity, SMTPHost: st.SMTP.Host, SMTPPort: st.SMTP.Port, SMTPSecurity: st.SMTP.Security,
 		SMTPAuth: st.SMTP.Auth, SMTPOAuthTokenURL: st.SMTP.OAuthTokenURL, SMTPOAuthClientID: st.SMTP.OAuthClientID, SMTPOAuthScope: st.SMTP.OAuthScope,
 		SMTPUser: st.SMTP.User, SMTPFrom: st.SMTP.From, Recipients: strings.Join(st.Recipients, ", "), WebhookURL: st.Webhook.URL, HeartbeatURL: st.HeartbeatURL,
-		RepeatHours: st.RepeatHours}
+		RepeatHours: st.RepeatHours, LogEvents: st.LogEvents}
 }
 
 // alertsAllowed : administrateur connecté et service des alertes présent. La zone /admin
@@ -129,8 +129,9 @@ func (p *Panel) renderAlerts(w http.ResponseWriter, r *http.Request, tpl string,
 		"form": map[string]any{"minSeverity": in.MinSeverity, "smtpHost": in.SMTPHost, "smtpPort": in.SMTPPort, "smtpSecurity": in.SMTPSecurity,
 			"smtpAuth": in.SMTPAuth, "smtpUser": in.SMTPUser,
 			"oauthTokenURL": in.SMTPOAuthTokenURL, "oauthClientID": in.SMTPOAuthClientID, "oauthScope": in.SMTPOAuthScope, "smtpFrom": in.SMTPFrom, "recipients": in.Recipients, "webhookURL": in.WebhookURL, "heartbeatURL": in.HeartbeatURL,
-			"repeatHours": in.RepeatHours},
-		"deliveryStatus": status, "statusDays": alerts.StatusDays, "user": alertsUser, "minRepeat": notify.MinRepeatHours, "maxRepeat": notify.MaxRepeatHours,
+			"repeatHours": in.RepeatHours, "logEvents": in.LogEvents},
+		"logEventChoices": [][]any{{alerts.LogEventsOff, "Never"}, {alerts.LogEventsCritical, "Critical events"}, {alerts.LogEventsError, "Critical events and repeated errors"}},
+		"deliveryStatus":  status, "statusDays": alerts.StatusDays, "user": alertsUser, "minRepeat": notify.MinRepeatHours, "maxRepeat": notify.MaxRepeatHours,
 		"passwordSet": st.SMTP.PasswordEnc != "", "secretSet": st.Webhook.SecretEnc != "", "passwordHint": passwordHint, "secretHint": secretHint,
 		"oauthSecretSet": st.SMTP.OAuthClientSecretEnc != "", "oauthRefreshSet": st.SMTP.OAuthRefreshTokenEnc != "",
 		"oauthSecretHint": oauthSecretHint, "oauthRefreshHint": oauthRefreshHint,
@@ -148,6 +149,7 @@ func (p *Panel) adminAlertsSave(w http.ResponseWriter, r *http.Request) {
 		in.MinSeverity, in.WebhookURL, in.Secret = atoi("min_severity"), form("webhook_url"), form("webhook_secret")
 		in.Recipients = form("alert_recipients")
 		in.HeartbeatURL = form("heartbeat_url")
+		in.LogEvents = form("log_events")
 		// Intervalle de rappel (G-411) : vide ou illisible, valeur enregistrée gardée.
 		in.RepeatHours = atoi("repeat_hours")
 	})
@@ -194,7 +196,7 @@ func (p *Panel) saveAlertSettings(w http.ResponseWriter, r *http.Request, tpl, p
 		return
 	}
 	st, _ := p.Alerts.Load(r.Context())
-	p.audit(r, eventAlertsUpdate, map[string]any{"minSeverity": st.MinSeverity, "email": st.EmailEnabled(), "webhook": st.WebhookEnabled()})
+	p.audit(r, eventAlertsUpdate, map[string]any{"minSeverity": st.MinSeverity, "email": st.EmailEnabled(), "webhook": st.WebhookEnabled(), "logEvents": st.LogEvents})
 	s.AddFlash("success", p.translator(r)(done))
 	http.Redirect(w, r, page, http.StatusFound)
 }
