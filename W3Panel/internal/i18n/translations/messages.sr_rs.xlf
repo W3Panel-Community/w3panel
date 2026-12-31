@@ -9038,6 +9038,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>Imena koja počinju sa "staging-" rezervisana su za Staging web sajtove.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>Dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>Preuzmi dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>Uvezi dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>Uvezi dump u %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>Uvoze se samo nove tabele: ako makar jedna tabela iz dumpa već postoji u bazi podataka, ništa se ne uvozi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>Datoteka .sql, .gz ili .zip, najviše %size%. Arhiva .zip mora da sadrži samo jednu .sql datoteku.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>Uvoz u toku</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>Uvoz je u toku: ne zatvarajte ovu stranicu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>Uvezi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>Datoteka je prevelika: najviše %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>Izaberite datoteku .sql, .gz ili .zip.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>Drugi dump se već prenosi, sačekajte da se završi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>Dump je uvezen u bazu podataka %database%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>Ništa nije uvezeno: baza podataka već sadrži %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>Uvoz nije uspeo, a sve što je napravio je uklonjeno: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>Uvoz nije uspeo, a deo onoga što je napravio nije mogao da se ukloni: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>Ništa nije uvezeno: ovaj dump sadrži naredbu koja ovde nije dozvoljena: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>Ništa nije uvezeno: arhiva .zip mora da sadrži tačno jednu .sql datoteku.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>Ništa nije uvezeno: ova datoteka ne može da se pročita. Oštećena je, zaštićena lozinkom ili nije u formatu koji navodi njeno ime.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>Ništa nije uvezeno: ovaj dump ne pravi nijednu tabelu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>Ništa nije uvezeno: rezervna kopija baze podataka nije uspela.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -49,7 +49,7 @@ The map of directories, binaries and packages is in
 [`../architecture/components.md`](../architecture/components.md); the reference list of the packages of
 `internal/` is the tree in `README.md` (enforced by `TestReadmeListsEveryPackage`). In short: binaries in
 `cmd/` (`w3panel`, `w3panel-api`, `w3paneld`, `w3panel-root`, `w3panel-chown-tree`,
-`w3panel-restore-files`, `w3panel-acmedns`, `w3panel-modtool`), 121 Go packages in total (`go list ./...`, excluding the `build/` folders), front end in `web/`,
+`w3panel-restore-files`, `w3panel-acmedns`, `w3panel-modtool`), 122 Go packages in total (`go list ./...`, excluding the `build/` folders), front end in `web/`,
 Debian package in `packaging/`, installed resources in `resources/`, SQLite migrations in
 `internal/store/sql/`, documentation in `docs/`.
 

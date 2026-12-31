@@ -259,6 +259,7 @@ Alpine is the CSP build (`@alpinejs/csp`): no expression is evaluated. Template 
 | `data-collect-into="id"` | checked boxes gathered into an "a,b" field |
 | `data-copy-select`, `data-copy-target`, `data-copy-empty` | copies the choice of a select into a field |
 | `data-disable-unless="id"` | checkbox disabled and unchecked as long as the `#id` checkbox is not checked |
+| `input[type=file][data-max-bytes="n"]` (+ `data-max-message`) | file larger than `n` bytes refused by the validation of the browser, before it is sent (`fileTooLarge`); the server checks too |
 | `data-fetch-html="url"` (+ `data-fetch-key`, `data-fetch-error`) | container filled on load with the HTML returned as JSON (`GET`, headers `Accept: application/json` and `X-Requested-With: XMLHttpRequest`, required by the server: `internal/panel/cloud.go`); lists of AWS, DigitalOcean, GCE, Hetzner, Vultr, ZFS snapshots and of remote backups |
 | `input[data-post-on-uncheck="url"][data-token]` | when unchecked, sends a `POST` with `_token` (disabling Basic auth, `/admin/basic-auth/disable`, token `basic-auth-disable`) |
 | `data-version-check="url"` | `GET /admin/app/version/check` (JSON `latest`, `updateAvailable`), shows the `update`, `current` or `error` state (Settings > General) |
@@ -377,7 +378,7 @@ Automatic checks: `TestModernPagesCSP` and `checkModernHTML` (`internal/panel/mo
 | File | Cases | Functions covered |
 |---|---|---|
 | `plugins/w3panel-templates.test.js` | 7 | `renderTemplate`, `sourceDigest` |
-| `src/behaviors.test.js` | 17 | `generatePassword`, `passwordLength`, `appendToList`, `hashValue`, `themeCookie`, `siteNavCookie`, `siteNavShown`, `siteNavFit`, `fetchHtmlInto`, `applyDisableUnless`, `showWhenVisible`, `needsPassphrase`, `filterRows`, `checkColumn`, `busyButton`, `markBusy`, `clearBusy`, `progressLabel` |
+| `src/behaviors.test.js` | 18 | `generatePassword`, `passwordLength`, `appendToList`, `hashValue`, `themeCookie`, `siteNavCookie`, `siteNavShown`, `siteNavFit`, `fetchHtmlInto`, `applyDisableUnless`, `fileTooLarge`, `showWhenVisible`, `needsPassphrase`, `filterRows`, `checkColumn`, `busyButton`, `markBusy`, `clearBusy`, `progressLabel` |
 | `src/charts.test.js` | 11 | `chartConfig`, `chartData`, `formatValue`, `tickLimit`, `withAlpha`, `PALETTE` |
 | `src/console.test.js` | 5 | `socketURL`, `parseOSC7`, `ctrlChar`, `chunks`, `endMessage`, `keySequences` |
 | `src/filemanager.test.js` | 10 | `describeMode`, `modeIsRisky`, `errorText`, `extOf`, `humanSize`, `parentOf`; expired session (`leftBackend`, `request`, `saveEdit`, `edit`, `uploadError`) |
@@ -391,7 +392,7 @@ Automatic checks: `TestModernPagesCSP` and `checkModernHTML` (`internal/panel/mo
 | `src/applications.test.js` | 1 | `operationDone` |
 | `src/domain.test.js` | 1 | `adminEmailFromDomain` |
 
-Total: 71 cases, all passing on Dec. 30, 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` and `xterm.js` have no test; the parts that manipulate the real DOM (Alpine, xterm.js, Ace, Chart.js) are only tried in a browser. On the Go side, the template and build tests are listed in § 2.3, 3.4 and 8.
+Total: 72 cases, all passing on Dec. 31, 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` and `xterm.js` have no test; the parts that manipulate the real DOM (Alpine, xterm.js, Ace, Chart.js) are only tried in a browser. On the Go side, the template and build tests are listed in § 2.3, 3.4 and 8.
 
 ## 10. Adding a page or a component
 

@@ -1,6 +1,7 @@
 #!/bin/bash
 # w3panel-db-import — import d'un dump dans une base, sous l'identité d'un utilisateur de site :
-#   w3panel-db-import <base> <fichier> <utilisateur> <gz|plain>
+#   w3panel-db-import <base> <fichier> <utilisateur> <gz|plain> [strict]
+# strict (page des bases du panneau, G-464) : arrêt à la première instruction en erreur, code 3.
 # Installé par le paquet W3Panel en /usr/lib/w3panel/libexec/ (root, 0755) ; seul programme
 # d'import autorisé en root par /etc/sudoers.d/w3panel (aucun shell générique).
 # Identifiants SQL sur l'entrée standard (fichier d'options [client]), jamais en argument
@@ -13,8 +14,8 @@
 # le client en root, avec le compte d'administration du serveur.
 set -o pipefail
 export LC_ALL=C
-[ "$#" -eq 4 ] || { echo "usage: w3panel-db-import <base> <fichier> <utilisateur> <gz|plain>" >&2; exit 2; }
-db=$1 file=$2 user=$3 mode=$4
+[ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = strict ]; } || { echo "usage: w3panel-db-import <base> <fichier> <utilisateur> <gz|plain> [strict]" >&2; exit 2; }
+db=$1 file=$2 user=$3 mode=$4 strict=${5-}
 [[ $db =~ ^[A-Za-z0-9_][-A-Za-z0-9_]{0,63}$ ]] || { echo "base invalide" >&2; exit 2; }
 [[ $user =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || { echo "utilisateur invalide" >&2; exit 2; }
 case $user in root|wpanel|nobody|www-data|mysql|nginx|redis) echo "utilisateur refusé" >&2; exit 2 ;; esac
@@ -36,6 +37,10 @@ ca=
 # les relit et crée lui-même les tubes qu'ouvre le client (/dev/fd/3 et 4) : un tube créé
 # par root est en mode 0600 et ne pourrait pas être rouvert sous l'identité du site (C217).
 # --defaults-extra-file doit être la première option du client.
+# strict : UTF-8 si le dump ne dit pas son encodage (sans quoi, sous LC_ALL=C, latin1 et des
+# accents abîmés).
+options=--force
+[ -z "$strict" ] || options=--default-character-set=utf8mb4
 run_import() {
   /usr/sbin/runuser -u "$user" -- "${read[@]}" "$file" \
     | /usr/sbin/runuser -u "$user" -- /usr/bin/bash -c '
@@ -44,8 +49,8 @@ run_import() {
         exec 3<&- 4<&-
         ssl=()
         [ -n "$ca" ] && ssl=(--ssl-ca=/dev/fd/4 --ssl-verify-server-cert)
-        exec /usr/bin/mariadb --defaults-extra-file=/dev/fd/3 "${ssl[@]}" --sandbox --force -- "$1" 3< <(printf "%s\n" "$cfg") 4< <(printf "%s\n" "$ca")
-      ' w3panel-db-import "$db" 3< <(printf '%s\n' "$cfg") 4< <(printf '%s' "$ca")
+        exec /usr/bin/mariadb --defaults-extra-file=/dev/fd/3 "${ssl[@]}" --sandbox "$2" -- "$1" 3< <(printf "%s\n" "$cfg") 4< <(printf "%s\n" "$ca")
+      ' w3panel-db-import "$db" "$options" 3< <(printf '%s\n' "$cfg") 4< <(printf '%s' "$ca")
 }
 # --- compte rendu du client ---
 # Avec --force, une instruction en erreur est sautée et mariadb répond 0 : ses messages
@@ -57,9 +62,9 @@ errors=$(run_import 2>&1 1>&5)
 status=$?
 exec 5>&-
 [ -z "$errors" ] || printf '%s\n' "$errors" >&2
-[ "$status" -eq 0 ] || exit "$status"
+[ "$status" -eq 0 ] || [ -n "$strict" ] || exit "$status"
 while IFS= read -r line; do
   [[ $line == ERROR* ]] && exit 3
 done <<<"$errors"
-exit 0
+exit "$status"
 # --- fin du compte rendu ---

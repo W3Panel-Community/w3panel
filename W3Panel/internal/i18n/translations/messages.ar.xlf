@@ -9062,6 +9062,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>الأسماء التي تبدأ بـ "staging-" محجوزة لمواقع Staging.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>نسخة SQL</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>تنزيل نسخة SQL</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>استيراد نسخة SQL</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>استيراد نسخة SQL إلى %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>لا تُستورد إلا الجداول الجديدة: إذا كان جدول واحد من النسخة موجودًا بالفعل في قاعدة البيانات، فلن يُستورد أي شيء.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>ملف .sql أو .gz أو .zip بحجم %size% كحد أقصى. يجب أن يحتوي أرشيف .zip على ملف .sql واحد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>جارٍ الاستيراد</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>الاستيراد جارٍ: لا تغلق هذه الصفحة.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>استيراد</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>الملف كبير جدًا: %size% كحد أقصى.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>اختر ملف .sql أو .gz أو .zip.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>يجري بالفعل نقل نسخة SQL أخرى، يرجى الانتظار حتى تنتهي.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>تم استيراد نسخة SQL إلى قاعدة البيانات %database%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>لم يُستورد شيء: قاعدة البيانات تحتوي بالفعل على %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>فشل الاستيراد، وأُزيل كل ما أنشأه: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>فشل الاستيراد، وتعذّرت إزالة جزء مما أنشأه: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>لم يُستورد شيء: تحتوي هذه النسخة على تعليمة غير مسموح بها هنا: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>لم يُستورد شيء: يجب أن يحتوي أرشيف .zip على ملف .sql واحد بالضبط.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>لم يُستورد شيء: تعذّرت قراءة هذا الملف. إنه تالف أو محمي بكلمة مرور أو ليس بالتنسيق الذي يدل عليه اسمه.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>لم يُستورد شيء: هذه النسخة لا تنشئ أي جدول.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>لم يُستورد شيء: فشل النسخ الاحتياطي لقاعدة البيانات.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

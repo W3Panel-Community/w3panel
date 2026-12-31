@@ -9038,6 +9038,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>Numele care încep cu "staging-" sunt rezervate site-urilor de Staging.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>Dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>Descarcă un dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>Importă un dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>Importă un dump în %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>Se importă numai tabele noi: dacă un singur tabel din dump există deja în baza de date, nu se importă nimic.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>Un fișier .sql, .gz sau .zip de cel mult %size%. O arhivă .zip trebuie să conțină un singur fișier .sql.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>Se importă</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>Import în curs: nu închideți această pagină.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>Importă</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>Fișierul este prea mare: cel mult %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>Alegeți un fișier .sql, .gz sau .zip.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>Un alt dump este deja în curs de transfer, așteptați să se termine.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>Dumpul a fost importat în baza de date %database%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>Nu s-a importat nimic: baza de date conține deja %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>Importul a eșuat, iar tot ce crease a fost eliminat: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>Importul a eșuat, iar o parte din ce a creat nu a putut fi eliminată: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>Nu s-a importat nimic: acest dump conține o instrucțiune care nu este permisă aici: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>Nu s-a importat nimic: arhiva .zip trebuie să conțină exact un fișier .sql.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>Nu s-a importat nimic: acest fișier nu a putut fi citit. Este deteriorat, protejat cu parolă sau nu are formatul indicat de numele său.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>Nu s-a importat nimic: acest dump nu creează niciun tabel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>Nu s-a importat nimic: backupul bazei de date a eșuat.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

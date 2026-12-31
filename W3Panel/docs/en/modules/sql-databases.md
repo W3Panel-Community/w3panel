@@ -246,16 +246,29 @@ Standard input of the export and import scripts (used by `internal/backup`):
 
 ### Temporary accounts
 
-Two uses create an SQL account for a single operation, on the targeted database only, then delete it (`tempAccount`, deletion bounded to one minute and performed even after the context is cancelled):
+A few uses create an SQL account for a single operation, on the targeted database only, then delete it (`tempAccount`, deletion bounded to one minute and performed even after the context is cancelled):
 
 | Use | Prefix | Permissions | Function |
 |---|---|---|---|
 | Import of a dump (`wpanelctl db:import`, API, restoration) | `lpimport-` + 16 hexadecimal digits | `rw` | `ImportAccount(serverID, database)` returns the connection input and the deletion function |
+| Import of a dump from the databases page (G-464): reading the content, and removing what a failed import created | `lpimport-` + 16 hexadecimal digits | `rw` | `Contents(siteID, name)`, `DropAdded(siteID, name, before)` (`objects.go`) |
 | SQL read of the MCP module | `lpmcp-` + 16 hexadecimal digits | `ro` | `QueryData(siteID, name, q, maxRows, maxBytes)` |
 | SQL modification of the MCP module | `lpmcp-` + 16 hexadecimal digits | `data` | `ExecuteData(siteID, name, statements)`: one transaction; the copy of the database before the call is made by the caller (`internal/panel/modulesite.go`, `backup.Databases.BackupDatabase`) |
 | Change of the tables by the MCP module | `lpmcp-` + 16 hexadecimal digits | `tables` | `ExecuteTables(siteID, name, statements)`: same prior copy; PostgreSQL: one transaction; MySQL and MariaDB: what precedes a failed statement stays applied. If the SQL drops the database itself (`DROP DATABASE`, allowed by the `DROP` permission), it is created again empty and the call returns `ErrDatabaseDropped` |
 
 The password is drawn at random (24 bytes in hexadecimal). The SQL of the MCP module is limited to 1 MiB (`MaxStatements`, otherwise `ErrTooLarge`). Permissions are enforced by the SQL server, without analysis of the SQL. The behavior as seen by the assistant is described in [docs/en/modules/optional-modules.md](optional-modules.md), § 4.2.
+
+### Content of a database (`objects.go`)
+
+`Contents` reads the list of the objects of a database (tables, views, sequences, procedures, functions, triggers, events), 200,000 at most. `DropAdded` reads this list again after a failed import and drops what was not there before: the views first, then the tables and the rest, in batches of 500 statements. MySQL and MariaDB: `foreign_key_checks = 0`; PostgreSQL: `CASCADE`. Triggers go away with their table.
+
+### Analysis of a dump (`internal/sqldump`)
+
+`sqldump.Scan(r, Options{PostgreSQL, Database})` reads a dump as a stream, without executing anything, and returns the objects it creates, fills, alters or drops (`Summary.Created`, `Summary.Objects`). `Summary.Existing(present, pg)` gives the ones already in the database. The analysis follows strings, the conditional comments of MySQL (`/*!40101 … */`), `DELIMITER`, `$tag$` strings and the data of `COPY … FROM stdin`.
+
+Refused statements (`ForbiddenError`): `USE`, `CREATE DATABASE` or a qualified name targeting another database (MySQL, MariaDB), `DROP DATABASE`, `DROP SCHEMA`, `DROP OWNED`, `DROP … CASCADE` of anything other than a table or a view (PostgreSQL), and the `\` commands of `psql` except `\restrict` and `\unrestrict`, written by `pg_dump`.
+
+It is a safeguard against overwriting data, not a security boundary: SQL built at run time is not seen. The boundary remains the SQL account, limited to the database. The import itself is described in [backups.md](backups.md).
 
 ### Connection cap (`connlimit.go`)
 
@@ -382,6 +395,8 @@ The Databases tab (`renderSiteDatabases`, `internal/panel/sitepages.go`) recompu
 | `GET /site/{domainName}/databases` | `siteDatabases` (`sitepages.go`) | `site.Repo.Databases`, linked SQLite databases |
 | `GET`, `POST /site/{domainName}/database/new` | `databaseNew` (`databasepages.go`) | `AddDatabaseCollate`; engine choice shown only if a PostgreSQL server is active; collation list for MySQL/MariaDB |
 | `POST /site/{domainName}/database/delete/{databaseName}` | `databaseDelete` | `DeleteDatabase` (token `database-delete`) |
+| `POST /site/{domainName}/database/dump/{databaseName}/download` | `databaseDumpDownload` (`databasedump.go`) | `backup.Dumps.Download` (token `database-dump`); file `<database>_<YYYY-MM-DD>.sql.gz` |
+| `POST /site/{domainName}/database/dump/{databaseName}/import` | `databaseDumpImport` (`databasedump.go`) | `backup.Dumps.Upload`; multipart form read as a stream: the token `database-dump` first, then the field `dump` (`.sql`, `.gz`, `.zip`) |
 | `GET`, `POST /site/{domainName}/database/user/new` | `databaseUserNew` | `AddUser` |
 | `GET`, `POST /site/{domainName}/database/user/edit/{databaseUserName}` | `databaseUserEdit` | `EditUser` |
 | `POST /site/{domainName}/database/user/delete/{databaseUserName}` | `databaseUserDelete` | `DeleteUser` |
@@ -429,7 +444,7 @@ Database tools of the MCP module (`internal/modules/mcp/sitetools.go`, served by
 | SQL servers | `database_server` table; `/admin/database-servers` page; `w3panel db register-server` | local MariaDB `127.0.0.1:3306`, account `w3panel` | active server per family, optional CA certificate |
 | `/etc/w3panel/app_secret` | file | created by `w3panel-setup` | encrypts the passwords of `database_server` and `database_user` |
 
-Values fixed in the code: `mysqladmin` timeouts (10 s connection, 60 s queries), `DataTimeout` 30 s, `MaxStatements` 1 MiB, `Gateway` 1 h and 64 MiB, `sitesqlite.MaxPerSite` 20, name lengths 6 to 12, password 12 to 40.
+Values fixed in the code: `mysqladmin` timeouts (10 s connection, 60 s queries), `DataTimeout` 30 s, `MaxStatements` 1 MiB, `Gateway` 1 h and 64 MiB, `sitesqlite.MaxPerSite` 20, name lengths 6 to 12, password 12 to 40; dumps of the databases page (`databasedump.go`, `backup/page.go`): 1 GiB uploaded, 20 GiB of decompressed SQL, 1 h of work, one transfer per panel account and 4 on the server.
 
 ## 12. Audit events
 
@@ -439,6 +454,7 @@ Values fixed in the code: `mysqladmin` timeouts (10 s connection, 60 s queries),
 | `SITE_DATABASE_USER_ADD` | panel, API, MCP module |
 | `SITE_DATABASE_USER_EDIT`, `SITE_DATABASE_USER_DELETE` | panel, API |
 | `SITE_DATABASE_IMPORT` | API, `wpanelctl db:import` |
+| `SITE_DATABASE_DUMP_DOWNLOAD`, `SITE_DATABASE_DUMP_IMPORT` | panel, databases page (`internal/panel/databasedump.go`) |
 | `SITE_DATABASE_SQL` | MCP module (`internal/modules/mcp/sitetools.go`) |
 | `DATABASE_SERVER_ADD`, `DATABASE_SERVER_EDIT`, `DATABASE_SERVER_DELETE`, `DATABASE_SERVER_CHANGE` | panel (`databases.EventServer*`) |
 | `DATABASE_MAX_USER_CONNECTIONS` | panel, `wpanelctl database:users:connections --set` |
@@ -452,6 +468,7 @@ Passwords never appear in the data of an event.
 
 - Drivers: `internal/mysqladmin/mysqladmin_test.go` and `internal/pgadmin/*_test.go` check the SQL produced with fakes. Tests against real servers, on request only: `W3PANEL_TEST_MYSQL` and `W3PANEL_TEST_PG` in the format `host:port:user:password` (throwaway server; for PostgreSQL, a non-superuser `CREATEDB CREATEROLE` account), `W3PANEL_TEST_PG_BIN` (directory of `pg_dump` and `psql`). The CI provides MariaDB 11.8 and PostgreSQL 18.
 - `internal/databases/*_test.go`: fake `Admin`, `Probe` and `OpenData`; naming rules, compensations, connection cap, script inputs.
+- `internal/sqldump/sqldump_test.go`: dumps from `mysqldump` and `pg_dump`, refused statements, truncated dumps; `internal/panel/databasedump_test.go`: the two routes and their messages; `internal/backup/page_test.go`: simulated reception and import, and `TestRealDumps` against real servers, on request (`W3PANEL_TEST_MYSQL`, `W3PANEL_TEST_PG`, `W3PANEL_TEST_PG_BIN`, and `W3PANEL_TEST_BSDTAR` for a `bsdtar` outside the usual path).
 - `internal/adminer/integration_test.go`: `TestAdminerWithRealPHPFPM` and `TestAdminerSQLiteWithRealPHPFPM`, run if a `/usr/sbin/php-fpm<v>` is present, with the package's pools.
 - `internal/fastcgi/client_test.go`: against `net/http/fcgi`.
 - `internal/sitesqlite/sitesqlite_test.go`, `internal/panel/sitesqlite_test.go`, `internal/panel/databasepages_test.go`, `internal/panel/postgresql_test.go`, `packaging/pgscript_test.go` (simulated `w3panel-postgresql` script).
@@ -470,6 +487,7 @@ Details and status in [limits-and-findings.md](../development/limits-and-finding
 - L375: each request relayed with automatic login decrypts the SQL password again;
 - L378: real `pg_dump` then `psql` test on request only;
 - L386: linked SQLite databases (header on 15 bytes, size without `-wal` or `-journal`);
-- L395: a site's SQLite Adminer opens for the client of the site only.
+- L395: a site's SQLite Adminer opens for the client of the site only;
+- L401: dumps imported from the databases page (what the analysis does not see, dumps of other tools refused by the SQL server).
 
 **Not verified**: the real behavior of CA certificates (TLS to a remote SQL server) and of installing the PostgreSQL client alone against a remote server; they are only covered by fakes or simulated scripts in the tests read.

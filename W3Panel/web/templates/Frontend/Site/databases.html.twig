@@ -24,6 +24,7 @@
             <th scope="col">{{ t("Database") }}</th>
             <th scope="col">{{ t("Engine") }}</th>
             <th scope="col">{{ t("Host") }}</th>
+            <th scope="col">{{ t("Dump") }}</th>
             <th scope="col" class="w-24 text-end">{{ t("Action") }}</th>
           </tr>
         </thead>
@@ -38,6 +39,10 @@
             </td>
             <td><span class="badge {{ iif(database.postgresql, 'badge-primary', 'badge-gray') }}">{{ database.engine }}</span></td>
             <td class="font-mono text-xs">{{ database.host }}:{{ database.port }}</td>
+            <td class="whitespace-nowrap">
+              <form method="post" action="/site/{{ site.domainName }}/database/dump/{{ database.name }}/download" class="contents" data-no-busy><input type="hidden" name="_token" value="{{ csrf_token(dumpCSRF) }}"><button type="submit" class="icon-btn" title="{{ t("Download a dump") }}" aria-label="{{ t("Download a dump") }} {{ database.name }}">{{ icon('download') }}</button></form>
+              <button type="button" class="icon-btn" data-dialog-open="database-dump-{{ database.name }}" title="{{ t("Import a dump") }}" aria-label="{{ t("Import a dump") }} {{ database.name }}">{{ icon('upload') }}</button>
+            </td>
             <td class="text-end">
               <form method="post" action="{{ path('wpanel_site_database_delete', {'domainName': site.domainName, 'databaseName': database.name}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('database-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ database.name }}"
                 data-confirm="{{ t("Delete the database %name% and all its data? This cannot be undone.", {'%name%': database.name}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
@@ -60,6 +65,7 @@
               <span class="badge {{ base.badge }}"{% if base.message %} title="{{ base.message }}"{% endif %}>{{ base.stateLabel }}</span>
               {% if base.usable %}<span class="ms-1 font-mono text-gray-500 dark:text-gray-400">{{ base.size }}</span>{% endif %}
             </td>
+            <td></td>
             <td class="text-end whitespace-nowrap">
               {% if base.usable and sqliteAdminer %}
                 <a class="icon-btn" target="_blank" rel="noopener" href="/site/{{ site.domainName }}/databases/sqlite/{{ base.id }}/adminer" title="{{ t("Open in Adminer") }}" aria-label="{{ t("Open in Adminer") }} {{ base.name }}">{{ icon('external') }}</a>
@@ -182,6 +188,31 @@
   </div>
 </dialog>
 {% endif %}
+{#- Import d'un dump (G-464), une fenêtre par base : le jeton passe avant le fichier, le serveur les
+    lit dans cet ordre, en flux. -#}
+{% for database in databases %}
+<dialog id="database-dump-{{ database.name }}" class="m-auto w-[calc(100%-2rem)] max-w-xl rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-modal backdrop:bg-gray-950/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100" aria-labelledby="database-dump-{{ database.name }}-title">
+  <form method="post" enctype="multipart/form-data" action="/site/{{ site.domainName }}/database/dump/{{ database.name }}/import" class="form-modern" data-submit-progress="{{ t("Importing") }}" data-submit-message="{{ t("Import in progress: do not close this page.") }}">
+    <input type="hidden" name="_token" value="{{ csrf_token(dumpCSRF) }}">
+    <div class="space-y-4 p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="database-dump-{{ database.name }}-title" class="text-base font-semibold">{{ t("Import a dump into %database%", {'%database%': database.name}) }}</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="{{ t("Close") }}" title="{{ t("Close") }}">{{ icon('close', 'size-5') }}</button>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.") }}</p>
+      <div>
+        <label for="database-dump-{{ database.name }}-file" class="mb-1 block text-sm font-medium">{{ t("File") }}</label>
+        <input type="file" id="database-dump-{{ database.name }}-file" name="dump" required accept=".sql,.gz,.zip" data-max-bytes="{{ dumpMaxBytes }}" data-max-message="{{ t("The file is too large: %size% at most.", {'%size%': dumpMaxSize}) }}" class="block w-full text-sm file:ms-0 file:me-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-gray-700 dark:file:bg-gray-800 dark:file:text-gray-200">
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.", {'%size%': dumpMaxSize}) }}</p>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+      <button type="button" class="btn btn-secondary" data-dialog-close>{{ t("Cancel") }}</button>
+      <button type="submit" class="btn btn-primary">{{ icon('upload', 'size-4') }}{{ t("Import") }}</button>
+    </div>
+  </form>
+</dialog>
+{% endfor %}
 {#- Liaison d'une base SQLite3 : explorateur limité au dossier du site (src/sqlitepicker.js, API du
     gestionnaire de fichiers) ; le panneau contrôle ensuite le fichier sous le compte du site. -#}
 {% if sqliteBases|length < sqliteMax %}

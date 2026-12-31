@@ -90,6 +90,7 @@ For each database, `dumpTo`:
 | `BackupAll(ctx)` | before a remote pass (`Service.DBBackup`) | a single error listing the failed databases |
 | `BackupSite(ctx, user)` | before the backup of a single site (`Service.SiteDBBackup`) | same, limited to the account |
 | `BackupDatabase(ctx, d)` | MCP module, before modification or deletion (`internal/panel/modulesite.go`) | returns the file written |
+| `backupBefore(ctx, d, suffix)` | shared by `BackupDatabase` (suffix `_mcp`) and by the import from the databases page (suffix `_import`) | returns the file written |
 
 Constant: `backup.DefaultRetentionDays = 7` (also used for keeping the vhost copies of the MCP
 module, `vhostBackupDays`).
@@ -112,6 +113,29 @@ Type `Dumps{DB, Databases, Run}`, used by `wpanelctl db:export|db:import` (`inte
   the end), then `system.DBImport` or `system.PGImport`. Exit code 3 from the scripts (skipped statements):
   `ErrPartialImport` with the beginning of the SQL client's messages.
 
+### Dumps from the databases page (`page.go`)
+
+`Dumps.Download` and `Dumps.Upload` serve the two icons of the "Dump" column of the databases page (G-464; routes in
+[sql-databases.md](sql-databases.md)). Both work in `/home/<account>/tmp/w3panel-dump-<hexadecimal>` (mode 700), under the
+site account, and remove this folder at the end. Nothing is kept in memory: everything is streamed.
+
+`Upload(ctx, siteID, t, format, body, received)`:
+
+1. receives the file (`.sql`, `.gz`, or `.zip` containing a single `.sql`), decompresses it (20 GiB of SQL at most, `MaxDumpSQL`),
+   removes the `DEFINER` clauses (MySQL, MariaDB) and analyzes it with `sqldump.Scan`;
+2. refuses a dump that creates neither a table nor a view (`ErrDumpEmpty`) or that contains a forbidden statement
+   (`sqldump.ForbiddenError`);
+3. takes the lock of the site, reads the content of the database and refuses the **whole** dump if a single named object already
+   exists (`ErrDumpExists`);
+4. backs up the database, unless it is empty (`ErrDumpBackup`: nothing is imported);
+5. imports with the SQL user of the site, in strict mode. This user, and not a temporary account: MariaDB ties views and triggers to
+   the account that creates them, and they stop working if it is deleted. A temporary account is only used if the database has no
+   usable user;
+6. on failure, drops what the import created (`databases.Service.DropAdded`) and returns `ErrDumpFailed`, with the path of the backup
+   and the possible error of this removal.
+
+`wpanelctl db:import` and the API keep the previous behavior: no table is checked and a failed statement does not stop the import.
+
 ### Export and import scripts
 
 The details of the scripts belong to [sql-databases.md](sql-databases.md); what matters for backups:
@@ -120,8 +144,8 @@ The details of the scripts belong to [sql-databases.md](sql-databases.md); what 
 |---|---|---|
 | `w3panel-db-export <database> <file> <account> <gz\|plain>` | `mysqldump --force --opt --single-transaction --quick` | `[client]` options on standard input (4 exact keys: host, port, user, password), optional CA certificate; file written as `<file>.part` under the site account then renamed only if the whole chain succeeded; a broken view (error 1356) keeps the file but exits with an error |
 | `w3panel-pg-export` | `pg_dump --no-owner --no-privileges --clean --if-exists --format=plain` | same `.part` writing; the dump reloads into the existing database |
-| `w3panel-db-import` | `mariadb --sandbox --force` under the site account | code 3 if an `ERROR` line is output |
-| `w3panel-pg-import` | `psql -v ON_ERROR_STOP=0` under the site account | code 3 if an `ERROR:` line is output |
+| `w3panel-db-import` | `mariadb --sandbox --force` under the site account | code 3 if an `ERROR` line is output; 5th argument `strict` (databases page): without `--force`, stops at the first error, and `--default-character-set=utf8mb4` |
+| `w3panel-pg-import` | `psql -v ON_ERROR_STOP=0` under the site account | code 3 if an `ERROR:` line is output; 5th argument `strict`: `ON_ERROR_STOP=1 --single-transaction` |
 
 Timeout for dumps and imports: `system.DumpTimeout` (2 h).
 

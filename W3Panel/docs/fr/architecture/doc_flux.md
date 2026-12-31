@@ -84,7 +84,7 @@ Ordre des intercepteurs, de l'extérieur vers l'intérieur (`httpserver.Serve`, 
 | 5 | `securityHeaders` | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, HSTS en HTTPS |
 | 6 | aiguillage de `panel.Handler` | `/api/v1/…` → relais de l'API ; adresse exacte d'un module (`/mcp`) → module ; `/api/docs…` → documentation ; sinon la suite |
 | 7 | `BasicAuthGuard.Wrap` | authentification HTTP du panneau, si `app.basic_auth_file` existe |
-| 8 | `limitBody` | corps limité à 4 Mio (hors gestionnaire de fichiers et `/adminer/`) |
+| 8 | `limitBody` | corps limité à 4 Mio (hors gestionnaire de fichiers, `/adminer/` et import d'un dump) |
 | 9 | `localeMiddleware` | langue : `?locale=`, cookie `locale`, sinon `en` |
 | 10 | `session.Middleware` | session serveur, cookie `__Host-w3panel_session` en HTTPS |
 | 11 | `panel.firewall` | connexion obligatoire hors chemins publics, MFA, zone `/admin` réservée aux administrateurs, premier administrateur |

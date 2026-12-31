@@ -9038,6 +9038,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>Nama yang diawali "staging-" dicadangkan untuk situs Staging.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>Dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>Unduh dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>Impor dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>Impor dump ke %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>Hanya tabel baru yang diimpor: jika satu saja tabel dari dump sudah ada di database, tidak ada yang diimpor.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>File .sql, .gz, atau .zip, maksimal %size%. Arsip .zip harus berisi satu file .sql saja.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>Mengimpor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>Impor sedang berlangsung: jangan tutup halaman ini.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>Impor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>File terlalu besar: maksimal %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>Pilih file .sql, .gz, atau .zip.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>Dump lain sedang ditransfer, harap tunggu hingga selesai.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>Dump telah diimpor ke database %database%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>Tidak ada yang diimpor: database sudah berisi %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>Impor gagal, dan semua yang telah dibuatnya dihapus: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>Impor gagal, dan sebagian yang dibuatnya tidak dapat dihapus: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>Tidak ada yang diimpor: dump ini berisi pernyataan yang tidak diizinkan di sini: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>Tidak ada yang diimpor: arsip .zip harus berisi tepat satu file .sql.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>Tidak ada yang diimpor: file ini tidak dapat dibaca. File rusak, dilindungi kata sandi, atau tidak dalam format sesuai namanya.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>Tidak ada yang diimpor: dump ini tidak membuat tabel apa pun.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>Tidak ada yang diimpor: pencadangan database gagal.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

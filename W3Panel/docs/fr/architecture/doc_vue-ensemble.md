@@ -128,7 +128,7 @@ Points clés (détail des flux dans [doc_flux.md](doc_flux.md)) :
   chemin », HTTP/2 par `ServeTLS`), le journal (`log/slog`) et le relais inverse (`net/http/httputil`). Aucun
   framework web.
 - Taille : environ 127 900 lignes de Go hors tests et 101 700 lignes de tests (`cmd/`, `internal/`, `resources/`,
-  `packaging/`), 110 paquets sous `internal/`.
+  `packaging/`), 111 paquets sous `internal/`.
 
 Dépendances directes (`go.mod`) et paquets qui les importent :
 

@@ -9034,6 +9034,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>Имена, начинающиеся с "staging-", зарезервированы для сайтов Staging.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>Дамп</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>Скачать дамп</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>Импортировать дамп</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>Импортировать дамп в %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>Импортируются только новые таблицы: если хотя бы одна таблица дампа уже есть в базе данных, ничего не импортируется.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>Файл .sql, .gz или .zip, не более %size%. Архив .zip должен содержать один файл .sql.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>Импорт</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>Идёт импорт: не закрывайте эту страницу.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>Импортировать</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>Файл слишком большой: не более %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>Выберите файл .sql, .gz или .zip.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>Уже передаётся другой дамп, дождитесь его завершения.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>Дамп импортирован в базу данных %database%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>Ничего не импортировано: база данных уже содержит %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>Импорт не удался, всё, что он создал, удалено: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>Импорт не удался, часть того, что он создал, удалить не удалось: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>Ничего не импортировано: этот дамп содержит инструкцию, которая здесь не разрешена: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>Ничего не импортировано: архив .zip должен содержать ровно один файл .sql.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>Ничего не импортировано: не удалось прочитать этот файл. Он повреждён, защищён паролем или его формат не соответствует имени.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>Ничего не импортировано: этот дамп не создаёт ни одной таблицы.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>Ничего не импортировано: не удалось создать резервную копию базы данных.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

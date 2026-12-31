@@ -262,7 +262,7 @@ Modules declare their pages through `module.PanelModule.RegisterPanel(host)`; `m
 
 1. **Routing**: `/api/v1/…` to `APIRelay` (if configured), exact address of a module entry point (`moduleEndpoints`), `/api/docs/…` to the documentation; these paths are handled **before** HTTP authentication, the session and the panel login, because they authenticate each request themselves.
 2. **`BasicAuthGuard`** (if `app.basic_auth_file` is set): file missing, open access; present, credentials required (limited by an `auth.Limiter`); unreadable, access denied.
-3. **`limitBody`**: body limited to 4 MiB (`maxBody`), except for the file manager and Adminer (bodies relayed as is; **Not verified**: the limit applied downstream to these two paths).
+3. **`limitBody`**: body limited to 4 MiB (`maxBody`), except for the file manager and Adminer (bodies relayed as is; **Not verified**: the limit applied downstream to these two paths) and the import of a dump (`isDumpImport`: 1 GiB, limit set by `databaseDumpImport`).
 4. **`localeMiddleware`**: `locale` parameter (query, or urlencoded form), otherwise `locale` cookie, otherwise `en`; cookie rewritten except for public resources; `panel.Locale(ctx)`.
 5. **`session.Middleware`** (§ 12).
 6. **`firewall`**: general access control (§ 15.4).

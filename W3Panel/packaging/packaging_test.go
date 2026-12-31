@@ -1300,6 +1300,50 @@ func TestDumpScriptsRefuseUnmanagedAccount(t *testing.T) {
 	}
 }
 
+// Mode strict des imports (page des bases, G-464) : vrai lancement des scripts, client SQL et
+// changement d'identité simulés. Sans « strict », rien ne change : les erreurs sont sautées et
+// l'import partiel sort en code 3. Avec, arrêt à la première erreur et, pour PostgreSQL, une seule
+// transaction.
+func TestImportScriptsStrict(t *testing.T) {
+	bin := t.TempDir()
+	os.WriteFile(filepath.Join(bin, "runuser"), []byte("#!/bin/bash\nwhile [ \"$1\" != -- ]; do shift; done; shift; exec \"$@\"\n"), 0o755)
+	os.WriteFile(filepath.Join(bin, "client"), []byte("#!/bin/bash\ncat >/dev/null\necho \"args:$*\"\n[ -z \"$STUB_ERR\" ] || { echo \"$STUB_ERR\" >&2; exit \"$STUB_CODE\"; }\n"), 0o755)
+	file := filepath.Join(bin, "x.sql")
+	os.WriteFile(file, []byte("SELECT 1;\n"), 0o644)
+	for _, tc := range []struct{ script, client, stdin, err, code, loose, strict string }{
+		{"libexec/w3panel-db-import", "/usr/bin/mariadb", "[client]\n", "ERROR 1064 (42000) at line 1: x", "1", "--sandbox --force -- shop-db", "--sandbox --default-character-set=utf8mb4 -- shop-db"},
+		{"libexec/w3panel-pg-import", "/usr/bin/psql", "127.0.0.1\n5432\nu\np\n", "psql:<stdin>:1: ERROR:  x", "3", "-v ON_ERROR_STOP=0 -h", "-v ON_ERROR_STOP=1 --single-transaction -h"},
+	} {
+		text := strings.NewReplacer("/usr/sbin/runuser", filepath.Join(bin, "runuser"), "[ -x /usr/bin/psql ]", "true", tc.client, filepath.Join(bin, "client"),
+			`/usr/bin/id -u -- "$user"`, "echo 1234", `/usr/bin/id -nG -- "$user"`, "echo w3panel-sites").Replace(read(t, tc.script))
+		run := func(fail string, extra ...string) (string, int) {
+			cmd := exec.Command("bash", append([]string{"-c", text, tc.script, "shop-db", file, "shop", "plain"}, extra...)...)
+			cmd.Stdin = strings.NewReader(tc.stdin)
+			if cmd.Env = append(os.Environ(), "STUB_CODE="+tc.code); fail != "" {
+				cmd.Env = append(cmd.Env, "STUB_ERR="+fail)
+			}
+			out, _ := cmd.CombinedOutput()
+			return string(out), cmd.ProcessState.ExitCode()
+		}
+		if out, code := run(""); code != 0 || !strings.Contains(out, tc.loose) {
+			t.Errorf("%s : %d %s", tc.script, code, out)
+		}
+		if out, code := run("", "strict"); code != 0 || !strings.Contains(out, tc.strict) || strings.Contains(out, "--force") {
+			t.Errorf("%s strict : %d %s", tc.script, code, out)
+		}
+		if out, code := run(tc.err, "strict"); code != 3 || !strings.Contains(out, tc.err) {
+			t.Errorf("%s strict, instruction en erreur : %d %s", tc.script, code, out)
+		}
+		// Client en échec sans instruction fautive (connexion refusée) : jamais un succès.
+		if out, code := run("connexion refusée", "strict"); strings.TrimSpace(tc.code) != fmt.Sprint(code) {
+			t.Errorf("%s strict, connexion refusée : %d %s", tc.script, code, out)
+		}
+		if out, code := run("", "autre"); code != 2 {
+			t.Errorf("%s, option inconnue : %d %s", tc.script, code, out)
+		}
+	}
+}
+
 func TestPGScriptsRejectBadArguments(t *testing.T) {
 	for _, script := range []string{"libexec/w3panel-pg-export", "libexec/w3panel-pg-import"} {
 		for name, args := range map[string][]string{

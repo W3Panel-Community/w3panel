@@ -120,11 +120,16 @@ func (b *Databases) dumpDatabase(ctx context.Context, d SiteDatabase, t time.Tim
 // le module MCP (G-425), au même endroit et avec la même rétention que db:backup, nom suffixé
 // « _mcp ». Renvoie le fichier écrit.
 func (b *Databases) BackupDatabase(ctx context.Context, d SiteDatabase) (string, error) {
+	return b.backupBefore(ctx, d, "_mcp")
+}
+
+// backupBefore : BackupDatabase, nom suffixé par suffix.
+func (b *Databases) backupBefore(ctx context.Context, d SiteDatabase, suffix string) (string, error) {
 	now := time.Now
 	if b.Now != nil {
 		now = b.Now
 	}
-	return b.dumpTo(ctx, d, now().UTC(), DefaultRetentionDays, "_mcp")
+	return b.dumpTo(ctx, d, now().UTC(), DefaultRetentionDays, suffix)
 }
 
 // dumpTo : dumpDatabase, nom de fichier suffixé par suffix ; renvoie le fichier écrit.

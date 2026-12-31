@@ -128,7 +128,7 @@ Key points (details of the flows in [flows.md](flows.md)):
   path" patterns, HTTP/2 through `ServeTLS`), logging (`log/slog`) and the reverse proxy (`net/http/httputil`). No
   web framework.
 - Size: about 127,900 lines of Go excluding tests and 101,700 lines of tests (`cmd/`, `internal/`, `resources/`,
-  `packaging/`), 110 packages under `internal/`.
+  `packaging/`), 111 packages under `internal/`.
 
 Direct dependencies (`go.mod`) and the packages that import them:
 

@@ -15,7 +15,7 @@ This document describes how the code of `W3Panel/` is organized (Go module `w3pa
 | Directory | Content | Shipped to the server |
 |---|---|---|
 | `cmd/` | one folder per binary (`main.go`) and, for binaries with modules, `modules.go` and `modules_<name>.go` | binaries in `/usr/bin` and `/usr/lib/w3panel/libexec` |
-| `internal/` | 110 Go packages: all the business code, the HTTP server, the CLI, the API, the modules | in the binaries |
+| `internal/` | 111 Go packages: all the business code, the HTTP server, the CLI, the API, the modules | in the binaries |
 | `internal/store/sql/` | SQLite migrations of the panel (`0001_base_schema.sql` to `0047_extmodule_job_api.sql`) | embedded in the binary (`go:embed`) |
 | `internal/i18n/translations/` | XLIFF: `messages` and `validators` in 33 languages, `security` | embedded in the binary |
 | `internal/frontend/dist/` | front end built by Vite (not versioned, except the `.keep` files) | embedded in the binary |
@@ -168,6 +168,7 @@ a tool, except for the modules (`TestImportBoundaries`).
 | Package | Role | Document |
 |---|---|---|
 | `sqlserver` | SQL server of the sites, whatever the engine | [sql-databases.md](../modules/sql-databases.md) |
+| `sqldump` | analysis of a dump without executing it: objects created or touched | [sql-databases.md](../modules/sql-databases.md) |
 | `mysqladmin` | MariaDB administration | [sql-databases.md](../modules/sql-databases.md) |
 | `pgadmin` | PostgreSQL administration | [sql-databases.md](../modules/sql-databases.md) |
 | `pginstall` | installing PostgreSQL from the administration area | [sql-databases.md](../modules/sql-databases.md) |
@@ -280,7 +281,7 @@ ignored by Git), omitted here.
 | `appupgrade` | — |
 | `appversions` | `appupgrade`, `repos`, `system` |
 | `auth` | — |
-| `backup` | `databases`, `sqlserver`, `store`, `system` |
+| `backup` | `databases`, `site`, `sqldump`, `sqlserver`, `stagingfiles`, `store`, `system` |
 | `backupexcludes` | `phpjson` |
 | `certs` | `notify`, `psl`, `secret`, `site`, `sitedomain`, `sitelock`, `store`, `system` |
 | `chowntree` | — |
@@ -299,7 +300,7 @@ ignored by Git), omitted here.
 | `cronjobs` | `site`, `sitelock`, `store`, `system`, `validate` |
 | `customdomain` | `acmedns`, `certs`, `notify`, `psl`, `sitedomain`, `store`, `system`, `tlsconf`, `validate` |
 | `dashboard` | `store` |
-| `databases` | `mysqladmin`, `pgadmin`, `secret`, `site`, `sitelock`, `sqlserver`, `stagingname`, `store`, `validate` |
+| `databases` | `mysqladmin`, `pgadmin`, `secret`, `site`, `sitelock`, `sqldump`, `sqlserver`, `stagingname`, `store`, `validate` |
 | `diskquota` | `notify`, `sitemetrics`, `store`, `system` |
 | `doccheck` | — (tests only) |
 | `extmanage` | `account`, `extmodule`, `store`, `system` |
@@ -337,7 +338,7 @@ ignored by Git), omitted here.
 | `packaging` | — (tests only) |
 | `packaging/systemd` | — |
 | `pagecache` | `psl`, `rootop`, `site`, `siteops`, `store`, `system`, `validate` |
-| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
+| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `loginprotection`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqldump`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
 | `pgadmin` | `sqlserver` |
 | `pginstall` | `phpversions`, `site`, `sqlserver`, `store`, `system` |
 | `phpfpm` | `resources` |
@@ -369,6 +370,7 @@ ignored by Git), omitted here.
 | `sitesqlite` | `adminer`, `filemanager`, `store`, `system` |
 | `sitestaging` | `account`, `backup`, `databases`, `module`, `mysqladmin`, `site`, `sitecreate`, `sitedomain`, `sitelock`, `siteops`, `sitesecurity`, `sqlserver`, `stagingfiles`, `stagingname`, `store`, `system`, `webaccess` |
 | `siteusers` | `rootop`, `site`, `sitelock`, `store`, `system`, `validate` |
+| `sqldump` | — |
 | `sqlserver` | — |
 | `stagingfiles` | `restorefiles` |
 | `stagingname` | `psl` |

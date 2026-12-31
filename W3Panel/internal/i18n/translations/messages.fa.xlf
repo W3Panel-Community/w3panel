@@ -9034,6 +9034,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>نام‌هایی که با "staging-" شروع می‌شوند برای سایت‌های Staging رزرو شده‌اند.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>دامپ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>دانلود دامپ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>درون‌ریزی دامپ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>درون‌ریزی دامپ در %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>فقط جدول‌های جدید درون‌ریزی می‌شوند: اگر حتی یک جدول از دامپ از قبل در پایگاه داده وجود داشته باشد، هیچ چیز درون‌ریزی نمی‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>یک فایل .sql، .gz یا .zip، حداکثر %size%. بایگانی .zip باید فقط یک فایل .sql داشته باشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>در حال درون‌ریزی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>درون‌ریزی در حال انجام است: این صفحه را نبندید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>درون‌ریزی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>فایل بیش از حد بزرگ است: حداکثر %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>یک فایل .sql، .gz یا .zip انتخاب کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>دامپ دیگری در حال انتقال است، لطفاً تا پایان آن صبر کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>دامپ در پایگاه داده %database% درون‌ریزی شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>هیچ چیز درون‌ریزی نشد: پایگاه داده از قبل شامل %names% است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>درون‌ریزی ناموفق بود و هر آنچه ایجاد کرده بود حذف شد: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>درون‌ریزی ناموفق بود و بخشی از آنچه ایجاد کرده بود حذف نشد: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>هیچ چیز درون‌ریزی نشد: این دامپ شامل دستوری است که اینجا مجاز نیست: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>هیچ چیز درون‌ریزی نشد: بایگانی .zip باید دقیقاً یک فایل .sql داشته باشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>هیچ چیز درون‌ریزی نشد: این فایل خوانده نشد. خراب است، با گذرواژه محافظت شده یا قالب آن با نامش مطابقت ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>هیچ چیز درون‌ریزی نشد: این دامپ هیچ جدولی ایجاد نمی‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>هیچ چیز درون‌ریزی نشد: پشتیبان‌گیری از پایگاه داده ناموفق بود.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

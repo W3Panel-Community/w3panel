@@ -84,7 +84,7 @@ Order of the middleware, from the outside in (`httpserver.Serve`, `web.New`, `pa
 | 5 | `securityHeaders` | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, HSTS over HTTPS |
 | 6 | dispatch of `panel.Handler` | `/api/v1/…` → API relay; exact path of a module (`/mcp`) → module; `/api/docs…` → documentation; otherwise the rest |
 | 7 | `BasicAuthGuard.Wrap` | HTTP authentication of the panel, if `app.basic_auth_file` exists |
-| 8 | `limitBody` | body limited to 4 MiB (except the file manager and `/adminer/`) |
+| 8 | `limitBody` | body limited to 4 MiB (except the file manager, `/adminer/` and the import of a dump) |
 | 9 | `localeMiddleware` | language: `?locale=`, `locale` cookie, otherwise `en` |
 | 10 | `session.Middleware` | server-side session, cookie `__Host-w3panel_session` over HTTPS |
 | 11 | `panel.firewall` | login required outside public paths, MFA, `/admin` area reserved for administrators, first administrator |

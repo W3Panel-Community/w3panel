@@ -67,6 +67,8 @@
 //                                     ([data-site-nav-more], #site-nav-more, G-098); avec
 //                                     data-site-nav-actions, le bouton du menu reste affiché
 //                                     (actions personnalisées du site, G-404)
+//   input[type=file][data-max-bytes="n"] : fichier plus grand refusé avant l'envoi, avec le
+//                                     message data-max-message (le serveur contrôle aussi)
 //   input[data-disable-unless="id"]   case désactivée et décochée tant que la case #id n'est pas
 //                                     cochée (mot de passe d'un site sans SSH/SFTP)
 //
@@ -129,6 +131,12 @@ export function clearBusy(button) {
     svg.classList.remove('hidden');
     delete svg.dataset.busyHidden;
   }
+}
+
+// fileTooLarge : un des fichiers choisis dépasse max octets (max absent ou nul : jamais).
+export function fileTooLarge(files, max) {
+  const limit = Number(max);
+  return limit > 0 && Array.from(files || []).some((f) => f.size > limit);
 }
 
 export function passwordLength(el) {
@@ -609,6 +617,14 @@ export function installBehaviors(doc) {
     win.setInterval(() => {
       text.textContent = progressLabel(label, Math.floor((Date.now() - start) / 1000));
     }, 1000);
+  });
+
+  // Fichier trop grand (data-max-bytes) : refusé par la validation du navigateur.
+  doc.addEventListener('change', (ev) => {
+    const input = ev.target;
+    if (input?.type !== 'file' || !input.dataset.maxBytes) return;
+    input.setCustomValidity(fileTooLarge(input.files, input.dataset.maxBytes) ? input.dataset.maxMessage || ' ' : '');
+    input.reportValidity();
   });
 
   // Tout bouton d'envoi (G-393) : indicateur dans le bouton pendant l'envoi. Écouté sur la

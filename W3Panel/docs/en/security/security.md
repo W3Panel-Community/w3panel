@@ -350,7 +350,7 @@ UI page of `/api/docs/` with its own policy (`internal/api/openapi.go`).
 
 | Limit | Value | Code |
 |---|---|---|
-| Body of a panel request | 4 MiB (`maxBody`), except file manager and Adminer | `panel.limitBody` (`TestBodyLimit`) |
+| Body of a panel request | 4 MiB (`maxBody`), except file manager, Adminer and import of a dump (1 GiB, `maxDumpUpload`) | `panel.limitBody` (`TestBodyLimit`) |
 | Login form | urlencoded only, bounded (`maxLoginForm`), name kept truncated | `Panel.loginSubmit` |
 | File manager files | `app.file_manager_max_mb` (512 MiB by default, 1 to 4,096), one transfer at a time per account | `internal/panel/filemanager.go` |
 | Headers | `server.max_header_bytes` (64 KiB by default, ≥ 4,096) | `internal/httpserver/server.go` |

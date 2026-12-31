@@ -1,7 +1,7 @@
 // Tests des comportements transverses (npm test).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appendToList, fetchHtmlInto, generatePassword, hashValue, passwordLength, progressLabel, siteNavCookie, siteNavFit, siteNavShown, themeCookie, applyDisableUnless, showWhenVisible, needsPassphrase, filterRows, checkColumn, busyButton, markBusy, clearBusy } from './behaviors.js';
+import { appendToList, fetchHtmlInto, generatePassword, hashValue, passwordLength, progressLabel, siteNavCookie, siteNavFit, siteNavShown, themeCookie, applyDisableUnless, showWhenVisible, needsPassphrase, filterRows, checkColumn, busyButton, markBusy, clearBusy, fileTooLarge } from './behaviors.js';
 
 test('mot de passe : longueur, alphabet sans caractères ambigus', () => {
   for (const n of [1, 20, 64]) {
@@ -10,6 +10,13 @@ test('mot de passe : longueur, alphabet sans caractères ambigus', () => {
     assert.match(p, /^[A-HJ-NP-Za-km-z2-9]+$/);
   }
   assert.notEqual(generatePassword(20), generatePassword(20));
+});
+
+test('fichier trop grand refusé avant l\'envoi (data-max-bytes)', () => {
+  assert.equal(fileTooLarge([{ size: 11 }], '10'), true);
+  assert.equal(fileTooLarge([{ size: 10 }], '10'), false);
+  assert.equal(fileTooLarge([], '10'), false);
+  assert.equal(fileTooLarge([{ size: 11 }], undefined), false);
 });
 
 test('mot de passe : longueur lue sur data-password-length (G-130), bornée à 20..128', () => {

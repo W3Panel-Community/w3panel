@@ -196,7 +196,7 @@ func (p *Panel) renderSiteDatabases(w http.ResponseWriter, r *http.Request, s *s
 	}
 	data := map[string]any{"site": siteMap(s, nil), "databases": databases, "numberOfDatabaseUsers": count,
 		"addUserForm": nil, "formErrors": nonNil(formErrors), "addUserDialogOpen": open,
-		"sqliteBases": sqliteBases, "sqliteMax": sitesqlite.MaxPerSite, "sqliteCSRF": siteSQLiteCSRF, "sqliteExtensions": strings.Join(sitesqlite.Extensions, ","),
+		"sqliteBases": sqliteBases, "sqliteMax": sitesqlite.MaxPerSite, "dumpCSRF": databaseDumpCSRF, "dumpMaxBytes": maxDumpUpload, "dumpMaxSize": humanBytes(maxDumpUpload), "sqliteCSRF": siteSQLiteCSRF, "sqliteExtensions": strings.Join(sitesqlite.Extensions, ","),
 		"sqliteAdminer": canOpenSiteSQLite(CurrentUser(r.Context()))}
 	if addForm != nil { // un *form.Form nil serait vrai pour les gabarits
 		data["addUserForm"] = addForm

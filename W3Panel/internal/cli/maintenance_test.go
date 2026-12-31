@@ -639,8 +639,13 @@ func TestDBImportScriptSandboxed(t *testing.T) {
 	}
 	script := string(b)
 	if !strings.Contains(script, `| /usr/sbin/runuser -u "$user" -- /usr/bin/bash -c '`) ||
-		!strings.Contains(script, `exec /usr/bin/mariadb --defaults-extra-file=/dev/fd/3 "${ssl[@]}" --sandbox --force -- "$1" 3< <(`) {
+		!strings.Contains(script, `exec /usr/bin/mariadb --defaults-extra-file=/dev/fd/3 "${ssl[@]}" --sandbox "$2" -- "$1" 3< <(`) {
 		t.Fatal("client SQL hors sandbox ou en root")
+	}
+	// "$2" : l'une des deux options écrites dans le script, jamais une valeur reçue (G-464).
+	if !strings.Contains(script, "\noptions=--force\n[ -z \"$strict\" ] || options=--default-character-set=utf8mb4\n") ||
+		strings.Count(script, "options=") != 2 || !strings.Contains(script, `w3panel-db-import "$db" "$options" 3< <(`) {
+		t.Fatal("option du client SQL venue d'ailleurs que du script")
 	}
 	// Les tubes rouverts par le client sont créés par le shell de l'utilisateur, pas
 	// par root (un tube de root, en 0600, ne se rouvre pas sous une autre identité).

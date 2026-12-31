@@ -9039,6 +9039,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>Namen, die mit "staging-" beginnen, sind für Staging-Sites reserviert.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>Dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>Dump herunterladen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>Dump importieren</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>Dump in %database% importieren</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>Es werden nur neue Tabellen importiert: Ist auch nur eine Tabelle des Dumps bereits in der Datenbank vorhanden, wird nichts importiert.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>Eine .sql-, .gz- oder .zip-Datei, höchstens %size%. Ein .zip-Archiv muss eine einzige .sql-Datei enthalten.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>Import läuft</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>Der Import läuft: Schließen Sie diese Seite nicht.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>Importieren</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>Die Datei ist zu groß: höchstens %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>Wählen Sie eine .sql-, .gz- oder .zip-Datei.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>Es wird bereits ein anderer Dump übertragen, bitte warten Sie, bis er fertig ist.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>Der Dump wurde in die Datenbank %database% importiert.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>Es wurde nichts importiert: Die Datenbank enthält bereits %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>Der Import ist fehlgeschlagen, und alles, was er angelegt hatte, wurde entfernt: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>Der Import ist fehlgeschlagen, und ein Teil dessen, was er angelegt hat, konnte nicht entfernt werden: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>Es wurde nichts importiert: Dieser Dump enthält eine Anweisung, die hier nicht erlaubt ist: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>Es wurde nichts importiert: Das .zip-Archiv muss genau eine .sql-Datei enthalten.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>Es wurde nichts importiert: Diese Datei konnte nicht gelesen werden. Sie ist beschädigt, durch ein Passwort geschützt oder hat nicht das Format, das ihr Name angibt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>Es wurde nichts importiert: Dieser Dump legt keine Tabelle an.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>Es wurde nichts importiert: Die Sicherung der Datenbank ist fehlgeschlagen.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

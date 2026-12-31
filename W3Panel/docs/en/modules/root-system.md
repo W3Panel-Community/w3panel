@@ -381,7 +381,7 @@ ALL ALL=(root) NOPASSWD: /usr/bin/wpanelctlWrapper
 |---|---|---|---|
 | `w3panel-root` | `cmd/w3panel-root` | § 4 | § 5 |
 | `w3panel-chown-tree` | `cmd/w3panel-chown-tree` | § 7 | § 7 |
-| `w3panel-db-export`, `w3panel-db-import` | `packaging/libexec/` (bash) | `<database> <file> <user> <gz\|plain>` | SQL credentials on standard input; file read or written under the site account (`runuser`); import through `mariadb --sandbox` with a temporary account |
+| `w3panel-db-export`, `w3panel-db-import` | `packaging/libexec/` (bash) | `<database> <file> <user> <gz\|plain>`, then `strict` (import only, optional) | SQL credentials on standard input; file read or written under the site account (`runuser`); import through `mariadb --sandbox` with a temporary account |
 | `w3panel-pg-export`, `w3panel-pg-import` | `packaging/libexec/` | same arguments | connection on standard input, password through `PGPASSWORD` only |
 | `w3panel-rclone` | `packaging/libexec/` | `obscure`, `test`, `ls`, `purge`, `site`, `system`, `catalog`, `fetch`, `download`, `delete`, `hostkey` | archives limited to the targeted site; `age` key on standard input |
 | `w3panel-journal` | `packaging/libexec/` | `<unit> <lines>` | units `w3panel`, `w3panel-api`, `w3paneld`, `w3panel-adminer`, `nginx`, `mariadb`, `postgresql`, `redis-server`, `proftpd`, `phpX.Y-fpm`; 1 to 1,000 lines |

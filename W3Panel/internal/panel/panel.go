@@ -235,16 +235,16 @@ func (p *Panel) Handler(mux http.Handler) http.Handler {
 }
 
 // maxBody : taille maximale d'un corps de requête du panneau (audit AE-3), hors gestionnaire
-// de fichiers et Adminer, qui posent leurs propres limites. Le plus gros formulaire légitime
+// de fichiers, import d'un dump et Adminer, qui posent leurs propres limites. Le plus gros formulaire légitime
 // est le vhost (2 × siteops.MaxVhostTemplate = 512 Kio).
 const maxBody = 4 << 20
 
-// limitBody borne tout corps de requête à maxBody (sauf gestionnaire de fichiers et Adminer),
+// limitBody borne tout corps de requête à maxBody (sauf gestionnaire de fichiers, import d'un dump et Adminer),
 // avant langue, session et contrôle d'accès ; au-delà, la lecture échoue (formulaire alors
 // vide ou refusé).
 func limitBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Body != nil && !isFileManagerBackend(r.URL.Path) && !strings.HasPrefix(r.URL.Path, "/adminer/") {
+		if r.Body != nil && !isFileManagerBackend(r.URL.Path) && !isDumpImport(r.URL.Path) && !strings.HasPrefix(r.URL.Path, "/adminer/") {
 			r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 		}
 		next.ServeHTTP(w, r)

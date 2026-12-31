@@ -23,6 +23,7 @@ func (p *Panel) registerDatabasePages(mux *http.ServeMux) {
 	mux.HandleFunc("GET /site/{domainName}/database/user/edit/{databaseUserName}", p.databaseUserEdit)
 	mux.HandleFunc("POST /site/{domainName}/database/user/edit/{databaseUserName}", p.databaseUserEdit)
 	mux.HandleFunc("POST /site/{domainName}/database/user/delete/{databaseUserName}", p.databaseUserDelete)
+	p.registerDatabaseDump(mux)
 }
 
 // databasesURL renvoie l'adresse de la page des bases du site.

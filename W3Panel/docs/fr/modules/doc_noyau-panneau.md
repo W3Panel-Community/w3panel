@@ -262,7 +262,7 @@ Les modules déclarent leurs pages par `module.PanelModule.RegisterPanel(host)` 
 
 1. **Aiguillage** : `/api/v1/…` vers `APIRelay` (si configuré), adresse exacte d'un point d'entrée de module (`moduleEndpoints`), `/api/docs/…` vers la documentation ; ces chemins passent **avant** l'authentification HTTP, la session et la connexion du panneau, car ils authentifient eux-mêmes chaque requête.
 2. **`BasicAuthGuard`** (si `app.basic_auth_file` est réglé) : fichier absent, accès libre ; présent, identifiants exigés (limités par un `auth.Limiter`) ; illisible, accès refusé.
-3. **`limitBody`** : corps limité à 4 Mio (`maxBody`), sauf gestionnaire de fichiers et Adminer (corps relayés tels quels ; **Non vérifié** : la borne appliquée en aval à ces deux chemins).
+3. **`limitBody`** : corps limité à 4 Mio (`maxBody`), sauf gestionnaire de fichiers et Adminer (corps relayés tels quels ; **Non vérifié** : la borne appliquée en aval à ces deux chemins) et import d'un dump (`isDumpImport` : 1 Gio, borne posée par `databaseDumpImport`).
 4. **`localeMiddleware`** : paramètre `locale` (requête, ou formulaire urlencodé), sinon cookie `locale`, sinon `en` ; cookie réécrit sauf pour les ressources publiques ; `panel.Locale(ctx)`.
 5. **`session.Middleware`** (§ 12).
 6. **`firewall`** : contrôle d'accès général (§ 15.4).

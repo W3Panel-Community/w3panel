@@ -246,16 +246,29 @@ Entrée standard des scripts d'export et d'import (utilisée par `internal/backu
 
 ### Comptes temporaires
 
-Deux usages créent un compte SQL pour une seule opération, sur la seule base visée, puis le suppriment (`tempAccount`, suppression bornée à une minute et faite même après annulation du contexte) :
+Quelques usages créent un compte SQL pour une seule opération, sur la seule base visée, puis le suppriment (`tempAccount`, suppression bornée à une minute et faite même après annulation du contexte) :
 
 | Usage | Préfixe | Droits | Fonction |
 |---|---|---|---|
 | Import d'un dump (`wpanelctl db:import`, API, restauration) | `lpimport-` + 16 hexadécimaux | `rw` | `ImportAccount(serverID, database)` rend l'entrée de connexion et la fonction de suppression |
+| Import d'un dump depuis la page des bases (G-464) : lecture du contenu, et retrait de ce qu'un import en échec a créé | `lpimport-` + 16 hexadécimaux | `rw` | `Contents(siteID, name)`, `DropAdded(siteID, name, before)` (`objects.go`) |
 | Lecture SQL du module MCP | `lpmcp-` + 16 hexadécimaux | `ro` | `QueryData(siteID, name, q, maxRows, maxBytes)` |
 | Modification SQL du module MCP | `lpmcp-` + 16 hexadécimaux | `data` | `ExecuteData(siteID, name, statements)` : une transaction ; la copie de la base avant l'appel est faite par l'appelant (`internal/panel/modulesite.go`, `backup.Databases.BackupDatabase`) |
 | Modification des tables par le module MCP | `lpmcp-` + 16 hexadécimaux | `tables` | `ExecuteTables(siteID, name, statements)` : même copie préalable ; PostgreSQL : une transaction ; MySQL et MariaDB : ce qui précède une instruction en échec reste fait. Si le SQL supprime la base elle-même (`DROP DATABASE`, permis par le droit `DROP`), elle est recréée vide et l'appel rend `ErrDatabaseDropped` |
 
 Le mot de passe est tiré au hasard (24 octets en hexadécimal). Le SQL du module MCP est limité à 1 Mio (`MaxStatements`, sinon `ErrTooLarge`). Les droits sont tenus par le serveur SQL, sans analyse du SQL. Le comportement vu de l'assistant est décrit dans [docs/fr/modules/doc_modules-optionnels.md](doc_modules-optionnels.md), § 4.2.
+
+### Contenu d'une base (`objects.go`)
+
+`Contents` lit la liste des objets d'une base (tables, vues, séquences, procédures, fonctions, déclencheurs, événements), 200 000 au plus. `DropAdded` relit cette liste après un import en échec et supprime ce qui n'y était pas avant : les vues d'abord, puis les tables et le reste, par lots de 500 instructions. MySQL et MariaDB : `foreign_key_checks = 0` ; PostgreSQL : `CASCADE`. Les déclencheurs partent avec leur table.
+
+### Analyse d'un dump (`internal/sqldump`)
+
+`sqldump.Scan(r, Options{PostgreSQL, Database})` lit un dump en flux, sans rien exécuter, et rend les objets qu'il crée, remplit, modifie ou supprime (`Summary.Created`, `Summary.Objects`). `Summary.Existing(present, pg)` donne ceux qui sont déjà dans la base. L'analyse suit les chaînes, les commentaires conditionnels de MySQL (`/*!40101 … */`), `DELIMITER`, les chaînes `$étiquette$` et les données de `COPY … FROM stdin`.
+
+Instructions refusées (`ForbiddenError`) : `USE`, `CREATE DATABASE` ou nom qualifié visant une autre base (MySQL, MariaDB), `DROP DATABASE`, `DROP SCHEMA`, `DROP OWNED`, `DROP … CASCADE` d'autre chose qu'une table ou une vue (PostgreSQL), et les commandes `\` de `psql` sauf `\restrict` et `\unrestrict`, écrites par `pg_dump`.
+
+C'est un garde-fou contre l'écrasement de données, pas une frontière de sécurité : du SQL construit à l'exécution n'est pas vu. La frontière reste le compte SQL, limité à la base. L'import lui-même est décrit dans [doc_sauvegardes.md](doc_sauvegardes.md).
 
 ### Plafond de connexions (`connlimit.go`)
 
@@ -382,6 +395,8 @@ L'onglet Databases (`renderSiteDatabases`, `internal/panel/sitepages.go`) recalc
 | `GET /site/{domainName}/databases` | `siteDatabases` (`sitepages.go`) | `site.Repo.Databases`, bases SQLite liées |
 | `GET`, `POST /site/{domainName}/database/new` | `databaseNew` (`databasepages.go`) | `AddDatabaseCollate` ; choix du moteur affiché seulement si un serveur PostgreSQL est actif ; liste d'interclassements pour MySQL/MariaDB |
 | `POST /site/{domainName}/database/delete/{databaseName}` | `databaseDelete` | `DeleteDatabase` (jeton `database-delete`) |
+| `POST /site/{domainName}/database/dump/{databaseName}/download` | `databaseDumpDownload` (`databasedump.go`) | `backup.Dumps.Download` (jeton `database-dump`) ; fichier `<base>_<AAAA-MM-JJ>.sql.gz` |
+| `POST /site/{domainName}/database/dump/{databaseName}/import` | `databaseDumpImport` (`databasedump.go`) | `backup.Dumps.Upload` ; formulaire multipart lu en flux : le jeton `database-dump` d'abord, puis le champ `dump` (`.sql`, `.gz`, `.zip`) |
 | `GET`, `POST /site/{domainName}/database/user/new` | `databaseUserNew` | `AddUser` |
 | `GET`, `POST /site/{domainName}/database/user/edit/{databaseUserName}` | `databaseUserEdit` | `EditUser` |
 | `POST /site/{domainName}/database/user/delete/{databaseUserName}` | `databaseUserDelete` | `DeleteUser` |
@@ -429,7 +444,7 @@ Outils de bases du module MCP (`internal/modules/mcp/sitetools.go`, servis par l
 | Serveurs SQL | table `database_server` ; page `/admin/database-servers` ; `w3panel db register-server` | MariaDB local `127.0.0.1:3306`, compte `w3panel` | serveur actif par famille, certificat d'autorité facultatif |
 | `/etc/w3panel/app_secret` | fichier | créé par `w3panel-setup` | chiffre les mots de passe de `database_server` et `database_user` |
 
-Valeurs fixées dans le code : délais `mysqladmin` (10 s connexion, 60 s requêtes), `DataTimeout` 30 s, `MaxStatements` 1 Mio, `Gateway` 1 h et 64 Mio, `sitesqlite.MaxPerSite` 20, longueurs de noms 6 à 12, mot de passe 12 à 40.
+Valeurs fixées dans le code : délais `mysqladmin` (10 s connexion, 60 s requêtes), `DataTimeout` 30 s, `MaxStatements` 1 Mio, `Gateway` 1 h et 64 Mio, `sitesqlite.MaxPerSite` 20, longueurs de noms 6 à 12, mot de passe 12 à 40 ; dumps de la page des bases (`databasedump.go`, `backup/page.go`) : 1 Gio envoyé, 20 Gio de SQL décompressé, 1 h de travail, un transfert par compte du panneau et 4 sur le serveur.
 
 ## 12. Événements d'audit
 
@@ -439,6 +454,7 @@ Valeurs fixées dans le code : délais `mysqladmin` (10 s connexion, 60 s requê
 | `SITE_DATABASE_USER_ADD` | panneau, API, module MCP |
 | `SITE_DATABASE_USER_EDIT`, `SITE_DATABASE_USER_DELETE` | panneau, API |
 | `SITE_DATABASE_IMPORT` | API, `wpanelctl db:import` |
+| `SITE_DATABASE_DUMP_DOWNLOAD`, `SITE_DATABASE_DUMP_IMPORT` | panneau, page des bases (`internal/panel/databasedump.go`) |
 | `SITE_DATABASE_SQL` | module MCP (`internal/modules/mcp/sitetools.go`) |
 | `DATABASE_SERVER_ADD`, `DATABASE_SERVER_EDIT`, `DATABASE_SERVER_DELETE`, `DATABASE_SERVER_CHANGE` | panneau (`databases.EventServer*`) |
 | `DATABASE_MAX_USER_CONNECTIONS` | panneau, `wpanelctl database:users:connections --set` |
@@ -452,6 +468,7 @@ Les mots de passe ne figurent jamais dans les données d'un événement.
 
 - Pilotes : `internal/mysqladmin/mysqladmin_test.go` et `internal/pgadmin/*_test.go` vérifient le SQL produit avec des faux. Essais contre de vrais serveurs, seulement sur demande : `W3PANEL_TEST_MYSQL` et `W3PANEL_TEST_PG` au format `hôte:port:utilisateur:mot de passe` (serveur jetable ; pour PostgreSQL, un compte `CREATEDB CREATEROLE` non superutilisateur), `W3PANEL_TEST_PG_BIN` (dossier de `pg_dump` et `psql`). La CI fournit MariaDB 11.8 et PostgreSQL 18.
 - `internal/databases/*_test.go` : faux `Admin`, `Probe` et `OpenData` ; règles de nommage, compensations, plafond de connexions, entrées des scripts.
+- `internal/sqldump/sqldump_test.go` : dumps de `mysqldump` et de `pg_dump`, instructions refusées, dumps tronqués ; `internal/panel/databasedump_test.go` : les deux routes et leurs messages ; `internal/backup/page_test.go` : réception et import simulés, et `TestRealDumps` contre de vrais serveurs, à la demande (`W3PANEL_TEST_MYSQL`, `W3PANEL_TEST_PG`, `W3PANEL_TEST_PG_BIN`, et `W3PANEL_TEST_BSDTAR` pour un `bsdtar` hors du chemin habituel).
 - `internal/adminer/integration_test.go` : `TestAdminerWithRealPHPFPM` et `TestAdminerSQLiteWithRealPHPFPM`, lancés si un `/usr/sbin/php-fpm<v>` est présent, avec les pools du paquet.
 - `internal/fastcgi/client_test.go` : contre `net/http/fcgi`.
 - `internal/sitesqlite/sitesqlite_test.go`, `internal/panel/sitesqlite_test.go`, `internal/panel/databasepages_test.go`, `internal/panel/postgresql_test.go`, `packaging/pgscript_test.go` (script `w3panel-postgresql` simulé).
@@ -470,6 +487,7 @@ Détail et état dans [doc_limites-et-constats.md](../developpement/doc_limites-
 - L375 : chaque requête relayée en connexion automatique redéchiffre le mot de passe SQL ;
 - L378 : essai réel `pg_dump` puis `psql` à la demande seulement ;
 - L386 : bases SQLite liées (en-tête sur 15 octets, taille sans `-wal` ni `-journal`) ;
-- L395 : Adminer SQLite d'un site ouvert au client du site seulement.
+- L395 : Adminer SQLite d'un site ouvert au client du site seulement ;
+- L401 : dumps importés depuis la page des bases (ce que l'analyse ne voit pas, dumps d'autres outils refusés par le serveur SQL).
 
 **Non vérifié** : le comportement réel des certificats d'autorité (TLS vers un serveur SQL distant) et de l'installation du client PostgreSQL seul contre un serveur distant ; ils ne sont couverts que par des faux ou des scripts simulés dans les tests lus.

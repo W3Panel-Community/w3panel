@@ -350,7 +350,7 @@ UI de `/api/docs/` avec sa propre politique (`internal/api/openapi.go`).
 
 | Limite | Valeur | Code |
 |---|---|---|
-| Corps d'une requête du panneau | 4 Mio (`maxBody`), hors gestionnaire de fichiers et Adminer | `panel.limitBody` (`TestBodyLimit`) |
+| Corps d'une requête du panneau | 4 Mio (`maxBody`), hors gestionnaire de fichiers, Adminer et import d'un dump (1 Gio, `maxDumpUpload`) | `panel.limitBody` (`TestBodyLimit`) |
 | Formulaire de connexion | urlencodé seulement, borné (`maxLoginForm`), nom gardé tronqué | `Panel.loginSubmit` |
 | Fichiers du gestionnaire | `app.file_manager_max_mb` (512 Mio par défaut, 1 à 4 096), un transfert à la fois par compte | `internal/panel/filemanager.go` |
 | En-têtes | `server.max_header_bytes` (64 Kio par défaut, ≥ 4 096) | `internal/httpserver/server.go` |

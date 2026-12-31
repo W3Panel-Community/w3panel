@@ -45,10 +45,12 @@ func StripDefiners(home, src, dst string) error {
 		return err
 	}
 	zw, _ := gzip.NewWriterLevel(out, gzip.BestSpeed)
-	return errors.Join(stripDefiners(zr, zw), zw.Close(), out.Close())
+	return errors.Join(StripDefinersStream(zr, zw), zw.Close(), out.Close())
 }
 
-func stripDefiners(r io.Reader, w io.Writer) error {
+// StripDefinersStream copie un dump de r dans w sans clause DEFINER (aussi pour l'import depuis la
+// page des bases, G-464).
+func StripDefinersStream(r io.Reader, w io.Writer) error {
 	br := bufio.NewReaderSize(r, 64<<10)
 	start := true // le morceau lu commence une ligne
 	for {

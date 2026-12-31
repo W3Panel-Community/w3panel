@@ -9035,6 +9035,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>Pavadinimai, prasidedantys "staging-", skirti tik Staging svetainėms.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>Išklotinė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>Atsisiųsti išklotinę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>Importuoti išklotinę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>Importuoti išklotinę į %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>Importuojamos tik naujos lentelės: jei bent viena išklotinės lentelė jau yra duomenų bazėje, niekas neimportuojama.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>.sql, .gz arba .zip failas, ne didesnis kaip %size%. .zip archyve turi būti tik vienas .sql failas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>Importuojama</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>Vyksta importas: neuždarykite šio puslapio.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>Importuoti</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>Failas per didelis: daugiausia %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>Pasirinkite .sql, .gz arba .zip failą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>Jau perduodama kita išklotinė, palaukite, kol bus baigta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>Išklotinė importuota į duomenų bazę %database%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>Niekas neimportuota: duomenų bazėje jau yra %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>Importas nepavyko, viskas, ką jis sukūrė, pašalinta: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>Importas nepavyko, dalies to, ką jis sukūrė, pašalinti nepavyko: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>Niekas neimportuota: šioje išklotinėje yra čia neleidžiama instrukcija: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>Niekas neimportuota: .zip archyve turi būti lygiai vienas .sql failas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>Niekas neimportuota: šio failo nepavyko perskaityti. Jis sugadintas, apsaugotas slaptažodžiu arba ne to formato, kurį nurodo pavadinimas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>Niekas neimportuota: ši išklotinė nesukuria jokios lentelės.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>Niekas neimportuota: nepavyko sukurti duomenų bazės atsarginės kopijos.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

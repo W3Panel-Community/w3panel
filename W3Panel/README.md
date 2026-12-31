@@ -246,6 +246,7 @@ internal/modules/console/   module Console : terminal Bash d'un site (onglet, We
 internal/siteredis/     Redis propre à chaque site (w3panel-redis@<compte>), limites mémoire
 internal/sitelogs/      journaux des sites
 internal/filemanager/   gestionnaire de fichiers (sous l'utilisateur du site), lecture des permissions
+internal/sqldump/       lecture d'un dump SQL sans l'exécuter : objets créés ou touchés (import depuis la page des bases)
 internal/sqlserver/     serveur de bases des sites, quel que soit son moteur
 internal/mysqladmin/    administration MariaDB (bases, comptes, droits)
 internal/pgadmin/       administration PostgreSQL (bases, rôles propriétaires, utilisateurs)

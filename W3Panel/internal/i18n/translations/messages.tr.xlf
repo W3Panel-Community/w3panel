@@ -9034,6 +9034,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>"staging-" ile başlayan adlar Staging siteleri için ayrılmıştır.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>Döküm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>Döküm indir</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>Döküm içe aktar</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>%database% veritabanına döküm içe aktar</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>Yalnızca yeni tablolar içe aktarılır: dökümdeki tek bir tablo bile veritabanında zaten varsa hiçbir şey içe aktarılmaz.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>En fazla %size% boyutunda .sql, .gz veya .zip dosyası. Bir .zip arşivi tek bir .sql dosyası içermelidir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>İçe aktarılıyor</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>İçe aktarma sürüyor: bu sayfayı kapatmayın.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>İçe aktar</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>Dosya çok büyük: en fazla %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>Bir .sql, .gz veya .zip dosyası seçin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>Başka bir döküm zaten aktarılıyor, lütfen bitmesini bekleyin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>Döküm %database% veritabanına içe aktarıldı.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>Hiçbir şey içe aktarılmadı: veritabanı zaten şunları içeriyor: %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>İçe aktarma başarısız oldu ve oluşturduğu her şey kaldırıldı: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>İçe aktarma başarısız oldu ve oluşturduklarının bir kısmı kaldırılamadı: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>Hiçbir şey içe aktarılmadı: bu döküm burada izin verilmeyen bir komut içeriyor: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>Hiçbir şey içe aktarılmadı: .zip arşivi tam olarak bir .sql dosyası içermelidir.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>Hiçbir şey içe aktarılmadı: bu dosya okunamadı. Bozuk, parola korumalı veya adının belirttiği biçimde değil.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>Hiçbir şey içe aktarılmadı: bu döküm hiçbir tablo oluşturmuyor.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>Hiçbir şey içe aktarılmadı: veritabanının yedeklenmesi başarısız oldu.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

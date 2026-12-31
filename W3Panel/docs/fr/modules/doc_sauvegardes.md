@@ -90,6 +90,7 @@ Pour chaque base, `dumpTo` :
 | `BackupAll(ctx)` | avant une passe distante (`Service.DBBackup`) | erreur unique listant les bases en échec |
 | `BackupSite(ctx, user)` | avant la sauvegarde d'un seul site (`Service.SiteDBBackup`) | idem, limité au compte |
 | `BackupDatabase(ctx, d)` | module MCP, avant modification ou suppression (`internal/panel/modulesite.go`) | rend le fichier écrit |
+| `backupBefore(ctx, d, suffix)` | commun à `BackupDatabase` (suffixe `_mcp`) et à l'import depuis la page des bases (suffixe `_import`) | rend le fichier écrit |
 
 Constante : `backup.DefaultRetentionDays = 7` (aussi utilisée pour la conservation des copies de vhost du module
 MCP, `vhostBackupDays`).
@@ -112,6 +113,30 @@ Type `Dumps{DB, Databases, Run}`, utilisé par `wpanelctl db:export|db:import` (
   fin), puis `system.DBImport` ou `system.PGImport`. Code de sortie 3 des scripts (instructions sautées) :
   `ErrPartialImport` avec le début des messages du client SQL.
 
+### Dumps depuis la page des bases (`page.go`)
+
+`Dumps.Download` et `Dumps.Upload` servent les deux icônes de la colonne « Dump » de la page des bases (G-464 ; routes dans
+[doc_bases-sql.md](doc_bases-sql.md)). Les deux travaillent dans `/home/<compte>/tmp/w3panel-dump-<hexadécimal>` (mode 700), sous le
+compte du site, et retirent ce dossier à la fin. Rien n'est gardé en mémoire : tout passe en flux.
+
+`Upload(ctx, siteID, t, format, body, received)` :
+
+1. reçoit le fichier (`.sql`, `.gz`, ou `.zip` contenant un seul `.sql`), le décompresse (20 Gio de SQL au plus, `MaxDumpSQL`), retire
+   les clauses `DEFINER` (MySQL, MariaDB) et l'analyse avec `sqldump.Scan` ;
+2. refuse un dump qui ne crée ni table ni vue (`ErrDumpEmpty`) ou qui contient une instruction interdite
+   (`sqldump.ForbiddenError`) ;
+3. prend le verrou du site, lit le contenu de la base et refuse **tout** le dump si un seul objet nommé existe déjà
+   (`ErrDumpExists`) ;
+4. sauvegarde la base, sauf si elle est vide (`ErrDumpBackup` : rien n'est importé) ;
+5. importe avec l'utilisateur SQL du site, en mode strict. Cet utilisateur, et non un compte temporaire : MariaDB rattache les vues et
+   les déclencheurs au compte qui les crée, et ils cessent de marcher s'il est supprimé. Un compte temporaire ne sert que si la base
+   n'a pas d'utilisateur utilisable ;
+6. en cas d'échec, supprime ce que l'import a créé (`databases.Service.DropAdded`) et rend `ErrDumpFailed`, avec le chemin de la
+   sauvegarde et l'erreur éventuelle de ce retrait.
+
+`wpanelctl db:import` et l'API gardent l'ancien comportement : aucune table n'est contrôlée et une instruction en erreur n'arrête pas
+l'import.
+
 ### Scripts d'export et d'import
 
 Le détail des scripts relève de [doc_bases-sql.md](doc_bases-sql.md) ; ce qui compte pour les sauvegardes :
@@ -120,8 +145,8 @@ Le détail des scripts relève de [doc_bases-sql.md](doc_bases-sql.md) ; ce qui 
 |---|---|---|
 | `w3panel-db-export <base> <fichier> <compte> <gz\|plain>` | `mysqldump --force --opt --single-transaction --quick` | options `[client]` sur l'entrée standard (4 clés exactes : host, port, user, password), certificat d'autorité facultatif ; fichier écrit en `<fichier>.part` sous le compte du site puis renommé seulement si toute la chaîne a réussi ; une vue cassée (erreur 1356) garde le fichier mais sort en erreur |
 | `w3panel-pg-export` | `pg_dump --no-owner --no-privileges --clean --if-exists --format=plain` | même écriture en `.part` ; le dump se recharge dans la base existante |
-| `w3panel-db-import` | `mariadb --sandbox --force` sous le compte du site | code 3 si une ligne `ERROR` est sortie |
-| `w3panel-pg-import` | `psql -v ON_ERROR_STOP=0` sous le compte du site | code 3 si une ligne `ERROR:` est sortie |
+| `w3panel-db-import` | `mariadb --sandbox --force` sous le compte du site | code 3 si une ligne `ERROR` est sortie ; 5e argument `strict` (page des bases) : sans `--force`, arrêt à la première erreur, et `--default-character-set=utf8mb4` |
+| `w3panel-pg-import` | `psql -v ON_ERROR_STOP=0` sous le compte du site | code 3 si une ligne `ERROR:` est sortie ; 5e argument `strict` : `ON_ERROR_STOP=1 --single-transaction` |
 
 Délai des dumps et imports : `system.DumpTimeout` (2 h).
 

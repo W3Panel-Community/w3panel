@@ -9034,6 +9034,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>ชื่อที่ขึ้นต้นด้วย "staging-" สงวนไว้สำหรับเว็บไซต์ Staging</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>ดัมพ์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>ดาวน์โหลดดัมพ์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>นำเข้าดัมพ์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>นำเข้าดัมพ์ไปยัง %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>นำเข้าเฉพาะตารางใหม่เท่านั้น: หากมีตารางของดัมพ์แม้เพียงตารางเดียวอยู่ในฐานข้อมูลแล้ว จะไม่มีการนำเข้าใดๆ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>ไฟล์ .sql, .gz หรือ .zip ขนาดไม่เกิน %size% ไฟล์ .zip ต้องมีไฟล์ .sql เพียงไฟล์เดียว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>กำลังนำเข้า</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>กำลังนำเข้า: อย่าปิดหน้านี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>นำเข้า</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>ไฟล์มีขนาดใหญ่เกินไป: ไม่เกิน %size%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>เลือกไฟล์ .sql, .gz หรือ .zip</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>กำลังถ่ายโอนดัมพ์อื่นอยู่ โปรดรอให้เสร็จสิ้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>นำเข้าดัมพ์ไปยังฐานข้อมูล %database% แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>ไม่มีการนำเข้าใดๆ: ฐานข้อมูลมี %names% อยู่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>การนำเข้าล้มเหลว และทุกสิ่งที่สร้างขึ้นถูกลบออกแล้ว: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>การนำเข้าล้มเหลว และบางส่วนที่สร้างขึ้นไม่สามารถลบออกได้: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>ไม่มีการนำเข้าใดๆ: ดัมพ์นี้มีคำสั่งที่ไม่ได้รับอนุญาตที่นี่: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>ไม่มีการนำเข้าใดๆ: ไฟล์ .zip ต้องมีไฟล์ .sql หนึ่งไฟล์พอดี</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>ไม่มีการนำเข้าใดๆ: ไม่สามารถอ่านไฟล์นี้ได้ ไฟล์เสียหาย มีรหัสผ่านป้องกัน หรือไม่อยู่ในรูปแบบตามชื่อไฟล์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>ไม่มีการนำเข้าใดๆ: ดัมพ์นี้ไม่ได้สร้างตารางใดๆ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>ไม่มีการนำเข้าใดๆ: การสำรองข้อมูลฐานข้อมูลล้มเหลว</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

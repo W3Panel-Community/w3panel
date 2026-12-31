@@ -9042,6 +9042,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>A "staging-" kezdetű nevek a Staging webhelyeknek vannak fenntartva.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>Dump</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>Dump letöltése</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>Dump importálása</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>Dump importálása ide: %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>Csak új táblák importálhatók: ha a dump akár egyetlen táblája már létezik az adatbázisban, semmi sem kerül importálásra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>.sql, .gz vagy .zip fájl, legfeljebb %size%. A .zip archívumnak egyetlen .sql fájlt kell tartalmaznia.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>Importálás</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>Az importálás folyamatban van: ne zárja be ezt az oldalt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>Importálás</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>A fájl túl nagy: legfeljebb %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>Válasszon egy .sql, .gz vagy .zip fájlt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>Egy másik dump átvitele már folyamatban van, várja meg, amíg befejeződik.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>A dump importálva lett a(z) %database% adatbázisba.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>Semmi sem lett importálva: az adatbázis már tartalmazza a következőket: %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>Az importálás sikertelen volt, és minden, amit létrehozott, törölve lett: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>Az importálás sikertelen volt, és a létrehozott elemek egy részét nem sikerült törölni: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>Semmi sem lett importálva: ez a dump olyan utasítást tartalmaz, amely itt nem engedélyezett: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>Semmi sem lett importálva: a .zip archívumnak pontosan egy .sql fájlt kell tartalmaznia.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>Semmi sem lett importálva: ezt a fájlt nem lehetett beolvasni. Sérült, jelszóval védett, vagy nem a neve szerinti formátumú.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>Semmi sem lett importálva: ez a dump egyetlen táblát sem hoz létre.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>Semmi sem lett importálva: az adatbázis biztonsági mentése sikertelen volt.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

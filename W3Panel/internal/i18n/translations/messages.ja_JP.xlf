@@ -9042,6 +9042,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>"staging-" で始まる名前は、ステージングサイト用に予約されています。</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>ダンプ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>ダンプをダウンロード</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>ダンプをインポート</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>%database% にダンプをインポート</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>新しいテーブルのみインポートされます。ダンプのテーブルが 1 つでもデータベースに既に存在する場合は、何もインポートされません。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>.sql、.gz、.zip のいずれかのファイル（最大 %size%）。.zip アーカイブには .sql ファイルを 1 つだけ含めてください。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>インポート中</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>インポート中です。このページを閉じないでください。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>インポート</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>ファイルが大きすぎます。最大 %size% です。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>.sql、.gz、.zip のいずれかのファイルを選択してください。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>別のダンプを転送中です。完了するまでお待ちください。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>ダンプをデータベース %database% にインポートしました。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>何もインポートされませんでした。データベースには既に %names% が存在します。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>インポートに失敗し、作成されたものはすべて削除されました: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>インポートに失敗し、作成されたものの一部を削除できませんでした: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>何もインポートされませんでした。このダンプにはここで許可されていない命令が含まれています: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>何もインポートされませんでした。.zip アーカイブには .sql ファイルがちょうど 1 つ必要です。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>何もインポートされませんでした。このファイルを読み取れませんでした。破損しているか、パスワードで保護されているか、名前と異なる形式です。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>何もインポートされませんでした。このダンプはテーブルを作成しません。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>何もインポートされませんでした。データベースのバックアップに失敗しました。</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

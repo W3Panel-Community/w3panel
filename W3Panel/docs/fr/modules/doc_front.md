@@ -259,6 +259,7 @@ Alpine est la version CSP (`@alpinejs/csp`) : aucune expression n'est évaluée.
 | `data-collect-into="id"` | cases cochées réunies dans un champ « a,b » |
 | `data-copy-select`, `data-copy-target`, `data-copy-empty` | recopie le choix d'un select dans un champ |
 | `data-disable-unless="id"` | case désactivée et décochée tant que la case `#id` ne l'est pas |
+| `input[type=file][data-max-bytes="n"]` (+ `data-max-message`) | fichier plus grand que `n` octets refusé par la validation du navigateur, avant l'envoi (`fileTooLarge`) ; le serveur contrôle aussi |
 | `data-fetch-html="url"` (+ `data-fetch-key`, `data-fetch-error`) | conteneur rempli au chargement par le HTML renvoyé en JSON (`GET`, en-têtes `Accept: application/json` et `X-Requested-With: XMLHttpRequest`, exigé par le serveur : `internal/panel/cloud.go`) ; listes des instantanés AWS, DigitalOcean, GCE, Hetzner, Vultr, ZFS et des sauvegardes distantes |
 | `input[data-post-on-uncheck="url"][data-token]` | décochée, envoie un `POST` avec `_token` (désactivation de la Basic auth, `/admin/basic-auth/disable`, jeton `basic-auth-disable`) |
 | `data-version-check="url"` | `GET /admin/app/version/check` (JSON `latest`, `updateAvailable`), affiche l'état `update`, `current` ou `error` (Paramètres > General) |
@@ -377,7 +378,7 @@ Contrôles automatiques : `TestModernPagesCSP` et `checkModernHTML` (`internal/p
 | Fichier | Cas | Fonctions couvertes |
 |---|---|---|
 | `plugins/w3panel-templates.test.js` | 7 | `renderTemplate`, `sourceDigest` |
-| `src/behaviors.test.js` | 17 | `generatePassword`, `passwordLength`, `appendToList`, `hashValue`, `themeCookie`, `siteNavCookie`, `siteNavShown`, `siteNavFit`, `fetchHtmlInto`, `applyDisableUnless`, `showWhenVisible`, `needsPassphrase`, `filterRows`, `checkColumn`, `busyButton`, `markBusy`, `clearBusy`, `progressLabel` |
+| `src/behaviors.test.js` | 18 | `generatePassword`, `passwordLength`, `appendToList`, `hashValue`, `themeCookie`, `siteNavCookie`, `siteNavShown`, `siteNavFit`, `fetchHtmlInto`, `applyDisableUnless`, `fileTooLarge`, `showWhenVisible`, `needsPassphrase`, `filterRows`, `checkColumn`, `busyButton`, `markBusy`, `clearBusy`, `progressLabel` |
 | `src/charts.test.js` | 11 | `chartConfig`, `chartData`, `formatValue`, `tickLimit`, `withAlpha`, `PALETTE` |
 | `src/console.test.js` | 5 | `socketURL`, `parseOSC7`, `ctrlChar`, `chunks`, `endMessage`, `keySequences` |
 | `src/filemanager.test.js` | 10 | `describeMode`, `modeIsRisky`, `errorText`, `extOf`, `humanSize`, `parentOf` ; session expirée (`leftBackend`, `request`, `saveEdit`, `edit`, `uploadError`) |
@@ -391,7 +392,7 @@ Contrôles automatiques : `TestModernPagesCSP` et `checkModernHTML` (`internal/p
 | `src/applications.test.js` | 1 | `operationDone` |
 | `src/domain.test.js` | 1 | `adminEmailFromDomain` |
 
-Total : 71 cas, tous réussis le 30 déc. 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` et `xterm.js` n'ont pas de test ; les parties qui manipulent le DOM réel (Alpine, xterm.js, Ace, Chart.js) ne sont essayées que dans un navigateur. Côté Go, les tests des gabarits et du build sont listés aux § 2.3, 3.4 et 8.
+Total : 72 cas, tous réussis le 31 déc. 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` et `xterm.js` n'ont pas de test ; les parties qui manipulent le DOM réel (Alpine, xterm.js, Ace, Chart.js) ne sont essayées que dans un navigateur. Côté Go, les tests des gabarits et du build sont listés aux § 2.3, 3.4 et 8.
 
 ## 10. Ajouter une page ou un composant
 

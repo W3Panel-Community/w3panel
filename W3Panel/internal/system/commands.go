@@ -1866,6 +1866,64 @@ func DBImport(database, file, user string, clientOptions []byte) (Cmd, error) {
 	return Cmd{Name: "import dans " + database, Program: ProgDBImport, Args: []string{database, file, user, mode}, As: AsRoot, Stdin: clientOptions, Timeout: DumpTimeout}, nil
 }
 
+// StrictImport : DBImport ou PGImport arrêté à la première instruction en erreur (code 3) ;
+// PostgreSQL : en une seule transaction. Import depuis la page des bases (G-464).
+func StrictImport(c Cmd) Cmd {
+	if c.Program == ProgDBImport || c.Program == ProgPGImport {
+		c.Args = append(c.Args, "strict")
+	}
+	return c
+}
+
+// StreamFile écrit dans un fichier du compte as ce que rend in, sans limite de taille en mémoire.
+func StreamFile(path, as string, in io.Reader) (Cmd, error) {
+	if err := CheckPath(path); err != nil {
+		return Cmd{}, err
+	}
+	if err := checkUser(as); err != nil {
+		return Cmd{}, err
+	}
+	return Cmd{Name: "dd " + filepath.Base(path), Program: ProgDd, Args: []string{"of=" + path, "bs=1M", "iflag=fullblock", "status=none"}, As: as, Input: in, Timeout: DumpTimeout}, nil
+}
+
+// SendFile écrit dans out le contenu d'un fichier du compte as.
+func SendFile(path, as string, out io.Writer) (Cmd, error) {
+	if err := CheckPath(path); err != nil {
+		return Cmd{}, err
+	}
+	if err := checkUser(as); err != nil {
+		return Cmd{}, err
+	}
+	return Cmd{Name: "cat " + filepath.Base(path), Program: ProgCat, Args: []string{"--", path}, As: as, Output: out, Timeout: DumpTimeout}, nil
+}
+
+// FileSize : taille d'un fichier du compte as, en octets, sur la sortie standard.
+func FileSize(path, as string) (Cmd, error) {
+	if err := CheckPath(path); err != nil {
+		return Cmd{}, err
+	}
+	return Cmd{Name: "find " + filepath.Base(path), Program: ProgFind, Args: []string{path, "-maxdepth", "0", "-type", "f", "-printf", "%s"}, As: as, Timeout: DefaultTimeout}, nil
+}
+
+// zipSQL : fichiers .sql d'une archive, hors des doublons « ._ » de macOS.
+var zipSQL = []string{"--exclude", "__MACOSX/*", "--", "*.[sS][qQ][lL]"}
+
+// ZipList : noms des fichiers .sql d'une archive zip, un par ligne ; code 1 s'il n'y en a aucun.
+func ZipList(path, as string) (Cmd, error) {
+	if err := CheckPath(path); err != nil {
+		return Cmd{}, err
+	}
+	return Cmd{Name: "bsdtar -t", Program: ProgBsdtar, Args: append([]string{"-t", "-f", path}, zipSQL...), As: as, Timeout: LongTimeout, MaxOutput: 64 << 10}, nil
+}
+
+// ZipSQL écrit dans out les fichiers .sql d'une archive zip (ceux de ZipList).
+func ZipSQL(path, as string, out io.Writer) (Cmd, error) {
+	if err := CheckPath(path); err != nil {
+		return Cmd{}, err
+	}
+	return Cmd{Name: "bsdtar -x", Program: ProgBsdtar, Args: append([]string{"-x", "-O", "-f", path}, zipSQL...), As: as, Output: out, Timeout: DumpTimeout}, nil
+}
+
 // Readable : test -r <chemin> sous l'identité as (fichier lisible par cet utilisateur ;
 // code 1 sinon).
 func Readable(path, as string) (Cmd, error) {

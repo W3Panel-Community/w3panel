@@ -355,7 +355,7 @@ func TestStripDefiners(t *testing.T) {
 	want := long + "/*!50003 CREATE*/ /*!50003 TRIGGER tr BEFORE INSERT */;;\n" + "/*!50013 SQL SECURITY DEFINER */\n" +
 		"('/*!50013 DEFINER=`x`@`%` SQL SECURITY */')\nfin sans saut"
 	var out bytes.Buffer
-	if err := stripDefiners(strings.NewReader(in), &out); err != nil || out.String() != want {
+	if err := StripDefinersStream(strings.NewReader(in), &out); err != nil || out.String() != want {
 		t.Fatalf("%v\n%s", err, out.String()[len(long):])
 	}
 	for _, n := range []string{"../a.sql.gz", "a.sql", "/x/a.sql.gz"} {

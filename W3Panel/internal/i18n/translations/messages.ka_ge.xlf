@@ -9034,6 +9034,90 @@
                 <source>Names starting with "staging-" are reserved for staging sites.</source>
                 <target>სახელები, რომლებიც იწყება "staging-"-ით, დაცულია Staging საიტებისთვის.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g464-001">
+                <source>Dump</source>
+                <target>დამპი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-002">
+                <source>Download a dump</source>
+                <target>დამპის ჩამოტვირთვა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-003">
+                <source>Import a dump</source>
+                <target>დამპის იმპორტი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-004">
+                <source>Import a dump into %database%</source>
+                <target>დამპის იმპორტი ბაზაში %database%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-005">
+                <source>Only new tables are imported: if a single table of the dump already exists in the database, nothing is imported.</source>
+                <target>იმპორტირდება მხოლოდ ახალი ცხრილები: თუ დამპის თუნდაც ერთი ცხრილი უკვე არსებობს მონაცემთა ბაზაში, არაფერი იმპორტირდება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-006">
+                <source>A .sql, .gz or .zip file, %size% at most. A .zip archive must contain a single .sql file.</source>
+                <target>ფაილი .sql, .gz ან .zip, მაქსიმუმ %size%. არქივი .zip უნდა შეიცავდეს მხოლოდ ერთ .sql ფაილს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-007">
+                <source>Importing</source>
+                <target>მიმდინარეობს იმპორტი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-008">
+                <source>Import in progress: do not close this page.</source>
+                <target>მიმდინარეობს იმპორტი: არ დახუროთ ეს გვერდი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-009">
+                <source>Import</source>
+                <target>იმპორტი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-010">
+                <source>The file is too large: %size% at most.</source>
+                <target>ფაილი ძალიან დიდია: მაქსიმუმ %size%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-011">
+                <source>Choose a .sql, .gz or .zip file.</source>
+                <target>აირჩიეთ .sql, .gz ან .zip ფაილი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-012">
+                <source>Another dump is already being transferred, please wait for it to finish.</source>
+                <target>უკვე მიმდინარეობს სხვა დამპის გადაცემა, გთხოვთ, დაელოდოთ მის დასრულებას.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-013">
+                <source>The dump has been imported into the database %database%.</source>
+                <target>დამპი იმპორტირებულია მონაცემთა ბაზაში %database%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-014">
+                <source>Nothing was imported: the database already contains %names%.</source>
+                <target>არაფერი იმპორტირებულა: მონაცემთა ბაზა უკვე შეიცავს: %names%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-015">
+                <source>The import failed, and everything it had created was removed: %errorMessage%</source>
+                <target>იმპორტი ვერ შესრულდა და ყველაფერი, რაც შექმნა, წაიშალა: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-016">
+                <source>The import failed, and part of what it created could not be removed: %errorMessage%</source>
+                <target>იმპორტი ვერ შესრულდა და შექმნილის ნაწილის წაშლა ვერ მოხერხდა: %errorMessage%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-017">
+                <source>Nothing was imported: this dump contains a statement that is not allowed here: %statement%</source>
+                <target>არაფერი იმპორტირებულა: ეს დამპი შეიცავს ინსტრუქციას, რომელიც აქ დაუშვებელია: %statement%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-018">
+                <source>Nothing was imported: the .zip archive must contain exactly one .sql file.</source>
+                <target>არაფერი იმპორტირებულა: არქივი .zip უნდა შეიცავდეს ზუსტად ერთ .sql ფაილს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-019">
+                <source>Nothing was imported: this file could not be read. It is damaged, protected by a password or not in the format of its name.</source>
+                <target>არაფერი იმპორტირებულა: ამ ფაილის წაკითხვა ვერ მოხერხდა. ის დაზიანებულია, დაცულია პაროლით ან მისი ფორმატი არ შეესაბამება სახელს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-020">
+                <source>Nothing was imported: this dump creates no table.</source>
+                <target>არაფერი იმპორტირებულა: ეს დამპი არ ქმნის არცერთ ცხრილს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g464-021">
+                <source>Nothing was imported: the backup of the database failed.</source>
+                <target>არაფერი იმპორტირებულა: მონაცემთა ბაზის სარეზერვო ასლის შექმნა ვერ მოხერხდა.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
