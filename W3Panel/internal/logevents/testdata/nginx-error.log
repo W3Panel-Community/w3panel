@@ -1,0 +1,8 @@
+2026/12/30 00:08:44 [emerg] 493424#493424: open() "/var/log/w3panel/nginx/shop/access.log" failed (13: Permission denied)
+2026/12/30 00:09:00 [emerg] 29601#29601: open() "/etc/nginx/ssl/shop.crt" failed (2: No such file or directory)
+2026/12/31 00:04:27 [error] 646104#646104: *106915 connect() failed (111: Connection refused) while connecting to upstream, client: 192.0.2.10, server: app.example.com, request: "GET /?token=abcdef123456 HTTP/1.1", upstream: "http://127.0.0.1:8000/", host: "app.example.com"
+2026/12/31 00:05:00 [error] 646104#646104: *106920 FastCGI sent in stderr: "PHP message: PHP Fatal error:  Uncaught Exception: boom in /home/shop/htdocs/index.php:3
+Stack trace:
+#0 {main}
+  thrown in /home/shop/htdocs/index.php on line 3" while reading response header from upstream, client: 192.0.2.11, server: shop.example.com, request: "GET / HTTP/2.0", upstream: "fastcgi://unix:/run/php/w3panel-shop-8.4.sock:", host: "shop.example.com"
+2026/12/31 00:06:00 [warn] 74632#74632: the "listen ... http2" directive is deprecated, use the "http2" directive instead in /etc/nginx/sites-enabled/shop.conf:12

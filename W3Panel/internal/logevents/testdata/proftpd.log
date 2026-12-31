@@ -1,0 +1,2 @@
+2026-12-28 07:17:41,205 host1 proftpd[353154] host1: ProFTPD killed (signal 15)
+2026-12-28 07:20:00,001 host1 proftpd[353200] host1 (192.0.2.5[192.0.2.5]): USER bob (Login failed): Incorrect password

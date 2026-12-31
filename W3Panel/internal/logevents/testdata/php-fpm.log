@@ -1,0 +1,4 @@
+[28-Dec-2026 07:15:00] NOTICE: ready to handle connections
+[28-Dec-2026 07:15:09] WARNING: [pool www] server reached pm.max_children setting (5), consider raising it
+[28-Dec-2026 07:15:10] ERROR: unable to bind listening socket for address '/run/php/x.sock': Address already in use (98)
+[28-Dec-2026 07:15:11] ALERT: [pool www] child 12 exited

@@ -1,0 +1,9 @@
+[31-Dec-2026 08:00:00 Europe/Paris] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [1045] Access denied for user 'shop'@'localhost' (using password: YES) in /home/shop/htdocs/db.php:42
+Stack trace:
+#0 /home/shop/htdocs/db.php(42): PDO->__construct('mysql:host=loca...', 'shop', Object(SensitiveParameterValue))
+#1 {main}
+  thrown in /home/shop/htdocs/db.php on line 42
+[31-Dec-2026 07:00:01 UTC] PHP Warning:  Undefined variable $x in /home/shop/htdocs/a b.php on line 7
+[31-Dec-2026 07:00:02 UTC] PHP Deprecated:  strlen(): Passing null in /home/shop/htdocs/c.php on line 9
+[31-Dec-2026 07:00:03 UTC] note de l'application, password=hunter2
+[31-Dec-2026 07:00:04 UTC] PHP Parse error:  syntax error, unexpected token "}" in /home/shop/htdocs/d.php on line 1

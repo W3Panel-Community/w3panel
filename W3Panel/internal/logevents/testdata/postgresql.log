@@ -1,0 +1,10 @@
+2026-12-26 07:51:29.903 UTC [81911] LOG:  database system is ready to accept connections
+2026-12-26 07:59:48.902 UTC [106456] shop@shopdb ERROR:  relation "uk_code_region" already exists
+2026-12-26 07:59:48.902 UTC [106456] shop@shopdb STATEMENT:  -- ajout de la clé
+	CREATE UNIQUE INDEX uk_code_region  ON c_regions  (code_region)
+2026-12-26 20:28:35.615 UTC [154681] shop@otherdb FATAL:  permission denied for database "otherdb"
+2026-12-26 20:28:35.615 UTC [999] autre@autredb DETAIL:  ligne d'un autre processus
+2026-12-26 20:28:35.615 UTC [154681] shop@otherdb DETAIL:  User does not have CONNECT privilege.
+2026-12-30 22:30:14.234 UTC [641298] shop@shopdb ERROR:  permission denied to create role
+2026-12-30 22:30:14.234 UTC [641298] shop@shopdb STATEMENT:  CREATE ROLE bob LOGIN PASSWORD 'hunter2'
+2026-12-30 22:31:00.000 UTC [81911] PANIC:  could not write to file "pg_wal/xlogtemp.1": No space left on device

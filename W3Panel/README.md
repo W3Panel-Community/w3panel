@@ -249,6 +249,7 @@ internal/modules/staging/   module Staging : onglet, droits, lien entre les deux
 internal/modules/console/   module Console : terminal Bash d'un site (onglet, WebSocket, sessions, terminal du panneau ; partie root : bash confiné par systemd-run --pty, sous le compte du site) (docs/fr/modules/doc_modules-optionnels.md)
 internal/siteredis/     Redis propre à chaque site (w3panel-redis@<compte>), limites mémoire
 internal/sitelogs/      journaux des sites
+internal/logevents/     journaux structurés : modèle, masquage des secrets, sources et analyseurs (page Logs, en cours)
 internal/filemanager/   gestionnaire de fichiers (sous l'utilisateur du site), lecture des permissions
 internal/sqldump/       lecture d'un dump SQL sans l'exécuter : objets créés ou touchés (import depuis la page des bases)
 internal/sqlserver/     serveur de bases des sites, quel que soit son moteur
