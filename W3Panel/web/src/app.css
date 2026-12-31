@@ -1056,6 +1056,16 @@
   .log-table .log-row td:nth-child(2) {
     text-overflow: clip;
   }
+  /* Contenu des journaux : toujours de gauche à droite. Dans une langue écrite de droite à gauche, le
+     début des messages était coupé et leurs crochets déplacés. */
+  .log-table .log-row td:not(:nth-child(2)),
+  .log-fields dd,
+  .log-stack {
+    direction: ltr;
+  }
+  [dir='rtl'] .log-fields dd {
+    text-align: right;
+  }
   .log-table .log-message {
     @apply font-mono text-xs text-gray-900 dark:text-gray-100;
   }

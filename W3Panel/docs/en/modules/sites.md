@@ -651,6 +651,9 @@ the site account** (`ls`, reading of the last lines; a compressed log that is to
 Allowed line counts: `LineChoices` (10 to 10,000). `ParseAccess`, `ParseNginxError`, `ParsePHPFPM` split the
 formats for display. Any other value returns `ErrInvalid`.
 
+This package serves the "Log files" view of the Logs tab (`/site/{domainName}/logs`). The "Errors" view
+(`/site/{domainName}/logs/events`) goes through `internal/logview`: [logs.md](logs.md).
+
 ### 2.17 `internal/filemanager`: file manager
 
 **Role.** Backend of the panel's and the API's file manager (Webix FileManager).

@@ -184,6 +184,7 @@ Les services de W3Panel transmettent aussi leur niveau à journald : `journalctl
 - Un client ne voit jamais un journal du système, même filtré sur son site : ces journaux mêlent tous les sites.
 - Le site déduit du texte d'un journal sert au filtre de l'administrateur, jamais aux droits.
 - Les événements arrivent en JSON et sont affichés par `textContent` : aucun HTML d'un journal n'est interprété.
+- Leur texte est toujours écrit de gauche à droite, même quand la page est en arabe, en hébreu ou en persan (`app.css`).
 - Les mots recherchés ne passent ni par un shell, ni par un argument, ni par une expression régulière.
 - Le masquage réduit les fuites, il ne les empêche pas toutes : un secret sans nom ni forme connue reste visible.
 

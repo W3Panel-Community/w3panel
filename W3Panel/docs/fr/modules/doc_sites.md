@@ -652,6 +652,9 @@ décompressé rend `ErrTooLarge`). Services : `nginx` (`/var/log/w3panel/nginx/<
 (`/home/<compte>/logs/php`). Nombres de lignes admis : `LineChoices` (10 à 10 000). `ParseAccess`,
 `ParseNginxError`, `ParsePHPFPM` découpent les formats pour l'affichage. Toute autre valeur rend `ErrInvalid`.
 
+Ce paquet sert la vue « Log files » de l'onglet Logs (`/site/{domainName}/logs`). La vue « Errors »
+(`/site/{domainName}/logs/events`) passe par `internal/logview` : [doc_journaux.md](doc_journaux.md).
+
 ### 2.17 `internal/filemanager` : gestionnaire de fichiers
 
 **Rôle.** Dorsal du gestionnaire de fichiers (Webix FileManager) du panneau et de l'API.

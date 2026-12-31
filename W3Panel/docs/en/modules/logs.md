@@ -182,6 +182,7 @@ The W3Panel services also pass their level to journald: `journalctl -u w3panel -
 - A customer never sees a system log, even filtered on their site: these logs mix all the sites.
 - The site deduced from the text of a log serves the administrator's filter, never the rights.
 - Events arrive as JSON and are displayed with `textContent`: no HTML from a log is interpreted.
+- Their text is always written left to right, even when the page is in Arabic, Hebrew or Persian (`app.css`).
 - The searched words go neither through a shell, nor an argument, nor a regular expression.
 - Masking reduces leaks, it does not prevent them all: a secret without a known name or shape stays visible.
 
