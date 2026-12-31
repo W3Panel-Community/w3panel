@@ -78,11 +78,18 @@ type ErrDumpFailed struct {
 	Backup string // copie faite avant l'import ; "" : la base était vide
 }
 
+// Error : l'erreur du serveur SQL seule ; « import incomplet » (ErrPartialImport) serait faux, tout
+// est retiré.
 func (e ErrDumpFailed) Error() string {
-	if e.Undo != nil {
-		return fmt.Sprintf("%v; undoing the import failed: %v", e.Err, e.Undo)
+	msg := e.Err.Error()
+	var partial ErrPartialImport
+	if errors.As(e.Err, &partial) && partial.Messages != "" {
+		msg = partial.Messages
 	}
-	return e.Err.Error()
+	if e.Undo != nil {
+		return fmt.Sprintf("%s; undoing the import failed: %v", msg, e.Undo)
+	}
+	return msg
 }
 
 func (e ErrDumpFailed) Unwrap() error { return e.Err }

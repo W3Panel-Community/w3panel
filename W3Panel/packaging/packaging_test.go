@@ -1334,6 +1334,14 @@ func TestImportScriptsStrict(t *testing.T) {
 		if out, code := run(tc.err, "strict"); code != 3 || !strings.Contains(out, tc.err) {
 			t.Errorf("%s strict, instruction en erreur : %d %s", tc.script, code, out)
 		}
+		// Avant l'erreur : instruction répétée (mariadb 11.8) ou avis (psql). L'erreur sort seule.
+		before := "--------------\nINSERT INTO x VALUES (1)\n--------------\n\n"
+		if tc.client == "/usr/bin/psql" {
+			before = "psql:<stdin>:1: NOTICE:  table \"x\" does not exist, skipping\n"
+		}
+		if out, code := run(before+tc.err, "strict"); code != 3 || !strings.HasSuffix(out, "\n"+tc.err+"\n") || strings.Contains(out, "INSERT") || strings.Contains(out, "NOTICE") {
+			t.Errorf("%s strict, texte avant l'erreur : %d %q", tc.script, code, out)
+		}
 		// Client en échec sans instruction fautive (connexion refusée) : jamais un succès.
 		if out, code := run("connexion refusée", "strict"); strings.TrimSpace(tc.code) != fmt.Sprint(code) {
 			t.Errorf("%s strict, connexion refusée : %d %s", tc.script, code, out)

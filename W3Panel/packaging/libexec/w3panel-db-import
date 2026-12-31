@@ -57,14 +57,19 @@ run_import() {
 # (« ERROR … at line N: … ») sont relus sur sa sortie d'erreur et renvoyés sur la nôtre, et
 # l'import est signalé partiel par le code 3 au lieu de passer pour réussi (L183). La sortie
 # standard du client passe telle quelle (descripteur 5).
+# Seules les lignes d'erreur ressortent quand il y en a : le panneau montre la première ligne, et mariadb 11.8
+# écrit d'abord l'instruction fautive entre deux lignes de tirets.
 exec 5>&1
 errors=$(run_import 2>&1 1>&5)
 status=$?
 exec 5>&-
-[ -z "$errors" ] || printf '%s\n' "$errors" >&2
-[ "$status" -eq 0 ] || [ -n "$strict" ] || exit "$status"
+found=
 while IFS= read -r line; do
-  [[ $line == ERROR* ]] && exit 3
+  [[ $line == ERROR* ]] && found+=$line$'\n'
 done <<<"$errors"
+errors=${found:-$errors}
+[ -z "$errors" ] || printf '%s\n' "${errors%$'\n'}" >&2
+[ "$status" -eq 0 ] || [ -n "$strict" ] || exit "$status"
+[ -z "$found" ] || exit 3
 exit "$status"
 # --- fin du compte rendu ---

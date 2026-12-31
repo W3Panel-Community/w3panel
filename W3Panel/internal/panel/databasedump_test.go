@@ -220,6 +220,9 @@ func TestDumpFailureMessages(t *testing.T) {
 			t.Errorf("%T sans message", err)
 		}
 	}
+	if _, p := dumpFailure(backup.ErrDumpFailed{Err: backup.ErrPartialImport{Database: "shop", Messages: "ERROR 1146: no table"}}); p["%errorMessage%"] != "ERROR 1146: no table" {
+		t.Error(p)
+	}
 	if msg, _ := dumpFailure(errors.New("autre")); msg != "" {
 		t.Error(msg)
 	}
