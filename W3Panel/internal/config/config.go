@@ -130,6 +130,7 @@ func (l Log) Logger(w io.Writer) *slog.Logger {
 	var level slog.Level
 	_ = level.UnmarshalText([]byte(l.Level))
 	opts := &slog.HandlerOptions{Level: level}
+	w = forJournal(w)
 	if l.Format == "json" {
 		return slog.New(slog.NewJSONHandler(w, opts))
 	}

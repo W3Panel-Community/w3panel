@@ -10,7 +10,6 @@ package api
 import (
 	"context"
 	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
@@ -460,11 +459,15 @@ func (s *Server) logger() *slog.Logger {
 	return s.Log
 }
 
-// newRequestID tire un identifiant de requête aléatoire (en-tête X-Request-ID, audit).
-func newRequestID() string {
-	b := make([]byte, 8)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
+// requestID : identifiant de la requête (en-tête X-Request-Id, journaux, audit). Le relais du
+// panneau transmet celui qu'il a déjà donné ; celui d'un autre client est ignoré.
+func (s *Server) requestID(r *http.Request) string {
+	if _, relayed := s.relayedIP(r); relayed {
+		if id := r.Header.Get(web.RequestIDHeader); web.ValidRequestID(id) {
+			return id
+		}
+	}
+	return web.NewRequestID()
 }
 
 // router : routes servies ensemble.
@@ -601,7 +604,7 @@ type requestInfoKey struct{}
 func (s *Server) base(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := s.now()
-		info := &requestInfo{id: newRequestID(), ip: s.clientIP(r)}
+		info := &requestInfo{id: s.requestID(r), ip: s.clientIP(r)}
 		h := w.Header()
 		h.Set("X-Request-Id", info.id)
 		h.Set("X-Content-Type-Options", "nosniff")
@@ -613,7 +616,7 @@ func (s *Server) base(next http.Handler) http.Handler {
 		rec := &statusRecorder{ResponseWriter: w}
 		defer func() {
 			if v := recover(); v != nil {
-				s.logger().Error("api : panique", "valeur", fmt.Sprint(v), "chemin", r.URL.Path, "requête", info.id, "pile", string(debug.Stack()))
+				s.logger().Error("api : panique", "valeur", fmt.Sprint(v), "chemin", r.URL.Path, "request_id", info.id, "pile", string(debug.Stack()))
 				if rec.status == 0 {
 					writeError(rec, &Error{Status: 500, Code: "INTERNAL_ERROR", Message: "erreur interne"})
 				}
@@ -625,7 +628,7 @@ func (s *Server) base(next http.Handler) http.Handler {
 			// écrits nulle part. Cinq lignes par minute et par adresse au plus.
 			if (rec.status == http.StatusUnauthorized || rec.status == http.StatusForbidden || rec.status == http.StatusTooManyRequests) &&
 				s.refusals.allow(addrkey.Of(info.ip)) {
-				s.logger().Info("api : accès refusé", "statut", rec.status, "adresse", info.ip, "clé", info.keyName, "chemin", r.URL.Path, "requête", info.id)
+				s.logger().Info("api : accès refusé", "statut", rec.status, "adresse", info.ip, "clé", info.keyName, "chemin", r.URL.Path, "request_id", info.id)
 			}
 			if strings.HasPrefix(r.URL.Path, Prefix+"/") && r.URL.Path != Prefix+"/openapi.json" && info.keyID != "" {
 				// Réponse envoyée avant l'écriture en base (AX-30) : une base occupée retarde
@@ -773,7 +776,7 @@ func (s *Server) wrap(rt Route) http.Handler {
 		fails := failKey(info.ip, strings.TrimSpace(token))
 		if !s.authBad.peek(fails) {
 			if s.blocked.allow(fails) {
-				s.logger().Warn("api : adresse bloquée après trop d'échecs d'authentification", "adresse", info.ip, "requête", info.id)
+				s.logger().Warn("api : adresse bloquée après trop d'échecs d'authentification", "adresse", info.ip, "request_id", info.id)
 			}
 			writeError(w, &Error{Status: http.StatusTooManyRequests, Code: "TOO_MANY_FAILED_AUTH", Message: "trop d'échecs d'authentification, réessayer plus tard"})
 			return
@@ -835,7 +838,7 @@ func (s *Server) wrap(rt Route) http.Handler {
 			if err := s.Authorize(c, rt); err != nil {
 				var ae *Error
 				if !errors.As(err, &ae) {
-					s.logger().Error("api : autorisation", "route", rt.Method+" "+rt.Path, "requête", info.id, "erreur", err)
+					s.logger().Error("api : autorisation", "route", rt.Method+" "+rt.Path, "request_id", info.id, "erreur", err)
 					ae = &Error{Status: 500, Code: "INTERNAL_ERROR", Message: "erreur interne (requête " + info.id + ")"}
 				}
 				writeError(w, ae)
@@ -868,7 +871,7 @@ func (s *Server) wrap(rt Route) http.Handler {
 		data, err := rt.Handle(c)
 		if rt.Raw && c.Streamed {
 			if err != nil {
-				s.logger().Error("api : réponse interrompue", "route", rt.Method+" "+rt.Path, "requête", info.id, "erreur", err)
+				s.logger().Error("api : réponse interrompue", "route", rt.Method+" "+rt.Path, "request_id", info.id, "erreur", err)
 			}
 			return
 		}
@@ -888,7 +891,7 @@ func (s *Server) wrap(rt Route) http.Handler {
 				writeError(w, NotFound("SITE_NOT_FOUND", err.Error()))
 				return
 			}
-			s.logger().Error("api : erreur", "route", rt.Method+" "+rt.Path, "requête", info.id, "erreur", err)
+			s.logger().Error("api : erreur", "route", rt.Method+" "+rt.Path, "request_id", info.id, "erreur", err)
 			writeError(w, &Error{Status: 500, Code: "INTERNAL_ERROR", Message: "erreur interne (requête " + info.id + ")"})
 			return
 		}

@@ -883,6 +883,29 @@ func TestIdempotencyKey(t *testing.T) {
 // Relais du panneau (G-173) : l'adresse de X-Forwarded-For n'est crue que d'une requête venue de
 // la boucle locale avec le bon jeton du relais ; sinon c'est l'adresse TCP qui compte, et une clé
 // limitée à ses adresses ne se contourne ni par un faux en-tête ni par un processus local.
+// Identifiant de requête : celui du relais du panneau est repris, celui d'un autre client non.
+func TestRelayedRequestID(t *testing.T) {
+	e := setup(t)
+	e.srv.RelayToken = RelayToken([]byte("secret-applicatif-d-essai"))
+	h := e.srv.Handler()
+	const id = "0123456789abcdef"
+	for _, c := range []struct {
+		name, relay, id string
+		same            bool
+	}{{"relais", e.srv.RelayToken, id, true}, {"client", "", id, false}, {"faux relais", "x", id, false}, {"relais, identifiant mal formé", e.srv.RelayToken, "a b", false}} {
+		r := httptest.NewRequest("GET", "/api/v1/things/a", nil)
+		r.RemoteAddr = "127.0.0.1:5000"
+		r.Header.Set("X-Forwarded-For", "203.0.113.9")
+		r.Header.Set(RelayHeader, c.relay)
+		r.Header.Set("X-Request-Id", c.id)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if got := w.Header().Get("X-Request-Id"); (got == id) != c.same || len(got) != 16 {
+			t.Errorf("%s : %q", c.name, got)
+		}
+	}
+}
+
 func TestRelayedClientIP(t *testing.T) {
 	e := setup(t)
 	secret := []byte("secret-applicatif-d-essai")

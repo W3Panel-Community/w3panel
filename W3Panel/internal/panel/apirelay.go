@@ -122,6 +122,10 @@ func NewAPIRelay(listen, token string, cloudflare func() []netip.Prefix, peerKey
 			}
 			h.Set("X-Forwarded-For", rl.clientIP(pr.In))
 			h.Set(api.RelayHeader, rl.Token)
+			h.Del(web.RequestIDHeader)
+			if id := web.RequestID(pr.In.Context()); id != "" {
+				h.Set(web.RequestIDHeader, id)
+			}
 		},
 		ModifyResponse: relayedResponse,
 		Transport:      transport,
@@ -130,6 +134,7 @@ func NewAPIRelay(listen, token string, cloudflare func() []netip.Prefix, peerKey
 			if r.Context().Err() == nil {
 				web.LoggerFrom(r.Context()).Warn("relais de l'API : service injoignable", "erreur", err)
 			}
+			w.Header().Set(web.RequestIDHeader, web.RequestID(r.Context()))
 			writeRelayError(w)
 		},
 	}
@@ -171,13 +176,13 @@ func writeRelayError(w http.ResponseWriter) {
 	h.Set("Retry-After", "30")
 	w.WriteHeader(http.StatusServiceUnavailable)
 	_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"code": "API_UNAVAILABLE",
-		"message": "le service de l'API (w3panel-api) ne répond pas : il est peut-être arrêté", "details": []any{}, "requestId": ""}})
+		"message": "le service de l'API (w3panel-api) ne répond pas : il est peut-être arrêté", "details": []any{}, "requestId": h.Get(web.RequestIDHeader)}})
 }
 
 // ServeHTTP transmet la requête à l'API.
 func (rl *APIRelay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// En-têtes de sécurité : ceux de l'API, pas ceux du panneau (posés plus haut).
-	for _, k := range []string{"X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Strict-Transport-Security"} {
+	for _, k := range []string{"X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Strict-Transport-Security", web.RequestIDHeader} {
 		w.Header().Del(k)
 	}
 	rl.proxy.ServeHTTP(w, r.WithContext(context.WithoutCancel(r.Context())))

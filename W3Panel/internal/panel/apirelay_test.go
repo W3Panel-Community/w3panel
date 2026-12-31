@@ -183,6 +183,10 @@ func TestAPIRelayToRealAPI(t *testing.T) {
 		}
 		defer resp.Body.Close()
 		b, _ := io.ReadAll(resp.Body)
+		// Un seul identifiant, le même pour le panneau et l'API.
+		if ids := resp.Header.Values("X-Request-Id"); len(ids) != 1 || (resp.StatusCode == 403 && !strings.Contains(string(b), ids[0])) {
+			t.Errorf("identifiants de requête : %v %s", ids, b)
+		}
 		return resp.StatusCode, string(b)
 	}
 	// Client réel autorisé (par Cloudflare) : accepté, l'API voit son adresse.

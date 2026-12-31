@@ -168,7 +168,7 @@ Fixed one-minute windows (`limiter.current`); the table is purged beyond 10,000 
 
 **Success**: `{"data": …, "meta": {…}}` (`api.Envelope`). `meta.message` carries a remark (job started, cancellation requested, warning); `meta.pagination` (`page`, `perPage`, `total`, `totalPages`) a paginated list. A null `data` becomes `{}`. 204: no body. An immediate creation sets `Location` (cron, vhost template, imported certificate, database, SQL user, ZFS snapshot, associated domain, panel user). Every response carries `Cache-Control: no-store` and `X-Request-Id`.
 
-**Error**: `{"error": {"code", "message", "details", "requestId"}}`. `details` is always a list of `{field?, message}`; `requestId` repeats `X-Request-Id` (16 hexadecimal characters, `newRequestID`).
+**Error**: `{"error": {"code", "message", "details", "requestId"}}`. `details` is always a list of `{field?, message}`; `requestId` repeats `X-Request-Id` (16 hexadecimal characters, `web.NewRequestID`); one sent by a client is ignored, except from the panel relay, which passes on its own.
 
 ```json
 {"error": {"code": "INSUFFICIENT_SCOPE", "message": "portée requise : sites:write", "details": [], "requestId": "9f3c2a1b4d5e6f70"}}

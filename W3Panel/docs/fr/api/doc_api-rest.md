@@ -168,7 +168,7 @@ Fenêtres fixes d'une minute (`limiter.current`) ; la table est purgée au-delà
 
 **Succès** : `{"data": …, "meta": {…}}` (`api.Envelope`). `meta.message` porte une remarque (tâche lancée, annulation demandée, avertissement) ; `meta.pagination` (`page`, `perPage`, `total`, `totalPages`) une liste paginée. Un `data` nul devient `{}`. 204 : aucun corps. Une création immédiate pose `Location` (cron, modèle de vhost, certificat importé, base, utilisateur SQL, instantané ZFS, domaine associé, utilisateur du panneau). Toute réponse porte `Cache-Control: no-store` et `X-Request-Id`.
 
-**Erreur** : `{"error": {"code", "message", "details", "requestId"}}`. `details` est toujours une liste de `{field?, message}` ; `requestId` reprend `X-Request-Id` (16 caractères hexadécimaux, `newRequestID`).
+**Erreur** : `{"error": {"code", "message", "details", "requestId"}}`. `details` est toujours une liste de `{field?, message}` ; `requestId` reprend `X-Request-Id` (16 caractères hexadécimaux, `web.NewRequestID`) ; celui qu’un client envoie est ignoré, sauf par le relais du panneau, qui transmet le sien.
 
 ```json
 {"error": {"code": "INSUFFICIENT_SCOPE", "message": "portée requise : sites:write", "details": [], "requestId": "9f3c2a1b4d5e6f70"}}

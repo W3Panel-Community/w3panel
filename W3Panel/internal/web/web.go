@@ -60,6 +60,7 @@ func New(o Options) http.Handler {
 	h = accessLog(h, o.Log)
 	h = clientIP(h, o.TrustedProxies, o.CloudflareRanges)
 	h = recoverPanics(h, o.Log)
+	h = requestID(h)
 	return h
 }
 
@@ -114,6 +115,7 @@ type ctxKey int
 const (
 	keyClientIP ctxKey = iota
 	keyLogger
+	keyRequestID
 )
 
 // ClientIP renvoie l'adresse du client calculée par l'intercepteur clientIP.
@@ -253,7 +255,7 @@ func accessLog(next http.Handler, log *slog.Logger) http.Handler {
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		reqLog := log.With("ip", ClientIP(r.Context()))
+		reqLog := log.With("ip", ClientIP(r.Context()), "request_id", RequestID(r.Context()))
 		rec := &statusRecorder{ResponseWriter: w}
 		next.ServeHTTP(rec, r.WithContext(context.WithValue(r.Context(), keyLogger, reqLog)))
 		if rec.status == 0 {
@@ -275,7 +277,7 @@ func recoverPanics(next http.Handler, log *slog.Logger) http.Handler {
 				if v == http.ErrAbortHandler {
 					panic(v)
 				}
-				log.Error("panique dans un gestionnaire HTTP", "chemin", r.URL.Path, "valeur", v, "pile", string(debug.Stack()))
+				log.Error("panique dans un gestionnaire HTTP", "chemin", r.URL.Path, "request_id", RequestID(r.Context()), "valeur", v, "pile", string(debug.Stack()))
 				http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 			}
 		}()
