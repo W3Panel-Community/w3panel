@@ -251,7 +251,7 @@ Lecture et écriture en ligne de commande : `wpanelctl app:get:config-value '<cl
 | `loginprotection.ssh` | JSON `enabled`, `maxAuthTries`, `penaltyMinutes`, `maxMinutes` | réglages écrits dans `sshd_config.d/w3panel-limits.conf` | idem |
 | `loginprotection.ftp` | JSON `enabled`, `attempts`, `windowMinutes`, `blockMinutes` | bannissements de ProFTPD (`mod_ban`) | idem |
 | `loginprotection.exceptions` | JSON, liste de `address`, `note` | adresses jamais bloquées | idem |
-| `w3panel_alerts_settings` | JSON : `minSeverity`, `smtp` (hôte, port, sécurité, utilisateur, mode d'authentification, mot de passe et jetons OAuth chiffrés), `webhook`, `alertRecipients`, `heartbeatUrl` | envoi des alertes, serveur SMTP général, signal de vie | Paramètres > Alerts (`/admin/settings/alerts`) et SMTP (`/admin/settings/smtp`) |
+| `w3panel_alerts_settings` | JSON : `minSeverity`, `smtp` (hôte, port, sécurité, utilisateur, mode d'authentification, mot de passe et jetons OAuth chiffrés), `webhook`, `alertRecipients`, `heartbeatUrl`, `logEvents` (`off`, `critical`, `error` ; absent : `critical`) | envoi des alertes, serveur SMTP général, signal de vie | Paramètres > Alerts (`/admin/settings/alerts`) et SMTP (`/admin/settings/smtp`) |
 | `w3panel_alerts_repeat_hours` | entier 1 à 168 ; 6 | intervalle de rappel d'un problème qui dure | Paramètres > Alerts |
 | `remote_backup_*` | voir ci-dessous | sauvegarde distante | Admin > Backups (`/admin/remote-backup`) |
 | `cloud` | `hetzner`, `vultr`, `do`, `aws`, `gce` ou vide | hébergeur de la machine (pages et tâches d'instantanés) | Instantanés (`/admin/cloud-snapshots`), `wpanelctl app:set:config-value` |
@@ -282,6 +282,7 @@ remote-backup:key-file --path=…` réécrit `remote_backup_key_file`.
 | `secrets_cleaned_at` | `internal/app` | dernier nettoyage du fichier de la base par `w3panel db encrypt-secrets` ; effacée : nettoyage refait à la mise à jour suivante |
 | `instance_uid` | `internal/cloud` | 16 caractères hexadécimaux, étiquette des images et instantanés |
 | `w3panel_alerts_cursor` | `internal/alerts` | dernière notification traitée par l'envoi des alertes |
+| `w3panel_log_watch` | `internal/logwatch` | date et positions du dernier passage de `logs:watch` (JSON) ; effacée quand le réglage est `off` |
 | `monitor_oom_kill_last` | `internal/monitor` | dernier compteur `oom_kill` vu par `monitor:check` |
 | `w3panel_task_last_<tâche>`, `w3panel_task_watch_<tâche>` | `internal/taskstate` | dernière réussite et suivi des tâches `remote_backup`, `system_backup`, `cloud_snapshots`, `database_dumps`, `panel_db_backup`, `certificates_renew`, `web_access_pass`, `ftps_users_sync` (alerte de `tasks:check` au-delà de 48 h) |
 | `waf_default_mode_last_error` | `internal/waf` | dernière erreur d'application du mode des nouveaux sites (JSON `site`, `error`, `time`) |

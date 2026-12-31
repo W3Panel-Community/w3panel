@@ -49,6 +49,8 @@ Le panneau déduit le module de l'UID du pair de `modcore.sock`. Il n'y a ni jet
 | `W3P-Api-Key-Id` | identifiant de la clé d'API (source `api` seulement) ; `W3P-User-Id` vaut alors `0` si la clé n'a pas d'utilisateur (rôle `admin`) |
 | `W3P-Site-Id`, `W3P-Site-Domain` | site d'une route d'API de site (§7) |
 
+**Journal** : ce que le module écrit sur sa sortie va dans journald et dans la page Logs du panneau, service `module-<id>`. Une ligne JSON avec `level` et `msg` garde son niveau et ses autres champs ; toute autre ligne devient le message ([doc_journaux.md](doc_journaux.md)). Ne jamais y écrire de secret.
+
 ## 3. Du panneau vers le module
 
 | Requête | Rôle |

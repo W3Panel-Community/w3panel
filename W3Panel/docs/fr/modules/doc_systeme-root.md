@@ -86,8 +86,8 @@ Délais prédéfinis : `DefaultTimeout` (30 s), `LongTimeout` (90 s), `DeleteHom
 
 | Liste | Fonction | Contenu |
 |---|---|---|
-| root | `system.RootPrograms()` | `w3panel-chown-tree`, `w3panel-root`, `w3panel-db-export`, `w3panel-db-import`, `w3panel-pg-export`, `w3panel-pg-import`, `w3panel-rclone`, `w3panel-journal`, `w3panel-zfs`, `w3panel-php`, `w3panel-postgresql`, `w3panel-nginx-modules`, `w3panel-clamav` (tous dans `/usr/lib/w3panel/libexec/`) |
-| compte d'un site | `system.UserPrograms()` | `install`, `mv`, `rm`, `chmod`, `ln`, `cat`, `bash`, `cp`, `curl`, `tar`, `wp`, `realpath`, `ls`, `tail`, `find`, `base64`, `dd`, `mkdir`, `touch`, `test`, `bsdtar`, `gunzip`, `du`, `w3panel-restore-files`, `clamdscan` |
+| root | `system.RootPrograms()` | `w3panel-chown-tree`, `w3panel-root`, `w3panel-db-export`, `w3panel-db-import`, `w3panel-pg-export`, `w3panel-pg-import`, `w3panel-rclone`, `w3panel-journal`, `w3panel-logread`, `w3panel-zfs`, `w3panel-php`, `w3panel-postgresql`, `w3panel-nginx-modules`, `w3panel-clamav` (tous dans `/usr/lib/w3panel/libexec/`) |
+| compte d'un site | `system.UserPrograms()` | `install`, `mv`, `rm`, `chmod`, `ln`, `cat`, `bash`, `cp`, `curl`, `tar`, `wp`, `realpath`, `ls`, `tail`, `find`, `base64`, `dd`, `mkdir`, `touch`, `test`, `bsdtar`, `gunzip`, `du`, `w3panel-restore-files`, `clamdscan`, `sha256sum`, `w3panel-logread` |
 | `wpanel`, sans sudo | `system.PanelPrograms()` | `systemctl` (lecture d'état), `dpkg-query`, `apt-cache`, `apt-get` (simulation `-s` seulement), `apt-config`, `/usr/bin/phpX.Y` de 5.6 à 8.5 (liste des extensions intégrées) |
 
 Les deux premières listes doivent correspondre exactement aux alias du sudoers : le test `TestSudoersMatchesAllowlist` (`internal/system/system_test.go`) compare `RootPrograms()` à `W3PANEL_ROOT_COMMANDS`, `UserPrograms()` à `W3PANEL_USER_COMMANDS`, et vérifie la règle `wpanel ALL=(%w3panel-sites, !root, !wpanel)`.
@@ -385,6 +385,7 @@ ALL ALL=(root) NOPASSWD: /usr/bin/wpanelctlWrapper
 | `w3panel-pg-export`, `w3panel-pg-import` | `packaging/libexec/` | mêmes arguments | connexion sur l'entrée standard, mot de passe par `PGPASSWORD` seulement |
 | `w3panel-rclone` | `packaging/libexec/` | `obscure`, `test`, `ls`, `purge`, `site`, `system`, `catalog`, `fetch`, `download`, `delete`, `hostkey` | archives limitées au site visé ; clé `age` sur l'entrée standard |
 | `w3panel-journal` | `packaging/libexec/` | `<unité> <lignes>` | unités `w3panel`, `w3panel-api`, `w3paneld`, `w3panel-adminer`, `nginx`, `mariadb`, `postgresql`, `redis-server`, `proftpd`, `phpX.Y-fpm` ; 1 à 1 000 lignes |
+| `w3panel-logread` | `cmd/w3panel-logread` | `query`, `count`, `export`, `since`, `follow` ; demande en JSON sur l'entrée standard | jamais de chemin reçu ; root : journald, fichiers du système et erreurs nginx des sites ; compte d'un site : ses erreurs nginx et PHP ; fichiers ouverts sans suivre de lien ([doc_journaux.md](doc_journaux.md)) |
 | `w3panel-zfs` | `packaging/libexec/` | `list`, `create <nom>`, `destroy <nom>` | dataset lu par le script (`findmnt` sur `/home`) ; noms `w3panel-…` seulement |
 | `w3panel-php` | `packaging/libexec/` | `status`, `start\|run install\|remove X.Y`, `start\|run ext-install\|ext-remove X.Y <nom>`, `extensions`, `default-pool` | versions 5.6 à 8.5 ; unité transitoire `w3panel-php` ; simulation d'apt avant une extension |
 | `w3panel-postgresql` | `packaging/libexec/` | `status`, `start\|run install\|client`, `hba` | aucun argument variable |

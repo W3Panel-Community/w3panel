@@ -69,7 +69,7 @@ Ordre des opérations de `build-deb.sh` :
 1. front : `npm ci --ignore-scripts` puis `npm run build` dans `web/` (Vite) ; le résultat est intégré au binaire par Go ;
 2. binaires statiques (`CGO_ENABLED=0`, `-trimpath`, `-ldflags "-s -w"`) : `w3panel`, `w3paneld`,
    `w3panel-api` (avec `-X main.version=<version>`) dans `/usr/bin` ; `w3panel-chown-tree`, `w3panel-root`,
-   `w3panel-restore-files`, `w3panel-acmedns` dans `/usr/lib/w3panel/libexec` ;
+   `w3panel-restore-files`, `w3panel-logread`, `w3panel-acmedns` dans `/usr/lib/w3panel/libexec` ;
 3. scripts : `wpanelctl` et `wpanelctlWrapper` (`/usr/bin`), lien `/usr/lib/w3panel/wpanelctl` → `../../bin/w3panel` ;
    lien de l'ancien nom de `wpanelctl` vers lui dans `/usr/bin` (serveurs d'avant la 0.40.0, voir « Mettre à jour »), `w3panel-setup` et `w3panel-rebuild` (`/usr/lib/w3panel`), les
    douze scripts de `packaging/libexec/` (`/usr/lib/w3panel/libexec`) ;
@@ -253,7 +253,7 @@ Fichiers livrés par le paquet (propriétaire `root:root`, `dpkg-deb --root-owne
 | `/usr/lib/w3panel/wpanelctl` | lien vers `/usr/bin/w3panel` | lien |
 | ancien nom de `wpanelctl` dans `/usr/bin` | lien vers `wpanelctl`, gardé jusqu'à la fin de la compatibilité (voir « Mettre à jour ») | lien |
 | `/usr/lib/w3panel/w3panel-setup`, `w3panel-rebuild` | scripts d'installation et de reprise | 0755 |
-| `/usr/lib/w3panel/libexec/w3panel-root`, `w3panel-chown-tree`, `w3panel-restore-files`, `w3panel-acmedns` | binaires root ou de service | 0755 |
+| `/usr/lib/w3panel/libexec/w3panel-root`, `w3panel-chown-tree`, `w3panel-restore-files`, `w3panel-logread`, `w3panel-acmedns` | binaires root ou de service | 0755 |
 | `/usr/lib/w3panel/libexec/w3panel-{db-export,db-import,pg-export,pg-import,rclone,journal,zfs,php,postgresql,nginx-modules,clamav,php-fpm}` | scripts root autorisés par le sudoers | 0755 |
 | `/lib/systemd/system/*.service`, `*.socket` | 14 unités (voir [Services systemd](#services-systemd)) | 0644 |
 | `/lib/systemd/system/proftpd.service.d/w3panel.conf` | complément de `proftpd.service` (`RuntimeDirectory=proftpd`, relance sur échec) | 0644 |
@@ -358,7 +358,7 @@ Sur un systemd qui impose `NoNewPrivileges` avec les options de durcissement (co
 
 | Horaire | Commande |
 |---|---|
-| `*/5 * * * *` | `wpanelctl monitor:check`, `quota:check`, `antivirus:scan --queued` |
+| `*/5 * * * *` | `wpanelctl monitor:check`, `logs:watch`, `quota:check`, `antivirus:scan --queued` |
 | `0 */8 * * *` | `wpanelctl announcement:check` |
 | `30 1 * * 1-6` / `30 1 * * 0` | `wpanelctl antivirus:scan` / `antivirus:scan --full` |
 | `10 1 * * *` | `wpanelctl antivirus:signatures:update` |

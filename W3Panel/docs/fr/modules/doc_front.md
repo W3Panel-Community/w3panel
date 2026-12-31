@@ -220,6 +220,7 @@ Exemple réel d'onglet de site (`web/templates/Module/Console/site.html.twig`) :
 | `[data-domain-helper]` | `domain.js` | `installDomainHelpers(document)` |
 | `[data-code-editor]` | `editor.js` | `installEditors(document)` |
 | `[data-logs]` | `logs.js` | `installLogs(document)` |
+| `[data-log-viewer]` | `logviewer.js` | `installLogViewer(document)` |
 | `[data-service-restart]` | `services.js` | `installServices(document)` |
 | `[data-php-versions]` | `phpversions.js` | `installPHPVersions(document)` |
 | `[data-app-operations][data-job-running]` | `applications.js` | `installApplications(document)` |
@@ -280,6 +281,7 @@ Conventions communes aux modules qui appellent le panneau : `fetch` avec `creden
 | `domain.js` | création d'un site (`Frontend/Site/New/{php,static,wordpress,nodejs,python,reverse-proxy}.html.twig`) | `[data-domain-helper]` : `data-domain` (id du champ domaine), `data-admin-email` | aucun |
 | `editor.js` | onglet Vhost (`Frontend/Site/vhost.html.twig`) ; éditeur du gestionnaire de fichiers | `[data-code-editor="idTextarea"]`, `data-mode` | aucun |
 | `logs.js` | onglet Logs (`Frontend/Site/logs.html.twig`) | `[data-logs]` : `data-content-url`, `data-files-url`, `data-form`, `data-output` | `GET /site/{domainName}/log-file-content?service&logFile&numberOfLines` → `logMessagesHtml` ; `GET /site/{domainName}/load-logfiles?service` → `logfiles` |
+| `logviewer.js` | page Logs et onglet Logs d'un site, vue « Errors » (`UI/log-viewer.html.twig`) | `[data-log-viewer]` : `data-query-url` et autres adresses, `data-single-site` | `POST …/logs/query`, `GET …/logs/counts`, `GET …/logs/stream` (SSE) ; [doc_journaux.md](doc_journaux.md) |
 | `services.js` | Instance > Services (`Admin/Instance/services.html.twig`) | `[data-service-restart]` (bouton), `[data-service-row]`, `[data-service-state]`, `[data-spinner]`, `[data-service-error]` | `POST /admin/service/restart/{name}` (formulaire, `_token` `service-restart`) → `{ok, running}` ou `{ok:false, message}` |
 | `phpversions.js` | Paramètres > PHP (`Admin/Settings/php-versions.html.twig`) | `[data-php-versions]` : `data-status-url`, `data-token`, `data-job-running` ; `[data-php-version-action]`, `[data-php-offer]`, `[data-php-job]`, `[data-php-error]` ; fenêtre `[data-php-extensions-dialog]` | `POST /admin/php-versions/{install\|remove}/{version}` ; `POST /admin/php-versions/offer/{version}` (`offered`, `_token`) ; `GET /admin/php-versions/status` ; `GET /admin/php-versions/{version}/extensions` ; `POST /admin/php-versions/{version}/extensions/{action}` (`name`, `_token`) |
 | `applications.js` | Paramètres > Applications (`Admin/Settings/applications.html.twig`) | `[data-app-operations][data-job-running]`, `data-status-url` | `GET /admin/settings/applications/status` → `{ok, running}` |
@@ -381,6 +383,7 @@ Contrôles automatiques : `TestModernPagesCSP` et `checkModernHTML` (`internal/p
 | `src/behaviors.test.js` | 18 | `generatePassword`, `passwordLength`, `appendToList`, `hashValue`, `themeCookie`, `siteNavCookie`, `siteNavShown`, `siteNavFit`, `fetchHtmlInto`, `applyDisableUnless`, `fileTooLarge`, `showWhenVisible`, `needsPassphrase`, `filterRows`, `checkColumn`, `busyButton`, `markBusy`, `clearBusy`, `progressLabel` |
 | `src/charts.test.js` | 11 | `chartConfig`, `chartData`, `formatValue`, `tickLimit`, `withAlpha`, `PALETTE` |
 | `src/console.test.js` | 5 | `socketURL`, `parseOSC7`, `ctrlChar`, `chunks`, `endMessage`, `keySequences` |
+| `src/logviewer.test.js` | 7 | `filterParams`, `timeText`, `levelBadge`, `insertPlan`, `appendPlan`, `streamError` |
 | `src/filemanager.test.js` | 10 | `describeMode`, `modeIsRisky`, `errorText`, `extOf`, `humanSize`, `parentOf` ; session expirée (`leftBackend`, `request`, `saveEdit`, `edit`, `uploadError`) |
 | `src/phpversions.test.js` | 4 | `startOutcome`, `jobDone`, `offerOutcome` |
 | `src/sqlitepicker.test.js` | 4 | `decodeEntities`, `selectable`, `crumbs`, `visible` |
@@ -392,7 +395,7 @@ Contrôles automatiques : `TestModernPagesCSP` et `checkModernHTML` (`internal/p
 | `src/applications.test.js` | 1 | `operationDone` |
 | `src/domain.test.js` | 1 | `adminEmailFromDomain` |
 
-Total : 72 cas, tous réussis le 31 déc. 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` et `xterm.js` n'ont pas de test ; les parties qui manipulent le DOM réel (Alpine, xterm.js, Ace, Chart.js) ne sont essayées que dans un navigateur. Côté Go, les tests des gabarits et du build sont listés aux § 2.3, 3.4 et 8.
+Total : 79 cas, tous réussis le 31 déc. 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` et `xterm.js` n'ont pas de test ; les parties qui manipulent le DOM réel (Alpine, xterm.js, Ace, Chart.js) ne sont essayées que dans un navigateur. Côté Go, les tests des gabarits et du build sont listés aux § 2.3, 3.4 et 8.
 
 ## 10. Ajouter une page ou un composant
 

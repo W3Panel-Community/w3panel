@@ -258,8 +258,8 @@ Created by `w3panel-setup`; full list and roles in
 
 | Rule | Contents |
 |---|---|
-| `wpanel ALL=(root) NOPASSWD: W3PANEL_ROOT_COMMANDS` | 13 fixed programs in `/usr/lib/w3panel/libexec/`, which check their arguments; no generic program |
-| `wpanel ALL=(%w3panel-sites, !root, !wpanel) NOPASSWD: W3PANEL_USER_COMMANDS` | file tools, `curl`, `tar`, `wp`, `bash`, `du`, `clamdscan`, `w3panel-restore-files`, under a managed account only |
+| `wpanel ALL=(root) NOPASSWD: W3PANEL_ROOT_COMMANDS` | 14 fixed programs in `/usr/lib/w3panel/libexec/`, which check their arguments; no generic program |
+| `wpanel ALL=(%w3panel-sites, !root, !wpanel) NOPASSWD: W3PANEL_USER_COMMANDS` | file tools, `curl`, `tar`, `wp`, `bash`, `du`, `clamdscan`, `w3panel-restore-files`, `w3panel-logread`, under a managed account only |
 | `ALL ALL=(root) NOPASSWD: /usr/bin/wpanelctlWrapper` | entry point of `wpanelctl` |
 
 The root list must be identical to `system.RootPrograms()` (`TestSudoersMatchesAllowlist`,
@@ -466,9 +466,11 @@ a hint of them.
   API with the `events:read` scope. Purge: `w3panel db purge-events` (365 days by the cron job).
 - **API request log**: table `api_audit` of the API database (key, method, path, status, address,
   duration, request identifier), retention `api.audit_retention_days` (90 days).
+- **Logs page**: exports are written to the audit log (`LOGS_EXPORT`); rights, masking and reading without a path in
+  [logs.md](../modules/logs.md#10-security).
 - **MCP module**: history of each token's calls and `MCP_TOKEN_*` events (`internal/modules/mcp/journal.go`).
 - **Service log**: `slog` to the systemd journal; one line per request (`web.accessLog`: address,
-  method, path, status, size, duration); system commands at `debug` level (name, identity, code, duration, never the
+  method, path, status, size, duration, request identifier); system commands at `debug` level (name, identity, code, duration, never the
   arguments outside simulation).
 
 ## 11. Limits and findings

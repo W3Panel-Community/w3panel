@@ -202,6 +202,8 @@ cd /home/exshop && wpanelctl db:export --databaseName=exshopdb --file=backups/ex
 | `antivirus:quarantine:purge` | root, wpanel | — | copies de quarantaine de plus de 30 jours supprimées |
 | `antivirus:signatures:update` | root, wpanel | — | signatures web de Linux Malware Detect |
 | `monitor:check` | wpanel | — | seuils du serveur (disque, inodes, mémoire) et services, toutes les 5 min |
+| `logs:query` | root | `--since=1h` (168h au plus), `--level`, `--service`, `--domainName`, `--search`, `--limit=100` (500 au plus), `--all`, `--count`, `--json` | derniers événements des journaux, du plus ancien au plus récent ; `--level` : ce niveau et les plus graves ; `--all` : aussi les entrées de routine ([doc_journaux.md](../modules/doc_journaux.md)) |
+| `logs:watch` | wpanel | — | notifications des événements graves, toutes les 5 min (réglage « Log events » de Paramètres > Alerts) |
 | `tasks:check` | wpanel | — | alerte si une tâche planifiée importante n'a pas réussi depuis 2 jours |
 | `monitoring:data:clean` | wpanel | — | mesures de plus de 24 h supprimées (sauf la dernière mesure du disque de chaque site) |
 | `quota:status`, `quota:enable`, `quota:disable` | root | — | quotas de disque de la partition de `/home` |

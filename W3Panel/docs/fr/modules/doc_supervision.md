@@ -429,6 +429,7 @@ Clé `w3panel_alerts_settings` de la table `config`, JSON du type `Settings` :
 | `webhook.url` | `webhook_url` | `ValidateWebhookURL` |
 | `webhook.secretEncrypted` | `webhook_secret` | 16 à 256 caractères ; vide : valeur enregistrée gardée |
 | `heartbeatUrl` | `heartbeat_url` | `ValidateWebhookURL` |
+| `logEvents` | `log_events` | `off`, `critical` (défaut), `error` ; autre valeur : valeur gardée ([doc_journaux.md](doc_journaux.md)) |
 | `smtp.host`, `smtp.port`, `smtp.security`, `smtp.user`, `smtp.passwordEncrypted`, `smtp.from` | `smtp_host`, `smtp_port`, `smtp_security`, `smtp_user`, `smtp_password`, `smtp_from` | défauts port 587 et `starttls` ; mot de passe vide : valeur gardée |
 | `smtp.auth`, `smtp.oauthTokenUrl`, `smtp.oauthClientId`, `smtp.oauthClientSecretEncrypted`, `smtp.oauthRefreshTokenEncrypted`, `smtp.oauthScope` | `smtp_auth`, `smtp_oauth_*` | `ValidAuth` ; champs OAuth retirés pour les autres mécanismes |
 | (clé à part `w3panel_alerts_repeat_hours`) | `repeat_hours` | 1 à 168 ; vide : valeur gardée |
@@ -622,6 +623,7 @@ Extraits de `packaging/cron/w3panel` (installé dans `/etc/cron.d/w3panel`, comp
 | `30 4 * * *` | `w3panel … db purge-events --keep-days 365` | purge des événements et des notifications |
 | `5 7 * * *` | `wpanelctl tasks:check` | `taskstate`, `leftovers` |
 | `*/5 * * * *` | `wpanelctl monitor:check` | `monitor`, `alerts` (secours, signal de vie) |
+| `*/5 * * * *` | `wpanelctl logs:watch` | `logwatch` : événements graves des journaux |
 | `*/5 * * * *` | `wpanelctl quota:check` | `diskquota.Checker` |
 | `0 */8 * * *` | `wpanelctl announcement:check` | sans effet : `announcementCheck` rend 0 sans rien faire |
 
@@ -659,6 +661,7 @@ Le détail des colonnes et migrations est dans
 | `w3panel_alerts_repeat_hours` | table `config` (Paramètres > Alerts) | intervalle de rappel (1 à 168 h, défaut 6) |
 | `w3panel_alerts_cursor` | table `config` (interne) | dernière notification prise |
 | `monitor_oom_kill_last` | table `config` (interne) | dernier compteur `oom_kill` |
+| `w3panel_log_watch` | table `config` (interne) | positions du dernier passage de `logs:watch` |
 | `w3panel_task_last_<nom>`, `w3panel_task_watch_<nom>` | table `config` (interne) | fraîcheur des tâches |
 | `public_ipv4`, `cloud` | table `config` | IPv4 et fournisseur affichés (`instance`) |
 | `release_channel` | table `config` | canal du contrôle de version |

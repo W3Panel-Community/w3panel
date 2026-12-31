@@ -220,6 +220,7 @@ Real example of a site tab (`web/templates/Module/Console/site.html.twig`):
 | `[data-domain-helper]` | `domain.js` | `installDomainHelpers(document)` |
 | `[data-code-editor]` | `editor.js` | `installEditors(document)` |
 | `[data-logs]` | `logs.js` | `installLogs(document)` |
+| `[data-log-viewer]` | `logviewer.js` | `installLogViewer(document)` |
 | `[data-service-restart]` | `services.js` | `installServices(document)` |
 | `[data-php-versions]` | `phpversions.js` | `installPHPVersions(document)` |
 | `[data-app-operations][data-job-running]` | `applications.js` | `installApplications(document)` |
@@ -280,6 +281,7 @@ Conventions shared by the modules that call the panel: `fetch` with `credentials
 | `domain.js` | site creation (`Frontend/Site/New/{php,static,wordpress,nodejs,python,reverse-proxy}.html.twig`) | `[data-domain-helper]`: `data-domain` (id of the domain field), `data-admin-email` | none |
 | `editor.js` | Vhost tab (`Frontend/Site/vhost.html.twig`); file manager editor | `[data-code-editor="idTextarea"]`, `data-mode` | none |
 | `logs.js` | Logs tab (`Frontend/Site/logs.html.twig`) | `[data-logs]`: `data-content-url`, `data-files-url`, `data-form`, `data-output` | `GET /site/{domainName}/log-file-content?service&logFile&numberOfLines` → `logMessagesHtml`; `GET /site/{domainName}/load-logfiles?service` → `logfiles` |
+| `logviewer.js` | Logs page and Logs tab of a site, "Errors" view (`UI/log-viewer.html.twig`) | `[data-log-viewer]`: `data-query-url` and other addresses, `data-single-site` | `POST …/logs/query`, `GET …/logs/counts`, `GET …/logs/stream` (SSE); [logs.md](logs.md) |
 | `services.js` | Instance > Services (`Admin/Instance/services.html.twig`) | `[data-service-restart]` (button), `[data-service-row]`, `[data-service-state]`, `[data-spinner]`, `[data-service-error]` | `POST /admin/service/restart/{name}` (form, `_token` `service-restart`) → `{ok, running}` or `{ok:false, message}` |
 | `phpversions.js` | Settings > PHP (`Admin/Settings/php-versions.html.twig`) | `[data-php-versions]`: `data-status-url`, `data-token`, `data-job-running`; `[data-php-version-action]`, `[data-php-offer]`, `[data-php-job]`, `[data-php-error]`; `[data-php-extensions-dialog]` dialog | `POST /admin/php-versions/{install\|remove}/{version}`; `POST /admin/php-versions/offer/{version}` (`offered`, `_token`); `GET /admin/php-versions/status`; `GET /admin/php-versions/{version}/extensions`; `POST /admin/php-versions/{version}/extensions/{action}` (`name`, `_token`) |
 | `applications.js` | Settings > Applications (`Admin/Settings/applications.html.twig`) | `[data-app-operations][data-job-running]`, `data-status-url` | `GET /admin/settings/applications/status` → `{ok, running}` |
@@ -381,6 +383,7 @@ Automatic checks: `TestModernPagesCSP` and `checkModernHTML` (`internal/panel/mo
 | `src/behaviors.test.js` | 18 | `generatePassword`, `passwordLength`, `appendToList`, `hashValue`, `themeCookie`, `siteNavCookie`, `siteNavShown`, `siteNavFit`, `fetchHtmlInto`, `applyDisableUnless`, `fileTooLarge`, `showWhenVisible`, `needsPassphrase`, `filterRows`, `checkColumn`, `busyButton`, `markBusy`, `clearBusy`, `progressLabel` |
 | `src/charts.test.js` | 11 | `chartConfig`, `chartData`, `formatValue`, `tickLimit`, `withAlpha`, `PALETTE` |
 | `src/console.test.js` | 5 | `socketURL`, `parseOSC7`, `ctrlChar`, `chunks`, `endMessage`, `keySequences` |
+| `src/logviewer.test.js` | 7 | `filterParams`, `timeText`, `levelBadge`, `insertPlan`, `appendPlan`, `streamError` |
 | `src/filemanager.test.js` | 10 | `describeMode`, `modeIsRisky`, `errorText`, `extOf`, `humanSize`, `parentOf`; expired session (`leftBackend`, `request`, `saveEdit`, `edit`, `uploadError`) |
 | `src/phpversions.test.js` | 4 | `startOutcome`, `jobDone`, `offerOutcome` |
 | `src/sqlitepicker.test.js` | 4 | `decodeEntities`, `selectable`, `crumbs`, `visible` |
@@ -392,7 +395,7 @@ Automatic checks: `TestModernPagesCSP` and `checkModernHTML` (`internal/panel/mo
 | `src/applications.test.js` | 1 | `operationDone` |
 | `src/domain.test.js` | 1 | `adminEmailFromDomain` |
 
-Total: 72 cases, all passing on Dec. 31, 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` and `xterm.js` have no test; the parts that manipulate the real DOM (Alpine, xterm.js, Ace, Chart.js) are only tried in a browser. On the Go side, the template and build tests are listed in § 2.3, 3.4 and 8.
+Total: 79 cases, all passing on Dec. 31, 2026 (Node.js 20.20.2). `main.js`, `editor.js`, `logs.js` and `xterm.js` have no test; the parts that manipulate the real DOM (Alpine, xterm.js, Ace, Chart.js) are only tried in a browser. On the Go side, the template and build tests are listed in § 2.3, 3.4 and 8.
 
 ## 10. Adding a page or a component
 

@@ -86,8 +86,8 @@ Predefined timeouts: `DefaultTimeout` (30 s), `LongTimeout` (90 s), `DeleteHomeT
 
 | List | Function | Content |
 |---|---|---|
-| root | `system.RootPrograms()` | `w3panel-chown-tree`, `w3panel-root`, `w3panel-db-export`, `w3panel-db-import`, `w3panel-pg-export`, `w3panel-pg-import`, `w3panel-rclone`, `w3panel-journal`, `w3panel-zfs`, `w3panel-php`, `w3panel-postgresql`, `w3panel-nginx-modules`, `w3panel-clamav` (all in `/usr/lib/w3panel/libexec/`) |
-| site account | `system.UserPrograms()` | `install`, `mv`, `rm`, `chmod`, `ln`, `cat`, `bash`, `cp`, `curl`, `tar`, `wp`, `realpath`, `ls`, `tail`, `find`, `base64`, `dd`, `mkdir`, `touch`, `test`, `bsdtar`, `gunzip`, `du`, `w3panel-restore-files`, `clamdscan` |
+| root | `system.RootPrograms()` | `w3panel-chown-tree`, `w3panel-root`, `w3panel-db-export`, `w3panel-db-import`, `w3panel-pg-export`, `w3panel-pg-import`, `w3panel-rclone`, `w3panel-journal`, `w3panel-logread`, `w3panel-zfs`, `w3panel-php`, `w3panel-postgresql`, `w3panel-nginx-modules`, `w3panel-clamav` (all in `/usr/lib/w3panel/libexec/`) |
+| site account | `system.UserPrograms()` | `install`, `mv`, `rm`, `chmod`, `ln`, `cat`, `bash`, `cp`, `curl`, `tar`, `wp`, `realpath`, `ls`, `tail`, `find`, `base64`, `dd`, `mkdir`, `touch`, `test`, `bsdtar`, `gunzip`, `du`, `w3panel-restore-files`, `clamdscan`, `sha256sum`, `w3panel-logread` |
 | `wpanel`, without sudo | `system.PanelPrograms()` | `systemctl` (state reading), `dpkg-query`, `apt-cache`, `apt-get` (simulation `-s` only), `apt-config`, `/usr/bin/phpX.Y` from 5.6 to 8.5 (list of built-in extensions) |
 
 The first two lists must match the sudoers aliases exactly: the test `TestSudoersMatchesAllowlist` (`internal/system/system_test.go`) compares `RootPrograms()` with `W3PANEL_ROOT_COMMANDS`, `UserPrograms()` with `W3PANEL_USER_COMMANDS`, and checks the rule `wpanel ALL=(%w3panel-sites, !root, !wpanel)`.
@@ -385,6 +385,7 @@ ALL ALL=(root) NOPASSWD: /usr/bin/wpanelctlWrapper
 | `w3panel-pg-export`, `w3panel-pg-import` | `packaging/libexec/` | same arguments | connection on standard input, password through `PGPASSWORD` only |
 | `w3panel-rclone` | `packaging/libexec/` | `obscure`, `test`, `ls`, `purge`, `site`, `system`, `catalog`, `fetch`, `download`, `delete`, `hostkey` | archives limited to the targeted site; `age` key on standard input |
 | `w3panel-journal` | `packaging/libexec/` | `<unit> <lines>` | units `w3panel`, `w3panel-api`, `w3paneld`, `w3panel-adminer`, `nginx`, `mariadb`, `postgresql`, `redis-server`, `proftpd`, `phpX.Y-fpm`; 1 to 1,000 lines |
+| `w3panel-logread` | `cmd/w3panel-logread` | `query`, `count`, `export`, `since`, `follow`; request as JSON on standard input | never receives a path; root: journald, system files and nginx errors of the sites; site account: its own nginx and PHP errors; files opened without following links ([logs.md](logs.md)) |
 | `w3panel-zfs` | `packaging/libexec/` | `list`, `create <name>`, `destroy <name>` | dataset read by the script (`findmnt` on `/home`); names `w3panel-…` only |
 | `w3panel-php` | `packaging/libexec/` | `status`, `start\|run install\|remove X.Y`, `start\|run ext-install\|ext-remove X.Y <name>`, `extensions`, `default-pool` | versions 5.6 to 8.5; transient unit `w3panel-php`; apt simulation before an extension |
 | `w3panel-postgresql` | `packaging/libexec/` | `status`, `start\|run install\|client`, `hba` | no variable argument |

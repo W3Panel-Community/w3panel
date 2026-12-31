@@ -77,10 +77,13 @@ At the `debug` level, each system command appears (program, identity, code, dura
 ```sh
 journalctl -u w3panel --since "1 hour ago"
 journalctl -u w3panel -p warning          # warnings and errors only
+journalctl -u w3panel | grep request_id=<identifier>   # one request, from its X-Request-Id header
 journalctl -u w3panel-api -f
 ```
 
 The panel (Services page) and the API (`GET /host/logs/{unit}`) read these logs through `/usr/lib/w3panel/libexec/w3panel-journal <unit> <lines>`: closed list of units (`w3panel`, `w3panel-api`, `w3paneld`, `w3panel-adminer`, `nginx`, `mariadb`, `postgresql`, `redis-server`, `proftpd`, `phpX.Y-fpm`), 1 to 1000 lines.
+
+The **Admin Area > Logs** page and `wpanelctl logs:query` gather these logs with those of the services and the sites ([logs.md](../modules/logs.md)).
 
 ### 2.2 Scheduled tasks
 
@@ -121,6 +124,7 @@ Excerpt from `packaging/cron/w3panel`:
 | Time | Command | Role |
 |---|---|---|
 | every 5 min | `wpanelctl monitor:check` | thresholds and services (below); heartbeat; sending pending alerts if the panel is stopped |
+| every 5 min | `wpanelctl logs:watch` | serious log events: notification according to Settings > Alerts |
 | every 5 min | `wpanelctl quota:check` | site disk quotas (no effect if they are inactive) |
 | 5:05 | `wpanelctl nginx:config:check` | `nginx -t`; failure: critical notification `The nginx configuration is invalid` |
 | 7:05 | `wpanelctl tasks:check` | freshness of the important tasks, leftovers of interrupted operations, absence of an off-server backup |

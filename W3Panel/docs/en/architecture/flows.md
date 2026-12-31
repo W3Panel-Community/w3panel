@@ -223,6 +223,7 @@ sent to `systemd-cat -t w3panel-cron`. Exact examples:
 
 ```text
 */5 * * * * wpanel /usr/bin/wpanelctl monitor:check 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
+*/5 * * * * wpanel /usr/bin/wpanelctl logs:watch 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
 15 4 * * * wpanel /usr/bin/w3panel --config /etc/w3panel/config.toml db backup --dir /opt/w3panel/backups --keep 3 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
 15 5 * * * wpanel /usr/bin/wpanelctl lets-encrypt:renew:certificates --delay=true 2>&1 | /usr/bin/systemd-cat -t w3panel-cron
 ```

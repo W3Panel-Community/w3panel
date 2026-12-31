@@ -251,7 +251,7 @@ Command-line read and write: `wpanelctl app:get:config-value '<key>'` (any key) 
 | `loginprotection.ssh` | JSON `enabled`, `maxAuthTries`, `penaltyMinutes`, `maxMinutes` | settings written to `sshd_config.d/w3panel-limits.conf` | same |
 | `loginprotection.ftp` | JSON `enabled`, `attempts`, `windowMinutes`, `blockMinutes` | ProFTPD bans (`mod_ban`) | same |
 | `loginprotection.exceptions` | JSON, list of `address`, `note` | addresses never blocked | same |
-| `w3panel_alerts_settings` | JSON: `minSeverity`, `smtp` (host, port, security, user, authentication mode, encrypted password and OAuth tokens), `webhook`, `alertRecipients`, `heartbeatUrl` | sending of alerts, general SMTP server, heartbeat | Settings > Alerts (`/admin/settings/alerts`) and SMTP (`/admin/settings/smtp`) |
+| `w3panel_alerts_settings` | JSON: `minSeverity`, `smtp` (host, port, security, user, authentication mode, encrypted password and OAuth tokens), `webhook`, `alertRecipients`, `heartbeatUrl`, `logEvents` (`off`, `critical`, `error`; absent: `critical`) | sending of alerts, general SMTP server, heartbeat | Settings > Alerts (`/admin/settings/alerts`) and SMTP (`/admin/settings/smtp`) |
 | `w3panel_alerts_repeat_hours` | integer 1 to 168; 6 | reminder interval for a lasting problem | Settings > Alerts |
 | `remote_backup_*` | see below | remote backup | Admin > Backups (`/admin/remote-backup`) |
 | `cloud` | `hetzner`, `vultr`, `do`, `aws`, `gce` or empty | hosting provider of the machine (snapshot pages and tasks) | Snapshots (`/admin/cloud-snapshots`), `wpanelctl app:set:config-value` |
@@ -282,6 +282,7 @@ remote-backup:key-file --path=…` rewrites `remote_backup_key_file`.
 | `secrets_cleaned_at` | `internal/app` | last cleaning of the database file by `w3panel db encrypt-secrets`; deleted: cleaning redone at the next update |
 | `instance_uid` | `internal/cloud` | 16 hexadecimal characters, label for images and snapshots |
 | `w3panel_alerts_cursor` | `internal/alerts` | last notification processed by the alert sender |
+| `w3panel_log_watch` | `internal/logwatch` | date and positions of the last `logs:watch` run (JSON); deleted when the setting is `off` |
 | `monitor_oom_kill_last` | `internal/monitor` | last `oom_kill` counter seen by `monitor:check` |
 | `w3panel_task_last_<task>`, `w3panel_task_watch_<task>` | `internal/taskstate` | last success and tracking of the tasks `remote_backup`, `system_backup`, `cloud_snapshots`, `database_dumps`, `panel_db_backup`, `certificates_renew`, `web_access_pass`, `ftps_users_sync` (alert from `tasks:check` beyond 48 h) |
 | `waf_default_mode_last_error` | `internal/waf` | last error applying the mode of new sites (JSON `site`, `error`, `time`) |

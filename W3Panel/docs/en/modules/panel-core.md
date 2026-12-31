@@ -245,6 +245,7 @@ Main functions:
 | accounts and cron jobs | `/site/{domainName}/user/`, `…/cron-job…` | `siteusers.go` |
 | cache, logs, files | `/site/{domainName}/cache…`, `…/logs`, `…/file-manager…` | `pagecache.go`, `logs.go`, `filemanager.go`, `siteconversion.go` |
 | administration: accounts, log | `/admin/users`, `/admin/user/…`, `/admin/events`, `/admin/notification…` | `adminusers.go`, `adminevents.go` |
+| structured logs | `/admin/logs…`, `/site/{domainName}/logs/{events,query,counts,stream,export}` | `adminlogs.go` |
 | administration: instance and settings | `/admin/services`, `/admin/instance/…`, `/admin/basic-auth`, `/admin/settings…` (Redis, SSH, Applications, Resources, Nginx, ACME-DNS, alerts, SMTP) | `admininstance.go`, `adminserver.go`, `adminssh.go`, `adminapplications.go`, `adminappupgrade.go`, `adminresources.go`, `adminnginx.go`, `adminacmedns.go`, `adminsettings.go`, `adminalerts.go`, `version.go` |
 | administration: security | `/admin/firewall…`, `/admin/database-server…`, `/admin/security/clamav…`, `/admin/security/login-protection…` | `adminsecurity.go`, `antivirus.go`, `loginprotection.go` |
 | administration: software | `/admin/php-versions…`, `/admin/postgresql/…` | `phpversions.go`, `postgresql.go` |

@@ -37,6 +37,7 @@ Le produit s'appelle W3Panel partout depuis la 0.40.0 (G-430) : module Go, paque
 - [Bases SQL des sites](modules/doc_bases-sql.md) — MariaDB, PostgreSQL, bases SQLite liées, Adminer.
 - [Sauvegardes](modules/doc_sauvegardes.md) — sauvegardes locales et distantes, restauration, instantanés.
 - [Supervision](modules/doc_supervision.md) — mesures, tableau de bord, seuils, notifications, alertes externes, sonde de disponibilité, quotas.
+- [Journaux structurés](modules/doc_journaux.md) — page Logs : sources, programme de lecture, temps réel, notifications des événements graves, limites.
 - [Sécurité des sites et du serveur](modules/doc_securite-sites.md) — pare-feu applicatif, pare-feu, Login Protection, antivirus, protections par site, administration de l'hôte.
 - [Modules optionnels](modules/doc_modules-optionnels.md) — système de modules, Git, Console, MCP (outils, accès des jetons) ; écrire un nouveau module.
 - [Modules externes officiels](modules/doc_modules-externes.md) et leur [protocole](modules/doc_modules-externes-protocole.md) — modules signés, confinés, installés depuis la page Modules (0.60.0).

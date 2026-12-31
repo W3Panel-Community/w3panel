@@ -69,7 +69,7 @@ Order of operations in `build-deb.sh`:
 1. frontend: `npm ci --ignore-scripts` then `npm run build` in `web/` (Vite); the result is embedded in the binary by Go;
 2. static binaries (`CGO_ENABLED=0`, `-trimpath`, `-ldflags "-s -w"`): `w3panel`, `w3paneld`,
    `w3panel-api` (with `-X main.version=<version>`) in `/usr/bin`; `w3panel-chown-tree`, `w3panel-root`,
-   `w3panel-restore-files`, `w3panel-acmedns` in `/usr/lib/w3panel/libexec`;
+   `w3panel-restore-files`, `w3panel-logread`, `w3panel-acmedns` in `/usr/lib/w3panel/libexec`;
 3. scripts: `wpanelctl` and `wpanelctlWrapper` (`/usr/bin`), link `/usr/lib/w3panel/wpanelctl` → `../../bin/w3panel`;
    link from the old name of `wpanelctl` to it in `/usr/bin` (servers from before 0.40.0, see "Updating"), `w3panel-setup` and `w3panel-rebuild` (`/usr/lib/w3panel`), the
    twelve scripts of `packaging/libexec/` (`/usr/lib/w3panel/libexec`);
@@ -253,7 +253,7 @@ Files shipped by the package (owner `root:root`, `dpkg-deb --root-owner-group`):
 | `/usr/lib/w3panel/wpanelctl` | link to `/usr/bin/w3panel` | link |
 | old name of `wpanelctl` in `/usr/bin` | link to `wpanelctl`, kept until the end of compatibility (see "Updating") | link |
 | `/usr/lib/w3panel/w3panel-setup`, `w3panel-rebuild` | installation and recovery scripts | 0755 |
-| `/usr/lib/w3panel/libexec/w3panel-root`, `w3panel-chown-tree`, `w3panel-restore-files`, `w3panel-acmedns` | root or service binaries | 0755 |
+| `/usr/lib/w3panel/libexec/w3panel-root`, `w3panel-chown-tree`, `w3panel-restore-files`, `w3panel-logread`, `w3panel-acmedns` | root or service binaries | 0755 |
 | `/usr/lib/w3panel/libexec/w3panel-{db-export,db-import,pg-export,pg-import,rclone,journal,zfs,php,postgresql,nginx-modules,clamav,php-fpm}` | root scripts allowed by the sudoers | 0755 |
 | `/lib/systemd/system/*.service`, `*.socket` | 14 units (see [systemd services](#systemd-services)) | 0644 |
 | `/lib/systemd/system/proftpd.service.d/w3panel.conf` | drop-in for `proftpd.service` (`RuntimeDirectory=proftpd`, restart on failure) | 0644 |
@@ -358,7 +358,7 @@ On a systemd that enforces `NoNewPrivileges` with the hardening options (observe
 
 | Schedule | Command |
 |---|---|
-| `*/5 * * * *` | `wpanelctl monitor:check`, `quota:check`, `antivirus:scan --queued` |
+| `*/5 * * * *` | `wpanelctl monitor:check`, `logs:watch`, `quota:check`, `antivirus:scan --queued` |
 | `0 */8 * * *` | `wpanelctl announcement:check` |
 | `30 1 * * 1-6` / `30 1 * * 0` | `wpanelctl antivirus:scan` / `antivirus:scan --full` |
 | `10 1 * * *` | `wpanelctl antivirus:signatures:update` |

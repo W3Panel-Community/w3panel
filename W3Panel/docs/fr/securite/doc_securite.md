@@ -258,8 +258,8 @@ Créés par `w3panel-setup` ; liste complète et rôles dans
 
 | Règle | Contenu |
 |---|---|
-| `wpanel ALL=(root) NOPASSWD: W3PANEL_ROOT_COMMANDS` | 13 programmes fixes de `/usr/lib/w3panel/libexec/`, qui contrôlent leurs arguments ; aucun programme générique |
-| `wpanel ALL=(%w3panel-sites, !root, !wpanel) NOPASSWD: W3PANEL_USER_COMMANDS` | outils de fichiers, `curl`, `tar`, `wp`, `bash`, `du`, `clamdscan`, `w3panel-restore-files`, sous un compte géré seulement |
+| `wpanel ALL=(root) NOPASSWD: W3PANEL_ROOT_COMMANDS` | 14 programmes fixes de `/usr/lib/w3panel/libexec/`, qui contrôlent leurs arguments ; aucun programme générique |
+| `wpanel ALL=(%w3panel-sites, !root, !wpanel) NOPASSWD: W3PANEL_USER_COMMANDS` | outils de fichiers, `curl`, `tar`, `wp`, `bash`, `du`, `clamdscan`, `w3panel-restore-files`, `w3panel-logread`, sous un compte géré seulement |
 | `ALL ALL=(root) NOPASSWD: /usr/bin/wpanelctlWrapper` | point d'entrée de `wpanelctl` |
 
 La liste root doit être identique à `system.RootPrograms()` (`TestSudoersMatchesAllowlist`,
@@ -466,9 +466,11 @@ qu'un indice.
   API avec la portée `events:read`. Purge : `w3panel db purge-events` (365 jours par la tâche cron).
 - **Journal des requêtes de l'API** : table `api_audit` de la base de l'API (clé, méthode, chemin, statut, adresse,
   durée, identifiant de requête), rétention `api.audit_retention_days` (90 jours).
+- **Page Logs** : export inscrit au journal d'audit (`LOGS_EXPORT`) ; droits, masquage et lecture sans chemin dans
+  [doc_journaux.md](../modules/doc_journaux.md#10-sécurité).
 - **Module MCP** : historique des appels de chaque jeton et événements `MCP_TOKEN_*` (`internal/modules/mcp/journal.go`).
 - **Journal du service** : `slog` vers le journal systemd ; une ligne par requête (`web.accessLog` : adresse,
-  méthode, chemin, statut, taille, durée) ; commandes système en niveau `debug` (nom, identité, code, durée, jamais les
+  méthode, chemin, statut, taille, durée, identifiant de requête) ; commandes système en niveau `debug` (nom, identité, code, durée, jamais les
   arguments hors simulation).
 
 ## 11. Limites et constats

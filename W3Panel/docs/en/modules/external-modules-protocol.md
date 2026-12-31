@@ -49,6 +49,8 @@ The panel deduces the module from the peer UID of `modcore.sock`. There is no to
 | `W3P-Api-Key-Id` | API key identifier (`api` source only); `W3P-User-Id` is then `0` if the key has no user (`admin` role) |
 | `W3P-Site-Id`, `W3P-Site-Domain` | site of a site API route (§7) |
 
+**Log**: what the module writes to its output goes to journald and to the panel's Logs page, service `module-<id>`. A JSON line with `level` and `msg` keeps its level and its other fields; any other line becomes the message ([logs.md](logs.md)). Never write a secret there.
+
 ## 3. From the panel to the module
 
 | Request | Role |
