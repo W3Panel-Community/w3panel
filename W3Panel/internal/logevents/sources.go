@@ -6,6 +6,9 @@ import (
 	"strings"
 )
 
+// NoName : service d'une entrée de journald sans nom de programme ni unité.
+const NoName = "system"
+
 // Scope : à qui appartient une source.
 type Scope int
 

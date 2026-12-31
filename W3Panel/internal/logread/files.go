@@ -204,6 +204,7 @@ func (l logFile) event(e *Env, text string, ino uint64, start, end int64) entry 
 	x := entry{pos: formatPos(ino, start, end)}
 	x.event, x.ok = l.source.Event(logevents.Raw{Text: text, Loc: e.Loc})
 	if x.ok {
+		x.at = x.event.Timestamp
 		x.event.Source = filepath.Join(l.dir, l.name)
 		if l.account != "" {
 			x.event.Metadata["account"] = l.account

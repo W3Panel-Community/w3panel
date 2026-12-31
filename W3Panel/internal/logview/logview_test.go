@@ -412,3 +412,35 @@ func TestExportBounded(t *testing.T) {
 		t.Errorf("partiel %v, %d événements", p.Partial, len(p.Events))
 	}
 }
+
+// Lecture du système arrêtée sur sa durée, celle du site finie : rien de plus ancien que ce que les
+// deux ont lu n'est rendu, sinon la page suivante reviendrait en arrière.
+func TestPartialReadKeepsOrder(t *testing.T) {
+	m := newMachine(t)
+	reached := base.Add(-10 * time.Minute)
+	m.php("shop", base.Add(-20*time.Minute), "ancien")
+	m.php("shop", base.Add(-5*time.Minute), "récent")
+	m.nginx(base.Add(-15*time.Minute), "error", "milieu", "shop.test")
+	slow := true
+	m.Run = runFunc(func(ctx context.Context, c system.Cmd) (system.Result, error) {
+		if c.As != system.AsRoot || !slow {
+			return system.Result{}, m.exec(ctx, c)
+		}
+		return system.Result{}, json.NewEncoder(c.Output).Encode(logread.Line{End: &logread.End{Partial: true, More: true, Reached: reached}})
+	})
+	f := Filter{Since: base.Add(-time.Hour), Limit: 9}
+	sc := Scope{System: true, Site: m.site("shop.test")}
+	p, err := m.Query(context.Background(), sc, f)
+	if err != nil || len(p.Events) != 1 || !strings.Contains(p.Events[0].Message, "récent") || !p.Partial || p.Cursor == "" {
+		t.Fatalf("%+v %v", p, err)
+	}
+	slow, f.Cursor = false, p.Cursor
+	p, err = m.Query(context.Background(), sc, f)
+	if err != nil || len(p.Events) != 2 || !strings.Contains(p.Events[0].Message, "milieu") || !strings.Contains(p.Events[1].Message, "ancien") || p.Partial {
+		t.Errorf("suite : %+v %v", p, err)
+	}
+}
+
+type runFunc func(context.Context, system.Cmd) (system.Result, error)
+
+func (f runFunc) Run(ctx context.Context, c system.Cmd) (system.Result, error) { return f(ctx, c) }

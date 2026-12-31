@@ -17,43 +17,58 @@ import (
 	"w3panel/internal/logevents"
 )
 
-// Le journal est lu en deux flux : les sources dont la priorité est juste (journald filtre lui-même
-// sur le niveau, bien plus vite), et celles dont le niveau est dans le texte (toutes leurs entrées
-// sont lues, mais seulement leurs unités).
+// Le journal est lu en plusieurs flux, pour que journald écarte lui-même le plus d'entrées possible :
+// il est indexé par champ, alors que lire et analyser une entrée coûte bien plus cher.
 const (
-	journalNative = "journal"
-	journalText   = "journal-text"
+	journalNative = "journal"       // priorité juste : journald filtre aussi sur le niveau
+	journalText   = "journal-text"  // niveau dans le texte : toutes les entrées de ces unités
+	journalCron   = "journal-cron"  // tâches du panneau, sans les autres entrées de cron.service
+	journalMatch  = "journal-match" // sources sans unité, quand le reste du système n'est pas demandé
 )
 
 type journalGroup struct {
 	key     string
 	sources []string
-	units   []string // vide : tout le journal
+	units   []string // vide, sans matches : tout le journal
+	matches []string // conditions « CHAMP=valeur » de journalctl
 	maxPrio int      // priorité la plus basse demandée (7 : toutes)
 }
 
-// journalGroups répartit les sources de journald.
-func journalGroups(sources []logevents.Source, levels []logevents.Level) []journalGroup {
+// journalGroups répartit les sources de journald. service : filtre de la demande.
+func journalGroups(sources []logevents.Source, levels []logevents.Level, service string) []journalGroup {
 	native := journalGroup{key: journalNative, maxPrio: priorityFor(levels)}
+	match := journalGroup{key: journalMatch, maxPrio: native.maxPrio}
 	text := journalGroup{key: journalText, maxPrio: 7}
-	all := false
+	cron := journalGroup{key: journalCron, maxPrio: 7}
+	// or ajoute une condition au groupe, à la place de celles qui y sont déjà (« + »).
+	or := func(g *journalGroup, id string, m ...string) {
+		if g.sources = append(g.sources, id); len(g.matches) > 0 {
+			g.matches = append(g.matches, "+")
+		}
+		g.matches = append(g.matches, m...)
+	}
+	all := slices.ContainsFunc(sources, func(s logevents.Source) bool { return s.ID == "linux" }) && (service == "" || service == logevents.NoName)
 	for _, s := range sources {
-		if s.Kind != logevents.Journal {
-			continue
-		}
-		if s.TextLevel {
+		switch {
+		case s.Kind != logevents.Journal:
+		case s.ID == "panel-cron":
+			or(&cron, s.ID, "_SYSTEMD_UNIT=cron.service", "SYSLOG_IDENTIFIER="+s.Service)
+		case s.TextLevel:
 			text.sources, text.units = append(text.sources, s.ID), append(text.units, s.Units...)
-			continue
+		case all || len(s.Units) > 0:
+			native.sources, native.units = append(native.sources, s.ID), append(native.units, s.Units...)
+		case s.ID == "firewall":
+			or(&match, s.ID, "_TRANSPORT=kernel")
+		default: // linux : le service est le nom du programme, à défaut son unité
+			or(&match, s.ID, "SYSLOG_IDENTIFIER="+service, "+", "_SYSTEMD_UNIT="+service+".service")
 		}
-		native.sources, native.units = append(native.sources, s.ID), append(native.units, s.Units...)
-		all = all || len(s.Units) == 0
 	}
 	if all {
 		native.units = nil
 	}
 	// Seul le pare-feu change le niveau vers le bas sans que ce soit la priorité : un paquet refusé
 	// est « warning » pour le noyau, INFO ici. Un filtre WARNING et plus l'écarte ensuite.
-	return slices.DeleteFunc([]journalGroup{native, text}, func(g journalGroup) bool { return len(g.sources) == 0 })
+	return slices.DeleteFunc([]journalGroup{native, match, text, cron}, func(g journalGroup) bool { return len(g.sources) == 0 })
 }
 
 // priorityFor : priorité syslog du moins grave des niveaux demandés.
@@ -84,7 +99,7 @@ func (g journalGroup) args() []string {
 	for _, u := range g.units {
 		a = append(a, "--unit="+u)
 	}
-	return a
+	return append(a, g.matches...)
 }
 
 // startJournal lance journalctl ; il meurt avec ce programme.
@@ -142,7 +157,7 @@ func (s *journalStream) next(ctx context.Context) (entry, error) {
 			}
 			return entry{}, err
 		}
-		x, ts, ok := s.group.decode(line, s.env.Loc)
+		x, ts, ok := s.group.decode(line, s.env.Loc, s.req.Quiet)
 		if !ok {
 			continue
 		}
@@ -189,8 +204,9 @@ func (s *journalStream) close() {
 	}
 }
 
-// decode lit une entrée JSON de journalctl. ok faux : ligne illisible.
-func (g journalGroup) decode(line []byte, loc *time.Location) (entry, time.Time, bool) {
+// decode lit une entrée JSON de journalctl. ok faux : ligne illisible. quiet : les entrées de routine
+// (les trois quarts du journal) sont écartées avant l'analyse et le masquage, qui coûtent le plus.
+func (g journalGroup) decode(line []byte, loc *time.Location, quiet bool) (entry, time.Time, bool) {
 	var m struct {
 		Cursor     string          `json:"__CURSOR"`
 		Time       string          `json:"__REALTIME_TIMESTAMP"`
@@ -217,8 +233,12 @@ func (g journalGroup) decode(line []byte, loc *time.Location) (entry, time.Time,
 	}
 	raw := logevents.Raw{Journal: true, Loc: loc, Time: time.UnixMicro(us), Text: field(m.Message), Priority: number(m.Priority, 6),
 		Identifier: field(m.Identifier), Unit: field(m.Unit), PID: number(m.PID, 0), UID: number(m.UID, -1), Transport: field(m.Transport)}
-	x := entry{pos: m.Cursor}
-	if src := logevents.ForJournal(raw); slices.Contains(g.sources, src.ID) {
+	x := entry{pos: m.Cursor, at: raw.Time}
+	src := logevents.ForJournal(raw)
+	if quiet && src.ID == "linux" && routine[raw.Identifier] && logevents.PriorityLevel(raw.Priority).Rank() <= logevents.Info.Rank() {
+		return x, raw.Time, true
+	}
+	if slices.Contains(g.sources, src.ID) {
 		if x.event, x.ok = src.Event(raw); x.ok {
 			x.event.Source = "journald"
 		}

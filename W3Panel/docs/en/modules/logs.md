@@ -100,7 +100,8 @@ receives a path, only source identifiers.
 | `follow` | new events, until standard input is closed; 200 per second at most, the rest is counted | — |
 
 A period covers 7 days at most. When the time is reached, the answer says so (`partial`): the page adds "+" to the
-numbers and says so. Output: one JSON line per event, then an `end` line with the positions.
+numbers and says so; loading older events resumes where the reading stopped. All the streams advance together, by date:
+a stream without any match does not hold back the others. Output: one JSON line per event, then an `end` line with the positions.
 
 - **root** reads journald, the system files and the nginx errors of the sites, whose folder belongs to root. It never
   opens a file in the home folder of a site.

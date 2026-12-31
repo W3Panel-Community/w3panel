@@ -29,7 +29,7 @@ func (s Source) Event(raw Raw) (Event, bool) {
 			e.Service = strings.TrimSuffix(raw.Unit, ".service")
 		}
 		if e.Service == "" {
-			e.Service = "system"
+			e.Service = NoName
 		}
 		e.set("unit", raw.Unit)
 		if raw.UID >= 1000 {

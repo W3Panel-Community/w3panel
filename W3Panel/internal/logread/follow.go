@@ -59,7 +59,7 @@ func follow(ctx context.Context, e *Env, mode string, r *Request, sources []loge
 			}
 		}()
 	}
-	for _, g := range journalGroups(sources, r.Levels) {
+	for _, g := range journalGroups(sources, r.Levels, r.Service) {
 		start(g.key, func(emit func(entry) bool) error { return followJournal(ctx, e, g, r, once, emit) })
 	}
 	for _, l := range e.logFiles(sources, r.Account) {
@@ -142,7 +142,7 @@ func followJournal(ctx context.Context, e *Env, g journalGroup, r *Request, once
 				}
 				return any, err
 			}
-			if x, _, ok := g.decode(line, e.Loc); ok {
+			if x, _, ok := g.decode(line, e.Loc, r.Quiet); ok {
 				any = true
 				if !emit(x) {
 					_ = cmd.Process.Kill()

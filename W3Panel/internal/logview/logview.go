@@ -324,7 +324,11 @@ func (s *Service) page(ctx context.Context, sc Scope, f Filter, mode string, max
 				best = i
 			}
 		}
-		if best < 0 {
+		// Une lecture arrêtée sur sa durée n'est complète que jusqu'à sa date : rien de plus ancien
+		// n'est rendu, la page suivante le reprendra dans l'ordre.
+		if best < 0 || slices.ContainsFunc(results, func(r result) bool {
+			return r.end.Partial && results[best].events[taken[best]].Timestamp.Before(r.end.Reached)
+		}) {
 			break
 		}
 		e := results[best].events[taken[best]]

@@ -14,6 +14,7 @@
 package logread
 
 import (
+	"container/heap"
 	"context"
 	"encoding/json"
 	"errors"
@@ -108,6 +109,8 @@ type End struct {
 	More bool `json:"more,omitempty"`
 	// Partial : arrêt sur le budget, pas sur la fin des journaux.
 	Partial bool `json:"partial,omitempty"`
+	// Reached (avec Partial) : date jusqu'où tous les flux ont été lus.
+	Reached time.Time `json:"reached,omitzero"`
 	// Archives : la période touche des archives compressées, qui ne sont pas lues.
 	Archives bool                    `json:"archives,omitempty"`
 	Counts   map[logevents.Level]int `json:"counts,omitempty"`
@@ -204,10 +207,12 @@ func (r *Request) check(mode string, e *Env) ([]logevents.Source, error) {
 		}
 		out = append(out, s)
 	}
-	// Une source au service fixe qui n'est pas celui demandé ne donnerait rien.
+	// Une source au service fixe qui n'est pas celui demandé ne donnerait rien. Le reste du système
+	// n'a que deux catégories.
 	out = slices.DeleteFunc(out, func(s logevents.Source) bool {
 		own := s.Service != "" && s.ID != "module" // le service d'un module porte son nom
-		return (own && r.Service != "" && s.Service != r.Service) || (r.Category != "" && s.Category != r.Category && s.ID != "linux")
+		return (own && r.Service != "" && s.Service != r.Service) ||
+			(r.Category != "" && s.Category != r.Category && (s.ID != "linux" || r.Category != logevents.CategoryAuth))
 	})
 	return out, nil
 }
@@ -258,6 +263,7 @@ type entry struct {
 	event logevents.Event
 	ok    bool // false : illisible, seule la position compte
 	pos   string
+	at    time.Time // zéro : date illisible
 }
 
 // stream : flux lu du plus récent au plus ancien.
@@ -269,35 +275,31 @@ type stream interface {
 
 var errBudget = errors.New("budget de lecture épuisé")
 
-// head : flux et sa prochaine entrée retenue.
+// head : flux et sa prochaine entrée.
 type head struct {
 	key     string
 	s       stream
-	pending *entry
-	cursor  string // jusqu'où tout a été rendu
+	cur     entry
+	at      time.Time // date de cur ; celle d'avant si elle est illisible
+	cursor  string    // jusqu'où tout a été rendu
 	done    bool
 	partial bool
 	failed  bool
 }
 
-// advance lit jusqu'à la prochaine entrée retenue.
-func (h *head) advance(ctx context.Context, keep func(*logevents.Event) bool) {
-	h.pending = nil
-	for !h.done {
-		x, err := h.s.next(ctx)
-		switch {
-		case errors.Is(err, io.EOF):
-			h.done = true
-		case errors.Is(err, errBudget) || ctx.Err() != nil:
-			h.done, h.partial = true, true
-		case err != nil:
-			h.done, h.failed = true, true
-		case x.ok && keep(&x.event):
-			x.event.ID = h.key + "|" + x.pos
-			h.pending = &x
-			return
-		default:
-			h.cursor = x.pos
+// advance lit l'entrée suivante, quelle qu'elle soit.
+func (h *head) advance(ctx context.Context) {
+	x, err := h.s.next(ctx)
+	switch {
+	case errors.Is(err, io.EOF):
+		h.done = true
+	case errors.Is(err, errBudget) || ctx.Err() != nil:
+		h.done, h.partial = true, true
+	case err != nil:
+		h.done, h.failed = true, true
+	default:
+		if h.cur = x; !x.at.IsZero() {
+			h.at = x.at
 		}
 	}
 }
@@ -330,7 +332,7 @@ func Run(ctx context.Context, e *Env, mode string, r Request, out io.Writer) err
 	if mode == ModeCount {
 		end.Counts = count(ctx, heads, &r)
 	} else {
-		if err := merge(ctx, heads, &r, enc); err != nil {
+		if end.Reached, err = merge(ctx, heads, &r, enc); err != nil {
 			return err
 		}
 	}
@@ -348,26 +350,57 @@ func Run(ctx context.Context, e *Env, mode string, r Request, out io.Writer) err
 }
 
 // merge écrit les Limit événements les plus récents de tous les flux.
-func merge(ctx context.Context, heads []*head, r *Request, enc *json.Encoder) error {
-	keep := func(e *logevents.Event) bool { return r.match(e, true) }
-	each(heads, func(h *head) { h.advance(ctx, keep) })
-	for range r.Limit {
-		var best *head
-		for _, h := range heads {
-			if h.pending != nil && (best == nil || h.pending.event.Timestamp.After(best.pending.event.Timestamp)) {
-				best = h
-			}
+//
+// Les flux avancent ensemble, entrée par entrée et par date, même quand rien n'y correspond : un
+// flux sans résultat ne retient pas ceux des autres, et un arrêt sur le budget les laisse tous à la
+// même date. Rien de plus ancien n'est rendu : la page suivante reprend de là, dans l'ordre.
+func merge(ctx context.Context, heads []*head, r *Request, enc *json.Encoder) (reached time.Time, err error) {
+	each(heads, func(h *head) { h.advance(ctx) })
+	q := make(newest, 0, len(heads))
+	stopped := false
+	for _, h := range heads {
+		if stopped = stopped || h.partial; !h.done {
+			q = append(q, h)
 		}
-		if best == nil {
-			return nil
-		}
-		if err := enc.Encode(Line{Event: &best.pending.event}); err != nil {
-			return err
-		}
-		best.cursor = best.pending.pos
-		best.advance(ctx, keep)
 	}
-	return nil
+	heap.Init(&q)
+	last := r.Until
+	for n := 0; len(q) > 0 && n < r.Limit && !stopped; {
+		h := q[0]
+		last = h.at
+		if h.cur.ok && r.match(&h.cur.event, true) {
+			h.cur.event.ID = h.key + "|" + h.cur.pos
+			if err := enc.Encode(Line{Event: &h.cur.event}); err != nil {
+				return last, err
+			}
+			n++
+		}
+		h.cursor = h.cur.pos
+		if h.advance(ctx); h.done {
+			heap.Pop(&q)
+			stopped = h.partial
+		} else {
+			heap.Fix(&q, 0)
+		}
+	}
+	if !stopped {
+		return time.Time{}, nil
+	}
+	return last, nil
+}
+
+// newest : flux rangés par date de leur prochaine entrée, la plus récente d'abord.
+type newest []*head
+
+func (q newest) Len() int           { return len(q) }
+func (q newest) Less(i, j int) bool { return q[i].at.After(q[j].at) }
+func (q newest) Swap(i, j int)      { q[i], q[j] = q[j], q[i] }
+func (q *newest) Push(x any)        { *q = append(*q, x.(*head)) }
+func (q *newest) Pop() any {
+	old := *q
+	h := old[len(old)-1]
+	*q = old[:len(old)-1]
+	return h
 }
 
 func count(ctx context.Context, heads []*head, r *Request) map[logevents.Level]int {
@@ -375,12 +408,11 @@ func count(ctx context.Context, heads []*head, r *Request) map[logevents.Level]i
 	total := map[logevents.Level]int{}
 	each(heads, func(h *head) {
 		n := map[logevents.Level]int{}
-		h.advance(ctx, func(e *logevents.Event) bool {
-			if r.match(e, false) {
-				n[e.Level]++
+		for h.advance(ctx); !h.done; h.advance(ctx) {
+			if h.cur.ok && r.match(&h.cur.event, false) {
+				n[h.cur.event.Level]++
 			}
-			return false
-		})
+		}
 		mu.Lock()
 		defer mu.Unlock()
 		for l, k := range n {
@@ -412,7 +444,7 @@ func open(ctx context.Context, e *Env, r *Request, sources []logevents.Source, m
 	if mode == ModeCount {
 		levels = nil
 	}
-	for _, g := range journalGroups(sources, levels) {
+	for _, g := range journalGroups(sources, levels, r.Service) {
 		heads = append(heads, &head{key: g.key, cursor: r.Cursors[g.key], s: &journalStream{env: e, group: g, req: r, after: r.Cursors[g.key]}})
 	}
 	archives := false
@@ -439,7 +471,7 @@ func validCursor(key, c string) bool {
 	if !streamKeyRe.MatchString(key) {
 		return false
 	}
-	if key == journalNative || key == journalText {
+	if key == journalNative || strings.HasPrefix(key, journalNative+"-") {
 		return journalCursorRe.MatchString(c)
 	}
 	return fileCursorRe.MatchString(c)

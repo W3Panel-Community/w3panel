@@ -340,7 +340,7 @@ func TestJournal(t *testing.T) {
 	m.lines(ModeQuery, r)
 	b, _ := os.ReadFile(m.LogDir + "/args")
 	for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
-		text := strings.Contains(l, "--unit=nginx.service")
+		text := strings.Contains(l, "--unit=nginx.service") || strings.Contains(l, "=w3panel-cron")
 		if text == strings.Contains(l, "--priority=3") || text == strings.Contains(l, "--after-cursor=s=1;i=9") || !strings.Contains(l, "--all") {
 			t.Errorf("arguments : %s", l)
 		}
@@ -386,6 +386,37 @@ func TestBudget(t *testing.T) {
 		}
 	}
 	t.Error("recherche jamais finie")
+}
+
+// Un flux où rien ne correspond n'empêche pas de rendre ce que les autres ont trouvé ; à l'arrêt sur
+// le budget, rien n'est rendu au-delà de ce que tous les flux ont lu, et la suite reprend de là.
+func TestBudgetSparseStream(t *testing.T) {
+	old := budgets[ModeQuery]
+	budgets[ModeQuery] = budget{700 * time.Millisecond, 10 << 20}
+	defer func() { budgets[ModeQuery] = old }()
+	m := newMachine(t)
+	// Journal : 10 entrées sans rapport par minute sur 20 minutes, puis plus rien ne vient.
+	var j strings.Builder
+	for i := range 200 {
+		j.WriteString(journalJSON(fmt.Sprintf("s=1;i=%d", 1000-i), base.Add(-time.Duration(i)*6*time.Second), "x.service", "x", 6, "sans rapport"))
+	}
+	dump := filepath.Join(m.LogDir, "journal.json")
+	os.WriteFile(dump, []byte(j.String()), 0o600)
+	m.journal("cat " + dump + "; exec sleep 30")
+	for i := 30; i > 0; i-- {
+		m.write("nginx/error.log", nginxLine(base.Add(-time.Duration(i)*time.Minute), "error", fmt.Sprintf("aiguille %d", i)))
+	}
+	r := request("linux", "nginx-log")
+	r.Search = "aiguille"
+	evs, end := m.lines(ModeQuery, r)
+	if len(evs) != 19 || evs[18].Message != "aiguille 19" || !end.Partial || !end.More || !end.Reached.Equal(base.Add(-199*6*time.Second)) {
+		t.Fatalf("%q %+v", messages(evs), end)
+	}
+	m.journal("exit 0")
+	r.Cursors = end.Cursors
+	if evs, end = m.lines(ModeQuery, r); len(evs) != 11 || evs[0].Message != "aiguille 20" || end.Partial || !end.Reached.IsZero() {
+		t.Errorf("suite : %q %+v", messages(evs), end)
+	}
 }
 
 func TestArchivesSignaled(t *testing.T) {
@@ -607,14 +638,68 @@ func TestVolume(t *testing.T) {
 	}
 }
 
-func TestJournalUnitsCoverSources(t *testing.T) {
+// journald écarte lui-même ce qui n'est pas demandé : lire tout le journal pour un seul service
+// épuisait le budget sur une machine réelle.
+func TestJournalGroups(t *testing.T) {
+	e := &Env{Now: func() time.Time { return base }}
+	groups := func(set func(*Request)) string {
+		r := request()
+		set(&r)
+		sources, err := r.check(ModeQuery, e)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, g := range journalGroups(sources, r.Levels, r.Service) {
+			out = append(out, g.key+" ["+strings.Join(append(slices.Clone(g.units), g.matches...), " ")+"]")
+		}
+		return strings.Join(out, ", ")
+	}
+	const cron = "journal-cron [_SYSTEMD_UNIT=cron.service SYSLOG_IDENTIFIER=w3panel-cron]"
+	for name, c := range map[string]struct {
+		set  func(*Request)
+		want string
+	}{
+		"service":           {func(r *Request) { r.Service = "mariadb" }, "journal-match [SYSLOG_IDENTIFIER=mariadb + _SYSTEMD_UNIT=mariadb.service], journal-text [w3panel-mod-*.service mariadb.service w3panel-*.service]"},
+		"ssh":               {func(r *Request) { r.Service = "ssh" }, "journal [ssh.service], journal-match [SYSLOG_IDENTIFIER=ssh + _SYSTEMD_UNIT=ssh.service], journal-text [w3panel-mod-*.service w3panel-*.service]"},
+		"catégorie":         {func(r *Request) { r.Category = "firewall" }, "journal-match [_TRANSPORT=kernel]"},
+		"base de données":   {func(r *Request) { r.Category = "database" }, "journal-text [mariadb.service]"},
+		"tâches du panneau": {func(r *Request) { r.Sources = []string{"panel-cron"} }, cron},
+		"sans nom":          {func(r *Request) { r.Service, r.Sources = "system", []string{"linux"} }, "journal []"},
+	} {
+		if got := groups(c.set); got != c.want {
+			t.Errorf("%s :\n%s\nattendu :\n%s", name, got, c.want)
+		}
+	}
+	if got := groups(func(*Request) {}); !strings.HasPrefix(got, "journal [], journal-text [") || !strings.HasSuffix(got, cron) {
+		t.Errorf("tout : %s", got)
+	}
 	for _, s := range logevents.Sources() {
 		if s.Kind == logevents.Journal && s.TextLevel && len(s.Units) == 0 {
 			t.Errorf("%s : sans unité, tout le journal serait lu", s.ID)
 		}
 	}
-	g := journalGroups(slices.DeleteFunc(logevents.Sources(), func(s logevents.Source) bool { return s.ID != "ssh" }), nil)
-	if len(g) != 1 || !slices.Equal(g[0].units, []string{"ssh.service"}) {
-		t.Errorf("%+v", g)
+	// Un nom de service ne peut pas devenir une option de journalctl.
+	for _, a := range (journalGroups([]logevents.Source{{ID: "linux"}}, nil, "--file=/etc/shadow")[0]).args() {
+		if strings.HasPrefix(a, "--file") {
+			t.Errorf("option : %s", a)
+		}
+	}
+}
+
+// Coût de lecture d'une entrée de journald (page sans résultat : tout le budget y passe).
+func BenchmarkJournalEntry(b *testing.B) {
+	lines := [][]byte{
+		[]byte(strings.TrimSpace(journalJSON("s=0123456789abcdef0123456789abcdef;i=4f2;b=0123456789abcdef0123456789abcdef;m=1;t=2;x=3", base, "cron.service", "sudo", 6, "  wpanel : PWD=/ ; USER=root ; COMMAND=/usr/lib/w3panel/libexec/w3panel-root service status nginx"))),
+		[]byte(strings.TrimSpace(journalJSON("s=0123456789abcdef0123456789abcdef;i=4f3;b=0123456789abcdef0123456789abcdef;m=1;t=2;x=3", base, "w3panel.service", "w3panel", 6, "time=2026-12-31T12:00:00.000Z level=INFO msg=requête ip=192.0.2.1 méthode=GET chemin=/dashboard statut=200 octets=5120 durée_ms=12 request_id=0123456789abcdef"))),
+	}
+	r := request()
+	r.words = []string{"aiguille"}
+	g := journalGroups(logevents.Sources(), nil, "")
+	for i := range b.N {
+		x, _, _ := g[i%2].decode(lines[i%2], time.UTC, true)
+		if x.ok && r.match(&x.event, true) {
+			b.Fatal("trouvé")
+		}
 	}
 }

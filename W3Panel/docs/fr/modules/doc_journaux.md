@@ -101,7 +101,8 @@ reçoit jamais de chemin, seulement des identifiants de sources.
 | `follow` | nouveaux événements, jusqu'à la fermeture de l'entrée standard ; 200 par seconde au plus, le reste est compté | — |
 
 Une période couvre 7 jours au plus. Quand la durée est atteinte, la réponse le dit (`partial`) : la page ajoute
-« + » aux nombres et prévient sous le tableau. Sortie : une ligne JSON par événement, puis une ligne `end` avec les positions.
+« + » aux nombres et prévient au-dessus du tableau ; « événements plus anciens » reprend là où la lecture s'est arrêtée.
+Tous les flux avancent ensemble, par date : un flux où rien ne correspond ne retient pas les autres. Sortie : une ligne JSON par événement, puis une ligne `end` avec les positions.
 
 - **root** lit journald, les fichiers du système et les erreurs nginx des sites, dont le dossier appartient à root.
   Il n'ouvre jamais un fichier du dossier personnel d'un site.
