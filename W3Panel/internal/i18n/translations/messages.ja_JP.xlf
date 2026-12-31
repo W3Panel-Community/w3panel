@@ -9126,6 +9126,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>何もインポートされませんでした。データベースのバックアップに失敗しました。</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>新しいユーザー</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>データベースユーザー</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>データベースなし</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>削除されたデータベース: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>このユーザーは、データベースを持つまでブロックされます。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>このユーザーは、データベース %name% の削除時に保持されました。データベースを持つまでブロックされます。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>保持されたユーザーのパスワードと権限はそのまま残ります。削除されたデータベースのユーザーは、同じ名前でデータベースが作成されると再び関連付けられます。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>データベース %name% とそのすべてのデータを削除しますか？ この操作は元に戻せません。ユーザーは保持され、再びデータベースを持つまでブロックされます。</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

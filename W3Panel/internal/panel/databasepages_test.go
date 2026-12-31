@@ -38,6 +38,10 @@ func (f *panelFakeAdmin) DropUser(_ context.Context, u, _ string) error {
 	f.ops = append(f.ops, "drop user "+u)
 	return nil
 }
+func (f *panelFakeAdmin) SuspendUser(_ context.Context, u string) error {
+	f.ops = append(f.ops, "suspend user "+u)
+	return nil
+}
 func (f *panelFakeAdmin) ReplaceUser(_ context.Context, u, _, perm, d string) error {
 	f.ops = append(f.ops, "replace user "+u+" "+perm+" "+d)
 	return nil
@@ -137,9 +141,10 @@ func TestDatabasePagesFlow(t *testing.T) {
 		t.Fatalf("suppression : %v", fa.ops)
 	}
 	dbDelURL, dbDelTok := actionForm(body, "/site/www.example.test/database/delete/exblog")
-	if resp, _ := e.action(t, dbDelURL, dbDelTok); resp.StatusCode != 302 || !strings.Contains(strings.Join(fa.ops, ","), "drop db exblog,drop user exbloguser") {
+	if resp, _ := e.action(t, dbDelURL, dbDelTok); resp.StatusCode != 302 || !strings.Contains(strings.Join(fa.ops, ","), "drop db exblog,suspend user exbloguser") {
 		t.Fatalf("suppression de base : %v", fa.ops)
 	}
+	freeUserPages(t, e, fa)
 	// Utilisateur d'une autre base du serveur (site seedSite : shopuser) : appartient au site, visible ;
 	// un nom inconnu du site renvoie à la liste des sites.
 	if resp, _ := e.get(t, "/site/www.example.test/database/user/edit/inconnu"); resp.Header.Get("Location") != "/" {
@@ -294,5 +299,68 @@ func TestDatabasePagesPostgreSQL(t *testing.T) {
 	resp, _ = e.get(t, "/pma/www.example.test/expguser")
 	if loc := resp.Header.Get("Location"); !strings.HasPrefix(loc, "/adminer/?pgsql=127.0.0.1%3A5432&username=expguser") {
 		t.Fatalf("Adminer : %s", loc)
+	}
+}
+
+// freeUserPages : G-465, l'utilisateur exbloguser, dont la base exblog vient d'être supprimée, reste
+// dans la liste ; il retrouve une base par la page de modification ou à la création d'une base.
+func freeUserPages(t *testing.T, e *env, fa *panelFakeAdmin) {
+	t.Helper()
+	const pages = "/site/www.example.test"
+	_, body := e.get(t, pages+"/databases")
+	for _, want := range []string{"exbloguser", "No database", "Deleted database: exblog"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("utilisateur sans base : %q absent de la liste", want)
+		}
+	}
+	// Création d'une base : l'utilisateur est proposé, son mot de passe gardé.
+	_, body = e.get(t, pages+"/database/new")
+	if !strings.Contains(body, `<option value="exbloguser">exbloguser (exblog)</option>`) || !strings.Contains(body, `data-show-values="-new"`) {
+		t.Fatal("utilisateur sans base non proposé")
+	}
+	tok := formToken(t, body, "site_database")
+	fa.ops = nil
+	resp, _ := e.postForm(t, pages+"/database/new", url.Values{"site_database[name]": {"exnews"}, "site_database[existingUser]": {"exbloguser"}, "site_database[userPassword]": {"proposed-by-page"}, "site_database[_token]": {tok}})
+	if resp.StatusCode != 302 || strings.Join(fa.ops, ",") != "create db exnews,replace user exbloguser rw exnews" {
+		t.Fatalf("base avec un utilisateur gardé : %d %v", resp.StatusCode, fa.ops)
+	}
+	// Supprimée, puis recréée sous le même nom sans rien choisir : utilisateur retrouvé, même si la
+	// page a proposé un mot de passe.
+	remove := func() {
+		t.Helper()
+		_, body := e.get(t, pages+"/databases")
+		u, tok := actionForm(body, pages+"/database/delete/exnews")
+		if resp, _ := e.action(t, u, tok); resp.StatusCode != 302 {
+			t.Fatal("suppression de exnews")
+		}
+		fa.ops = nil
+	}
+	remove()
+	resp, _ = e.postForm(t, pages+"/database/new", url.Values{"site_database[name]": {"exnews"}, "site_database[existingUser]": {"-new"}, "site_database[userPassword]": {"proposed-by-page"}, "site_database[_token]": {tok}})
+	if resp.StatusCode != 302 || strings.Join(fa.ops, ",") != "create db exnews,replace user exbloguser rw exnews" {
+		t.Fatalf("base recréée : %d %v", resp.StatusCode, fa.ops)
+	}
+	remove()
+	// Autre nom sans utilisateur : refusé.
+	if _, body := e.postForm(t, pages+"/database/new", url.Values{"site_database[name]": {"exwiki"}, "site_database[existingUser]": {"-new"}, "site_database[_token]": {tok}}); !strings.Contains(body, "Database User Name: This value should not be blank.") || len(fa.ops) != 0 {
+		t.Fatalf("base sans utilisateur acceptée : %v", fa.ops)
+	}
+	// Page de l'utilisateur : rattaché à une base du site, mot de passe laissé vide gardé.
+	resp, _ = e.postForm(t, pages+"/database/new", url.Values{"site_database[name]": {"exwiki"}, "site_database[existingUser]": {"-new"}, "site_database[userName]": {"exwikiuser"}, "site_database[userPassword]": {"secret123456"}, "site_database[_token]": {tok}})
+	if resp.StatusCode != 302 {
+		t.Fatal("création de exwiki")
+	}
+	_, body = e.get(t, pages+"/database/user/edit/exbloguser")
+	m := regexp.MustCompile(`<option value="(\d+)"[^>]*>exwiki</option>`).FindStringSubmatch(body)
+	if m == nil || !strings.Contains(body, "This user was kept when its database exnews was deleted.") || !strings.Contains(body, `placeholder="••••••••456"`) {
+		t.Fatal("page d'un utilisateur sans base")
+	}
+	fa.ops = nil
+	resp, _ = e.postForm(t, pages+"/database/user/edit/exbloguser", url.Values{"site_database_user_edit[database]": {m[1]}, "site_database_user_edit[permissions]": {"ro"}, "site_database_user_edit[_token]": {formToken(t, body, "site_database_user_edit")}})
+	if resp.Header.Get("Location") != pages+"/databases" || strings.Join(fa.ops, ",") != "replace user exbloguser ro exwiki" {
+		t.Fatalf("rattachement : %d %v", resp.StatusCode, fa.ops)
+	}
+	if _, body := e.get(t, pages+"/databases"); strings.Contains(body, "Deleted database:") {
+		t.Fatal("utilisateur encore sans base")
 	}
 }

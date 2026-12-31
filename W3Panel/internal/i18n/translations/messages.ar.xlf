@@ -9146,6 +9146,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>لم يُستورد شيء: فشل النسخ الاحتياطي لقاعدة البيانات.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>مستخدم جديد</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>مستخدم قاعدة البيانات</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>لا توجد قاعدة بيانات</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>قاعدة البيانات المحذوفة: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>هذا المستخدم محظور إلى أن تكون له قاعدة بيانات.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>تم الاحتفاظ بهذا المستخدم عند حذف قاعدة بياناته %name%. وهو محظور إلى أن تكون له قاعدة بيانات.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>يحتفظ المستخدم المُبقى عليه بكلمة مروره وتصاريحه. يُعاد ربط مستخدمي قاعدة بيانات محذوفة عند إنشاء قاعدة بيانات بالاسم نفسه.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>حذف قاعدة البيانات %name% وكل بياناتها؟ لا يمكن التراجع عن ذلك. يُحتفظ بمستخدميها، ويبقون محظورين إلى أن تكون لهم قاعدة بيانات من جديد.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -44,6 +44,10 @@ func (f *fakeAdmin) DropUser(_ context.Context, u, _ string) error {
 	f.rec("dropuser " + u)
 	return nil
 }
+func (f *fakeAdmin) SuspendUser(_ context.Context, u string) error {
+	f.rec("suspend " + u)
+	return nil
+}
 func (f *fakeAdmin) ReplaceUser(_ context.Context, u, _, perm, d string) error {
 	f.rec("replace " + u + " " + perm + " " + d)
 	return nil
@@ -291,5 +295,41 @@ func TestDatabaseEngine(t *testing.T) {
 	e.data("POST", "/api/v1/databases", e.admin, newDB("shop.example.test", "shopmy", "shopmu", "Str0ng-pass!"), 201, &db)
 	if db.Engine != "mysql" || db.Server != "127.0.0.1:3306" {
 		t.Fatalf("base MySQL par défaut : %+v", db)
+	}
+}
+
+// G-465 : supprimer une base garde ses utilisateurs, listés par site ; ils sont rattachés à une autre
+// base sans mot de passe, ou supprimés avec confirmation ; un autre site ne les voit pas.
+func TestDatabaseUsersKept(t *testing.T) {
+	e, fa := dbSetup(t)
+	const free = "/api/v1/sites/shop.example.test/database-users"
+	e.data("POST", "/api/v1/databases", e.admin, newDB("shop.example.test", "shopdb", "shopuser", "Str0ng-pass!"), 201, nil)
+	e.data("DELETE", "/api/v1/databases/shopdb"+"?confirm=shopdb", e.admin, "", 204, nil)
+	var list []FreeDatabaseUser
+	e.data("GET", free, e.token(apikey.ScopeDatabasesRead), "", 200, &list)
+	if len(list) != 1 || list[0] != (FreeDatabaseUser{UserName: "shopuser", Permissions: "read-write", Engine: "mysql", LastDatabase: "shopdb"}) {
+		t.Fatalf("%+v", list)
+	}
+	e.data("POST", "/api/v1/databases", e.admin, newDB("shop.example.test", "blogdb", "bloguser", "Str0ng-pass!"), 201, nil)
+	fa.ops = nil
+	e.data("POST", "/api/v1/databases/blogdb/users", e.admin, `{"userName":"shopuser","permissions":"read-only"}`, 201, nil)
+	if got := strings.Join(fa.ops, "|"); got != "replace shopuser ro blogdb" {
+		t.Fatalf("rattachement : %s", got)
+	}
+	e.data("GET", free, e.admin, "", 200, &list)
+	if len(list) != 0 {
+		t.Fatalf("encore sans base : %+v", list)
+	}
+	e.data("DELETE", "/api/v1/databases/blogdb"+"?confirm=blogdb", e.admin, "", 204, nil)
+	if status, _ := e.call("DELETE", free+"/shopuser", e.admin, ""); status != 428 {
+		t.Fatalf("suppression sans confirmation : %d", status)
+	}
+	fa.ops = nil
+	e.data("DELETE", free+"/shopuser?confirm=shopuser", e.admin, "", 204, nil)
+	if strings.Join(fa.ops, "|") != "dropuser shopuser" {
+		t.Fatalf("suppression : %v", fa.ops)
+	}
+	if status, env := e.call("DELETE", free+"/shopuser?confirm=shopuser", e.admin, ""); status != 404 || errCode(env) != "DATABASE_USER_NOT_FOUND" {
+		t.Fatalf("utilisateur inconnu : %d %s", status, env["error"])
 	}
 }

@@ -44,7 +44,7 @@ func Registry() []*Command {
 		{Name: "wpanel:set:release-channel", Description: "wpanelctl wpanel:set:release-channel --channel='test'", Profiles: root,
 			Options: []Option{{Name: "channel", Required: true}}, Run: setReleaseChannel},
 		{Name: "db:add", Description: "wpanelctl db:add --domainName=www.domain.com --databaseName=my-database --databaseUserName=john --databaseUserPassword='!secretPassword!' [--engine=postgresql]", Profiles: root,
-			Options: []Option{{Name: "domainName", Required: true}, {Name: "databaseName", Required: true}, {Name: "databaseUserName", Required: true}, {Name: "databaseUserPassword", Required: true}, {Name: "engine", Default: sqlserver.FamilyMySQL}}, Run: dbAdd},
+			Options: []Option{{Name: "domainName", Required: true}, {Name: "databaseName", Required: true}, {Name: "databaseUserName"}, {Name: "databaseUserPassword"}, {Name: "engine", Default: sqlserver.FamilyMySQL}}, Run: dbAdd},
 		{Name: "database:users:connections", Description: "wpanelctl database:users:connections [--set=30]", Profiles: rootAndWpanel,
 			Options: []Option{{Name: "set"}}, Run: databaseUsersConnections},
 		{Name: "db:backup", Description: "wpanelctl db:backup --ignoreDatabases='db1,db2' --retentionPeriod=7", Profiles: wpanel,

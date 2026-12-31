@@ -9118,6 +9118,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>هیچ چیز درون‌ریزی نشد: پشتیبان‌گیری از پایگاه داده ناموفق بود.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>کاربر جدید</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>کاربر پایگاه داده</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>بدون پایگاه داده</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>پایگاه داده حذف‌شده: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>این کاربر تا زمانی که پایگاه داده‌ای نداشته باشد مسدود است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>این کاربر هنگام حذف پایگاه داده‌اش %name% نگه داشته شد. تا زمانی که پایگاه داده‌ای نداشته باشد مسدود است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>کاربر نگه‌داشته‌شده گذرواژه و مجوزهای خود را حفظ می‌کند. کاربران یک پایگاه داده حذف‌شده، وقتی پایگاه داده‌ای با همان نام ساخته شود، دوباره به آن متصل می‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>پایگاه داده %name% و همهٔ داده‌های آن حذف شود؟ این کار قابل بازگشت نیست. کاربران آن نگه داشته می‌شوند و تا زمانی که دوباره پایگاه داده‌ای داشته باشند مسدود می‌مانند.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

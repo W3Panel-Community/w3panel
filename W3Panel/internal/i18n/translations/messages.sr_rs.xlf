@@ -9122,6 +9122,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>Ništa nije uvezeno: rezervna kopija baze podataka nije uspela.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>Novi korisnik</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>Korisnik baze podataka</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>Nema baze podataka</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>Izbrisana baza podataka: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>Ovaj korisnik je blokiran dok ne dobije bazu podataka.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>Ovaj korisnik je zadržan kada je njegova baza podataka %name% izbrisana. Blokiran je dok ne dobije bazu podataka.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>Zadržani korisnik zadržava svoju lozinku i dozvole. Korisnici izbrisane baze podataka ponovo se povezuju kada se baza podataka napravi pod istim imenom.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>Izbrisati bazu podataka %name% i sve njene podatke? Ovo se ne može poništiti. Njeni korisnici se zadržavaju, blokirani dok ponovo ne dobiju bazu podataka.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

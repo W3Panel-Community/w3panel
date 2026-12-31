@@ -329,6 +329,10 @@ func (f *cliFakeAdmin) DropUser(_ context.Context, u, _ string) error {
 	f.ops = append(f.ops, "drop user "+u)
 	return nil
 }
+func (f *cliFakeAdmin) SuspendUser(_ context.Context, u string) error {
+	f.ops = append(f.ops, "suspend user "+u)
+	return nil
+}
 func (f *cliFakeAdmin) ReplaceUser(context.Context, string, string, string, string) error { return nil }
 func (f *cliFakeAdmin) Close() error                                                      { return nil }
 
@@ -370,8 +374,18 @@ func TestDatabaseCommands(t *testing.T) {
 	if code, out := run("", false, "db:delete", "--databaseName=my-shop-db", "--force"); code != 0 || out != "Database my-shop-db has been deleted.\n" {
 		t.Fatalf("suppression : %d %q", code, out)
 	}
-	if strings.Join(fa.ops, ",") != "create db my-shop-db,create user johnshop,drop db my-shop-db,drop user johnshop" {
+	if strings.Join(fa.ops, ",") != "create db my-shop-db,create user johnshop,drop db my-shop-db,suspend user johnshop" {
 		t.Fatalf("opérations : %v", fa.ops)
+	}
+	// G-465 : recréée sous le même nom, elle retrouve son utilisateur, sans --databaseUserName.
+	if code, out := run("", false, "db:add", "--domainName=www.domain.com", "--databaseName=my-new-db"); code != 1 || !strings.Contains(out, "userName: This value should not be blank.") {
+		t.Fatalf("base sans utilisateur : %d %q", code, out)
+	}
+	if code, out := run("", false, "db:add", "--domainName=www.domain.com", "--databaseName=my-shop-db"); code != 0 {
+		t.Fatalf("base recréée : %d %q", code, out)
+	}
+	if code, out := run("", false, "db:delete", "--databaseName=my-shop-db", "--force"); code != 0 {
+		t.Fatalf("suppression : %d %q", code, out)
 	}
 	if code, out := run("", false, "db:delete", "--databaseName=my-shop-db", "--force"); code != 1 || out != "Database \"my-shop-db\" does not exist.\n" {
 		t.Fatalf("inconnue : %q", out)

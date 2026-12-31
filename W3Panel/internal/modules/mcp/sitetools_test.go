@@ -94,6 +94,10 @@ func (a fakeAdmin) DropUser(_ context.Context, u, _ string) error {
 	a.f.log("drop " + u)
 	return nil
 }
+func (a fakeAdmin) SuspendUser(_ context.Context, u string) error {
+	a.f.log("suspend " + u)
+	return nil
+}
 func (a fakeAdmin) ReplaceUser(context.Context, string, string, string, string) error { return nil }
 func (a fakeAdmin) Close() error                                                      { return nil }
 
@@ -322,6 +326,24 @@ func TestQueryAndDeleteDatabase(t *testing.T) {
 	s.db.QueryRow(`SELECT COUNT(*) FROM "database" WHERE name = 'shopdb'`).Scan(&n)
 	if isErr || n != 0 || !strings.Contains(s.sql.all(), "dropdb shopdb") || !strings.Contains(text, "_mcp.sql.gz") {
 		t.Errorf("suppression : %q %v, reste %d, SQL %q", text, isErr, n, s.sql.all())
+	}
+	// G-465 : l'utilisateur de la base est gardé, et retrouvé avec elle.
+	s.sql.events = nil
+	for _, args := range []map[string]any{{"name": "keepdb", "user": "keepuser", "password": "Secret-pass-42"}, nil, {"name": "keepdb"}} {
+		tool := "create_database"
+		if args == nil {
+			tool, args = "delete_database", map[string]any{"database": "keepdb"}
+		}
+		if text, isErr, _ := s.toolAs(s.tok, tool, args); isErr {
+			t.Fatalf("%s : %q", tool, text)
+		}
+		text, _, _ := s.toolAs(s.tok, "list_databases", map[string]any{})
+		if kept := strings.Contains(text, `"deleted_database": "keepdb"`); kept != (tool == "delete_database") || !strings.Contains(text, "keepuser") {
+			t.Errorf("après %s : %q", tool, text)
+		}
+	}
+	if got := s.sql.all(); !strings.Contains(got, "dropdb keepdb | suspend keepuser") {
+		t.Errorf("SQL : %s", got)
 	}
 	if _, isErr, logged := s.toolAs(s.tok, "delete_database", map[string]any{"database": "otherdb"}); !isErr || logged != "not_found" {
 		t.Errorf("base d'un autre site supprimée : %v %q", isErr, logged)

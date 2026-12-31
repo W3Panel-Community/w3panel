@@ -3,6 +3,7 @@ package panel
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"w3panel/internal/databases"
@@ -71,8 +72,22 @@ func (p *Panel) databaseNew(w http.ResponseWriter, r *http.Request) {
 	}
 	// Noms choisis librement, 6 caractères au plus (G-341).
 	f.Add(&form.Field{Name: "name", Kind: form.Text, Required: true, Label: "Database Name", Attr: sqlNameAttributes()})
-	f.Add(&form.Field{Name: "userName", Kind: form.Text, Required: true, Label: "Database User Name", Attr: sqlNameAttributes()})
-	f.Add(&form.Field{Name: "userPassword", Kind: form.Text, Required: true, Label: "Database User Password", Attr: largeInputAttributes()})
+	// Utilisateurs sans base du site (G-465) : l'un d'eux peut recevoir la base ; les champs d'un
+	// nouvel utilisateur sont alors facultatifs (le service les exige si la base n'en retrouve aucun).
+	free, err := p.attachableUsers(r, s)
+	if err != nil {
+		p.renderInternalError(w, r, err)
+		return
+	}
+	if len(free) > 0 {
+		choices := [][2]string{{newDatabaseUser, "New user"}}
+		for _, u := range free {
+			choices = append(choices, [2]string{u.UserName, u.UserName + " (" + u.LastDatabase + ")"})
+		}
+		f.Add(selectField("existingUser", "Database User", newDatabaseUser, choices))
+	}
+	f.Add(&form.Field{Name: "userName", Kind: form.Text, Required: len(free) == 0, Label: "Database User Name", Attr: sqlNameAttributes()})
+	f.Add(&form.Field{Name: "userPassword", Kind: form.Text, Required: len(free) == 0, Label: "Database User Password", Attr: largeInputAttributes()})
 	// Interclassement (MySQL/MariaDB) : liste fermée, défaut du serveur par défaut.
 	collations := [][2]string{{"", "Server default"}}
 	for _, c := range mysqladmin.Collations {
@@ -89,21 +104,50 @@ func (p *Panel) databaseNew(w http.ResponseWriter, r *http.Request) {
 		if family != sqlserver.FamilyMySQL {
 			collation = "" // PostgreSQL : liste masquée, valeur ignorée
 		}
-		v, err := p.Databases.AddDatabaseCollate(r.Context(), family, s.ID, f.Field("name").Value, f.Field("userName").Value, f.Field("userPassword").Value, collation)
+		user, password := f.Field("userName").Value, f.Field("userPassword").Value
+		if e := f.Field("existingUser"); e != nil && e.Value != newDatabaseUser {
+			user, password = e.Value, "" // mot de passe gardé
+		} else if e != nil && user == "" {
+			password = "" // mot de passe proposé d'office par la page
+		}
+		v, err := p.Databases.AddDatabaseCollate(r.Context(), family, s.ID, f.Field("name").Value, user, password, collation)
 		switch {
 		case err != nil:
 			p.actionFailed(r, err)
 		case len(v) > 0:
 			applyViolations(f, v)
 		default:
-			p.audit(r, "SITE_DATABASE_ADD", map[string]any{"site": s.DomainName, "database": f.Field("name").Value, "databaseUserName": f.Field("userName").Value, "engine": family, "collation": collation})
+			p.audit(r, "SITE_DATABASE_ADD", map[string]any{"site": s.DomainName, "database": f.Field("name").Value, "databaseUserName": user, "engine": family, "collation": collation})
 			session.From(r.Context()).AddFlash("success", p.translator(r)("Database has been added."))
 			http.Redirect(w, r, databasesURL(s), http.StatusFound)
 			return
 		}
 	}
 	f.Field("userPassword").Value = "" // jamais réaffiché
-	p.render(w, r, "Frontend/Site/new-database.html.twig", map[string]any{"site": siteMap(s, nil), "form": f, "engineChoice": engineChoice, "formErrors": f.ErrorMessages(p.translator(r))})
+	p.render(w, r, "Frontend/Site/new-database.html.twig", map[string]any{"site": siteMap(s, nil), "form": f, "engineChoice": engineChoice, "freeUsers": len(free) > 0, "newDatabaseUser": newDatabaseUser, "formErrors": f.ErrorMessages(p.translator(r))})
+}
+
+// newDatabaseUser : choix « New user » du formulaire d'une base (jamais un nom d'utilisateur SQL,
+// qui commence par une lettre).
+const newDatabaseUser = "-new"
+
+// attachableUsers : utilisateurs SQL sans base du site, sur les serveurs actifs (où les bases sont
+// créées).
+func (p *Panel) attachableUsers(r *http.Request, s *site.Site) ([]databases.FreeUser, error) {
+	list, err := databases.FreeUsers(r.Context(), p.DB, s.ID)
+	if err != nil || len(list) == 0 {
+		return nil, err
+	}
+	active := map[int64]bool{}
+	for _, family := range []string{sqlserver.FamilyMySQL, sqlserver.FamilyPostgreSQL} {
+		sv, err := p.Databases.ActiveServerFor(r.Context(), family)
+		if err == nil {
+			active[sv.ID] = true
+		} else if !errors.Is(err, databases.ErrNoServer) {
+			return nil, err
+		}
+	}
+	return slices.DeleteFunc(list, func(u databases.FreeUser) bool { return !active[u.ServerID] }), nil
 }
 
 // tokenOK vérifie le jeton CSRF id envoyé dans le champ « _token » d'un formulaire POST ;
@@ -241,7 +285,7 @@ func (p *Panel) databaseUserEdit(w http.ResponseWriter, r *http.Request) {
 	}
 	u, err := p.Databases.SiteUser(r.Context(), s.ID, r.PathValue("databaseUserName"))
 	if errors.Is(err, databases.ErrNotFound) {
-		http.Redirect(w, r, "/", http.StatusFound)
+		p.databaseUserAttach(w, r, s)
 		return
 	}
 	if err != nil {
@@ -271,7 +315,58 @@ func (p *Panel) databaseUserEdit(w http.ResponseWriter, r *http.Request) {
 	f.Field("password").Value = ""
 	setHint(f.Field("password"), p.Databases.PasswordHint(r.Context(), "database_user", u.ID))
 	p.render(w, r, "Frontend/Site/edit-database-user.html.twig", map[string]any{"site": siteMap(s, nil), "form": f,
-		"databaseUser": map[string]any{"userName": u.UserName, "permissions": u.Permissions, "database": map[string]any{"name": u.Database.Name}}, "formErrors": f.ErrorMessages(p.translator(r))})
+		"databaseUser": map[string]any{"userName": u.UserName, "permissions": u.Permissions, "database": map[string]any{"name": u.Database.Name}}, "free": false, "formErrors": f.ErrorMessages(p.translator(r))})
+}
+
+// databaseUserAttach : page de modification d'un utilisateur SQL sans base (G-465), pour le
+// rattacher à une base du site, sur son serveur ; mot de passe vide : gardé. Utilisateur inconnu :
+// retour à la liste des sites.
+func (p *Panel) databaseUserAttach(w http.ResponseWriter, r *http.Request, s *site.Site) {
+	u, err := p.Databases.FreeUser(r.Context(), s.ID, r.PathValue("databaseUserName"))
+	if errors.Is(err, databases.ErrNotFound) {
+		http.Redirect(w, r, "/", http.StatusFound)
+		return
+	}
+	if err != nil {
+		p.renderInternalError(w, r, err)
+		return
+	}
+	dbs, err := p.Databases.SiteDatabases(r.Context(), s.ID)
+	if err != nil {
+		p.renderInternalError(w, r, err)
+		return
+	}
+	choices := [][2]string{}
+	for _, d := range dbs {
+		if d.ServerID == u.ServerID {
+			choices = append(choices, [2]string{strconv.FormatInt(d.ID, 10), d.Name})
+		}
+	}
+	f := form.New("site_database_user_edit", "/site/"+s.DomainName+"/database/user/edit/"+u.UserName)
+	f.Add(&form.Field{Name: "userName", Kind: form.Text, Disabled: true, Label: "Database User Name", Attr: largeInputAttributes(), Value: u.UserName})
+	f.Add(&form.Field{Name: "password", Kind: form.Text, Label: "Database User Password", Attr: largeInputAttributes()})
+	f.Add(&form.Field{Name: "permissions", Kind: form.Choice, Required: true, Label: "Permissions", Attr: largeSelectAttributes(), Options: permissionOptions, Value: u.Permissions})
+	f.Add(selectField("database", "Database", "", choices))
+	f.Add(button("Save"))
+	if r.Method == http.MethodPost && f.Submitted(r) && f.Bind(r, session.From(r.Context()).ValidCSRF) {
+		dbID, _ := strconv.ParseInt(f.Field("database").Value, 10, 64)
+		v, err := p.Databases.AddUser(r.Context(), s.ID, dbID, u.UserName, f.Field("password").Value, f.Field("permissions").Value)
+		switch {
+		case err != nil:
+			p.actionFailed(r, err)
+		case len(v) > 0:
+			applyViolations(f, v)
+		default:
+			p.audit(r, "SITE_DATABASE_USER_ADD", map[string]any{"site": s.DomainName, "databaseUserName": u.UserName, "permissions": f.Field("permissions").Value, "database": optionLabel(f.Field("database"))})
+			session.From(r.Context()).AddFlash("success", p.translator(r)("Database User has been updated."))
+			http.Redirect(w, r, databasesURL(s), http.StatusFound)
+			return
+		}
+	}
+	f.Field("password").Value = ""
+	setHint(f.Field("password"), p.Databases.PasswordHint(r.Context(), "database_free_user", u.ID))
+	p.render(w, r, "Frontend/Site/edit-database-user.html.twig", map[string]any{"site": siteMap(s, nil), "form": f, "free": true, "lastDatabase": u.LastDatabase, "canAttach": len(choices) > 0,
+		"databaseUser": map[string]any{"userName": u.UserName, "permissions": u.Permissions, "database": map[string]any{"name": ""}}, "formErrors": f.ErrorMessages(p.translator(r))})
 }
 
 // databaseUserDelete supprime un utilisateur SQL du site (POST, jeton

@@ -9122,6 +9122,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>Nu s-a importat nimic: backupul bazei de date a eșuat.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>Utilizator nou</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>Utilizator al bazei de date</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>Nicio bază de date</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>Bază de date ștearsă: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>Acest utilizator este blocat până când are o bază de date.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>Acest utilizator a fost păstrat la ștergerea bazei sale de date %name%. Este blocat până când are o bază de date.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>Un utilizator păstrat își menține parola și permisiunile. Utilizatorii unei baze de date șterse sunt asociați din nou când se creează o bază de date cu același nume.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>Ștergi baza de date %name% și toate datele ei? Acțiunea este ireversibilă. Utilizatorii ei sunt păstrați, blocați până când au din nou o bază de date.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

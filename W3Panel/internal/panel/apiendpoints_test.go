@@ -38,6 +38,7 @@ func TestAPIKeysPageEndpoints(t *testing.T) {
 		t.Fatalf("description enregistrée : %q", list[0].Description)
 	}
 	// Fenêtre d'une portée : ses seuls points d'accès, lecture puis écriture, méthodes ordonnées.
+	// Sous /sites, databases:write n'a que la suppression d'un utilisateur SQL sans base (G-465).
 	dlg := dialogPart(t, body, "api-scope-databases-write")
 	order := regexp.MustCompile(`badge badge-[a-z]+ w-16 shrink-0 justify-center font-mono">([A-Z]+)<`).FindAllStringSubmatch(dlg, -1)
 	rank := map[string]int{"GET": 0, "POST": 1, "PUT": 2, "PATCH": 3, "DELETE": 4}
@@ -46,7 +47,7 @@ func TestAPIKeysPageEndpoints(t *testing.T) {
 			t.Fatalf("méthodes hors d'ordre : %v", order)
 		}
 	}
-	if len(order) != 7 || !strings.Contains(dlg, "/api/v1/databases/{database}/users/{user}") || strings.Contains(dlg, "/api/v1/sites") || !strings.Contains(dlg, "Confirmation required") {
+	if len(order) != 8 || !strings.Contains(dlg, "/api/v1/databases/{database}/users/{user}") || strings.Count(dlg, "/api/v1/sites") != strings.Count(dlg, "/api/v1/sites/{site}/database-users/{user}") || !strings.Contains(dlg, "Confirmation required") {
 		t.Fatalf("fenêtre databases:write : %d points d'accès", len(order))
 	}
 	if read := dialogPart(t, body, "api-scope-sites-read"); !strings.Contains(read, "/api/v1/sites/{site}") || strings.Contains(read, `>POST<`) {

@@ -104,17 +104,21 @@ func (a *Admin) LimitUserConnections(ctx context.Context, user string, n int) er
 	if n < 0 || n > MaxUserConnectionsLimit {
 		return fmt.Errorf("plafond de connexions hors des bornes : %d", n)
 	}
-	rows, err := a.DB.QueryContext(ctx, "SELECT 1 FROM mysql.user WHERE User = ? AND Host = '%'", user)
-	if err != nil {
+	if found, err := a.hasUser(ctx, user); err != nil || !found {
 		return err
 	}
-	found := rows.Next()
-	rows.Close()
-	if !found {
-		return nil
-	}
-	_, err = a.DB.ExecContext(ctx, "ALTER USER ?@'%' WITH MAX_USER_CONNECTIONS "+strconv.Itoa(n), user)
+	_, err := a.DB.ExecContext(ctx, "ALTER USER ?@'%' WITH MAX_USER_CONNECTIONS "+strconv.Itoa(n), user)
 	return err
+}
+
+// hasUser indique si le compte user@'%' existe sur le serveur.
+func (a *Admin) hasUser(ctx context.Context, user string) (bool, error) {
+	rows, err := a.DB.QueryContext(ctx, "SELECT 1 FROM mysql.user WHERE User = ? AND Host = '%'", user)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	return rows.Next(), rows.Err()
 }
 
 var tlsSeq atomic.Int64
@@ -456,4 +460,52 @@ func (a *Admin) ReplaceUser(ctx context.Context, user, password, perm, database 
 		return err
 	}
 	return a.CreateUser(ctx, user, password, perm, database)
+}
+
+// errParse : ER_PARSE_ERROR, instruction inconnue du serveur.
+const errParse = 1064
+
+// SuspendUser retire tous ses droits à l'utilisateur, bloque son compte et coupe ses connexions
+// (G-465). DROP DATABASE laisse les droits, attachés au nom de la base : l'utilisateur lirait la
+// base qu'un autre site créerait ensuite sous ce nom. Une connexion déjà ouverte sur cette base
+// garde ses droits après REVOKE et ACCOUNT LOCK (essayé, MariaDB 10.11) : elle est coupée, au mieux
+// (le compte d'administration d'un serveur distant peut ne pas en avoir le droit). Utilisateur
+// absent : rien. Rejouable.
+func (a *Admin) SuspendUser(ctx context.Context, user string) error {
+	if err := checkName(user); err != nil {
+		return err
+	}
+	if found, err := a.hasUser(ctx, user); err != nil || !found {
+		return err
+	}
+	if _, err := a.DB.ExecContext(ctx, "REVOKE ALL PRIVILEGES, GRANT OPTION FROM ?@'%'", user); err != nil {
+		return err
+	}
+	// ACCOUNT LOCK : MariaDB 10.4.2, MySQL 5.7.6 ; sur un serveur plus ancien, le compte reste
+	// ouvert, sans aucun droit.
+	var me *mysql.MySQLError
+	if _, err := a.DB.ExecContext(ctx, "ALTER USER ?@'%' ACCOUNT LOCK", user); err != nil && !(errors.As(err, &me) && me.Number == errParse) {
+		return err
+	}
+	a.killConnections(ctx, user)
+	return nil
+}
+
+// killConnections coupe les connexions ouvertes de l'utilisateur, au mieux.
+func (a *Admin) killConnections(ctx context.Context, user string) {
+	rows, err := a.DB.QueryContext(ctx, "SELECT ID FROM information_schema.PROCESSLIST WHERE USER = ?", user)
+	if err != nil {
+		return
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if rows.Scan(&id) == nil {
+			ids = append(ids, id)
+		}
+	}
+	rows.Close()
+	for _, id := range ids {
+		_, _ = a.DB.ExecContext(ctx, "KILL CONNECTION "+strconv.FormatInt(id, 10))
+	}
 }

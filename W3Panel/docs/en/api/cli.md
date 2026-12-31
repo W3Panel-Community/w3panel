@@ -151,8 +151,8 @@ wpanelctl site:add:php --domainName=www.example.com --siteUser=exshop --phpVersi
 
 | Command | Profiles | Options | Effect |
 |---|---|---|---|
-| `db:add` | root | `--domainName`, `--databaseName`, `--databaseUserName`, `--databaseUserPassword` (req.), `--engine` [=mysql] | a site's database and user |
-| `db:delete` | root | `--databaseName` (req.), `--force` | deletes the database and its users |
+| `db:add` | root | `--domainName`, `--databaseName` (req.), `--databaseUserName`, `--databaseUserPassword`, `--engine` [=mysql] | a site's database and user; without a user only to create again a deleted database of the site, which gets its own back |
+| `db:delete` | root | `--databaseName` (req.), `--force` | deletes the database; its users are kept, blocked until they have a database |
 | `db:show:master-credentials` | root | — | master credentials of the SQL server |
 | `db:export` | root, user | `--databaseName`, `--file` (req.) | dump written under the identity of the site account (`user` profile: only the database of its own site) |
 | `db:import` | root, user | `--databaseName`, `--file` (req.) | import of a dump read under that identity |

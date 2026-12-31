@@ -100,6 +100,9 @@ func TestNamesValidated(t *testing.T) {
 		if err := a.CreateDatabase(ctx, bad); !errors.Is(err, ErrInvalidName) {
 			t.Errorf("base %q acceptée", bad)
 		}
+		if err := a.SuspendUser(ctx, bad); !errors.Is(err, ErrInvalidName) {
+			t.Errorf("SuspendUser(%q) : %v", bad, err)
+		}
 		if err := a.DropUser(ctx, bad, "db"); !errors.Is(err, ErrInvalidName) {
 			t.Errorf("utilisateur %q accepté", bad)
 		}
@@ -181,6 +184,36 @@ func TestAgainstRealServerOptIn(t *testing.T) {
 	}
 	if _, err := ro.DB.ExecContext(ctx, "INSERT INTO `"+db+"`.t VALUES (1)"); err == nil {
 		t.Error("écriture acceptée en lecture seule")
+	}
+	// G-465 : utilisateur sans base : plus aucun droit, compte bloqué, connexion ouverte coupée ;
+	// rejouable, et sans effet sur un compte absent.
+	for range 2 {
+		if err := a.SuspendUser(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := a.SuspendUser(ctx, "w3panel-test-none"); err != nil {
+		t.Fatalf("compte absent : %v", err)
+	}
+	grants, err := a.DB.QueryContext(ctx, "SHOW GRANTS FOR ?@'%'", user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for grants.Next() {
+		var g string
+		if err := grants.Scan(&g); err != nil || !strings.HasPrefix(g, "GRANT USAGE ON *.* ") {
+			t.Errorf("droit restant : %s %v", g, err)
+		}
+	}
+	grants.Close()
+	if _, err := Open(ctx, Server{Host: p[0], Port: port, User: user, Password: "autre-mot-de-passe"}); err == nil || !strings.Contains(err.Error(), "locked") {
+		t.Errorf("compte non bloqué : %v", err)
+	}
+	if err := a.ReplaceUser(ctx, user, "autre-mot-de-passe", PermReadOnly, db); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := as("autre-mot-de-passe").DB.ExecContext(ctx, "SELECT COUNT(*) FROM `"+db+"`.t"); err != nil {
+		t.Errorf("compte non rendu : %v", err)
 	}
 	// G-451 : base d'un Staging, comme celle de la production ; taille d'une base.
 	const like = "w3panel-test-like"

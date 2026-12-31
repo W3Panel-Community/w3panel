@@ -9162,6 +9162,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>未导入任何内容：数据库备份失败。</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>新用户</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>数据库用户</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>无数据库</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>已删除的数据库：%name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>此用户在拥有数据库之前处于锁定状态。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>此用户在其数据库 %name% 被删除时予以保留。在拥有数据库之前处于锁定状态。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>保留的用户会保持其密码和权限。以相同名称创建数据库时，已删除数据库的用户会重新关联。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>删除数据库 %name% 及其所有数据？此操作无法撤销。其用户将被保留，并在重新拥有数据库之前处于锁定状态。</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

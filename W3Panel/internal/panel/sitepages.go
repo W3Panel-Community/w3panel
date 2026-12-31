@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	lecerts "w3panel/internal/certs"
+	databasesvc "w3panel/internal/databases"
 	"w3panel/internal/firewall"
 	"w3panel/internal/form"
 	"w3panel/internal/i18n"
@@ -15,6 +16,7 @@ import (
 	"w3panel/internal/sitesqlite"
 	"w3panel/internal/siteusers"
 	"w3panel/internal/sqlserver"
+	"w3panel/internal/stagingname"
 )
 
 // registerSitePages : pages de consultation d'un site (lot G7).
@@ -187,14 +189,24 @@ func (p *Panel) renderSiteDatabases(w http.ResponseWriter, r *http.Request, s *s
 		}
 		count += len(d.Users)
 		databases = append(databases, map[string]any{"name": d.Name, "engine": d.Engine, "host": d.Host, "port": d.Port,
-			"postgresql": d.Engine == sqlserver.EnginePostgreSQL, "users": users})
+			"postgresql": d.Engine == sqlserver.EnginePostgreSQL, "users": users, "keepsUsers": !stagingname.Reserved(d.Name)})
+	}
+	// Utilisateurs SQL gardés après la suppression de leur base (G-465).
+	freeList, err := databasesvc.FreeUsers(r.Context(), p.DB, s.ID)
+	if err != nil {
+		p.renderInternalError(w, r, err)
+		return
+	}
+	freeUsers := []any{}
+	for _, u := range freeList {
+		freeUsers = append(freeUsers, map[string]any{"userName": u.UserName, "permissions": u.Permissions, "lastDatabase": u.LastDatabase})
 	}
 	sqliteBases, err := p.siteSQLiteBases(r, s)
 	if err != nil {
 		p.renderInternalError(w, r, err)
 		return
 	}
-	data := map[string]any{"site": siteMap(s, nil), "databases": databases, "numberOfDatabaseUsers": count,
+	data := map[string]any{"site": siteMap(s, nil), "databases": databases, "numberOfDatabaseUsers": count, "freeDatabaseUsers": freeUsers,
 		"addUserForm": nil, "formErrors": nonNil(formErrors), "addUserDialogOpen": open,
 		"sqliteBases": sqliteBases, "sqliteMax": sitesqlite.MaxPerSite, "dumpCSRF": databaseDumpCSRF, "dumpMaxBytes": maxDumpUpload, "dumpMaxSize": humanBytes(maxDumpUpload), "sqliteCSRF": siteSQLiteCSRF, "sqliteExtensions": strings.Join(sitesqlite.Extensions, ","),
 		"sqliteAdminer": canOpenSiteSQLite(CurrentUser(r.Context()))}

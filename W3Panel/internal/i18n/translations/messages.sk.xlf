@@ -9118,6 +9118,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>Nič nebolo importované: záloha databázy zlyhala.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>Nový používateľ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>Používateľ databázy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>Žiadna databáza</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>Zmazaná databáza: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>Tento používateľ je zablokovaný, kým nemá databázu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>Tento používateľ bol zachovaný pri zmazaní jeho databázy %name%. Je zablokovaný, kým nemá databázu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>Zachovaný používateľ si ponecháva heslo aj práva. Používatelia zmazanej databázy sa znova priradia, keď sa vytvorí databáza s rovnakým názvom.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>Zmazať databázu %name% a všetky jej dáta? Túto akciu nie je možné vrátiť späť. Jej používatelia zostanú zachovaní, zablokovaní, kým nebudú mať znova databázu.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

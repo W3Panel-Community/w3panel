@@ -625,6 +625,10 @@ func (r *recordingAdmin) DropUser(_ context.Context, u, _ string) error {
 	*r.ops = append(*r.ops, "drop "+u)
 	return nil
 }
+func (r *recordingAdmin) SuspendUser(_ context.Context, u string) error {
+	*r.ops = append(*r.ops, "suspend "+u)
+	return nil
+}
 func (r *recordingAdmin) ReplaceUser(context.Context, string, string, string, string) error {
 	return nil
 }

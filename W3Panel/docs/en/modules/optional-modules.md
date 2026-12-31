@@ -395,7 +395,7 @@ A token created before migration 4 keeps its access: `read` if it was read-only,
 |---|---|---|
 | `list_files`, `get_file_info` | `read` | direct content of a directory (1,000 entries at most); type, size, date, permissions |
 | `read_file`, `download_file` | `read` | UTF-8 text file, or any file as base64; 8 MiB at most |
-| `list_databases` | `read` | databases, engine, users; never the passwords |
+| `list_databases` | `read` | databases, engine, users, and users without a database; never the passwords |
 | `query_database` | `read` | one read statement, temporary read-only account; 500 rows and 1 MiB at most |
 | `read_logs` | `read` | last lines of the nginx or PHP-FPM logs (100 by default) |
 | `get_site_info` | `read` | type, domains, PHP, Node.js and Python versions, Redis |
@@ -405,8 +405,8 @@ A token created before migration 4 keeps its access: `read` if it was read-only,
 | `change_permissions` | `write` | permissions of a single entry, only downward |
 | `execute_sql` | `write` | `INSERT`, `UPDATE`, `DELETE`; all or nothing |
 | `change_tables` | `full` | tables and indexes (`CREATE`, `ALTER`, `TRUNCATE`, `DROP`…); all or nothing with PostgreSQL only (L399) |
-| `create_database`, `create_database_user` | `full` | naming rules of the panel |
-| `delete_database` | `full` | deletes the database and its users |
+| `create_database`, `create_database_user` | `full` | naming rules of the panel; also give a database to a user who no longer has one |
+| `delete_database` | `full` | deletes the database; its users are kept, blocked until they have a database |
 | `set_nodejs_version`, `set_redis` | `full` | version offered by `get_site_info`; Redis of the site enabled or disabled |
 | `update_vhost` | `full` | administrator and site manager only; `{{…}}` placeholders unchanged, paths inside the site, no new target |
 

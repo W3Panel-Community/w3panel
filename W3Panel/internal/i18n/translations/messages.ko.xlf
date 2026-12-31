@@ -9118,6 +9118,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>아무것도 가져오지 않았습니다. 데이터베이스 백업에 실패했습니다.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>새 사용자</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>데이터베이스 사용자</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>데이터베이스 없음</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>삭제된 데이터베이스: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>이 사용자는 데이터베이스가 생길 때까지 차단됩니다.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>이 사용자는 데이터베이스 %name%이(가) 삭제될 때 유지되었습니다. 데이터베이스가 생길 때까지 차단됩니다.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>유지된 사용자는 비밀번호와 권한을 그대로 유지합니다. 삭제된 데이터베이스의 사용자는 같은 이름으로 데이터베이스를 만들면 다시 연결됩니다.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>데이터베이스 %name%와(과) 모든 데이터를 제거하시겠습니까? 이 작업은 되돌릴 수 없습니다. 사용자는 유지되며, 다시 데이터베이스가 생길 때까지 차단됩니다.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

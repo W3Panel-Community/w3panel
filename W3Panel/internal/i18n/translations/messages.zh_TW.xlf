@@ -9118,6 +9118,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>未匯入任何內容：資料庫備份失敗。</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>新使用者</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>資料庫使用者</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>無資料庫</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>已刪除的資料庫：%name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>此使用者在擁有資料庫之前處於鎖定狀態。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>此使用者在其資料庫 %name% 被刪除時予以保留。在擁有資料庫之前處於鎖定狀態。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>保留的使用者會保有其密碼和權限。以相同名稱建立資料庫時，已刪除資料庫的使用者會重新關聯。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>要刪除資料庫 %name% 及其所有資料嗎？此操作無法復原。其使用者將被保留，並在重新擁有資料庫之前處於鎖定狀態。</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

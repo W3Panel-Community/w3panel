@@ -264,8 +264,8 @@ func (s *Service) SetActiveServer(ctx context.Context, id int64) (*ServerRow, *S
 }
 
 // DeleteServer retire un serveur de la configuration (pas du serveur distant). Un serveur
-// actif ou par défaut est ignoré (nil, comme le PHP) ; un serveur portant des bases de sites
-// est refusé (ErrServerInUse).
+// actif ou par défaut est ignoré (nil, comme le PHP) ; un serveur portant des bases de sites,
+// ou des utilisateurs SQL sans base (G-465), est refusé (ErrServerInUse).
 func (s *Service) DeleteServer(ctx context.Context, id int64) (*ServerRow, error) {
 	var deleted *ServerRow
 	err := s.DB.InTx(ctx, func(tx *sql.Tx) error {
@@ -274,7 +274,7 @@ func (s *Service) DeleteServer(ctx context.Context, id int64) (*ServerRow, error
 			return err
 		}
 		var n int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM "database" WHERE database_server_id = ?`, id).Scan(&n); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM "database" WHERE database_server_id = ?1) + (SELECT COUNT(*) FROM w3panel_database_free_user WHERE database_server_id = ?1)`, id).Scan(&n); err != nil {
 			return err
 		}
 		if n > 0 {

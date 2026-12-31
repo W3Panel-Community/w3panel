@@ -9126,6 +9126,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>Semmi sem lett importálva: az adatbázis biztonsági mentése sikertelen volt.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>Új felhasználó</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>Adatbázis-felhasználó</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>Nincs adatbázis</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>Törölt adatbázis: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>Ez a felhasználó le van tiltva, amíg nincs adatbázisa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>Ez a felhasználó megmaradt, amikor a(z) %name% adatbázisa törlődött. Le van tiltva, amíg nincs adatbázisa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>A megtartott felhasználó megőrzi jelszavát és jogosultságait. A törölt adatbázis felhasználói újra hozzárendelődnek, amikor ugyanazon a néven adatbázis jön létre.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>Törli a(z) %name% adatbázist és minden adatát? Ez nem vonható vissza. A felhasználói megmaradnak, letiltva, amíg újra nem lesz adatbázisuk.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

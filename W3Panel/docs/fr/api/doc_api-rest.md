@@ -261,7 +261,7 @@ Les codes `NOTE_NOT_FOUND`, `ACCOUNT_TYPE_DISABLED` et `VARNISH_NOT_CONFIGURED` 
 
 ## Tableau récapitulatif des routes
 
-134 routes, lues dans la spécification générée par `w3panel-api openapi` (`NewAPIServer`, `routes.Register`, module Git compilé). Chemins relatifs à `/api/v1`. Rôle minimal : `administrateur` (`admin`), `gestionnaire` (`site-manager`), `client` (`user`, limité à ses sites). En plus : `GET /api/v1/openapi.json` et `GET /api/docs/` (publics, sans clé).
+136 routes, lues dans la spécification générée par `w3panel-api openapi` (`NewAPIServer`, `routes.Register`, module Git compilé). Chemins relatifs à `/api/v1`. Rôle minimal : `administrateur` (`admin`), `gestionnaire` (`site-manager`), `client` (`user`, limité à ses sites). En plus : `GET /api/v1/openapi.json` et `GET /api/docs/` (publics, sans clé).
 
 | # | Méthode | Chemin (sous `/api/v1`) | Portée | Rôle minimal | Succès | Ressource |
 |---|---|---|---|---|---|---|
@@ -352,53 +352,55 @@ Les codes `NOTE_NOT_FOUND`, `ACCOUNT_TYPE_DISABLED` et `VARNISH_NOT_CONFIGURED` 
 | 85 | POST | `/databases/{database}/users` | `databases:write` | client | 201 | Bases de données |
 | 86 | PUT | `/databases/{database}/users/{user}` | `databases:write` | client | 200 | Bases de données |
 | 87 | DELETE | `/databases/{database}/users/{user}` (`?confirm=`) | `databases:write` | client | 204 | Bases de données |
-| 88 | GET | `/host/database-servers` | `host:read` | administrateur | 200 | Serveur |
-| 89 | GET | `/host/database-servers/{server}/credentials` | `databases:credentials` | administrateur | 200 | Serveur |
-| 90 | GET | `/host/domain` | `host:read` | administrateur | 200 | Serveur |
-| 91 | PUT | `/host/domain` | `host:write` | administrateur | 200, 202 | Serveur |
-| 92 | GET | `/host/events` | `events:read` | administrateur | 200 | Serveur |
-| 93 | GET | `/host/health` | `host:read` | administrateur | 200, 503 | Serveur |
-| 94 | GET | `/host/info` | `host:read` | administrateur | 200 | Serveur |
-| 95 | GET | `/host/logs` | `host:read` | administrateur | 200 | Serveur |
-| 96 | GET | `/host/logs/{unit}` | `host:read` | administrateur | 200 | Serveur |
-| 97 | GET | `/host/metrics` | `host:read` | administrateur | 200 | Serveur |
-| 98 | GET | `/host/notifications` | `host:read` | administrateur | 200 | Serveur |
-| 99 | PATCH | `/host/notifications/{notification}` | `host:write` | administrateur | 200 | Serveur |
-| 100 | GET | `/host/security` | `host:read` | administrateur | 200 | Serveur |
-| 101 | PATCH | `/host/security` | `host:write` | administrateur | 200 | Serveur |
-| 102 | GET | `/host/security/cloudflare-ips` | `host:read` | administrateur | 200 | Serveur |
-| 103 | POST | `/host/security/cloudflare-ips/actions` | `host:write` | administrateur | 200 | Serveur |
-| 104 | GET | `/host/services` | `host:read` | administrateur | 200 | Serveur |
-| 105 | GET | `/host/services/{service}` | `host:read` | administrateur | 200 | Serveur |
-| 106 | POST | `/host/services/{service}/actions` | `host:write` | administrateur | 200 | Serveur |
-| 107 | GET | `/host/site-types` | `sites:read` | gestionnaire | 200 | Serveur |
-| 108 | GET | `/host/site-types/{type}` | `sites:read` | gestionnaire | 200 | Serveur |
-| 109 | GET | `/host/backup-types` | `host:read` | administrateur | 200 | Instantanés et sauvegardes du serveur |
-| 110 | GET | `/host/snapshot-schedule` | `host:read` | administrateur | 200 | Instantanés et sauvegardes du serveur |
-| 111 | PUT | `/host/snapshot-schedule` | `host:write` | administrateur | 200 | Instantanés et sauvegardes du serveur |
-| 112 | GET | `/host/snapshots` | `host:read` | administrateur | 200 | Instantanés et sauvegardes du serveur |
-| 113 | POST | `/host/snapshots` | `host:write` | administrateur | 201, 202 | Instantanés et sauvegardes du serveur |
-| 114 | GET | `/host/snapshots/{snapshot}` | `host:read` | administrateur | 200 | Instantanés et sauvegardes du serveur |
-| 115 | DELETE | `/host/snapshots/{snapshot}` (`?confirm=`) | `snapshots:write` | administrateur | 204 | Instantanés et sauvegardes du serveur |
-| 116 | GET | `/host/vhost-templates` | `host:read` | gestionnaire | 200 | Modèles de vhost |
-| 117 | POST | `/host/vhost-templates` | `vhosts:write` | administrateur | 200, 201 | Modèles de vhost |
-| 118 | GET | `/host/vhost-templates/{name}` | `host:read` | gestionnaire | 200 | Modèles de vhost |
-| 119 | DELETE | `/host/vhost-templates/{name}` (`?confirm=`) | `vhosts:write` | administrateur | 204 | Modèles de vhost |
-| 120 | GET | `/sites/{site}/git` | `git:read` | client | 200 | Git |
-| 121 | DELETE | `/sites/{site}/git` | `git:write` | client | 200 | Git |
-| 122 | PUT | `/sites/{site}/git/branch` | `git:write` | client | 202 | Git |
-| 123 | POST | `/sites/{site}/git/branches` | `git:read` | client | 200 | Git |
-| 124 | POST | `/sites/{site}/git/check` | `git:read` | client | 200 | Git |
-| 125 | PUT | `/sites/{site}/git/commands` | `git:write` | gestionnaire | 200 | Git |
-| 126 | POST | `/sites/{site}/git/connect` | `git:write` | client | 202 | Git |
-| 127 | GET | `/sites/{site}/git/keys` | `git:read` | client | 200 | Git |
-| 128 | POST | `/sites/{site}/git/keys` | `git:write` | client | 201 | Git |
-| 129 | DELETE | `/sites/{site}/git/keys/{id}` | `git:write` | client | 200 | Git |
-| 130 | GET | `/sites/{site}/git/operations` | `git:read` | client | 200 | Git |
-| 131 | GET | `/sites/{site}/git/rollback` | `git:read` | client | 200 | Git |
-| 132 | POST | `/sites/{site}/git/rollback` | `git:write` | client | 202 | Git |
-| 133 | POST | `/sites/{site}/git/test` | `git:write` | client | 200 | Git |
-| 134 | POST | `/sites/{site}/git/update` | `git:write` | client | 202 | Git |
+| 88 | GET | `/sites/{site}/database-users` | `databases:read` | client | 200 | Bases de données |
+| 89 | DELETE | `/sites/{site}/database-users/{user}` (`?confirm=`) | `databases:write` | client | 204 | Bases de données |
+| 90 | GET | `/host/database-servers` | `host:read` | administrateur | 200 | Serveur |
+| 91 | GET | `/host/database-servers/{server}/credentials` | `databases:credentials` | administrateur | 200 | Serveur |
+| 92 | GET | `/host/domain` | `host:read` | administrateur | 200 | Serveur |
+| 93 | PUT | `/host/domain` | `host:write` | administrateur | 200, 202 | Serveur |
+| 94 | GET | `/host/events` | `events:read` | administrateur | 200 | Serveur |
+| 95 | GET | `/host/health` | `host:read` | administrateur | 200, 503 | Serveur |
+| 96 | GET | `/host/info` | `host:read` | administrateur | 200 | Serveur |
+| 97 | GET | `/host/logs` | `host:read` | administrateur | 200 | Serveur |
+| 98 | GET | `/host/logs/{unit}` | `host:read` | administrateur | 200 | Serveur |
+| 99 | GET | `/host/metrics` | `host:read` | administrateur | 200 | Serveur |
+| 100 | GET | `/host/notifications` | `host:read` | administrateur | 200 | Serveur |
+| 101 | PATCH | `/host/notifications/{notification}` | `host:write` | administrateur | 200 | Serveur |
+| 102 | GET | `/host/security` | `host:read` | administrateur | 200 | Serveur |
+| 103 | PATCH | `/host/security` | `host:write` | administrateur | 200 | Serveur |
+| 104 | GET | `/host/security/cloudflare-ips` | `host:read` | administrateur | 200 | Serveur |
+| 105 | POST | `/host/security/cloudflare-ips/actions` | `host:write` | administrateur | 200 | Serveur |
+| 106 | GET | `/host/services` | `host:read` | administrateur | 200 | Serveur |
+| 107 | GET | `/host/services/{service}` | `host:read` | administrateur | 200 | Serveur |
+| 108 | POST | `/host/services/{service}/actions` | `host:write` | administrateur | 200 | Serveur |
+| 109 | GET | `/host/site-types` | `sites:read` | gestionnaire | 200 | Serveur |
+| 110 | GET | `/host/site-types/{type}` | `sites:read` | gestionnaire | 200 | Serveur |
+| 111 | GET | `/host/backup-types` | `host:read` | administrateur | 200 | Instantanés et sauvegardes du serveur |
+| 112 | GET | `/host/snapshot-schedule` | `host:read` | administrateur | 200 | Instantanés et sauvegardes du serveur |
+| 113 | PUT | `/host/snapshot-schedule` | `host:write` | administrateur | 200 | Instantanés et sauvegardes du serveur |
+| 114 | GET | `/host/snapshots` | `host:read` | administrateur | 200 | Instantanés et sauvegardes du serveur |
+| 115 | POST | `/host/snapshots` | `host:write` | administrateur | 201, 202 | Instantanés et sauvegardes du serveur |
+| 116 | GET | `/host/snapshots/{snapshot}` | `host:read` | administrateur | 200 | Instantanés et sauvegardes du serveur |
+| 117 | DELETE | `/host/snapshots/{snapshot}` (`?confirm=`) | `snapshots:write` | administrateur | 204 | Instantanés et sauvegardes du serveur |
+| 118 | GET | `/host/vhost-templates` | `host:read` | gestionnaire | 200 | Modèles de vhost |
+| 119 | POST | `/host/vhost-templates` | `vhosts:write` | administrateur | 200, 201 | Modèles de vhost |
+| 120 | GET | `/host/vhost-templates/{name}` | `host:read` | gestionnaire | 200 | Modèles de vhost |
+| 121 | DELETE | `/host/vhost-templates/{name}` (`?confirm=`) | `vhosts:write` | administrateur | 204 | Modèles de vhost |
+| 122 | GET | `/sites/{site}/git` | `git:read` | client | 200 | Git |
+| 123 | DELETE | `/sites/{site}/git` | `git:write` | client | 200 | Git |
+| 124 | PUT | `/sites/{site}/git/branch` | `git:write` | client | 202 | Git |
+| 125 | POST | `/sites/{site}/git/branches` | `git:read` | client | 200 | Git |
+| 126 | POST | `/sites/{site}/git/check` | `git:read` | client | 200 | Git |
+| 127 | PUT | `/sites/{site}/git/commands` | `git:write` | gestionnaire | 200 | Git |
+| 128 | POST | `/sites/{site}/git/connect` | `git:write` | client | 202 | Git |
+| 129 | GET | `/sites/{site}/git/keys` | `git:read` | client | 200 | Git |
+| 130 | POST | `/sites/{site}/git/keys` | `git:write` | client | 201 | Git |
+| 131 | DELETE | `/sites/{site}/git/keys/{id}` | `git:write` | client | 200 | Git |
+| 132 | GET | `/sites/{site}/git/operations` | `git:read` | client | 200 | Git |
+| 133 | GET | `/sites/{site}/git/rollback` | `git:read` | client | 200 | Git |
+| 134 | POST | `/sites/{site}/git/rollback` | `git:write` | client | 202 | Git |
+| 135 | POST | `/sites/{site}/git/test` | `git:write` | client | 200 | Git |
+| 136 | POST | `/sites/{site}/git/update` | `git:write` | client | 202 | Git |
 
 ## Détail par ressource
 
@@ -662,7 +664,7 @@ Fichier : `users.go`. `{user}` est l'identifiant numérique du compte (`id`), ja
 
 ### Bases de données (`/databases`)
 
-Fichier : `databases.go` ; voir `../modules/doc_bases-sql.md`. `{database}` est le nom de la base, unique sur le serveur. `POST /databases` crée la base et un utilisateur en lecture-écriture sur le serveur actif du moteur demandé (`engine` `mysql` par défaut, ou `postgresql`). Noms de bases et d'utilisateurs : 6 à 12 caractères. Mots de passe SQL : 12 caractères au moins, utilisateur différent de la base. Exports et imports : `file` est un chemin relatif au dossier du compte du site, sans `..`, lu ou écrit sous l'identité de ce compte ; l'import exige `?confirm={database}`. Les opérations qui touchent un serveur SQL demandent le secret applicatif (503 `SECRET_UNAVAILABLE`).
+Fichier : `databases.go` ; voir `../modules/doc_bases-sql.md`. `{database}` est le nom de la base, unique sur le serveur. `POST /databases` crée la base et un utilisateur en lecture-écriture sur le serveur actif du moteur demandé (`engine` `mysql` par défaut, ou `postgresql`). Une base peut avoir plusieurs utilisateurs ; un utilisateur n'a qu'une base. Supprimer une base garde ses utilisateurs, sans droits et bloqués (`GET /sites/{site}/database-users`). Recréée sous le même nom pour le même site, elle les retrouve, et `userName` devient facultatif ; `POST /databases` et `POST /databases/{database}/users` acceptent aussi le nom d'un utilisateur sans base, qui garde son mot de passe si aucun n'est donné. Noms de bases et d'utilisateurs : 6 à 12 caractères. Mots de passe SQL : 12 caractères au moins, utilisateur différent de la base. Exports et imports : `file` est un chemin relatif au dossier du compte du site, sans `..`, lu ou écrit sous l'identité de ce compte ; l'import exige `?confirm={database}`. Les opérations qui touchent un serveur SQL demandent le secret applicatif (503 `SECRET_UNAVAILABLE`).
 
 | Méthode et chemin | Portée | Rôle minimal | Entrée | Succès (`data`) | Codes propres |
 |---|---|---|---|---|---|
@@ -676,13 +678,16 @@ Fichier : `databases.go` ; voir `../modules/doc_bases-sql.md`. `{database}` est 
 | `POST /databases/{database}/users` | `databases:write` | client | corps `NewDatabaseUser` | 201 `DatabaseUser` | `SECRET_UNAVAILABLE`, `DATABASE_NOT_FOUND`, `VALIDATION_FAILED` |
 | `PUT /databases/{database}/users/{user}` | `databases:write` | client | corps `DatabaseUserUpdate` | 200 `DatabaseUser` | `SECRET_UNAVAILABLE`, `DATABASE_NOT_FOUND`, `DATABASE_USER_NOT_FOUND`, `VALIDATION_FAILED` |
 | `DELETE /databases/{database}/users/{user}` | `databases:write` | client | `?confirm={user}` | 204 | `SECRET_UNAVAILABLE`, `DATABASE_NOT_FOUND`, `DATABASE_USER_NOT_FOUND` |
+| `GET /sites/{site}/database-users` | `databases:read` | client | — | 200 `[FreeDatabaseUser]` | `SITE_NOT_FOUND` |
+| `DELETE /sites/{site}/database-users/{user}` | `databases:write` | client | `?confirm={user}` | 204 | `SECRET_UNAVAILABLE`, `SITE_NOT_FOUND`, `DATABASE_USER_NOT_FOUND` |
 
 - **Database** : `engine` (mariadb|mysql|postgresql), `name`, `server`, `site`, `users` (liste de chaînes).
 - **DatabaseUser** : `permissions` (read-write|read-only), `userName`.
 - **DatabaseUserUpdate** : `password`, `permissions` (read-write|read-only).
 - **DumpFile** : `file`.
-- **NewDatabase** : `engine`? (mysql|postgresql), `name`, `site`, `userName`, `userPassword`.
-- **NewDatabaseUser** : `password`, `permissions` (read-write|read-only), `userName`.
+- **FreeDatabaseUser** : `engine` (mariadb|mysql|postgresql), `lastDatabase`, `permissions` (read-write|read-only), `userName`.
+- **NewDatabase** : `engine`? (mysql|postgresql), `name`, `site`, `userName`?, `userPassword`?.
+- **NewDatabaseUser** : `password`?, `permissions` (read-write|read-only), `userName`.
 
 ### Serveur (`/host`)
 

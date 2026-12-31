@@ -41,7 +41,8 @@ func (f *fakeAdmin) DropUser(_ context.Context, u, _ string) error { return f.do
 func (f *fakeAdmin) ReplaceUser(_ context.Context, u, p, perm, d string) error {
 	return f.do("replace user " + u + " " + perm + " " + d + " " + p)
 }
-func (f *fakeAdmin) Close() error { return nil }
+func (f *fakeAdmin) SuspendUser(_ context.Context, u string) error { return f.do("suspend user " + u) }
+func (f *fakeAdmin) Close() error                                  { return nil }
 
 func setup(t *testing.T) (*Service, *fakeAdmin, *mysqladmin.Server) {
 	t.Helper()
@@ -164,7 +165,7 @@ func TestUserLifecycle(t *testing.T) {
 	if err := s.DeleteDatabase(ctx, 1, "shopdb"); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(fa.ops, " | "); got != "drop db shopdb | drop user shopuser" {
+	if got := strings.Join(fa.ops, " | "); got != "drop db shopdb | suspend user shopuser" {
 		t.Fatalf("suppression de base : %s", got)
 	}
 	var n int

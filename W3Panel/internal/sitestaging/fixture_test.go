@@ -247,6 +247,9 @@ func (a admin) DropUser(_ context.Context, u, _ string) error {
 	delete(a.m.users, u)
 	return nil
 }
+func (a admin) SuspendUser(_ context.Context, u string) error {
+	return fmt.Errorf("compte de Staging %s gardé", u)
+}
 func (a admin) ReplaceUser(ctx context.Context, u, p, perm, d string) error {
 	_ = a.DropUser(ctx, u, d)
 	return a.CreateUser(ctx, u, p, perm, d)

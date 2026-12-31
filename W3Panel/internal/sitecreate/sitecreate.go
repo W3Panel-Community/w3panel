@@ -232,7 +232,8 @@ func (c *Creator) checkSiteUser(ctx context.Context, name string, staging bool) 
 		return []string{msgExists}
 	}
 	var one int
-	if err := c.Ops.DB.QueryRowContext(ctx, `SELECT 1 FROM site WHERE user = ? UNION SELECT 1 FROM database_user WHERE lower(user_name) = lower(?)`, name, name).Scan(&one); err == nil {
+	if err := c.Ops.DB.QueryRowContext(ctx, `SELECT 1 FROM site WHERE user = ? UNION SELECT 1 FROM database_user WHERE lower(user_name) = lower(?)
+		UNION SELECT 1 FROM w3panel_database_free_user WHERE lower(user_name) = lower(?)`, name, name, name).Scan(&one); err == nil {
 		return []string{msgExists}
 	}
 	return nil

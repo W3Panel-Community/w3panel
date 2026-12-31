@@ -9122,6 +9122,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>Non è stato importato nulla: il backup del database è fallito.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>Nuovo utente</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>Utente del database</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>Nessun database</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>Database eliminato: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>Questo utente è bloccato finché non ha un database.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>Questo utente è stato conservato quando il suo database %name% è stato eliminato. È bloccato finché non ha un database.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>Un utente conservato mantiene la password e i permessi. Gli utenti di un database eliminato vengono associati di nuovo quando si crea un database con lo stesso nome.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>Eliminare il database %name% e tutti i suoi dati? L'operazione non può essere annullata. I suoi utenti vengono conservati, bloccati finché non hanno di nuovo un database.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

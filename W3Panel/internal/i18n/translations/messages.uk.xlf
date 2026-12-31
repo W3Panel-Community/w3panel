@@ -9118,6 +9118,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>Нічого не імпортовано: не вдалося створити резервну копію бази даних.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>Новий користувач</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>Користувач бази даних</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>Немає бази даних</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>Видалена база даних: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>Цього користувача заблоковано, доки він не має бази даних.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>Цього користувача збережено під час видалення його бази даних %name%. Його заблоковано, доки він не має бази даних.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>Збережений користувач зберігає свій пароль і права. Користувачі видаленої бази даних знову прив'язуються, коли створюється база даних з тією самою назвою.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>Видалити базу даних %name% і всі її дані? Цю дію не можна скасувати. Її користувачі зберігаються й залишаються заблокованими, доки знову не матимуть бази даних.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -96,9 +96,9 @@ Exemple de sortie (`app.DBMigrate`) :
 
 ```sh
 $ runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db migrate
-migration 45 (extmodule) : appliquée
 migration 46 (extmodule_job) : appliquée
 migration 47 (extmodule_job_api) : appliquée
+migration 48 (database_free_user) : appliquée
 module git, migration 4 (publication) : appliquée
 ```
 
@@ -152,6 +152,7 @@ Base déjà à jour : `base à jour`.
 | 45 | `extmodule` | table `w3panel_extmodule` |
 | 46 | `extmodule_job` | tables `w3panel_extmodule_job`, `w3panel_extmodule_site` |
 | 47 | `extmodule_job_api` | colonnes `api_key_id`, `api_key_name`, `secret_names` de `w3panel_extmodule_job` |
+| 48 | `database_free_user` | table `w3panel_database_free_user` (utilisateurs SQL sans base) |
 
 Le commentaire en tête de chaque fichier `internal/store/sql/00NN_*.sql` décrit ses colonnes ; c'est la référence pour le sens exact d'une valeur.
 
@@ -240,6 +241,7 @@ erDiagram
     site ||--o{ database : ""
     database }o--o| database_server : ""
     database ||--o{ database_user : ""
+    site ||--o{ w3panel_database_free_user : ""
     site ||--o{ cron_job : ""
     site ||--o{ w3panel_site_domain : "alias"
     site ||--o| w3panel_site_access : ""
@@ -319,6 +321,7 @@ La clé du compte ACME est dans `config.le_private_key` (PEM chiffré, généré
 | `database_server` | serveurs SQL enregistrés (MariaDB, PostgreSQL) | `is_active`, `is_default` BOOLEAN NN ; `engine`, `version` VARCHAR(64) NN ; `host`, `user_name` VARCHAR(255) NN ; `password` CLOB NN (chiffré) ; `certificate` CLOB ; `port` INTEGER NN ; dates | UNIQUE (`host`, `port`, `user_name`) (migration 5) |
 | `database` | bases d'un site | `site_id` → site (cascade) ; `database_server_id` → database_server (cascade) ; `name` VARCHAR(255) NN ; dates | UNIQUE `name` ; index `site_id`, `database_server_id` |
 | `database_user` | utilisateurs SQL d'une base | `database_id` → database (cascade) ; `user_name` VARCHAR(255) NN ; `password` CLOB NN (chiffré) ; `permissions` VARCHAR(64) NN ; dates | UNIQUE `user_name` ; index `database_id` |
+| `w3panel_database_free_user` | utilisateurs SQL d'un site gardés après la suppression de leur base | `site_id` → site (cascade) ; `database_server_id` → database_server ; `database_name` (base supprimée), `user_name` VARCHAR(255) NN ; `password` CLOB NN (chiffré) ; `permissions` VARCHAR(64) NN ; dates | UNIQUE `user_name` ; index `site_id` |
 
 Détail : [../modules/doc_bases-sql.md](../modules/doc_bases-sql.md).
 
@@ -391,7 +394,7 @@ Chiffrement : `internal/secret` (format Defuse v2, mode mot de passe : PBKDF2-SH
 
 | Donnée | Stockage | Protection |
 |---|---|---|
-| mot de passe des serveurs SQL, des utilisateurs SQL des sites | `database_server.password`, `database_user.password` | chiffré (`databases.Service`) |
+| mot de passe des serveurs SQL, des utilisateurs SQL des sites | `database_server.password`, `database_user.password`, `w3panel_database_free_user.password` | chiffré (`databases.Service`) |
 | mot de passe des comptes ACME-DNS | `w3panel_acmedns_*account.password` | chiffré (`acmedns.Service.Ensure`) |
 | mot de passe SMTP, jetons OAuth, secret du webhook des alertes | `config.w3panel_alerts_settings` (JSON) | champs chiffrés (`internal/alerts`) |
 | secrets de la sauvegarde distante (`secret_access_key`, `service_account`, `password`, `refresh_token`) | `config.remote_backup_*` | chiffrés, préfixe `enc:` (`remotebackup.Service.store`) ; une valeur sans préfixe est lue en clair |

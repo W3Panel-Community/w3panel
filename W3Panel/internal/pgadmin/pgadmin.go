@@ -349,6 +349,19 @@ func (a *Admin) ReplaceUser(ctx context.Context, user, password, perm, database 
 	return a.CreateUser(ctx, user, password, perm, database)
 }
 
+// SuspendUser bloque la connexion de l'utilisateur (G-465) : ses droits et son appartenance au
+// propriétaire de la base sont partis avec elle, et DropDatabase a coupé ses connexions. Rôle
+// absent : rien. Rejouable.
+func (a *Admin) SuspendUser(ctx context.Context, user string) error {
+	if err := checkName(user); err != nil {
+		return err
+	}
+	if ok, err := a.roleExists(ctx, user); err != nil || !ok {
+		return err
+	}
+	return exec(ctx, a.conn, "ALTER ROLE "+ident(user)+" NOLOGIN")
+}
+
 // scramIterations : itérations PBKDF2 de PostgreSQL (scram_iterations, 4096 par défaut).
 const scramIterations = 4096
 

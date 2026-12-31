@@ -106,6 +106,7 @@ func (pageAdmin) CreateDatabase(context.Context, string) error                  
 func (pageAdmin) DropDatabase(context.Context, string) error                        { return nil }
 func (pageAdmin) CreateUser(context.Context, string, string, string, string) error  { return nil }
 func (pageAdmin) DropUser(context.Context, string, string) error                    { return nil }
+func (pageAdmin) SuspendUser(context.Context, string) error                         { return nil }
 func (pageAdmin) ReplaceUser(context.Context, string, string, string, string) error { return nil }
 func (pageAdmin) Close() error                                                      { return nil }
 

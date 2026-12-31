@@ -9118,6 +9118,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>Er is niets geïmporteerd: de back-up van de database is mislukt.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>Nieuwe gebruiker</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>Databasegebruiker</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>Geen database</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>Verwijderde database: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>Deze gebruiker is geblokkeerd totdat hij een database heeft.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>Deze gebruiker is behouden toen zijn database %name% werd verwijderd. Hij is geblokkeerd totdat hij een database heeft.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>Een behouden gebruiker houdt zijn wachtwoord en zijn rechten. De gebruikers van een verwijderde database worden opnieuw gekoppeld wanneer er een database met dezelfde naam wordt aangemaakt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>De database %name% en alle gegevens ervan verwijderen? Dit kan niet ongedaan worden gemaakt. De gebruikers blijven behouden, geblokkeerd totdat ze weer een database hebben.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

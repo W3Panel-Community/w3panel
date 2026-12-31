@@ -106,7 +106,7 @@ func TestModernLayoutContent(t *testing.T) {
 	if !regexp.MustCompile(`href="/site/www.example.test/databases" aria-current="page"`).MatchString(body) {
 		t.Error("onglet Bases non actif")
 	}
-	if !regexp.MustCompile(`<form method="post" action="/site/www.example.test/database/delete/shopdb" class="contents"><input type="hidden" name="_token" value="[^"]+"><button type="submit"[^>]*\sdata-confirm="Delete the database shopdb and all its data\? This cannot be undone." data-confirm-label="Delete"`).MatchString(body) {
+	if !regexp.MustCompile(`<form method="post" action="/site/www.example.test/database/delete/shopdb" class="contents"><input type="hidden" name="_token" value="[^"]+"><button type="submit"[^>]*\sdata-confirm="Delete the database shopdb and all its data\? This cannot be undone. Its users are kept, blocked until they have a database again." data-confirm-label="Delete"`).MatchString(body) {
 		t.Error("suppression de base sans confirmation ou sans jeton")
 	}
 	e.get(t, "/logout")

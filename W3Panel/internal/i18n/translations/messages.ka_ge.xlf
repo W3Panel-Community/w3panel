@@ -9118,6 +9118,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>არაფერი იმპორტირებულა: მონაცემთა ბაზის სარეზერვო ასლის შექმნა ვერ მოხერხდა.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>ახალი მომხმარებელი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>მონაცემთა ბაზის მომხმარებელი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>მონაცემთა ბაზის გარეშე</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>წაშლილი მონაცემთა ბაზა: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>ეს მომხმარებელი დაბლოკილია, სანამ მას მონაცემთა ბაზა არ ექნება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>ეს მომხმარებელი შენარჩუნდა მისი მონაცემთა ბაზის %name% წაშლისას. ის დაბლოკილია, სანამ მას მონაცემთა ბაზა არ ექნება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>შენარჩუნებული მომხმარებელი ინარჩუნებს პაროლსა და უფლებებს. წაშლილი მონაცემთა ბაზის მომხმარებლები ხელახლა დაუკავშირდებიან მას, როცა იმავე სახელით შეიქმნება მონაცემთა ბაზა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>წაიშალოს მონაცემთა ბაზა %name% და მისი ყველა მონაცემი? ამის გაუქმება შეუძლებელია. მისი მომხმარებლები შენარჩუნდება და დაბლოკილი იქნება, სანამ მათ კვლავ არ ექნებათ მონაცემთა ბაზა.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

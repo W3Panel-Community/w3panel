@@ -9,14 +9,17 @@
 <section class="card form-modern">
   <div class="card-header"><h2 class="card-title">{{ t("Edit Database User") }}</h2></div>
   <div class="card-body grid gap-5 sm:grid-cols-2">
+      {% if free %}
+        <p class="text-sm text-gray-500 sm:col-span-2 dark:text-gray-400">{{ t("This user was kept when its database %name% was deleted. It is blocked until it has a database.", {'%name%': lastDatabase}) }}{% if not canAttach %} {{ t("No database found; create a database first.") }}{% endif %}</p>
+      {% endif %}
       {{ field(form.userName) }}
       {{ password(form.password, 'site_database_user_edit_password', false) }}
-      {{ field(form.databaseName) }}
+      {% if free %}{{ field(form.database) }}{% else %}{{ field(form.databaseName) }}{% endif %}
       {{ field(form.permissions) }}
   </div>
   <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
     <a href="{{ path('wpanel_site_databases', {'domainName': site.domainName}) }}" class="btn btn-secondary">{{ t("Back") }}</a>
-    {{ form_widget(form.submit) }}
+    {% if not free or canAttach %}{{ form_widget(form.submit) }}{% endif %}
   </div>
 </section>
 {{ form_end(form) }}

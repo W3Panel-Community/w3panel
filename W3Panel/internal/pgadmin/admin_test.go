@@ -517,6 +517,26 @@ func TestCreateUserCompensation(t *testing.T) {
 	noneMatch(t, f2, "ALTER DEFAULT PRIVILEGES")
 }
 
+// SuspendUser (G-465) : connexion du rôle bloquée ; rôle absent, rien n'est fait ; nom invalide refusé.
+func TestSuspendUser(t *testing.T) {
+	f := newFakePG(t)
+	a := f.open(t)
+	f.reset()
+	if err := a.SuspendUser(ctx, "bad_user"); !errors.Is(err, ErrInvalidName) || len(f.sqls()) != 0 {
+		t.Fatalf("utilisateur invalide : %v", err)
+	}
+	if err := a.SuspendUser(ctx, "ghost"); err != nil {
+		t.Fatalf("rôle absent : %v", err)
+	}
+	sameSQL(t, f.sqls(), []string{qRole})
+	f.roles["shop-rw"] = true
+	f.reset()
+	if err := a.SuspendUser(ctx, "shop-rw"); err != nil {
+		t.Fatal(err)
+	}
+	sameSQL(t, f.sqls(), []string{qRole, `ALTER ROLE "shop-rw" NOLOGIN`})
+}
+
 // DropUser : rôle absent, rien n'est fait ; base donnée et présente, objets rendus au
 // propriétaire dans la base ; base absente, seulement le rôle ; noms invalides refusés.
 func TestDropUser(t *testing.T) {

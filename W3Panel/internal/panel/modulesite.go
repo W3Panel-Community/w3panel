@@ -81,6 +81,19 @@ func (d *siteDatabases) List(ctx context.Context) ([]module.DatabaseInfo, error)
 	return out, nil
 }
 
+func (d *siteDatabases) FreeUsers(ctx context.Context) ([]module.FreeDatabaseUser, error) {
+	list, err := databases.FreeUsers(ctx, d.h.p.DB, d.s.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := []module.FreeDatabaseUser{}
+	for _, u := range list {
+		out = append(out, module.FreeDatabaseUser{DatabaseUser: module.DatabaseUser{Name: u.UserName, ReadOnly: u.Permissions == sqlserver.PermReadOnly},
+			Engine: sqlserver.Family(u.Engine), LastDatabase: u.LastDatabase})
+	}
+	return out, nil
+}
+
 // violations : messages de validation du panneau, en une phrase par champ.
 func violations(v databases.Violations) error {
 	fields := make([]string, 0, len(v))

@@ -11,8 +11,10 @@
   <div class="card-body grid gap-5 sm:grid-cols-2">
       {% if engineChoice %}<div class="sm:col-span-2">{{ field(form.engine) }}</div>{% endif %}
       <div class="sm:col-span-2">{{ field(form.name) }}</div>
-      {{ field(form.userName) }}
-      {{ password(form.userPassword, 'site_database_userPassword') }}
+      {#- Utilisateurs sans base du site (G-465). -#}
+      {% if freeUsers %}<div class="sm:col-span-2">{{ fieldHelp(form.existingUser, t("A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.")) }}</div>{% endif %}
+      <div{% if freeUsers %} data-show-when="site_database_existingUser" data-show-values="{{ newDatabaseUser }}"{% endif %}>{{ field(form.userName) }}</div>
+      <div{% if freeUsers %} data-show-when="site_database_existingUser" data-show-values="{{ newDatabaseUser }}"{% endif %}>{{ password(form.userPassword, 'site_database_userPassword') }}</div>
       {#- Interclassement : MySQL/MariaDB seulement (masqué quand PostgreSQL est choisi). -#}
       <div class="sm:col-span-2"{% if engineChoice %} data-show-when="site_database_engine" data-show-values="mysql"{% endif %}>{{ fieldHelp(form.collation, t("Server default: the collation set on the database server (utf8mb4_uca1400_ai_ci on MariaDB 11). utf8mb4_unicode_ci suits most applications, WordPress included. utf8mb4_0900_ai_ci exists on MySQL 8 only.")) }}</div>
   </div>

@@ -47,14 +47,22 @@ type NewDatabase struct {
 	Site         string `json:"site" doc:"domaine du site"`
 	Name         string `json:"name"`
 	Engine       string `json:"engine,omitempty" enum:"mysql,postgresql" doc:"famille du moteur (défaut : mysql, c'est-à-dire MySQL ou MariaDB) ; postgresql exige un serveur PostgreSQL actif"`
-	UserName     string `json:"userName" doc:"utilisateur SQL créé avec la base, en lecture-écriture ; différent du nom de la base"`
-	UserPassword string `json:"userPassword" doc:"12 caractères au moins"`
+	UserName     string `json:"userName,omitempty" doc:"utilisateur SQL créé avec la base, en lecture-écriture, différent du nom de la base ; ou utilisateur sans base du site, qui garde ses droits. Facultatif si la base reprend le nom d'une base supprimée du site : elle retrouve ses utilisateurs"`
+	UserPassword string `json:"userPassword,omitempty" doc:"12 caractères au moins ; vide : un utilisateur sans base garde son mot de passe"`
+}
+
+// FreeDatabaseUser : utilisateur SQL gardé après la suppression de sa base (G-465).
+type FreeDatabaseUser struct {
+	UserName     string `json:"userName"`
+	Permissions  string `json:"permissions" enum:"read-write,read-only"`
+	Engine       string `json:"engine" enum:"mariadb,mysql,postgresql"`
+	LastDatabase string `json:"lastDatabase" doc:"nom de la base supprimée ; recréée sous ce nom pour le même site, elle retrouve l'utilisateur"`
 }
 
 // NewDatabaseUser : POST /databases/{database}/users.
 type NewDatabaseUser struct {
-	UserName    string `json:"userName"`
-	Password    string `json:"password" doc:"12 caractères au moins"`
+	UserName    string `json:"userName" doc:"nouvel utilisateur, ou utilisateur sans base du site (GET /sites/{site}/database-users), alors rattaché à la base"`
+	Password    string `json:"password,omitempty" doc:"12 caractères au moins ; vide : un utilisateur sans base garde son mot de passe"`
 	Permissions string `json:"permissions" enum:"read-write,read-only"`
 }
 
@@ -265,7 +273,7 @@ func registerDatabases(s *api.Server, d *Deps) {
 				return databaseView(*e), nil
 			}},
 		api.Route{Method: "DELETE", Path: "/databases/{database}", Access: api.AccessUser, Tag: tag, Summary: "Supprimer une base", Scope: apikey.ScopeDatabasesWrite, Confirm: "database",
-			Description: "Équivalent de `wpanelctl db:delete --force` : base et ses utilisateurs SQL. Réponse 204, sans corps.", Status: 204, Errors: []string{"SECRET_UNAVAILABLE", "DATABASE_NOT_FOUND"},
+			Description: "Équivalent de `wpanelctl db:delete --force`. Les utilisateurs SQL de la base sont gardés, sans aucun droit et bloqués tant qu'ils n'ont pas de base : `GET /sites/{site}/database-users`. Réponse 204, sans corps.", Status: 204, Errors: []string{"SECRET_UNAVAILABLE", "DATABASE_NOT_FOUND"},
 			Handle: func(c *api.Ctx) (any, error) {
 				svc, err := d.databaseService()
 				if err != nil {
@@ -293,7 +301,8 @@ func registerDatabases(s *api.Server, d *Deps) {
 				return databaseUsersView(*e), nil
 			}},
 		api.Route{Method: "POST", Path: "/databases/{database}/users", Access: api.AccessUser, Tag: tag, Summary: "Ajouter un utilisateur SQL", Scope: apikey.ScopeDatabasesWrite,
-			Request: NewDatabaseUser{}, Response: DatabaseUser{}, Status: 201, Errors: []string{"SECRET_UNAVAILABLE", "DATABASE_NOT_FOUND", "VALIDATION_FAILED"},
+			Description: "Une base peut avoir plusieurs utilisateurs ; un utilisateur n'a qu'une base.",
+			Request:     NewDatabaseUser{}, Response: DatabaseUser{}, Status: 201, Errors: []string{"SECRET_UNAVAILABLE", "DATABASE_NOT_FOUND", "VALIDATION_FAILED"},
 			Handle: func(c *api.Ctx) (any, error) {
 				var in NewDatabaseUser
 				if err := c.Decode(&in); err != nil {
@@ -378,6 +387,50 @@ func registerDatabases(s *api.Server, d *Deps) {
 					return nil, err
 				}
 				d.audit(ctx, c, "SITE_DATABASE_USER_DELETE", map[string]any{"site": e.Domain, "database": e.Name, "databaseUserName": u.UserName})
+				return nil, nil
+			}},
+		api.Route{Method: "GET", Path: "/sites/{site}/database-users", Access: api.AccessUser, Tag: tag, Summary: "Utilisateurs SQL sans base d'un site", Scope: apikey.ScopeDatabasesRead,
+			Description: "Utilisateurs gardés après la suppression de leur base, par nom ; jamais de mot de passe. Pour leur rendre une base : `POST /databases` ou `POST /databases/{database}/users`.",
+			Response:    []FreeDatabaseUser{}, Errors: []string{"SITE_NOT_FOUND"},
+			Handle: func(c *api.Ctx) (any, error) {
+				ctx := c.R.Context()
+				st, err := d.loadSite(ctx, c.Param("site"))
+				if err != nil {
+					return nil, err
+				}
+				list, err := databases.FreeUsers(ctx, d.PanelDB, st.ID)
+				if err != nil {
+					return nil, err
+				}
+				out := []FreeDatabaseUser{}
+				for _, u := range list {
+					out = append(out, FreeDatabaseUser{UserName: u.UserName, Permissions: permView(u.Permissions), Engine: strings.ToLower(u.Engine), LastDatabase: u.LastDatabase})
+				}
+				return out, nil
+			}},
+		api.Route{Method: "DELETE", Path: "/sites/{site}/database-users/{user}", Access: api.AccessUser, Tag: tag, Summary: "Supprimer un utilisateur SQL sans base", Scope: apikey.ScopeDatabasesWrite, Confirm: "user",
+			Description: "Réponse 204, sans corps. Un utilisateur qui a une base se supprime par `DELETE /databases/{database}/users/{user}`.", Status: 204, Errors: []string{"SECRET_UNAVAILABLE", "SITE_NOT_FOUND", "DATABASE_USER_NOT_FOUND"},
+			Handle: func(c *api.Ctx) (any, error) {
+				svc, err := d.databaseService()
+				if err != nil {
+					return nil, err
+				}
+				ctx := c.R.Context()
+				st, err := d.loadSite(ctx, c.Param("site"))
+				if err != nil {
+					return nil, err
+				}
+				name := c.Param("user")
+				if _, err = svc.FreeUser(ctx, st.ID, name); err == nil {
+					err = svc.DeleteUser(ctx, st.ID, name)
+				}
+				if errors.Is(err, databases.ErrNotFound) {
+					return nil, api.NotFound("DATABASE_USER_NOT_FOUND", "utilisateur SQL sans base inconnu pour ce site : "+name)
+				}
+				if err != nil {
+					return nil, err
+				}
+				d.audit(ctx, c, "SITE_DATABASE_USER_DELETE", map[string]any{"site": st.DomainName, "databaseUserName": name})
 				return nil, nil
 			}},
 		api.Route{Method: "POST", Path: "/databases/{database}/exports", Access: api.AccessUser, Tag: tag, Summary: "Exporter une base (tâche)", Scope: apikey.ScopeDatabasesWrite,

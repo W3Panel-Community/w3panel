@@ -395,7 +395,7 @@ Un jeton créé avant la migration 4 garde son accès : `read` s'il était en le
 |---|---|---|
 | `list_files`, `get_file_info` | `read` | contenu direct d'un dossier (1 000 entrées au plus) ; type, taille, date, droits |
 | `read_file`, `download_file` | `read` | fichier texte UTF-8, ou tout fichier en base64 ; 8 Mio au plus |
-| `list_databases` | `read` | bases, moteur, utilisateurs ; jamais les mots de passe |
+| `list_databases` | `read` | bases, moteur, utilisateurs, et utilisateurs sans base ; jamais les mots de passe |
 | `query_database` | `read` | une instruction de lecture, compte temporaire en lecture ; 500 lignes et 1 Mio au plus |
 | `read_logs` | `read` | dernières lignes des journaux nginx ou PHP-FPM (100 par défaut) |
 | `get_site_info` | `read` | type, domaines, versions de PHP, Node.js et Python, Redis |
@@ -405,8 +405,8 @@ Un jeton créé avant la migration 4 garde son accès : `read` s'il était en le
 | `change_permissions` | `write` | droits d'une seule entrée, à la baisse seulement |
 | `execute_sql` | `write` | `INSERT`, `UPDATE`, `DELETE` ; tout ou rien |
 | `change_tables` | `full` | tables et index (`CREATE`, `ALTER`, `TRUNCATE`, `DROP`…) ; tout ou rien avec PostgreSQL seulement (L399) |
-| `create_database`, `create_database_user` | `full` | règles de nommage du panneau |
-| `delete_database` | `full` | supprime la base et ses utilisateurs |
+| `create_database`, `create_database_user` | `full` | règles de nommage du panneau ; rendent aussi une base à un utilisateur qui n'en a plus |
+| `delete_database` | `full` | supprime la base ; ses utilisateurs sont gardés, bloqués tant qu'ils n'ont pas de base |
 | `set_nodejs_version`, `set_redis` | `full` | version proposée par `get_site_info` ; Redis du site activé ou désactivé |
 | `update_vhost` | `full` | administrateur et gestionnaire seulement ; repères `{{…}}` inchangés, chemins dans le site, aucune nouvelle cible |
 

@@ -85,6 +85,22 @@ func actionErr(err error, path string) error {
 	return &ToolError{Code: module.ActionFailed, Message: "The operation failed.", Path: path}
 }
 
+// permissionName : droits d'un utilisateur SQL, comme dans l'API.
+func permissionName(u module.DatabaseUser) string {
+	if u.ReadOnly {
+		return "read-only"
+	}
+	return "read-write"
+}
+
+// value : argument facultatif, vide s'il est absent.
+func value(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
 func str(desc string) map[string]any { return map[string]any{"type": "string", "description": desc} }
 
 func withDatabases(fn func(ctx context.Context, c *Client, d module.SiteDatabases, raw json.RawMessage) (string, string, error)) func(context.Context, *Client, json.RawMessage) (string, string, error) {
@@ -123,7 +139,7 @@ func (c *Client) audit(name string, data map[string]any) {
 func siteTools() []Tool {
 	db := str("Name of a database of the site (see list_databases).")
 	return []Tool{
-		{Name: "list_databases", ReadOnly: true, Description: "List the databases of the site with their engine (mysql or postgresql) and their users (never their passwords).",
+		{Name: "list_databases", ReadOnly: true, Description: "List the databases of the site with their engine (mysql or postgresql) and their users (never their passwords), and the users without a database: they are kept when their database is deleted, and blocked until they have a database again.",
 			InputSchema: schema(nil, map[string]any{}),
 			Handle: withDatabases(func(ctx context.Context, c *Client, d module.SiteDatabases, raw json.RawMessage) (string, string, error) {
 				list, err := d.List(ctx)
@@ -134,54 +150,61 @@ func siteTools() []Tool {
 				for _, i := range list {
 					users := []any{}
 					for _, u := range i.Users {
-						perm := "read-write"
-						if u.ReadOnly {
-							perm = "read-only"
-						}
-						users = append(users, map[string]any{"name": u.Name, "permissions": perm})
+						users = append(users, map[string]any{"name": u.Name, "permissions": permissionName(u)})
 					}
 					out = append(out, map[string]any{"name": i.Name, "engine": i.Engine, "users": users})
 				}
-				return asJSON(map[string]any{"databases": out}), "", nil
+				free, err := d.FreeUsers(ctx)
+				if err != nil {
+					return "", "", actionErr(err, "")
+				}
+				without := []any{}
+				for _, u := range free {
+					without = append(without, map[string]any{"name": u.Name, "permissions": permissionName(u.DatabaseUser), "engine": u.Engine, "deleted_database": u.LastDatabase})
+				}
+				return asJSON(map[string]any{"databases": out, "users_without_database": without}), "", nil
 			})},
-		{Name: "create_database", Description: "Create a database for the site with its first user, who gets read and write access. Names follow the rules of the panel (6 to 12 characters: letters, digits, \"-\"). PostgreSQL is available only when the server has an active PostgreSQL server.",
-			InputSchema: schema([]string{"name", "user", "password"}, map[string]any{
+		{Name: "create_database", Description: "Create a database for the site with its first user, who gets read and write access. Names follow the rules of the panel (6 to 12 characters: letters, digits, \"-\"). PostgreSQL is available only when the server has an active PostgreSQL server. A database created under the name of a deleted database of the site gets its kept users back, with their passwords and permissions: user and password can then be omitted.",
+			InputSchema: schema([]string{"name"}, map[string]any{
 				"name":      str("Name of the new database."),
-				"user":      str("Name of the new database user."),
-				"password":  str("Password of the new database user (rules of the panel)."),
+				"user":      str("Name of the new database user, or of a user without a database (see list_databases), who keeps its permissions."),
+				"password":  str("Password of the database user (rules of the panel); a user without a database keeps its password when it is omitted."),
 				"engine":    map[string]any{"type": "string", "enum": []string{"mysql", "postgresql"}, "description": "Engine; default: mysql (MySQL or MariaDB)."},
 				"collation": str("Collation, MySQL and MariaDB only, for example utf8mb4_unicode_ci; default: the collation of the server."),
 			}),
 			Handle: withDatabases(func(ctx context.Context, c *Client, d module.SiteDatabases, raw json.RawMessage) (string, string, error) {
-				a, err := siteArgsOf(raw, "name", "user", "password")
+				a, err := siteArgsOf(raw, "name")
 				if err != nil {
 					return "", "", err
 				}
 				name := truncate(*a.Name, maxName)
-				if err := d.Create(ctx, module.NewDatabase{Name: *a.Name, Engine: a.Engine, Collation: a.Collation, User: *a.User, Password: *a.Password}); err != nil {
+				if err := d.Create(ctx, module.NewDatabase{Name: *a.Name, Engine: a.Engine, Collation: a.Collation, User: value(a.User), Password: value(a.Password)}); err != nil {
 					return "", name, actionErr(err, name)
 				}
 				engine := a.Engine
 				if engine == "" {
 					engine = "mysql"
 				}
-				c.audit("SITE_DATABASE_ADD", map[string]any{"database": *a.Name, "databaseUserName": *a.User, "engine": engine, "collation": a.Collation})
-				return fmt.Sprintf("Database %s created with the user %s (read and write).", *a.Name, *a.User), name, nil
+				c.audit("SITE_DATABASE_ADD", map[string]any{"database": *a.Name, "databaseUserName": value(a.User), "engine": engine, "collation": a.Collation})
+				if value(a.User) == "" {
+					return fmt.Sprintf("Database %s created; it has its kept users back.", *a.Name), name, nil
+				}
+				return fmt.Sprintf("Database %s created with the user %s.", *a.Name, *a.User), name, nil
 			})},
-		{Name: "create_database_user", Description: "Create a user for a database of the site, with read and write access or read-only access. Names and passwords follow the rules of the panel.",
-			InputSchema: schema([]string{"database", "user", "password"}, map[string]any{
+		{Name: "create_database_user", Description: "Create a user for a database of the site, with read and write access or read-only access, or attach a user without a database (see list_databases) to it. A user has one database at most; a database can have several users. Names and passwords follow the rules of the panel.",
+			InputSchema: schema([]string{"database", "user"}, map[string]any{
 				"database":  db,
-				"user":      str("Name of the new database user."),
-				"password":  str("Password of the new database user (rules of the panel)."),
+				"user":      str("Name of the new database user, or of a user without a database."),
+				"password":  str("Password of the database user (rules of the panel); a user without a database keeps its password when it is omitted."),
 				"read_only": map[string]any{"type": "boolean", "description": "Read-only access; default: read and write."},
 			}),
 			Handle: withDatabases(func(ctx context.Context, c *Client, d module.SiteDatabases, raw json.RawMessage) (string, string, error) {
-				a, err := siteArgsOf(raw, "database", "user", "password")
+				a, err := siteArgsOf(raw, "database", "user")
 				if err != nil {
 					return "", "", err
 				}
 				logged := truncate(*a.Database, maxName) + " / " + truncate(*a.User, maxName)
-				if err := d.CreateUser(ctx, *a.Database, *a.User, *a.Password, a.ReadOnly); err != nil {
+				if err := d.CreateUser(ctx, *a.Database, *a.User, value(a.Password), a.ReadOnly); err != nil {
 					return "", logged, actionErr(err, logged)
 				}
 				perm := "rw"
@@ -189,7 +212,7 @@ func siteTools() []Tool {
 					perm = "ro"
 				}
 				c.audit("SITE_DATABASE_USER_ADD", map[string]any{"database": *a.Database, "databaseUserName": *a.User, "permissions": perm})
-				return fmt.Sprintf("User %s created for the database %s.", *a.User, *a.Database), logged, nil
+				return fmt.Sprintf("User %s now has access to the database %s.", *a.User, *a.Database), logged, nil
 			})},
 		{Name: "query_database", ReadOnly: true, Description: fmt.Sprintf("Run one read statement (SELECT, SHOW, EXPLAIN…) on a database of the site and return the rows as JSON (at most %d rows and 1 MiB). It runs with a temporary account that can only read this database.", maxQueryRows),
 			InputSchema: schema([]string{"database", "sql"}, map[string]any{"database": db, "sql": str("One SQL statement.")}),
@@ -253,7 +276,7 @@ func siteTools() []Tool {
 				}
 				return "Done. Backup made before the change: " + backup, name, nil
 			})},
-		{Name: "delete_database", Description: "Delete a database of the site and its users. The database is backed up first; if the backup fails, nothing is deleted.",
+		{Name: "delete_database", Description: "Delete a database of the site. Its users are kept, without any right and blocked until they have a database again. The database is backed up first; if the backup fails, nothing is deleted.",
 			InputSchema: schema([]string{"database"}, map[string]any{"database": db}),
 			Handle: withDatabases(func(ctx context.Context, c *Client, d module.SiteDatabases, raw json.RawMessage) (string, string, error) {
 				a, err := siteArgsOf(raw, "database")

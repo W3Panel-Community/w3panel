@@ -9118,6 +9118,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>Không có gì được nhập: sao lưu cơ sở dữ liệu thất bại.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>Người dùng mới</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>Người dùng cơ sở dữ liệu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>Không có cơ sở dữ liệu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>Cơ sở dữ liệu đã xóa: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>Người dùng này bị chặn cho đến khi có cơ sở dữ liệu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>Người dùng này được giữ lại khi cơ sở dữ liệu %name% của họ bị xóa. Người dùng này bị chặn cho đến khi có cơ sở dữ liệu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>Người dùng được giữ lại vẫn giữ mật khẩu và quyền của mình. Người dùng của cơ sở dữ liệu đã xóa được gắn lại khi một cơ sở dữ liệu được tạo với cùng tên.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>Xóa cơ sở dữ liệu %name% và toàn bộ dữ liệu của nó? Hành động này không thể hoàn tác. Người dùng của nó được giữ lại, bị chặn cho đến khi có lại cơ sở dữ liệu.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

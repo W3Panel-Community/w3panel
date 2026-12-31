@@ -151,8 +151,8 @@ wpanelctl site:add:php --domainName=www.example.com --siteUser=exshop --phpVersi
 
 | Commande | Profils | Options | Effet |
 |---|---|---|---|
-| `db:add` | root | `--domainName`, `--databaseName`, `--databaseUserName`, `--databaseUserPassword` (obl.), `--engine` [=mysql] | base et utilisateur d'un site |
-| `db:delete` | root | `--databaseName` (obl.), `--force` | supprime la base et ses utilisateurs |
+| `db:add` | root | `--domainName`, `--databaseName` (obl.), `--databaseUserName`, `--databaseUserPassword`, `--engine` [=mysql] | base et utilisateur d'un site ; sans utilisateur seulement pour recréer une base supprimée du site, qui retrouve les siens |
+| `db:delete` | root | `--databaseName` (obl.), `--force` | supprime la base ; ses utilisateurs sont gardés, bloqués tant qu'ils n'ont pas de base |
 | `db:show:master-credentials` | root | — | identifiants maîtres du serveur SQL |
 | `db:export` | root, user | `--databaseName`, `--file` (obl.) | dump écrit sous l'identité du compte du site (profil `user` : base de son site seulement) |
 | `db:import` | root, user | `--databaseName`, `--file` (obl.) | import d'un dump lu sous cette identité |

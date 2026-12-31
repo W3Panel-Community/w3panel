@@ -9122,6 +9122,38 @@
                 <source>Nothing was imported: the backup of the database failed.</source>
                 <target>Mitään ei tuotu: tietokannan varmuuskopiointi epäonnistui.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g465-001">
+                <source>New user</source>
+                <target>Uusi käyttäjä</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-002">
+                <source>Database User</source>
+                <target>Tietokannan käyttäjä</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-003">
+                <source>No database</source>
+                <target>Ei tietokantaa</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-004">
+                <source>Deleted database: %name%</source>
+                <target>Poistettu tietokanta: %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-005">
+                <source>This user is blocked until it has a database.</source>
+                <target>Tämä käyttäjä on estetty, kunnes sillä on tietokanta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-006">
+                <source>This user was kept when its database %name% was deleted. It is blocked until it has a database.</source>
+                <target>Tämä käyttäjä säilytettiin, kun sen tietokanta %name% poistettiin. Se on estetty, kunnes sillä on tietokanta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-007">
+                <source>A kept user keeps its password and its permissions. The users of a deleted database are attached again when a database is created under the same name.</source>
+                <target>Säilytetty käyttäjä pitää salasanansa ja oikeutensa. Poistetun tietokannan käyttäjät liitetään takaisin, kun samanniminen tietokanta luodaan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g465-008">
+                <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
+                <target>Poistetaanko tietokanta %name% ja kaikki sen tiedot? Tätä ei voi perua. Sen käyttäjät säilytetään estettyinä, kunnes heillä on taas tietokanta.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

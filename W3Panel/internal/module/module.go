@@ -429,8 +429,18 @@ type DatabaseInfo struct {
 	Users  []DatabaseUser
 }
 
+// FreeDatabaseUser : utilisateur SQL gardé après la suppression de sa base (G-465), bloqué tant
+// qu'il n'en a pas d'autre.
+type FreeDatabaseUser struct {
+	DatabaseUser
+	Engine       string // « mysql » ou « postgresql »
+	LastDatabase string // base supprimée
+}
+
 // NewDatabase : base à créer, avec son premier utilisateur en lecture-écriture (comme le
-// panneau). Engine vide : MySQL/MariaDB. Collation : MySQL/MariaDB seulement, vide = défaut.
+// panneau). User : aussi un utilisateur sans base du site, Password vide gardant son mot de passe ;
+// User et Password vides : une base recréée sous le nom d'une base supprimée retrouve ses
+// utilisateurs. Engine vide : MySQL/MariaDB. Collation : MySQL/MariaDB seulement, vide = défaut.
 type NewDatabase struct {
 	Name, Engine, Collation string
 	User, Password          string
@@ -447,7 +457,10 @@ type QueryResult struct {
 // suivent les règles du panneau. Erreurs : *ActionError.
 type SiteDatabases interface {
 	List(ctx context.Context) ([]DatabaseInfo, error)
+	// FreeUsers : utilisateurs SQL du site qui n'ont plus de base.
+	FreeUsers(ctx context.Context) ([]FreeDatabaseUser, error)
 	Create(ctx context.Context, in NewDatabase) error
+	// CreateUser : nouvel utilisateur, ou utilisateur sans base rattaché (password vide : gardé).
 	CreateUser(ctx context.Context, database, user, password string, readOnly bool) error
 	// Query : une instruction, sous un compte temporaire qui n'a que SELECT sur la base.
 	Query(ctx context.Context, database, query string, maxRows, maxBytes int) (QueryResult, error)
@@ -460,7 +473,7 @@ type SiteDatabases interface {
 	// supprimer les tables et les index de la base (G-462). PostgreSQL : une seule transaction ;
 	// MySQL et MariaDB : ce qui précède une instruction en échec reste fait.
 	ChangeTables(ctx context.Context, database, statements string) (backup string, err error)
-	// Delete : sauvegarde de la base, puis suppression avec ses utilisateurs.
+	// Delete : sauvegarde de la base, puis suppression ; ses utilisateurs restent, sans base.
 	Delete(ctx context.Context, database string) (backup string, err error)
 }
 

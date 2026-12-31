@@ -96,9 +96,9 @@ Sample output (`app.DBMigrate`):
 
 ```sh
 $ runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db migrate
-migration 45 (extmodule) : appliquée
 migration 46 (extmodule_job) : appliquée
 migration 47 (extmodule_job_api) : appliquée
+migration 48 (database_free_user) : appliquée
 module git, migration 4 (publication) : appliquée
 ```
 
@@ -152,6 +152,7 @@ Database already up to date: `base à jour`.
 | 45 | `extmodule` | `w3panel_extmodule` table |
 | 46 | `extmodule_job` | `w3panel_extmodule_job` and `w3panel_extmodule_site` tables |
 | 47 | `extmodule_job_api` | `api_key_id`, `api_key_name`, `secret_names` columns of `w3panel_extmodule_job` |
+| 48 | `database_free_user` | `w3panel_database_free_user` table (SQL users without a database) |
 
 The comment at the top of each `internal/store/sql/00NN_*.sql` file describes its columns; it is the reference for the exact meaning of a value.
 
@@ -240,6 +241,7 @@ erDiagram
     site ||--o{ database : ""
     database }o--o| database_server : ""
     database ||--o{ database_user : ""
+    site ||--o{ w3panel_database_free_user : ""
     site ||--o{ cron_job : ""
     site ||--o{ w3panel_site_domain : "alias"
     site ||--o| w3panel_site_access : ""
@@ -319,6 +321,7 @@ The ACME account key is in `config.le_private_key` (encrypted PEM, generated at 
 | `database_server` | registered SQL servers (MariaDB, PostgreSQL) | `is_active`, `is_default` BOOLEAN NN; `engine`, `version` VARCHAR(64) NN; `host`, `user_name` VARCHAR(255) NN; `password` CLOB NN (encrypted); `certificate` CLOB; `port` INTEGER NN; dates | UNIQUE (`host`, `port`, `user_name`) (migration 5) |
 | `database` | a site's databases | `site_id` → site (cascade); `database_server_id` → database_server (cascade); `name` VARCHAR(255) NN; dates | UNIQUE `name`; index `site_id`, `database_server_id` |
 | `database_user` | SQL users of a database | `database_id` → database (cascade); `user_name` VARCHAR(255) NN; `password` CLOB NN (encrypted); `permissions` VARCHAR(64) NN; dates | UNIQUE `user_name`; index `database_id` |
+| `w3panel_database_free_user` | SQL users of a site kept after the deletion of their database | `site_id` → site (cascade); `database_server_id` → database_server; `database_name` (deleted database), `user_name` VARCHAR(255) NN; `password` CLOB NN (encrypted); `permissions` VARCHAR(64) NN; dates | UNIQUE `user_name`; index `site_id` |
 
 Details: [../modules/sql-databases.md](../modules/sql-databases.md).
 
@@ -391,7 +394,7 @@ Encryption: `internal/secret` (Defuse v2 format, password mode: PBKDF2-SHA256 10
 
 | Data | Storage | Protection |
 |---|---|---|
-| password of the SQL servers, of the sites' SQL users | `database_server.password`, `database_user.password` | encrypted (`databases.Service`) |
+| password of the SQL servers, of the sites' SQL users | `database_server.password`, `database_user.password`, `w3panel_database_free_user.password` | encrypted (`databases.Service`) |
 | password of the ACME-DNS accounts | `w3panel_acmedns_*account.password` | encrypted (`acmedns.Service.Ensure`) |
 | SMTP password, OAuth tokens, alert webhook secret | `config.w3panel_alerts_settings` (JSON) | encrypted fields (`internal/alerts`) |
 | remote backup secrets (`secret_access_key`, `service_account`, `password`, `refresh_token`) | `config.remote_backup_*` | encrypted, `enc:` prefix (`remotebackup.Service.store`); a value without the prefix is read as plain text |

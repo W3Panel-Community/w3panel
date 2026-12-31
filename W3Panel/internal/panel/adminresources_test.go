@@ -324,6 +324,7 @@ func (a *connLimitAdmin) CreateUser(context.Context, string, string, string, str
 	return nil
 }
 func (a *connLimitAdmin) DropUser(context.Context, string, string) error { return nil }
+func (a *connLimitAdmin) SuspendUser(context.Context, string) error      { return nil }
 func (a *connLimitAdmin) ReplaceUser(context.Context, string, string, string, string) error {
 	return nil
 }

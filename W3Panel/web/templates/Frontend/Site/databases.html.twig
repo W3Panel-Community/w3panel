@@ -45,7 +45,7 @@
             </td>
             <td class="text-end">
               <form method="post" action="{{ path('wpanel_site_database_delete', {'domainName': site.domainName, 'databaseName': database.name}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('database-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ database.name }}"
-                data-confirm="{{ t("Delete the database %name% and all its data? This cannot be undone.", {'%name%': database.name}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+                data-confirm="{% if database.keepsUsers %}{{ t("Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.", {'%name%': database.name}) }}{% else %}{{ t("Delete the database %name% and all its data? This cannot be undone.", {'%name%': database.name}) }}{% endif %}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
             </td>
           </tr>
         {% endfor %}
@@ -83,14 +83,17 @@
   {% endif %}
 </section>
 
-{#- Utilisateurs SQL : seulement quand le site a une base MariaDB ou PostgreSQL (G-424). -#}
-{% if databases|length %}
+{#- Utilisateurs SQL : seulement quand le site a une base MariaDB ou PostgreSQL (G-424), ou des
+    utilisateurs gardés après la suppression de leur base (G-465). -#}
+{% if databases|length or freeDatabaseUsers|length %}
 <section class="card overflow-hidden">
   <div class="card-header">
     <h2 class="card-title">{{ t("Database Users") }}</h2>
-    <a href="{{ path('wpanel_site_database_user_new', {'domainName': site.domainName}) }}" class="btn btn-secondary"{% if addUserForm %} data-dialog-open="database-user-dialog"{% endif %}>{{ icon('plus', 'size-4') }}{{ t("Add Database User") }}</a>
+    {% if databases|length %}
+      <a href="{{ path('wpanel_site_database_user_new', {'domainName': site.domainName}) }}" class="btn btn-secondary"{% if addUserForm %} data-dialog-open="database-user-dialog"{% endif %}>{{ icon('plus', 'size-4') }}{{ t("Add Database User") }}</a>
+    {% endif %}
   </div>
-  {% if numberOfDatabaseUsers or sqliteBases|length %}
+  {% if numberOfDatabaseUsers or freeDatabaseUsers|length or sqliteBases|length %}
     <div class="overflow-x-auto">
       <table class="table-modern">
         <thead>
@@ -126,6 +129,29 @@
               </td>
             </tr>
           {% endfor %}
+        {% endfor %}
+        {% for databaseUser in freeDatabaseUsers %}
+          <tr>
+            <td>
+              <a class="link" href="{{ path('wpanel_site_database_user_edit', {'domainName': site.domainName, 'databaseUserName': databaseUser.userName}) }}">{{ databaseUser.userName }}</a>
+            </td>
+            <td>
+              <span class="badge badge-gray" title="{{ t("This user is blocked until it has a database.") }}">{{ t("No database") }}</span>
+              <span class="ms-1 text-xs text-gray-500 dark:text-gray-400">{{ t("Deleted database: %name%", {'%name%': databaseUser.lastDatabase}) }}</span>
+            </td>
+            <td>
+              {% if databaseUser.permissions == constant('App\\Entity\\DatabaseUser::PERMISSIONS_READ_WRITE') %}
+                <span class="badge badge-green">{{ t("Read and Write") }}</span>
+              {% else %}
+                <span class="badge badge-gray">{{ t("Read Only") }}</span>
+              {% endif %}
+            </td>
+            <td></td>
+            <td class="text-end">
+              <form method="post" action="{{ path('wpanel_site_database_user_delete', {'domainName': site.domainName, 'databaseUserName': databaseUser.userName}) }}" class="contents"><input type="hidden" name="_token" value="{{ csrf_token('database-user-delete') }}"><button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }} {{ databaseUser.userName }}"
+                data-confirm="{{ t("Delete the database user %name%? Applications that use it can no longer connect.", {'%name%': databaseUser.userName}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button></form>
+            </td>
+          </tr>
         {% endfor %}
         {#- Bases SQLite liées : pas d'utilisateur SQL ; Adminer les ouvre sous le compte du site. -#}
         {% for base in sqliteBases %}

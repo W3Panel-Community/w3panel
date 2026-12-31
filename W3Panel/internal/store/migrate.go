@@ -193,6 +193,11 @@ var migration0046 string
 //go:embed sql/0047_extmodule_job_api.sql
 var migration0047 string
 
+// Migration 48 : utilisateurs SQL gardés sans base (G-465).
+//
+//go:embed sql/0048_database_free_user.sql
+var migration0048 string
+
 // Migrations propres au Go. Règle gardée (G-005) : uniquement des ajouts (tables, index),
 // jamais de suppression ni de renommage de colonne.
 var Migrations = []Migration{
@@ -241,6 +246,7 @@ var Migrations = []Migration{
 	{Version: 45, Name: "extmodule", SQL: migration0045},
 	{Version: 46, Name: "extmodule_job", SQL: migration0046},
 	{Version: 47, Name: "extmodule_job_api", SQL: migration0047},
+	{Version: 48, Name: "database_free_user", SQL: migration0048},
 }
 
 // Outcome décrit ce qui a été fait pour une migration.

@@ -348,6 +348,7 @@ func TestRouteAccessLevels(t *testing.T) {
 		"GET /sites/{site}/domains, GET /sites/{site}/domains/{name}, POST /sites/{site}/domains, PATCH /sites/{site}/domains/{name}, DELETE /sites/{site}/domains/{name}, POST /sites/{site}/domains/{name}/primary, " +
 		"GET /databases, GET /databases/{database}, POST /databases, DELETE /databases/{database}, GET /databases/{database}/users, POST /databases/{database}/users, " +
 		"PUT /databases/{database}/users/{user}, DELETE /databases/{database}/users/{user}, POST /databases/{database}/exports, POST /databases/{database}/imports, " +
+		"GET /sites/{site}/database-users, DELETE /sites/{site}/database-users/{user}, " + // G-465
 		"GET /sites/{site}/antivirus, POST /sites/{site}/antivirus/scans" // G-224
 	manager := "POST /sites, DELETE /sites/{site}, PUT /sites/{site}/vhost, " + // DELETE : G-213, AG-31
 		"GET /host/vhost-templates, GET /host/vhost-templates/{name}, GET /host/site-types, GET /host/site-types/{type}, " +

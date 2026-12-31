@@ -48,23 +48,24 @@ Règles transverses :
 - Les noms de bases et d'utilisateurs sont contrôlés par liste blanche avant tout envoi au serveur (`checkName` dans `mysqladmin` et `pgadmin`, `nameRe` dans `databases`).
 - Les identifiants SQL ne passent jamais en argument de commande : entrée standard des scripts (`databases.ConnInput`) ou paramètres FastCGI pour Adminer.
 - Chaque opération qui crée sur le serveur SQL puis enregistre dans le panneau défait la création si l'enregistrement échoue (compensation par `context.WithoutCancel`).
-- Un utilisateur SQL n'appartient qu'à une base. Un site n'a qu'un client (règle « un seul client par site ») ; l'accès aux bases suit l'accès au site (`site.Repo.CanAccess`).
+- Une base peut avoir plusieurs utilisateurs SQL ; un utilisateur n'appartient qu'à une base. Supprimer la base garde ses utilisateurs (voir [Utilisateurs sans base](#utilisateurs-sans-base-freeusersgo)). Un site n'a qu'un client (règle « un seul client par site ») ; l'accès aux bases suit l'accès au site (`site.Repo.CanAccess`).
 
 ## 2. Données enregistrées
 
-Tables de la base du panneau (`internal/store/sql/0001_base_schema.sql`, `0005_database_server_port_unique.sql`, `0042_site_sqlite.sql`) :
+Tables de la base du panneau (`internal/store/sql/0001_base_schema.sql`, `0005_database_server_port_unique.sql`, `0042_site_sqlite.sql`, `0048_database_free_user.sql`) :
 
 | Table | Colonnes utiles | Contraintes |
 |---|---|---|
 | `database_server` | `engine` (`MySQL`, `MariaDB`, `PostgreSQL`), `version`, `host`, `port`, `user_name`, `password` (chiffré), `certificate` (PEM facultatif), `is_active`, `is_default` | index unique `host_port_user_name_idx (host, port, user_name)` |
 | `"database"` | `site_id`, `database_server_id`, `name` | `name` unique sur tout le panneau ; `site_id` et `database_server_id` en `ON DELETE CASCADE` |
 | `database_user` | `database_id`, `user_name`, `password` (chiffré), `permissions` (`rw`, `ro`) | `user_name` unique sur tout le panneau ; `database_id` en `ON DELETE CASCADE` |
+| `w3panel_database_free_user` | `site_id`, `database_server_id`, `database_name` (base supprimée), `user_name`, `password` (chiffré), `permissions` | utilisateurs sans base ; `user_name` unique, jamais présent aussi dans `database_user` (contrôlé par `userNameFree`) ; `site_id` en `ON DELETE CASCADE` |
 | `w3panel_site_sqlite` | `site_id`, `path` (chemin réel relatif au dossier du site), `created_at`, `created_by` | index unique `(site_id, path)` ; `site_id` en `ON DELETE CASCADE` |
 | `config` | clé `database_max_user_connections` | voir [Paramètres](#11-paramètres) |
 
 La famille d'un serveur se déduit de `engine` (`sqlserver.Family`) : `PostgreSQL` donne la famille `postgresql`, toute autre valeur (y compris vide) la famille `mysql`. En SQL, la condition est construite par `databases.familyCondition` (`engine = 'PostgreSQL'` ou `engine <> 'PostgreSQL'`).
 
-Supprimer un serveur de `database_server` effacerait en cascade les fiches de ses bases : `Service.DeleteServer` le refuse donc tant qu'une base y est rattachée (`ErrServerInUse`).
+Supprimer un serveur de `database_server` effacerait en cascade les fiches de ses bases : `Service.DeleteServer` le refuse donc tant qu'une base ou un utilisateur sans base y est rattaché (`ErrServerInUse`).
 
 ## 3. internal/sqlserver
 
@@ -103,6 +104,7 @@ Administration d'un serveur MySQL ou MariaDB avec `github.com/go-sql-driver/mysq
 | `CreateUser` | voir ci-dessous |
 | `DropUser` | `DROP USER IF EXISTS ?@'%'` puis `FLUSH PRIVILEGES` (la base passée est ignorée) |
 | `ReplaceUser` | `DropUser` puis `CreateUser` (changement de mot de passe ou de droits) |
+| `SuspendUser` | si le compte existe : `REVOKE ALL PRIVILEGES, GRANT OPTION`, puis `ALTER USER … ACCOUNT LOCK` (MariaDB 10.4.2, MySQL 5.7.6 ; ignoré sur un serveur plus ancien), puis `KILL CONNECTION` de ses connexions, au mieux |
 | `LimitUserConnections` | `ALTER USER ?@'%' WITH MAX_USER_CONNECTIONS n` si le compte existe dans `mysql.user` |
 
 `CreateUser(user, password, perm, database)` crée toujours le compte en `'<user>'@'%'` :
@@ -158,6 +160,7 @@ Les noms suivent le même motif que MySQL, sans `_` : le suffixe `_owner` ne peu
 - `CreateUser` : refuse un rôle existant (`ErrRoleExists`), ce qui protège les comptes du serveur, celui du panneau compris. Le mot de passe est envoyé déjà haché en SCRAM-SHA-256 (`scramVerifier` : PBKDF2-SHA-256, 4096 itérations, sel aléatoire de 16 octets) : il n'apparaît jamais en clair dans une requête ni dans les journaux du serveur. En cas d'échec, `DropUser` est appelé.
 - `DropUser(user, database)` : dans la base, `REASSIGN OWNED BY user TO b_owner` puis `DROP OWNED BY user` ; ensuite `DROP OWNED BY` (droits partagés) et `DROP ROLE`. Rôle absent : rien.
 - `ReplaceUser` : `DropUser` puis `CreateUser` ; les objets de l'utilisateur restent à la base.
+- `SuspendUser` : `ALTER ROLE user NOLOGIN` ; les droits et l'appartenance à `b_owner` sont partis avec la base.
 
 ### Accès aux données (`data.go`)
 
@@ -180,7 +183,7 @@ type Service struct {
 }
 ```
 
-`Admin` est l'interface commune (`HasDatabase`, `CreateDatabase`, `DropDatabase`, `CreateUser`, `DropUser`, `ReplaceUser`, `Close`), réalisée par `mysqladmin.Admin` et `pgadmin.Admin`. `OpenReal` choisit le pilote selon `Server.Family()`. Les champs `Open`, `Probe` et `OpenData` sont remplacés par des faux dans les tests.
+`Admin` est l'interface commune (`HasDatabase`, `CreateDatabase`, `DropDatabase`, `CreateUser`, `DropUser`, `ReplaceUser`, `SuspendUser`, `Close`), réalisée par `mysqladmin.Admin` et `pgadmin.Admin`. `OpenReal` choisit le pilote selon `Server.Family()`. Les champs `Open`, `Probe` et `OpenData` sont remplacés par des faux dans les tests.
 
 À chaque ouverture (`Service.admin`), un serveur qui sait plafonner les connexions (interface `connectionLimiter`, MySQL/MariaDB seulement) reçoit le plafond réglé.
 
@@ -206,22 +209,39 @@ Les erreurs de saisie sont rendues dans `Violations` (`map[string][]string`, cl�
 2. verrou du site (`lockSite` → `site.Repo.Lock`, fichier `/var/lib/w3panel/site-locks/<compte>.lock`), site relu sous le verrou (`sitelock.ErrGone` s'il a disparu) ;
 3. serveur actif de la famille (`ActiveServerFor`, `ErrNoServer` sinon), connexion d'administration ;
 4. validations ci-dessus ;
-5. création de la base, puis de l'utilisateur `rw` ; si l'utilisateur échoue, la base est supprimée ;
-6. dans une transaction SQLite : insertion dans `"database"` puis dans `database_user` (mot de passe chiffré) ; si elle échoue, utilisateur et base sont supprimés du serveur.
+5. création de la base, puis de l'utilisateur `rw`, puis retour des utilisateurs sans base (voir plus bas) ; si l'un échoue, tout est défait ;
+6. dans une transaction SQLite : insertion dans `"database"` puis dans `database_user` (mot de passe chiffré) ; si elle échoue, utilisateur et base sont supprimés du serveur, et les utilisateurs rendus sont bloqués de nouveau.
 
-`DeleteDatabase(siteID, name)` prend le verrou du site, supprime la base sur **son** serveur, puis chacun de ses utilisateurs, puis la ligne `"database"` (les utilisateurs partent par cascade). `DeleteSiteDatabases` le fait pour toutes les bases d'un site ; il est passé en rappel à `siteops.Ops.DeleteSite` par le panneau, l'API, `wpanelctl` et l'annulation d'une création WordPress (`internal/sitecreate/wordpress.go`).
+`DeleteDatabase(siteID, name)` prend le verrou du site, supprime la base sur **son** serveur, passe `SuspendUser` sur chacun de ses utilisateurs, puis les déplace dans `w3panel_database_free_user`. Un échec laisse la base enregistrée ; l'appel est rejouable. Exception : les utilisateurs d'une base de Staging (préfixe réservé) sont supprimés, car la copie les recrée. `DeleteSiteDatabases` supprime toutes les bases d'un site et tous ses utilisateurs, avec ou sans base ; il est passé en rappel à `siteops.Ops.DeleteSite` par le panneau, l'API, `wpanelctl` et l'annulation d'une création WordPress (`internal/sitecreate/wordpress.go`).
 
 `UniqueNames` donne les premiers noms libres `wpdb01`… et `wpus01`… pour la création d'un site WordPress.
 
 `RecreateSiteDatabases(siteID)` recrée sur leurs serveurs les bases absentes (vides) et chaque utilisateur avec son mot de passe enregistré (`ReplaceUser`). Une base en échec n'arrête pas les autres. Appelé par la reconstruction d'un serveur (`internal/hostrebuild`) ; les données reviennent ensuite par la restauration de l'archive du site.
 
+### Utilisateurs sans base (`freeusers.go`)
+
+Supprimer une base garde ses utilisateurs, avec leur mot de passe et leurs droits enregistrés (G-465). Sur le serveur, ils n'ont plus aucun droit et ne peuvent plus se connecter :
+
+- MySQL et MariaDB laissent, après `DROP DATABASE`, les droits attachés au **nom** de la base. Sans `REVOKE`, l'ancien utilisateur lirait la base qu'un autre site créerait ensuite sous ce nom ;
+- une connexion déjà ouverte sur la base garde ses droits après `REVOKE` et `ACCOUNT LOCK` : elle est coupée.
+
+Un utilisateur sans base en retrouve une de trois façons, toujours sur le même site et le même serveur SQL :
+
+| Cas | Fonction | Mot de passe et droits |
+|---|---|---|
+| une base est créée sous le nom de la base supprimée | `AddDatabaseCollate`, d'office pour tous ses anciens utilisateurs ; `user` et `password` peuvent rester vides | gardés |
+| une base est créée avec le nom de l'utilisateur dans `user` | `AddDatabaseCollate` | droits gardés ; mot de passe gardé si `password` est vide, sinon remplacé |
+| l'utilisateur est rattaché à une base existante | `AddUser` | droits demandés ; mot de passe gardé si `password` est vide, sinon remplacé |
+
+`ReplaceUser` supprime alors le compte bloqué et le recrée : il est débloqué et n'a de droits que sur cette base. `FreeUsers(ctx, db, siteID)` et `FreeUser(siteID, userName)` lisent ces utilisateurs. Leur nom reste pris pour tous les sites, et pour les comptes Linux des nouveaux sites (`internal/sitecreate`).
+
 ### Utilisateurs SQL
 
 | Méthode | Comportement |
 |---|---|
-| `AddUser(siteID, databaseID, user, password, perm)` | verrou du site, validations, base du site contrôlée, création sur le serveur de la base puis insertion ; échec de l'insertion : utilisateur supprimé du serveur |
+| `AddUser(siteID, databaseID, user, password, perm)` | verrou du site, validations, base du site contrôlée, création sur le serveur de la base (ou retour d'un utilisateur sans base du site) puis insertion ; échec de l'insertion : création défaite |
 | `EditUser(siteID, userName, password, perm)` | verrou du site, puis `ReplaceUser` sur le serveur de la base (suppression puis recréation), puis mise à jour de la ligne |
-| `DeleteUser(siteID, userName)` | verrou du site, `DropUser` sur le serveur, puis suppression de la ligne |
+| `DeleteUser(siteID, userName)` | verrou du site, `DropUser` sur le serveur, puis suppression de la ligne ; avec ou sans base |
 | `SiteUser`, `SiteDatabase`, `SiteDatabases` | lectures limitées au site : un objet d'un autre site donne `ErrNotFound` |
 | `UserCredentials(userID)` | nom, mot de passe déchiffré, base, domaine du site et serveur **de la base** ; sert à la connexion automatique d'Adminer ; le contrôle d'accès au site reste à l'appelant |
 | `PasswordHint(table, id)` | rappel `secret.Hint` (points et trois derniers caractères) pour `database_user` ou `database_server` |
@@ -392,13 +412,13 @@ L'onglet Databases (`renderSiteDatabases`, `internal/panel/sitepages.go`) recalc
 
 | Route | Gestionnaire | Appel |
 |---|---|---|
-| `GET /site/{domainName}/databases` | `siteDatabases` (`sitepages.go`) | `site.Repo.Databases`, bases SQLite liées |
-| `GET`, `POST /site/{domainName}/database/new` | `databaseNew` (`databasepages.go`) | `AddDatabaseCollate` ; choix du moteur affiché seulement si un serveur PostgreSQL est actif ; liste d'interclassements pour MySQL/MariaDB |
+| `GET /site/{domainName}/databases` | `siteDatabases` (`sitepages.go`) | `site.Repo.Databases`, `databases.FreeUsers`, bases SQLite liées |
+| `GET`, `POST /site/{domainName}/database/new` | `databaseNew` (`databasepages.go`) | `AddDatabaseCollate` ; choix du moteur affiché seulement si un serveur PostgreSQL est actif ; choix d'un utilisateur sans base (`existingUser`) seulement si le site en a ; liste d'interclassements pour MySQL/MariaDB |
 | `POST /site/{domainName}/database/delete/{databaseName}` | `databaseDelete` | `DeleteDatabase` (jeton `database-delete`) |
 | `POST /site/{domainName}/database/dump/{databaseName}/download` | `databaseDumpDownload` (`databasedump.go`) | `backup.Dumps.Download` (jeton `database-dump`) ; fichier `<base>_<AAAA-MM-JJ>.sql.gz` |
 | `POST /site/{domainName}/database/dump/{databaseName}/import` | `databaseDumpImport` (`databasedump.go`) | `backup.Dumps.Upload` ; formulaire multipart lu en flux : le jeton `database-dump` d'abord, puis le champ `dump` (`.sql`, `.gz`, `.zip`) |
 | `GET`, `POST /site/{domainName}/database/user/new` | `databaseUserNew` | `AddUser` |
-| `GET`, `POST /site/{domainName}/database/user/edit/{databaseUserName}` | `databaseUserEdit` | `EditUser` |
+| `GET`, `POST /site/{domainName}/database/user/edit/{databaseUserName}` | `databaseUserEdit` | `EditUser` ; utilisateur sans base : `databaseUserAttach`, `AddUser` |
 | `POST /site/{domainName}/database/user/delete/{databaseUserName}` | `databaseUserDelete` | `DeleteUser` |
 | `GET /admin/database-servers` | `adminDatabaseServers` (`adminsecurity.go`) | `ListServers`, état de PostgreSQL |
 | `GET`, `POST /admin/database-server/add`, `…/edit/{id}` | `adminDatabaseServer` | `SaveServer` |
@@ -414,7 +434,7 @@ Les routes `/admin/*` sont réservées aux administrateurs (`panel.firewall`) ; 
 
 | Commande | Profil | Rôle |
 |---|---|---|
-| `db:add --domainName= --databaseName= --databaseUserName= --databaseUserPassword= [--engine=mysql\|postgresql]` | root | `AddDatabaseOn` |
+| `db:add --domainName= --databaseName= [--databaseUserName=] [--databaseUserPassword=] [--engine=mysql\|postgresql]` | root | `AddDatabaseOn` ; utilisateur facultatif seulement si la base reprend le nom d'une base supprimée du site |
 | `db:delete --databaseName= [--force]` | root | `DeleteDatabase` ; confirmation demandée sans `--force`, refus sans terminal |
 | `db:show:master-credentials` | root | hôte, utilisateur, mot de passe et port du premier serveur actif (plus petit identifiant, sans filtre de famille), et une commande `mysql` prête à copier |
 | `database:users:connections [--set=N]` | root et `wpanel` | sans option : `ApplyMaxUserConnections` ; avec `--set` : `SetMaxUserConnections` ; lancée par `w3panel-setup` à chaque mise à jour |
@@ -428,7 +448,7 @@ Définitions : `internal/cli/commands.go`, `internal/cli/maintenance.go`. Réfé
 
 ### API REST
 
-Ressource `/databases` (`internal/api/routes/databases.go`, portées `databases:read` et `databases:write`) et `/host/database-servers` (`internal/api/routes/hostsettings.go`, portée `databases:credentials` pour les identifiants maîtres). Contrat dans [docs/fr/api/doc_api-rest.md](../api/doc_api-rest.md) et [doc_api-rest.md](../api/doc_api-rest.md). L'API ne permet ni d'ajouter, ni de modifier, ni d'activer un serveur.
+Ressources `/databases` et `/sites/{site}/database-users` (utilisateurs sans base) (`internal/api/routes/databases.go`, portées `databases:read` et `databases:write`) et `/host/database-servers` (`internal/api/routes/hostsettings.go`, portée `databases:credentials` pour les identifiants maîtres). Contrat dans [docs/fr/api/doc_api-rest.md](../api/doc_api-rest.md) et [doc_api-rest.md](../api/doc_api-rest.md). L'API ne permet ni d'ajouter, ni de modifier, ni d'activer un serveur.
 
 ### Module MCP
 
@@ -467,7 +487,7 @@ Les mots de passe ne figurent jamais dans les données d'un événement.
 ## 13. Tests
 
 - Pilotes : `internal/mysqladmin/mysqladmin_test.go` et `internal/pgadmin/*_test.go` vérifient le SQL produit avec des faux. Essais contre de vrais serveurs, seulement sur demande : `W3PANEL_TEST_MYSQL` et `W3PANEL_TEST_PG` au format `hôte:port:utilisateur:mot de passe` (serveur jetable ; pour PostgreSQL, un compte `CREATEDB CREATEROLE` non superutilisateur), `W3PANEL_TEST_PG_BIN` (dossier de `pg_dump` et `psql`). La CI fournit MariaDB 11.8 et PostgreSQL 18.
-- `internal/databases/*_test.go` : faux `Admin`, `Probe` et `OpenData` ; règles de nommage, compensations, plafond de connexions, entrées des scripts.
+- `internal/databases/*_test.go` : faux `Admin`, `Probe` et `OpenData` ; règles de nommage, compensations, plafond de connexions, entrées des scripts ; `TestRealFreeUsers`, à la demande contre de vrais serveurs : un utilisateur gardé ne lit pas la base du même nom d'un autre site.
 - `internal/sqldump/sqldump_test.go` : dumps de `mysqldump` et de `pg_dump`, instructions refusées, dumps tronqués ; `internal/panel/databasedump_test.go` : les deux routes et leurs messages ; `internal/backup/page_test.go` : réception et import simulés, et `TestRealDumps` contre de vrais serveurs, à la demande (`W3PANEL_TEST_MYSQL`, `W3PANEL_TEST_PG`, `W3PANEL_TEST_PG_BIN`, et `W3PANEL_TEST_BSDTAR` pour un `bsdtar` hors du chemin habituel).
 - `internal/adminer/integration_test.go` : `TestAdminerWithRealPHPFPM` et `TestAdminerSQLiteWithRealPHPFPM`, lancés si un `/usr/sbin/php-fpm<v>` est présent, avec les pools du paquet.
 - `internal/fastcgi/client_test.go` : contre `net/http/fcgi`.
@@ -488,6 +508,7 @@ Détail et état dans [doc_limites-et-constats.md](../developpement/doc_limites-
 - L378 : essai réel `pg_dump` puis `psql` à la demande seulement ;
 - L386 : bases SQLite liées (en-tête sur 15 octets, taille sans `-wal` ni `-journal`) ;
 - L395 : Adminer SQLite d'un site ouvert au client du site seulement ;
-- L401 : dumps importés depuis la page des bases (ce que l'analyse ne voit pas, dumps d'autres outils refusés par le serveur SQL).
+- L401 : dumps importés depuis la page des bases (ce que l'analyse ne voit pas, dumps d'autres outils refusés par le serveur SQL) ;
+- L402 : utilisateurs gardés après la suppression de leur base (connexions ouvertes, serveur SQL distant).
 
 **Non vérifié** : le comportement réel des certificats d'autorité (TLS vers un serveur SQL distant) et de l'installation du client PostgreSQL seul contre un serveur distant ; ils ne sont couverts que par des faux ou des scripts simulés dans les tests lus.

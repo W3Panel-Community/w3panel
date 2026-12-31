@@ -36,6 +36,9 @@ type Admin interface {
 	// cette base avant de supprimer le rôle ; ignoré par MySQL).
 	DropUser(ctx context.Context, user, database string) error
 	ReplaceUser(ctx context.Context, user, password, perm, database string) error
+	// SuspendUser retire tous ses droits à l'utilisateur, bloque son compte et coupe ses
+	// connexions (utilisateur sans base, freeusers.go) ; absent du serveur : rien.
+	SuspendUser(ctx context.Context, user string) error
 	Close() error
 }
 
@@ -205,12 +208,15 @@ func (s *Service) ValidateUserName(ctx context.Context, name string) ([]string, 
 	return s.userNameFree(ctx, name)
 }
 
+// userNameTaken : nom d'un utilisateur SQL enregistré, avec ou sans base (freeusers.go).
+const userNameTaken = `SELECT 1 FROM database_user WHERE user_name = ?1 UNION ALL SELECT 1 FROM w3panel_database_free_user WHERE user_name = ?1`
+
 // userNameFree : nom d'utilisateur SQL non réservé et libre (tous les sites et leurs comptes).
 func (s *Service) userNameFree(ctx context.Context, name string) ([]string, error) {
 	if reserved, err := s.ReservedUserName(ctx, name); err != nil || reserved {
 		return []string{MsgReservedUser}, err
 	}
-	if ok, err := s.exists(ctx, `SELECT 1 FROM database_user WHERE user_name = ?`, name); err != nil || ok {
+	if ok, err := s.exists(ctx, userNameTaken, name); err != nil || ok {
 		return []string{MsgExists}, err
 	}
 	// Jamais le nom du compte Linux d'un site (LP-AUDIT-219) : le préfixe n'étant pas délimité,
@@ -299,6 +305,10 @@ type collationCreator interface {
 
 // AddDatabaseCollate : AddDatabaseOn avec l'interclassement de la base (liste
 // mysqladmin.Collations, MySQL/MariaDB seulement ; "" : défaut du serveur).
+//
+// Utilisateurs sans base du site, sur le même serveur (G-465) : ceux d'une base supprimée du même
+// nom sont rendus d'office, et user et password peuvent alors rester vides ; user peut désigner
+// l'un des utilisateurs sans base, qui garde ses droits et, si password est vide, son mot de passe.
 func (s *Service) AddDatabaseCollate(ctx context.Context, family string, siteID int64, name, user, password, collation string) (Violations, error) {
 	if !sqlserver.ValidFamily(family) {
 		return Violations{"engine": {validate.MsgChoice}}, nil
@@ -326,21 +336,60 @@ func (s *Service) AddDatabaseCollate(ctx context.Context, family string, siteID 
 		return nil, err
 	}
 	v.add("name", msgs...)
-	if msgs, err = s.ValidateUserName(ctx, user); err != nil {
+	free, err := FreeUsers(ctx, s.DB, siteID)
+	if err != nil {
 		return nil, err
 	}
-	v.add("userName", msgs...)
-	// Nom d'utilisateur et nom de base distincts (demande de l'utilisateur du 17 nov. 2026).
-	if len(msgs) == 0 && strings.EqualFold(strings.TrimSpace(name), strings.TrimSpace(user)) {
-		v.add("userName", ErrSameName)
+	var named *FreeUser
+	var returned []FreeUser // utilisateurs de la base supprimée du même nom
+	for _, u := range free {
+		switch {
+		case u.ServerID != sv.ID:
+		case u.UserName == user:
+			named = &u
+		case u.LastDatabase == name:
+			returned = append(returned, u)
+		}
 	}
-	v.add("userPassword", ValidatePassword(password)...)
+	if user != "" || password != "" || len(returned) == 0 { // mot de passe sans nom : refusé
+		msgs = nil
+		if named == nil {
+			if msgs, err = s.ValidateUserName(ctx, user); err != nil {
+				return nil, err
+			}
+		}
+		v.add("userName", msgs...)
+		// Nom d'utilisateur et nom de base distincts (demande de l'utilisateur du 17 nov. 2026).
+		if len(msgs) == 0 && strings.EqualFold(strings.TrimSpace(name), strings.TrimSpace(user)) {
+			v.add("userName", ErrSameName)
+		}
+		if named == nil || password != "" {
+			v.add("userPassword", ValidatePassword(password)...)
+		}
+	}
 	if len(v) > 0 {
 		return v, nil
 	}
-	enc, err := s.Cipher.Encrypt(password)
-	if err != nil {
-		return nil, err
+	var accounts []account
+	if named != nil {
+		a, err := s.freeAccount(*named, password, "")
+		if err != nil {
+			return nil, err
+		}
+		accounts = append(accounts, a)
+	} else if user != "" {
+		a, err := s.newAccount(user, password, mysqladmin.PermReadWrite)
+		if err != nil {
+			return nil, err
+		}
+		accounts = append(accounts, a)
+	}
+	for _, u := range returned {
+		a, err := s.freeAccount(u, "", "")
+		if err != nil {
+			return nil, err
+		}
+		accounts = append(accounts, a)
 	}
 	if collation == "" {
 		err = admin.CreateDatabase(ctx, name)
@@ -352,9 +401,22 @@ func (s *Service) AddDatabaseCollate(ctx context.Context, family string, siteID 
 	if err != nil {
 		return nil, err
 	}
-	if err := admin.CreateUser(ctx, user, password, mysqladmin.PermReadWrite, name); err != nil {
-		_ = admin.DropDatabase(context.WithoutCancel(ctx), name) // compensation même après annulation (AE-5)
-		return nil, err
+	granted := 0
+	undo := func() {
+		for _, a := range accounts[:granted] {
+			a.undo(ctx, admin, name)
+		}
+		_ = admin.DropDatabase(context.WithoutCancel(ctx), name) // même après annulation (AE-5)
+	}
+	for _, a := range accounts {
+		if err := a.grant(ctx, admin, name); err != nil {
+			if a.freeID != 0 {
+				granted++ // compte peut-être déjà rendu : bloqué de nouveau
+			}
+			undo()
+			return nil, err
+		}
+		granted++
 	}
 	now := store.FormatTime(s.Now())
 	err = s.DB.InTx(ctx, func(tx *sql.Tx) error {
@@ -363,13 +425,15 @@ func (s *Service) AddDatabaseCollate(ctx context.Context, family string, siteID 
 			return err
 		}
 		dbID, _ := res.LastInsertId()
-		_, err = tx.ExecContext(ctx, `INSERT INTO database_user (database_id, created_at, updated_at, user_name, password, permissions) VALUES (?, ?, ?, ?, ?, ?)`,
-			dbID, now, now, user, enc, mysqladmin.PermReadWrite)
-		return err
+		for _, a := range accounts {
+			if err := a.record(ctx, tx, dbID, now); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
-		_ = admin.DropUser(context.WithoutCancel(ctx), user, name) // compensation même après annulation (AE-5)
-		_ = admin.DropDatabase(context.WithoutCancel(ctx), name)   // compensation même après annulation (AE-5)
+		undo()
 		return nil, err
 	}
 	return nil, nil
@@ -393,43 +457,6 @@ func (s *Service) SiteDatabase(ctx context.Context, siteID int64, where string, 
 	return &d, err
 }
 
-// DeleteDatabase supprime la base (sur son serveur) et ses utilisateurs. Le PHP laissait
-// les comptes SQL de la base sur le serveur.
-func (s *Service) DeleteDatabase(ctx context.Context, siteID int64, name string) error {
-	ctx, unlock, err := s.lockSite(ctx, siteID) // OPS-07, G-376
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	d, err := s.SiteDatabase(ctx, siteID, "name = ?", name)
-	if err != nil {
-		return err
-	}
-	sv, err := s.server(ctx, `id = ?`, d.ServerID)
-	if err != nil {
-		return err
-	}
-	admin, err := s.admin(ctx, sv)
-	if err != nil {
-		return err
-	}
-	defer admin.Close()
-	users, err := s.userNames(ctx, d.ID)
-	if err != nil {
-		return err
-	}
-	if err := admin.DropDatabase(ctx, d.Name); err != nil {
-		return err
-	}
-	for _, u := range users {
-		if err := admin.DropUser(ctx, u, d.Name); err != nil {
-			return err
-		}
-	}
-	_, err = s.DB.ExecContext(ctx, `DELETE FROM "database" WHERE id = ?`, d.ID) // utilisateurs : ON DELETE CASCADE
-	return err
-}
-
 // userNames liste les utilisateurs SQL d'une base.
 func (s *Service) userNames(ctx context.Context, dbID int64) ([]string, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT user_name FROM database_user WHERE database_id = ?`, dbID)
@@ -450,7 +477,8 @@ func (s *Service) userNames(ctx context.Context, dbID int64) ([]string, error) {
 
 // AddUser crée un utilisateur sur la base du site. Un nom déjà enregistré (tous sites) est
 // refusé : le PHP supprimait puis recréait le compte, ce qui permettait de prendre celui
-// d'un autre site.
+// d'un autre site. Exception : le nom d'un utilisateur sans base du même site, sur le serveur de
+// cette base (G-465), qui est rattaché ; password vide : mot de passe gardé.
 func (s *Service) AddUser(ctx context.Context, siteID, databaseID int64, user, password, perm string) (Violations, error) {
 	ctx, unlock, err := s.lockSite(ctx, siteID) // OPS-07, G-376
 	if err != nil {
@@ -458,23 +486,39 @@ func (s *Service) AddUser(ctx context.Context, siteID, databaseID int64, user, p
 	}
 	defer unlock()
 	v := Violations{}
-	msgs, err := s.ValidateUserName(ctx, user)
-	if err != nil {
-		return nil, err
-	}
-	v.add("userName", msgs...)
-	v.add("password", ValidatePassword(password)...)
-	if perm != mysqladmin.PermReadWrite && perm != mysqladmin.PermReadOnly {
-		v.add("permissions", validate.MsgChoice)
-	}
+	var free *FreeUser
 	d, err := s.SiteDatabase(ctx, siteID, "id = ?", databaseID)
 	if errors.Is(err, ErrNotFound) {
 		v.add("database", validate.MsgChoice)
 	} else if err != nil {
 		return nil, err
+	} else if free, err = s.freeUserOn(ctx, siteID, d.ServerID, user); err != nil {
+		return nil, err
+	}
+	if free == nil {
+		msgs, err := s.ValidateUserName(ctx, user)
+		if err != nil {
+			return nil, err
+		}
+		v.add("userName", msgs...)
+	}
+	if free == nil || password != "" {
+		v.add("password", ValidatePassword(password)...)
+	}
+	if perm != mysqladmin.PermReadWrite && perm != mysqladmin.PermReadOnly {
+		v.add("permissions", validate.MsgChoice)
 	}
 	if len(v) > 0 {
 		return v, nil
+	}
+	var a account
+	if free != nil {
+		a, err = s.freeAccount(*free, password, perm)
+	} else {
+		a, err = s.newAccount(user, password, perm)
+	}
+	if err != nil {
+		return nil, err
 	}
 	sv, err := s.server(ctx, `id = ?`, d.ServerID)
 	if err != nil {
@@ -485,17 +529,15 @@ func (s *Service) AddUser(ctx context.Context, siteID, databaseID int64, user, p
 		return nil, err
 	}
 	defer admin.Close()
-	enc, err := s.Cipher.Encrypt(password)
-	if err != nil {
-		return nil, err
-	}
-	if err := admin.CreateUser(ctx, user, password, perm, d.Name); err != nil {
+	if err := a.grant(ctx, admin, d.Name); err != nil {
+		if a.freeID != 0 {
+			a.undo(ctx, admin, d.Name)
+		}
 		return nil, err
 	}
 	now := store.FormatTime(s.Now())
-	if _, err := s.DB.ExecContext(ctx, `INSERT INTO database_user (database_id, created_at, updated_at, user_name, password, permissions) VALUES (?, ?, ?, ?, ?, ?)`,
-		d.ID, now, now, user, enc, perm); err != nil {
-		_ = admin.DropUser(context.WithoutCancel(ctx), user, d.Name) // compensation même après annulation (AE-5)
+	if err := s.DB.InTx(ctx, func(tx *sql.Tx) error { return a.record(ctx, tx, d.ID, now) }); err != nil {
+		a.undo(ctx, admin, d.Name)
 		return nil, err
 	}
 	return nil, nil
@@ -562,7 +604,7 @@ func (s *Service) EditUser(ctx context.Context, siteID int64, userName, password
 	return nil, err
 }
 
-// DeleteUser supprime l'utilisateur du serveur de sa base, puis l'enregistrement.
+// DeleteUser supprime l'utilisateur, avec ou sans base, de son serveur, puis l'enregistrement.
 func (s *Service) DeleteUser(ctx context.Context, siteID int64, userName string) error {
 	ctx, unlock, err := s.lockSite(ctx, siteID) // ARC2-043
 	if err != nil {
@@ -570,6 +612,13 @@ func (s *Service) DeleteUser(ctx context.Context, siteID int64, userName string)
 	}
 	defer unlock()
 	u, err := s.SiteUser(ctx, siteID, userName)
+	if errors.Is(err, ErrNotFound) {
+		free, err := s.FreeUser(ctx, siteID, userName)
+		if err != nil {
+			return err
+		}
+		return s.deleteFreeUser(ctx, *free)
+	}
 	if err != nil {
 		return err
 	}
@@ -607,14 +656,24 @@ func (s *Service) SiteDatabases(ctx context.Context, siteID int64) ([]Database, 
 	return out, rows.Err()
 }
 
-// DeleteSiteDatabases supprime toutes les bases d'un site (suppression du site).
+// DeleteSiteDatabases supprime toutes les bases d'un site et tous ses utilisateurs SQL, avec ou
+// sans base (suppression du site).
 func (s *Service) DeleteSiteDatabases(ctx context.Context, siteID int64) error {
 	dbs, err := s.SiteDatabases(ctx, siteID)
 	if err != nil {
 		return err
 	}
 	for _, d := range dbs {
-		if err := s.DeleteDatabase(ctx, siteID, d.Name); err != nil {
+		if err := s.deleteDatabase(ctx, siteID, d.Name, false); err != nil {
+			return err
+		}
+	}
+	free, err := FreeUsers(ctx, s.DB, siteID)
+	if err != nil {
+		return err
+	}
+	for _, u := range free {
+		if err := s.deleteFreeUser(ctx, u); err != nil {
 			return err
 		}
 	}
@@ -661,7 +720,7 @@ func (s *Service) UniqueNamesFor(ctx context.Context, family, dbPrefix, userPref
 	}
 	for i := 1; i <= 9999 && userName == ""; i++ {
 		n := fmt.Sprintf("%s%02d", userPrefix, i)
-		used, err := s.exists(ctx, `SELECT 1 FROM database_user WHERE user_name = ?`, n)
+		used, err := s.exists(ctx, userNameTaken, n)
 		if err == nil && !used {
 			used, err = s.exists(ctx, `SELECT 1 FROM site WHERE user = ? COLLATE NOCASE`, n)
 		}
@@ -716,12 +775,13 @@ func (s *Service) UserCredentials(ctx context.Context, userID int64) (*Credentia
 }
 
 // PasswordHint : rappel (secret.Hint : points et 3 derniers caractères) du mot de passe
-// enregistré de l'utilisateur SQL userID (table "database_user") ou du serveur SQL id (table
+// enregistré de l'utilisateur SQL userID (table "database_user", ou "database_free_user" sans base) ou du serveur SQL id (table
 // database_server), pour le champ laissé vide ; vide si absent ou illisible.
 func (s *Service) PasswordHint(ctx context.Context, table string, id int64) string {
 	query := map[string]string{
-		"database_user":   `SELECT password FROM database_user WHERE id = ?`,
-		"database_server": `SELECT password FROM database_server WHERE id = ?`,
+		"database_user":      `SELECT password FROM database_user WHERE id = ?`,
+		"database_free_user": `SELECT password FROM w3panel_database_free_user WHERE id = ?`,
+		"database_server":    `SELECT password FROM database_server WHERE id = ?`,
 	}[table]
 	var enc sql.NullString
 	if query == "" || s.Cipher == nil || s.DB.QueryRowContext(ctx, query, id).Scan(&enc) != nil || enc.String == "" {
