@@ -9,7 +9,7 @@
 **English** · [Français](README.fr.md)
 
 [![CI](https://github.com/W3Panel-Community/w3panel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/W3Panel-Community/w3panel/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.61.6-blue)](https://github.com/W3Panel-Community/w3panel/releases/tag/w3panel-v0.61.6)
+[![Version](https://img.shields.io/badge/version-0.61.7-blue)](https://github.com/W3Panel-Community/w3panel/releases/tag/w3panel-v0.61.7)
 [![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](W3Panel/go.mod)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 [![Debian](https://img.shields.io/badge/Debian-13-A81D33?logo=debian&logoColor=white)](#supported-systems)

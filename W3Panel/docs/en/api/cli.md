@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/api/doc_cli.md)
 
-List of the commands compared with the code on Dec. 31, 2026 (version 0.61.6).
+List of the commands compared with the code on Dec. 31, 2026 (version 0.61.7).
 
 This document describes the commands of the W3Panel binaries, as the code declares them. The subcommands of `w3panel-root` (root operations called through `sudo`) are in `../modules/root-system.md`. The REST API is in `rest-api.md`.
 
