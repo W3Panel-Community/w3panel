@@ -400,6 +400,9 @@ func TestRealDumps(t *testing.T) {
 			if len(p) != 4 {
 				t.Skip(tc.env + " non défini : aucun serveur touché")
 			}
+			if tc.family == sqlserver.FamilyPostgreSQL && os.Getenv("W3PANEL_TEST_PG_BIN") == "" {
+				t.Skip("W3PANEL_TEST_PG_BIN non défini : pas de pg_dump ni de psql")
+			}
 			f := newPage(t)
 			f.m.script = f.m.realScript
 			f.Databases.Open, f.Databases.OpenData = nil, nil
