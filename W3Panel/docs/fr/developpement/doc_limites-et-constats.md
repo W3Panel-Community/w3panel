@@ -6,7 +6,7 @@ Document de référence : toute limite de W3Panel, tout constat fait pendant le 
 écart entre la documentation et le code, piège d'une bibliothèque) et toute question ouverte y est consigné, avec sa
 source. Les numéros G-… renvoient au journal des décisions (`decisions.md`, non publié).
 
-État au 31 déc. 2026 : version 0.61.7. Dernière relecture complète contre le code : 8 déc. 2026 (0.40.2) ; depuis, les
+État au 31 déc. 2026 : version 0.62.0. Dernière relecture complète contre le code : 8 déc. 2026 (0.40.2) ; depuis, les
 entrées sont ajoutées, modifiées ou retirées avec chaque changement.
 
 Légende de l'état : **ouvert** (à traiter), **accepté** (limite assumée ; aussi « voulu », « conservé », « contrainte

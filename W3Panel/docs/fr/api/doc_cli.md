@@ -2,7 +2,7 @@
 
 [English](../../en/api/cli.md) · **Français**
 
-Liste des commandes comparée au code le 31 déc. 2026 (version 0.61.7).
+Liste des commandes comparée au code le 31 déc. 2026 (version 0.62.0).
 
 Ce document décrit les commandes des binaires de W3Panel, telles que le code les déclare. Les sous-commandes de `w3panel-root` (opérations root appelées par `sudo`) sont dans `../modules/doc_systeme-root.md`. L'API REST est dans `doc_api-rest.md`.
 
@@ -78,7 +78,7 @@ wpanelctl [-n|--no-interaction] <commande> [--option=valeur] [--drapeau] [argume
 
 ## wpanelctl : liste des commandes
 
-121 commandes enregistrées par `cli.Registry()` (`internal/cli/commands.go` et les fichiers de `internal/cli/`), dont 12 du module Git ajoutées par `moduleCommands(module.Default)`. Notation : `(obl.)` option obligatoire, `[=défaut]` valeur par défaut. Les commandes de `w3panel-setup` sont celles que `doc_cli.md` liste (section « Qui appelle »).
+129 commandes enregistrées par `cli.Registry()` (`internal/cli/commands.go` et les fichiers de `internal/cli/`), dont 12 du module Git ajoutées par `moduleCommands(module.Default)`. Notation : `(obl.)` option obligatoire, `[=défaut]` valeur par défaut. Les commandes de `w3panel-setup` sont celles que `doc_cli.md` liste (section « Qui appelle »).
 
 ### Application, configuration, utilisateurs du panneau
 
