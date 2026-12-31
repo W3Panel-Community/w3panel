@@ -4,9 +4,11 @@
 {% from 'UI/ui.html.twig' import icon %}
 <aside id="sidebar" class="app-sidebar z-40 flex -translate-x-full flex-col transition-transform lg:translate-x-0 rtl:translate-x-full rtl:lg:translate-x-0" aria-label="Sidebar" tabindex="-1">
   <div class="flex h-16 shrink-0 items-center justify-between px-5">
+    {#- Les images du logo ont de larges marges transparentes, plus grandes en bas : 56 px de haut donnent un texte de 21 px,
+        et 3 px de décalage le centrent dans l'en-tête. -#}
     <a href="{{ path('wpanel_sites') }}" title="W3Panel">
-      <img src="{{ asset('/assets/images/w3panel-logo.png') }}" alt="W3Panel" width="114" height="28" class="app-logo-light h-7 w-auto dark:hidden">
-      <img src="{{ asset('/assets/images/w3panel-logo-dark.png') }}" alt="W3Panel" width="114" height="28" class="app-logo-dark hidden h-7 w-auto dark:block">
+      <img src="{{ asset('/assets/images/w3panel-logo.png') }}" alt="W3Panel" width="168" height="56" class="app-logo-light h-14 w-auto translate-y-[3px] dark:hidden">
+      <img src="{{ asset('/assets/images/w3panel-logo-dark.png') }}" alt="W3Panel" width="168" height="56" class="app-logo-dark hidden h-14 w-auto translate-y-[3px] dark:block">
     </a>
     <button type="button" class="icon-btn lg:hidden" data-drawer-hide="sidebar" aria-controls="sidebar" aria-label="{{ t("Close") }}">
       {{ icon('close') }}
