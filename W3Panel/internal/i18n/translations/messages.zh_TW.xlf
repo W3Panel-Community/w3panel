@@ -9150,6 +9150,246 @@
                 <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
                 <target>要刪除資料庫 %name% 及其所有資料嗎？此操作無法復原。其使用者將被保留，並在重新擁有資料庫之前處於鎖定狀態。</target>
             </trans-unit>
+            <trans-unit id="w3panel-g474-001">
+                <source>The logs could not be read.</source>
+                <target>無法讀取日誌。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-002">
+                <source>Your session has ended. Reload the page to log in again.</source>
+                <target>您的工作階段已結束。請重新載入頁面以再次登入。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-003">
+                <source>Live</source>
+                <target>即時</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-004">
+                <source>Reconnecting…</source>
+                <target>正在重新連線…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-005">
+                <source>Paused</source>
+                <target>已暫停</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-006">
+                <source>Not live</source>
+                <target>非即時</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-007">
+                <source>Too many live views are open. Close one and try again.</source>
+                <target>開啟的即時檢視過多。請關閉一個後再試一次。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-008">
+                <source>Live mode was interrupted.</source>
+                <target>即時模式已中斷。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-009">
+                <source>New events: %count%</source>
+                <target>新事件：%count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-010">
+                <source>Events skipped because they arrived too fast: %count%</source>
+                <target>因抵達過快而略過的事件：%count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-011">
+                <source>This page keeps 2,000 events at most: the others have been removed from the list.</source>
+                <target>此頁面最多保留 2,000 個事件：其餘事件已從清單中移除。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-012">
+                <source>Copied</source>
+                <target>已複製</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-013">
+                <source>Panel, web server, databases, SSH, firewall and system, in one place.</source>
+                <target>面板、網頁伺服器、資料庫、SSH、防火牆和系統，集中在一處。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-014">
+                <source>Pause</source>
+                <target>暫停</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-015">
+                <source>Resume</source>
+                <target>繼續</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-016">
+                <source>Export (CSV)</source>
+                <target>匯出（CSV）</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-017">
+                <source>Export (JSON lines)</source>
+                <target>匯出（JSON 行）</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-018">
+                <source>Words of the message, address, account…</source>
+                <target>訊息中的字詞、位址、帳號…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-019">
+                <source>Level</source>
+                <target>等級</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-020">
+                <source>Period</source>
+                <target>期間</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-021">
+                <source>Category</source>
+                <target>類別</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-022">
+                <source>Request ID</source>
+                <target>請求 ID</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-023">
+                <source>Show routine system entries (scheduled tasks, sessions)</source>
+                <target>顯示例行系統項目（排程工作、工作階段）</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-024">
+                <source>Reset</source>
+                <target>重設</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-025">
+                <source>The search stopped at its time limit: some events may be missing. Shorten the period or add a filter.</source>
+                <target>搜尋已達到時間限制而停止：可能缺少部分事件。請縮短期間或新增篩選條件。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-026">
+                <source>Part of this period is in compressed archives, which are not read.</source>
+                <target>此期間的一部分位於壓縮封存檔中，這些封存檔不會被讀取。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-027">
+                <source>Some logs could not be read; the others are shown.</source>
+                <target>部分日誌無法讀取；已顯示其餘日誌。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-028">
+                <source>No event matches these filters.</source>
+                <target>沒有符合這些篩選條件的事件。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-029">
+                <source>Older events</source>
+                <target>較早的事件</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-030">
+                <source>This entry was too long and has been cut.</source>
+                <target>此項目過長，已被截斷。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-031">
+                <source>Error</source>
+                <target>錯誤</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-032">
+                <source>Process</source>
+                <target>處理程序</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-033">
+                <source>Line</source>
+                <target>行</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-034">
+                <source>Errors</source>
+                <target>錯誤</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-035">
+                <source>Log files</source>
+                <target>日誌檔</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-036">
+                <source>Log events</source>
+                <target>日誌事件</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-037">
+                <source>Open Logs</source>
+                <target>開啟日誌</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-038">
+                <source>Notify administrators of</source>
+                <target>通知管理員</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-039">
+                <source>The server logs are checked every 5 minutes. A critical event creates a Critical notification; 10 errors of the same service within 5 minutes create a Warning. SSH and the logs of the sites are not watched.</source>
+                <target>伺服器日誌每 5 分鐘檢查一次。嚴重事件會建立「嚴重」通知；同一服務在 5 分鐘內出現 10 個錯誤會建立「警告」。SSH 和網站日誌不受監控。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-040">
+                <source>Show in Logs</source>
+                <target>在日誌中顯示</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-041">
+                <source>Last 15 minutes</source>
+                <target>最近 15 分鐘</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-042">
+                <source>Last hour</source>
+                <target>最近 1 小時</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-043">
+                <source>Last 6 hours</source>
+                <target>最近 6 小時</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-044">
+                <source>Last 24 hours</source>
+                <target>最近 24 小時</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-045">
+                <source>Last 7 days</source>
+                <target>最近 7 天</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-046">
+                <source>All levels</source>
+                <target>所有等級</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-047">
+                <source>Warning and above</source>
+                <target>警告以上</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-048">
+                <source>Error and above</source>
+                <target>錯誤以上</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-049">
+                <source>Unknown level.</source>
+                <target>未知等級。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-050">
+                <source>The start of the period must be before its end.</source>
+                <target>期間的開始必須早於結束。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-051">
+                <source>The period cannot exceed 7 days.</source>
+                <target>期間不能超過 7 天。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-052">
+                <source>The period is in the future.</source>
+                <target>期間在未來。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-053">
+                <source>Unknown period.</source>
+                <target>未知期間。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-054">
+                <source>This site no longer exists.</source>
+                <target>此網站已不存在。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-055">
+                <source>Live mode needs a period that ends now.</source>
+                <target>即時模式需要以目前時間為結束的期間。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-056">
+                <source>A filter is not valid.</source>
+                <target>某個篩選條件無效。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-057">
+                <source>Too many log searches are running. Try again in a few seconds.</source>
+                <target>正在執行的日誌搜尋過多。請幾秒後再試一次。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-058">
+                <source>Critical events</source>
+                <target>嚴重事件</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-059">
+                <source>Critical events and repeated errors</source>
+                <target>嚴重事件和重複錯誤</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-060">
+                <source>Debug</source>
+                <target>偵錯</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

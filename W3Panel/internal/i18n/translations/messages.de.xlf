@@ -9155,6 +9155,246 @@
                 <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
                 <target>Die Datenbank %name% und alle ihre Daten löschen? Dies kann nicht rückgängig gemacht werden. Ihre Benutzer bleiben erhalten und sind gesperrt, bis sie wieder eine Datenbank haben.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g474-001">
+                <source>The logs could not be read.</source>
+                <target>Die Logs konnten nicht gelesen werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-002">
+                <source>Your session has ended. Reload the page to log in again.</source>
+                <target>Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu, um sich wieder anzumelden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-003">
+                <source>Live</source>
+                <target>Live</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-004">
+                <source>Reconnecting…</source>
+                <target>Verbindung wird wiederhergestellt…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-005">
+                <source>Paused</source>
+                <target>Pausiert</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-006">
+                <source>Not live</source>
+                <target>Nicht live</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-007">
+                <source>Too many live views are open. Close one and try again.</source>
+                <target>Es sind zu viele Live-Ansichten geöffnet. Schließen Sie eine und versuchen Sie es erneut.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-008">
+                <source>Live mode was interrupted.</source>
+                <target>Der Live-Modus wurde unterbrochen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-009">
+                <source>New events: %count%</source>
+                <target>Neue Ereignisse: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-010">
+                <source>Events skipped because they arrived too fast: %count%</source>
+                <target>Übersprungene Ereignisse, weil sie zu schnell eintrafen: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-011">
+                <source>This page keeps 2,000 events at most: the others have been removed from the list.</source>
+                <target>Diese Seite behält höchstens 2.000 Ereignisse: Die übrigen wurden aus der Liste entfernt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-012">
+                <source>Copied</source>
+                <target>Kopiert</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-013">
+                <source>Panel, web server, databases, SSH, firewall and system, in one place.</source>
+                <target>Panel, Webserver, Datenbanken, SSH, Firewall und System an einem Ort.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-014">
+                <source>Pause</source>
+                <target>Pause</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-015">
+                <source>Resume</source>
+                <target>Fortsetzen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-016">
+                <source>Export (CSV)</source>
+                <target>Exportieren (CSV)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-017">
+                <source>Export (JSON lines)</source>
+                <target>Exportieren (JSON-Zeilen)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-018">
+                <source>Words of the message, address, account…</source>
+                <target>Wörter der Meldung, Adresse, Konto…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-019">
+                <source>Level</source>
+                <target>Stufe</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-020">
+                <source>Period</source>
+                <target>Zeitraum</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-021">
+                <source>Category</source>
+                <target>Kategorie</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-022">
+                <source>Request ID</source>
+                <target>Anfrage-ID</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-023">
+                <source>Show routine system entries (scheduled tasks, sessions)</source>
+                <target>Routinemäßige Systemeinträge anzeigen (geplante Aufgaben, Sitzungen)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-024">
+                <source>Reset</source>
+                <target>Zurücksetzen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-025">
+                <source>The search stopped at its time limit: some events may be missing. Shorten the period or add a filter.</source>
+                <target>Die Suche wurde an ihrem Zeitlimit beendet: Möglicherweise fehlen Ereignisse. Verkürzen Sie den Zeitraum oder fügen Sie einen Filter hinzu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-026">
+                <source>Part of this period is in compressed archives, which are not read.</source>
+                <target>Ein Teil dieses Zeitraums liegt in komprimierten Archiven, die nicht gelesen werden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-027">
+                <source>Some logs could not be read; the others are shown.</source>
+                <target>Einige Logs konnten nicht gelesen werden; die übrigen werden angezeigt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-028">
+                <source>No event matches these filters.</source>
+                <target>Kein Ereignis entspricht diesen Filtern.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-029">
+                <source>Older events</source>
+                <target>Ältere Ereignisse</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-030">
+                <source>This entry was too long and has been cut.</source>
+                <target>Dieser Eintrag war zu lang und wurde gekürzt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-031">
+                <source>Error</source>
+                <target>Fehler</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-032">
+                <source>Process</source>
+                <target>Prozess</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-033">
+                <source>Line</source>
+                <target>Zeile</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-034">
+                <source>Errors</source>
+                <target>Fehler</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-035">
+                <source>Log files</source>
+                <target>Logdateien</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-036">
+                <source>Log events</source>
+                <target>Log-Ereignisse</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-037">
+                <source>Open Logs</source>
+                <target>Logs öffnen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-038">
+                <source>Notify administrators of</source>
+                <target>Administratoren benachrichtigen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-039">
+                <source>The server logs are checked every 5 minutes. A critical event creates a Critical notification; 10 errors of the same service within 5 minutes create a Warning. SSH and the logs of the sites are not watched.</source>
+                <target>Die Logs des Servers werden alle 5 Minuten geprüft. Ein kritisches Ereignis erzeugt eine Benachrichtigung der Stufe „Kritisch“; 10 Fehler desselben Dienstes innerhalb von 5 Minuten erzeugen eine Warnung. SSH und die Logs der Webseiten werden nicht überwacht.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-040">
+                <source>Show in Logs</source>
+                <target>In den Logs anzeigen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-041">
+                <source>Last 15 minutes</source>
+                <target>Letzte 15 Minuten</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-042">
+                <source>Last hour</source>
+                <target>Letzte Stunde</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-043">
+                <source>Last 6 hours</source>
+                <target>Letzte 6 Stunden</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-044">
+                <source>Last 24 hours</source>
+                <target>Letzte 24 Stunden</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-045">
+                <source>Last 7 days</source>
+                <target>Letzte 7 Tage</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-046">
+                <source>All levels</source>
+                <target>Alle Stufen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-047">
+                <source>Warning and above</source>
+                <target>Warnung und höher</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-048">
+                <source>Error and above</source>
+                <target>Fehler und höher</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-049">
+                <source>Unknown level.</source>
+                <target>Unbekannte Stufe.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-050">
+                <source>The start of the period must be before its end.</source>
+                <target>Der Beginn des Zeitraums muss vor seinem Ende liegen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-051">
+                <source>The period cannot exceed 7 days.</source>
+                <target>Der Zeitraum darf 7 Tage nicht überschreiten.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-052">
+                <source>The period is in the future.</source>
+                <target>Der Zeitraum liegt in der Zukunft.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-053">
+                <source>Unknown period.</source>
+                <target>Unbekannter Zeitraum.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-054">
+                <source>This site no longer exists.</source>
+                <target>Diese Webseite existiert nicht mehr.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-055">
+                <source>Live mode needs a period that ends now.</source>
+                <target>Der Live-Modus benötigt einen Zeitraum, der jetzt endet.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-056">
+                <source>A filter is not valid.</source>
+                <target>Ein Filter ist ungültig.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-057">
+                <source>Too many log searches are running. Try again in a few seconds.</source>
+                <target>Es laufen zu viele Suchen in den Logs. Versuchen Sie es in einigen Sekunden erneut.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-058">
+                <source>Critical events</source>
+                <target>Kritische Ereignisse</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-059">
+                <source>Critical events and repeated errors</source>
+                <target>Kritische Ereignisse und wiederholte Fehler</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-060">
+                <source>Debug</source>
+                <target>Debug</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -9150,6 +9150,246 @@
                 <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
                 <target>წაიშალოს მონაცემთა ბაზა %name% და მისი ყველა მონაცემი? ამის გაუქმება შეუძლებელია. მისი მომხმარებლები შენარჩუნდება და დაბლოკილი იქნება, სანამ მათ კვლავ არ ექნებათ მონაცემთა ბაზა.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g474-001">
+                <source>The logs could not be read.</source>
+                <target>ლოგების წაკითხვა ვერ მოხერხდა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-002">
+                <source>Your session has ended. Reload the page to log in again.</source>
+                <target>თქვენი სესია დასრულდა. ხელახლა შესასვლელად განაახლეთ გვერდი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-003">
+                <source>Live</source>
+                <target>პირდაპირი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-004">
+                <source>Reconnecting…</source>
+                <target>ხელახლა დაკავშირება…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-005">
+                <source>Paused</source>
+                <target>შეჩერებულია</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-006">
+                <source>Not live</source>
+                <target>არა პირდაპირი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-007">
+                <source>Too many live views are open. Close one and try again.</source>
+                <target>ძალიან ბევრი პირდაპირი ხედია გახსნილი. დახურეთ ერთი და სცადეთ თავიდან.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-008">
+                <source>Live mode was interrupted.</source>
+                <target>პირდაპირი რეჟიმი შეწყდა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-009">
+                <source>New events: %count%</source>
+                <target>ახალი მოვლენები: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-010">
+                <source>Events skipped because they arrived too fast: %count%</source>
+                <target>მოვლენები, გამოტოვებული ძალიან სწრაფად მოსვლის გამო: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-011">
+                <source>This page keeps 2,000 events at most: the others have been removed from the list.</source>
+                <target>ეს გვერდი ინახავს მაქსიმუმ 2 000 მოვლენას: დანარჩენები სიიდან ამოღებულია.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-012">
+                <source>Copied</source>
+                <target>დაკოპირდა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-013">
+                <source>Panel, web server, databases, SSH, firewall and system, in one place.</source>
+                <target>პანელი, ვებსერვერი, მონაცემთა ბაზები, SSH, ფაიერვოლი და სისტემა ერთ ადგილას.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-014">
+                <source>Pause</source>
+                <target>პაუზა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-015">
+                <source>Resume</source>
+                <target>გაგრძელება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-016">
+                <source>Export (CSV)</source>
+                <target>ექსპორტი (CSV)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-017">
+                <source>Export (JSON lines)</source>
+                <target>ექსპორტი (JSON სტრიქონები)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-018">
+                <source>Words of the message, address, account…</source>
+                <target>შეტყობინების სიტყვები, მისამართი, ანგარიში…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-019">
+                <source>Level</source>
+                <target>დონე</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-020">
+                <source>Period</source>
+                <target>პერიოდი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-021">
+                <source>Category</source>
+                <target>კატეგორია</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-022">
+                <source>Request ID</source>
+                <target>მოთხოვნის ID</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-023">
+                <source>Show routine system entries (scheduled tasks, sessions)</source>
+                <target>ჩვეულებრივი სისტემური ჩანაწერების ჩვენება (დაგეგმილი ამოცანები, სესიები)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-024">
+                <source>Reset</source>
+                <target>ჩამოყრა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-025">
+                <source>The search stopped at its time limit: some events may be missing. Shorten the period or add a filter.</source>
+                <target>ძიება შეჩერდა დროის ლიმიტზე: შესაძლოა ზოგიერთი მოვლენა აკლდეს. შეამცირეთ პერიოდი ან დაამატეთ ფილტრი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-026">
+                <source>Part of this period is in compressed archives, which are not read.</source>
+                <target>ამ პერიოდის ნაწილი შეკუმშულ არქივებშია, რომლებიც არ იკითხება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-027">
+                <source>Some logs could not be read; the others are shown.</source>
+                <target>ზოგიერთი ლოგის წაკითხვა ვერ მოხერხდა; დანარჩენები ნაჩვენებია.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-028">
+                <source>No event matches these filters.</source>
+                <target>ამ ფილტრებს არცერთი მოვლენა არ შეესაბამება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-029">
+                <source>Older events</source>
+                <target>უფრო ძველი მოვლენები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-030">
+                <source>This entry was too long and has been cut.</source>
+                <target>ეს ჩანაწერი ძალიან გრძელი იყო და შემოკლდა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-031">
+                <source>Error</source>
+                <target>შეცდომა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-032">
+                <source>Process</source>
+                <target>პროცესი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-033">
+                <source>Line</source>
+                <target>სტრიქონი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-034">
+                <source>Errors</source>
+                <target>შეცდომები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-035">
+                <source>Log files</source>
+                <target>ლოგის ფაილები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-036">
+                <source>Log events</source>
+                <target>ლოგების მოვლენები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-037">
+                <source>Open Logs</source>
+                <target>ლოგების გახსნა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-038">
+                <source>Notify administrators of</source>
+                <target>ადმინისტრატორების შეტყობინება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-039">
+                <source>The server logs are checked every 5 minutes. A critical event creates a Critical notification; 10 errors of the same service within 5 minutes create a Warning. SSH and the logs of the sites are not watched.</source>
+                <target>სერვერის ლოგები მოწმდება ყოველ 5 წუთში. კრიტიკული მოვლენა ქმნის „კრიტიკული“ დონის შეტყობინებას; ერთი და იმავე სერვისის 10 შეცდომა 5 წუთის განმავლობაში ქმნის „გაფრთხილებას“. SSH და საიტების ლოგები არ კონტროლდება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-040">
+                <source>Show in Logs</source>
+                <target>ლოგებში ჩვენება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-041">
+                <source>Last 15 minutes</source>
+                <target>ბოლო 15 წუთი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-042">
+                <source>Last hour</source>
+                <target>ბოლო საათი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-043">
+                <source>Last 6 hours</source>
+                <target>ბოლო 6 საათი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-044">
+                <source>Last 24 hours</source>
+                <target>ბოლო 24 საათი</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-045">
+                <source>Last 7 days</source>
+                <target>ბოლო 7 დღე</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-046">
+                <source>All levels</source>
+                <target>ყველა დონე</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-047">
+                <source>Warning and above</source>
+                <target>გაფრთხილება და ზემოთ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-048">
+                <source>Error and above</source>
+                <target>შეცდომა და ზემოთ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-049">
+                <source>Unknown level.</source>
+                <target>უცნობი დონე.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-050">
+                <source>The start of the period must be before its end.</source>
+                <target>პერიოდის დასაწყისი უნდა უსწრებდეს მის დასასრულს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-051">
+                <source>The period cannot exceed 7 days.</source>
+                <target>პერიოდი არ უნდა აღემატებოდეს 7 დღეს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-052">
+                <source>The period is in the future.</source>
+                <target>პერიოდი მომავალშია.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-053">
+                <source>Unknown period.</source>
+                <target>უცნობი პერიოდი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-054">
+                <source>This site no longer exists.</source>
+                <target>ეს საიტი აღარ არსებობს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-055">
+                <source>Live mode needs a period that ends now.</source>
+                <target>პირდაპირ რეჟიმს სჭირდება პერიოდი, რომელიც ახლა მთავრდება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-056">
+                <source>A filter is not valid.</source>
+                <target>ერთ-ერთი ფილტრი არასწორია.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-057">
+                <source>Too many log searches are running. Try again in a few seconds.</source>
+                <target>ლოგებში ძალიან ბევრი ძიება მიმდინარეობს. სცადეთ თავიდან რამდენიმე წამში.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-058">
+                <source>Critical events</source>
+                <target>კრიტიკული მოვლენები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-059">
+                <source>Critical events and repeated errors</source>
+                <target>კრიტიკული მოვლენები და განმეორებითი შეცდომები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-060">
+                <source>Debug</source>
+                <target>გამართვა</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

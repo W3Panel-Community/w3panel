@@ -9154,6 +9154,246 @@
                 <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
                 <target>Ștergi baza de date %name% și toate datele ei? Acțiunea este ireversibilă. Utilizatorii ei sunt păstrați, blocați până când au din nou o bază de date.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g474-001">
+                <source>The logs could not be read.</source>
+                <target>Log-urile nu au putut fi citite.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-002">
+                <source>Your session has ended. Reload the page to log in again.</source>
+                <target>Sesiunea dvs. s-a încheiat. Reîncărcați pagina pentru a vă autentifica din nou.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-003">
+                <source>Live</source>
+                <target>În direct</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-004">
+                <source>Reconnecting…</source>
+                <target>Se reconectează…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-005">
+                <source>Paused</source>
+                <target>În pauză</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-006">
+                <source>Not live</source>
+                <target>Nu este în direct</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-007">
+                <source>Too many live views are open. Close one and try again.</source>
+                <target>Sunt deschise prea multe vizualizări în direct. Închideți una și încercați din nou.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-008">
+                <source>Live mode was interrupted.</source>
+                <target>Modul în direct a fost întrerupt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-009">
+                <source>New events: %count%</source>
+                <target>Evenimente noi: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-010">
+                <source>Events skipped because they arrived too fast: %count%</source>
+                <target>Evenimente omise deoarece au sosit prea repede: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-011">
+                <source>This page keeps 2,000 events at most: the others have been removed from the list.</source>
+                <target>Această pagină păstrează cel mult 2.000 de evenimente: celelalte au fost eliminate din listă.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-012">
+                <source>Copied</source>
+                <target>Copiat</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-013">
+                <source>Panel, web server, databases, SSH, firewall and system, in one place.</source>
+                <target>Panoul, serverul web, bazele de date, SSH, firewall-ul și sistemul, într-un singur loc.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-014">
+                <source>Pause</source>
+                <target>Pauză</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-015">
+                <source>Resume</source>
+                <target>Reluare</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-016">
+                <source>Export (CSV)</source>
+                <target>Export (CSV)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-017">
+                <source>Export (JSON lines)</source>
+                <target>Export (linii JSON)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-018">
+                <source>Words of the message, address, account…</source>
+                <target>Cuvinte din mesaj, adresă, cont…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-019">
+                <source>Level</source>
+                <target>Nivel</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-020">
+                <source>Period</source>
+                <target>Perioadă</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-021">
+                <source>Category</source>
+                <target>Categorie</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-022">
+                <source>Request ID</source>
+                <target>ID cerere</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-023">
+                <source>Show routine system entries (scheduled tasks, sessions)</source>
+                <target>Afișează intrările de sistem obișnuite (sarcini planificate, sesiuni)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-024">
+                <source>Reset</source>
+                <target>Resetare</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-025">
+                <source>The search stopped at its time limit: some events may be missing. Shorten the period or add a filter.</source>
+                <target>Căutarea s-a oprit la limita de timp: pot lipsi evenimente. Scurtați perioada sau adăugați un filtru.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-026">
+                <source>Part of this period is in compressed archives, which are not read.</source>
+                <target>O parte din această perioadă se află în arhive comprimate, care nu sunt citite.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-027">
+                <source>Some logs could not be read; the others are shown.</source>
+                <target>Unele log-uri nu au putut fi citite; celelalte sunt afișate.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-028">
+                <source>No event matches these filters.</source>
+                <target>Niciun eveniment nu corespunde acestor filtre.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-029">
+                <source>Older events</source>
+                <target>Evenimente mai vechi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-030">
+                <source>This entry was too long and has been cut.</source>
+                <target>Această intrare era prea lungă și a fost tăiată.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-031">
+                <source>Error</source>
+                <target>Eroare</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-032">
+                <source>Process</source>
+                <target>Proces</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-033">
+                <source>Line</source>
+                <target>Linie</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-034">
+                <source>Errors</source>
+                <target>Erori</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-035">
+                <source>Log files</source>
+                <target>Fișiere log</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-036">
+                <source>Log events</source>
+                <target>Evenimente din log-uri</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-037">
+                <source>Open Logs</source>
+                <target>Deschide log-urile</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-038">
+                <source>Notify administrators of</source>
+                <target>Notifică administratorii</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-039">
+                <source>The server logs are checked every 5 minutes. A critical event creates a Critical notification; 10 errors of the same service within 5 minutes create a Warning. SSH and the logs of the sites are not watched.</source>
+                <target>Log-urile serverului sunt verificate la fiecare 5 minute. Un eveniment critic creează o notificare de nivel Critic; 10 erori ale aceluiași serviciu în 5 minute creează un Avertisment. SSH și log-urile site-urilor nu sunt supravegheate.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-040">
+                <source>Show in Logs</source>
+                <target>Arată în log-uri</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-041">
+                <source>Last 15 minutes</source>
+                <target>Ultimele 15 minute</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-042">
+                <source>Last hour</source>
+                <target>Ultima oră</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-043">
+                <source>Last 6 hours</source>
+                <target>Ultimele 6 ore</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-044">
+                <source>Last 24 hours</source>
+                <target>Ultimele 24 de ore</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-045">
+                <source>Last 7 days</source>
+                <target>Ultimele 7 zile</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-046">
+                <source>All levels</source>
+                <target>Toate nivelurile</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-047">
+                <source>Warning and above</source>
+                <target>Avertisment și peste</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-048">
+                <source>Error and above</source>
+                <target>Eroare și peste</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-049">
+                <source>Unknown level.</source>
+                <target>Nivel necunoscut.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-050">
+                <source>The start of the period must be before its end.</source>
+                <target>Începutul perioadei trebuie să fie înainte de sfârșitul ei.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-051">
+                <source>The period cannot exceed 7 days.</source>
+                <target>Perioada nu poate depăși 7 zile.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-052">
+                <source>The period is in the future.</source>
+                <target>Perioada este în viitor.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-053">
+                <source>Unknown period.</source>
+                <target>Perioadă necunoscută.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-054">
+                <source>This site no longer exists.</source>
+                <target>Acest site nu mai există.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-055">
+                <source>Live mode needs a period that ends now.</source>
+                <target>Modul în direct are nevoie de o perioadă care se termină acum.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-056">
+                <source>A filter is not valid.</source>
+                <target>Un filtru nu este valid.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-057">
+                <source>Too many log searches are running. Try again in a few seconds.</source>
+                <target>Sunt în curs prea multe căutări în log-uri. Încercați din nou peste câteva secunde.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-058">
+                <source>Critical events</source>
+                <target>Evenimente critice</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-059">
+                <source>Critical events and repeated errors</source>
+                <target>Evenimente critice și erori repetate</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-060">
+                <source>Debug</source>
+                <target>Depanare</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

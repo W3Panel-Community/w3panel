@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,14 +16,18 @@ import (
 	"w3panel/internal/system"
 )
 
-// logRunner rend des événements fixes et garde la demande.
+// logRunner rend des événements fixes et garde la demande. Le verrou : avec un site, les journaux
+// du serveur et ceux du compte sont lus en même temps.
 type logRunner struct {
+	mu   sync.Mutex
 	req  logread.Request
 	mode string
 	end  logread.End
 }
 
 func (r *logRunner) Run(_ context.Context, c system.Cmd) (system.Result, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	r.req = logread.Request{}
 	json.Unmarshal(c.Stdin, &r.req)
 	r.mode = c.Args[0]

@@ -958,3 +958,40 @@ func TestDotFilesRightToLeftG456(t *testing.T) {
 		}
 	}
 }
+
+// G-474 : les écrans des journaux (page Logs, onglet Logs d'un site, carte « Log events » des
+// alertes) sont traduits partout. Chaque libellé de leurs gabarits a une entrée dans chaque
+// catalogue ; la traduction peut être identique à l'anglais (« Live », « Service »).
+func TestLogLabelsTranslated(t *testing.T) {
+	label := regexp.MustCompile(`\bt\("([^"]+)"`)
+	labels := []string{"Errors", "Log files", "Log events", "Open Logs", "Notify administrators of", "Show in Logs",
+		"Critical events", "Critical events and repeated errors", "Last hour", "Last 7 days", "All levels", "Error and above"}
+	b, err := os.ReadFile("../../web/templates/UI/log-viewer.html.twig")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range label.FindAllStringSubmatch(string(b), -1) {
+		labels = append(labels, m[1])
+	}
+	if len(labels) < 60 {
+		t.Fatalf("%d libellés trouvés", len(labels))
+	}
+	for _, l := range Locales {
+		if l.Code == "en" {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join("translations", "messages."+l.Code+".xlf"))
+		if os.IsNotExist(err) { // « fi_fi » : catalogue de la langue seule
+			parent, _, _ := strings.Cut(l.Code, "_")
+			b, err = os.ReadFile(filepath.Join("translations", "messages."+parent+".xlf"))
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range labels {
+			if s != "PID" && !strings.Contains(string(b), "<source>"+s+"</source>") {
+				t.Errorf("%s : %q non traduit", l.Code, s)
+			}
+		}
+	}
+}

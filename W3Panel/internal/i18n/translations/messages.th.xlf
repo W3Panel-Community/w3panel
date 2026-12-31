@@ -9150,6 +9150,246 @@
                 <source>Delete the database %name% and all its data? This cannot be undone. Its users are kept, blocked until they have a database again.</source>
                 <target>ลบฐานข้อมูล %name% และข้อมูลทั้งหมดหรือไม่? ไม่สามารถย้อนกลับได้ ผู้ใช้ของฐานข้อมูลจะถูกเก็บไว้และถูกบล็อกจนกว่าจะมีฐานข้อมูลอีกครั้ง</target>
             </trans-unit>
+            <trans-unit id="w3panel-g474-001">
+                <source>The logs could not be read.</source>
+                <target>ไม่สามารถอ่านบันทึกได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-002">
+                <source>Your session has ended. Reload the page to log in again.</source>
+                <target>เซสชันของคุณสิ้นสุดแล้ว โหลดหน้านี้ใหม่เพื่อเข้าสู่ระบบอีกครั้ง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-003">
+                <source>Live</source>
+                <target>สด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-004">
+                <source>Reconnecting…</source>
+                <target>กำลังเชื่อมต่อใหม่…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-005">
+                <source>Paused</source>
+                <target>หยุดชั่วคราวแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-006">
+                <source>Not live</source>
+                <target>ไม่สด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-007">
+                <source>Too many live views are open. Close one and try again.</source>
+                <target>มีมุมมองสดเปิดอยู่มากเกินไป ปิดหนึ่งรายการแล้วลองอีกครั้ง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-008">
+                <source>Live mode was interrupted.</source>
+                <target>โหมดสดถูกขัดจังหวะ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-009">
+                <source>New events: %count%</source>
+                <target>เหตุการณ์ใหม่: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-010">
+                <source>Events skipped because they arrived too fast: %count%</source>
+                <target>เหตุการณ์ที่ข้ามไปเพราะเข้ามาเร็วเกินไป: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-011">
+                <source>This page keeps 2,000 events at most: the others have been removed from the list.</source>
+                <target>หน้านี้เก็บเหตุการณ์ได้สูงสุด 2,000 รายการ รายการอื่นถูกนำออกจากรายการแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-012">
+                <source>Copied</source>
+                <target>คัดลอกแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-013">
+                <source>Panel, web server, databases, SSH, firewall and system, in one place.</source>
+                <target>แผงควบคุม เว็บเซิร์ฟเวอร์ ฐานข้อมูล SSH ไฟร์วอลล์ และระบบ รวมไว้ในที่เดียว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-014">
+                <source>Pause</source>
+                <target>หยุดชั่วคราว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-015">
+                <source>Resume</source>
+                <target>ทำต่อ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-016">
+                <source>Export (CSV)</source>
+                <target>ส่งออก (CSV)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-017">
+                <source>Export (JSON lines)</source>
+                <target>ส่งออก (บรรทัด JSON)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-018">
+                <source>Words of the message, address, account…</source>
+                <target>คำในข้อความ ที่อยู่ บัญชี…</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-019">
+                <source>Level</source>
+                <target>ระดับ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-020">
+                <source>Period</source>
+                <target>ช่วงเวลา</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-021">
+                <source>Category</source>
+                <target>หมวดหมู่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-022">
+                <source>Request ID</source>
+                <target>รหัสคำขอ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-023">
+                <source>Show routine system entries (scheduled tasks, sessions)</source>
+                <target>แสดงรายการระบบตามปกติ (งานที่ตั้งเวลาไว้ เซสชัน)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-024">
+                <source>Reset</source>
+                <target>รีเซ็ต</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-025">
+                <source>The search stopped at its time limit: some events may be missing. Shorten the period or add a filter.</source>
+                <target>การค้นหาหยุดเมื่อถึงขีดจำกัดเวลา บางเหตุการณ์อาจขาดหายไป ลดช่วงเวลาหรือเพิ่มตัวกรอง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-026">
+                <source>Part of this period is in compressed archives, which are not read.</source>
+                <target>บางส่วนของช่วงเวลานี้อยู่ในไฟล์เก็บถาวรที่บีบอัด ซึ่งจะไม่ถูกอ่าน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-027">
+                <source>Some logs could not be read; the others are shown.</source>
+                <target>ไม่สามารถอ่านบันทึกบางรายการได้ รายการอื่นแสดงอยู่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-028">
+                <source>No event matches these filters.</source>
+                <target>ไม่มีเหตุการณ์ที่ตรงกับตัวกรองเหล่านี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-029">
+                <source>Older events</source>
+                <target>เหตุการณ์ที่เก่ากว่า</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-030">
+                <source>This entry was too long and has been cut.</source>
+                <target>รายการนี้ยาวเกินไปและถูกตัด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-031">
+                <source>Error</source>
+                <target>ข้อผิดพลาด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-032">
+                <source>Process</source>
+                <target>โพรเซส</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-033">
+                <source>Line</source>
+                <target>บรรทัด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-034">
+                <source>Errors</source>
+                <target>ข้อผิดพลาด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-035">
+                <source>Log files</source>
+                <target>ไฟล์บันทึก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-036">
+                <source>Log events</source>
+                <target>เหตุการณ์ในบันทึก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-037">
+                <source>Open Logs</source>
+                <target>เปิดบันทึก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-038">
+                <source>Notify administrators of</source>
+                <target>แจ้งเตือนผู้ดูแลระบบ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-039">
+                <source>The server logs are checked every 5 minutes. A critical event creates a Critical notification; 10 errors of the same service within 5 minutes create a Warning. SSH and the logs of the sites are not watched.</source>
+                <target>บันทึกของเซิร์ฟเวอร์จะถูกตรวจสอบทุก 5 นาที เหตุการณ์วิกฤตจะสร้างการแจ้งเตือนระดับวิกฤต ข้อผิดพลาด 10 ครั้งของบริการเดียวกันภายใน 5 นาทีจะสร้างคำเตือน SSH และบันทึกของเว็บไซต์จะไม่ถูกเฝ้าดู</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-040">
+                <source>Show in Logs</source>
+                <target>แสดงในบันทึก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-041">
+                <source>Last 15 minutes</source>
+                <target>15 นาทีที่ผ่านมา</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-042">
+                <source>Last hour</source>
+                <target>1 ชั่วโมงที่ผ่านมา</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-043">
+                <source>Last 6 hours</source>
+                <target>6 ชั่วโมงที่ผ่านมา</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-044">
+                <source>Last 24 hours</source>
+                <target>24 ชั่วโมงที่ผ่านมา</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-045">
+                <source>Last 7 days</source>
+                <target>7 วันที่ผ่านมา</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-046">
+                <source>All levels</source>
+                <target>ทุกระดับ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-047">
+                <source>Warning and above</source>
+                <target>คำเตือนขึ้นไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-048">
+                <source>Error and above</source>
+                <target>ข้อผิดพลาดขึ้นไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-049">
+                <source>Unknown level.</source>
+                <target>ไม่รู้จักระดับนี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-050">
+                <source>The start of the period must be before its end.</source>
+                <target>จุดเริ่มต้นของช่วงเวลาต้องอยู่ก่อนจุดสิ้นสุด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-051">
+                <source>The period cannot exceed 7 days.</source>
+                <target>ช่วงเวลาต้องไม่เกิน 7 วัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-052">
+                <source>The period is in the future.</source>
+                <target>ช่วงเวลาอยู่ในอนาคต</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-053">
+                <source>Unknown period.</source>
+                <target>ไม่รู้จักช่วงเวลานี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-054">
+                <source>This site no longer exists.</source>
+                <target>เว็บไซต์นี้ไม่มีอยู่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-055">
+                <source>Live mode needs a period that ends now.</source>
+                <target>โหมดสดต้องใช้ช่วงเวลาที่สิ้นสุดในขณะนี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-056">
+                <source>A filter is not valid.</source>
+                <target>มีตัวกรองที่ไม่ถูกต้อง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-057">
+                <source>Too many log searches are running. Try again in a few seconds.</source>
+                <target>มีการค้นหาบันทึกที่กำลังทำงานมากเกินไป ลองอีกครั้งในอีกไม่กี่วินาที</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-058">
+                <source>Critical events</source>
+                <target>เหตุการณ์วิกฤต</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-059">
+                <source>Critical events and repeated errors</source>
+                <target>เหตุการณ์วิกฤตและข้อผิดพลาดที่เกิดซ้ำ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g474-060">
+                <source>Debug</source>
+                <target>ดีบัก</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
