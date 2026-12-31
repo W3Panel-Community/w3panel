@@ -60,6 +60,11 @@ func follow(ctx context.Context, e *Env, mode string, r *Request, sources []loge
 		}()
 	}
 	for _, g := range journalGroups(sources, r.Levels, r.Service) {
+		if !once {
+			// journalctl ne développe « w3panel-* » qu'à son démarrage : une unité créée ensuite (PHP
+			// d'un nouveau site, module) ne serait pas suivie. decode trie les entrées, peu nombreuses.
+			g.units, g.matches = nil, nil
+		}
 		start(g.key, func(emit func(entry) bool) error { return followJournal(ctx, e, g, r, once, emit) })
 	}
 	for _, l := range e.logFiles(sources, r.Account) {

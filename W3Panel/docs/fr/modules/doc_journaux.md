@@ -51,7 +51,7 @@ Registre fermé : `registry` dans `internal/logevents/sources.go`.
 |---|---|---|---|
 | `panel` | `w3panel` | panel | journald : `w3panel`, `w3panel-api`, `w3paneld` |
 | `panel-cron` | `w3panel-cron` | panel | journald : `cron.service`, identifiant `w3panel-cron` |
-| `panel-services` | nom de l'unité | panel | journald : autres unités `w3panel-*` |
+| `panel-services` | nom du programme | panel | journald : autres unités `w3panel-*` |
 | `module` | `module-<id>` | module | journald : `w3panel-mod-<id>.service` |
 | `php-fpm`, `php-fpm-log` | `php-fpm` | runtime | journald ; `/var/log/phpX.Y-fpm.log` |
 | `nginx`, `nginx-log` | `nginx` | web | journald ; `/var/log/nginx/error.log` |

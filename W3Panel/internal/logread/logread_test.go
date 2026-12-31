@@ -703,3 +703,31 @@ func BenchmarkJournalEntry(b *testing.B) {
 		}
 	}
 }
+
+// Le suivi lit tout le journal : journalctl fige la liste des unités d'un motif à son démarrage.
+func TestFollowSeesNewUnits(t *testing.T) {
+	m := newMachine(t)
+	args := filepath.Join(m.LogDir, "args")
+	m.journal(`echo "$@" >> ` + args + `; case "$*" in *--follow*) exec sleep 60;; esac`)
+	r := request()
+	m.lines(ModeSince, r)
+	if b, _ := os.ReadFile(args); !strings.Contains(string(b), "--unit=nginx.service") {
+		t.Errorf("reprise : unités attendues : %s", b)
+	}
+	os.Remove(args)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- Run(ctx, m.Env, ModeFollow, r, io.Discard) }()
+	var b []byte
+	for range 1000 {
+		if b, _ = os.ReadFile(args); strings.Count(string(b), "\n") >= 3 {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	<-done
+	if s := string(b); strings.Count(s, "--follow") != 3 || strings.Contains(s, "--unit") || strings.Contains(s, "_SYSTEMD_UNIT=") {
+		t.Errorf("suivi : %s", s)
+	}
+}
