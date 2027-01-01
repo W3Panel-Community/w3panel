@@ -126,9 +126,9 @@ const (
 	MsgCacheCookieTwice  = "Two session cookies have the same name."
 )
 
-// validate contrôle les réglages du cache. Une valeur que le rendu ne sait pas écrire n'est
+// Validate contrôle les réglages du cache seuls (Config.Validate le fait aussi). Une valeur que le rendu ne sait pas écrire n'est
 // jamais acceptée.
-func (k *Cache) validate() error {
+func (k *Cache) Validate() error {
 	if len(k.Rules) > MaxCacheRules {
 		return invalid("cache.rules", "A cache has at most %d rules.", MaxCacheRules)
 	}

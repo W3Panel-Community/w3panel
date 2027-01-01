@@ -53,7 +53,7 @@ Rules of the other addresses:
 - 20 addresses in all; a repeated address counts once;
 - the addresses refused to a simple reverse proxy are refused here too (link-local addresses, ports of the services of the server).
 
-Everything is checked before the creation: a refusal is shown under the field at fault, with the address, and creates nothing. If the configuration is refused after the creation (by nginx, for example), the site stays in service, in the simple state, to the first address; a message says so, with the reason, on the tab where to finish the setting.
+Everything is checked before the creation: a refusal is shown under the field at fault and creates nothing. The addresses and the cache are checked separately: all the refusals come with the first submission, and one message names all the addresses or all the excluded paths it refuses. If the configuration is refused after the creation (by nginx, for example), the site stays in service, in the simple state, to the first address; a message says so, with the reason, on the tab where to finish the setting.
 
 The API and `wpanelctl` create a site with a single address; the full configuration is then given by the document (see 10.1).
 
@@ -785,7 +785,7 @@ The cache goes through the root operations of the page cache (`cache zones`, `ca
 | manual vhost never replaced without the button, old vhost in the audit log; address that cannot be taken over | `TestManualVhostTabs`, `TestAddressThatCannotBeConfigured` |
 | simple vhost found again unchanged, even after rules; to the first active backend | `TestVhostTabOfAReverseProxy`, `TestRoutedSiteIsGivenBack`, `TestSimpleURLUsesTheFirstActiveBackend` |
 | creation by the single card, in the simple state; address without a protocol refused with the expected form | `TestCreateAReverseProxy`, `TestReverseProxyAddressWithoutProtocol`, `TestNewReverseProxyStaysSimple` |
-| creation with several addresses or the cache: document, vhost and zone; refusal under the field at fault, without creating anything; configuration refused after the creation | `TestNewReverseProxyWithAddressesAndCache`, `TestNewReverseProxyRefusals`, `TestNewReverseProxyFallsBackToSimple` |
+| creation with several addresses or the cache: document, vhost and zone; refusals under the field at fault, all with the first submission, without creating anything; configuration refused after the creation | `TestNewReverseProxyWithAddressesAndCache`, `TestNewReverseProxyRefusals`, `TestNewReverseProxyShowsEveryRefusal`, `TestNewReverseProxyFallsBackToSimple` |
 | a database breakdown shows no detail | `TestReverseProxyBreakdownHidesDetails` |
 | API: the document read is sent back without changing anything; a document refused, or refused by nginx, changes nothing; a manual vhost is neither read nor replaced; purge | `TestReverseProxyReadThenWrite`, `TestReverseProxyRefusals`, `TestReverseProxyCachePurge` |
 | API: key, scope, role, access to the site; a Client reads, a manager writes; schemas of the specification | `TestReverseProxyRights`, `TestReverseProxySpecification` |

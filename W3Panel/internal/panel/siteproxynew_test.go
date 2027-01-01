@@ -2,6 +2,7 @@ package panel
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -138,15 +139,29 @@ func TestNewReverseProxyWithAddressesAndCache(t *testing.T) {
 	}
 }
 
+// newProxyErrors : refus écrits sous un champ de la page de création.
+func newProxyErrors(page, field string) string {
+	at := strings.Index(page, `id="site_new_reverse_proxy_`+field+`"`)
+	if at < 0 {
+		return "champ absent"
+	}
+	after := page[at:]
+	if i := strings.Index(after, "<p class="); i > 0 {
+		after = after[:i]
+	}
+	if i := strings.Index(after, "field-errors"); i < 0 {
+		return ""
+	} else {
+		after = after[i:]
+	}
+	return strings.ReplaceAll(after, "&#039;", "'")
+}
+
 // Un refus dit le champ et l'adresse en cause, garde ce qui a été saisi, et ne crée rien.
 func TestNewReverseProxyRefusals(t *testing.T) {
 	b := proxySetup(t)
 	admin := b.login("admin")
 	const first = "http://192.0.2.10:8080"
-	many := ""
-	for i := range proxyconf.MaxBackends {
-		many += "http://192.0.2." + strings.Repeat("1", 1+i/10) + string(rune('0'+i%10)) + ":9000\n"
-	}
 	b.run.Reset()
 	for name, tc := range map[string]struct {
 		form        url.Values
@@ -159,7 +174,7 @@ func TestNewReverseProxyRefusals(t *testing.T) {
 		"adresse sans protocole":         {newProxy("www.example.test", "exwww01", first, "192.0.2.11:8080"), "otherAddresses", siteops.MsgProxyAddressForm + " (192.0.2.11:8080)"},
 		"service du serveur":             {newProxy("www.example.test", "exwww01", first, "http://127.0.0.1:8443"), "otherAddresses", siteops.MsgProxyTargetRefused + " (http://127.0.0.1:8443)"},
 		"adresse à arguments":            {newProxy("www.example.test", "exwww01", first+"/?a=1", "", "/static"), "reverseProxyUrl", siteproxy.MsgNotConvertible},
-		"trop d'adresses":                {newProxy("www.example.test", "exwww01", first, many), "otherAddresses", msgProxyBackendsFull},
+		"trop d'adresses":                {newProxy("www.example.test", "exwww01", first, newProxyMany(proxyconf.MaxBackends)), "otherAddresses", msgProxyBackendsFull},
 		"cache sans chemin":              {newProxy("www.example.test", "exwww01", first, "", ""), "cachePath", validate.MsgNotBlank},
 		"chemin du cache mal formé":      {newProxy("www.example.test", "exwww01", first, "", "static"), "cachePath", proxyconf.MsgCachePath},
 		"chemin du cache exclu":          {newProxy("www.example.test", "exwww01", first, "", "/admin/img", "/admin"), "cachePath", proxyconf.MsgCacheRuleExcluded},
@@ -171,17 +186,8 @@ func TestNewReverseProxyRefusals(t *testing.T) {
 	} {
 		code, page := b.create(admin, tc.form)
 		// Le message est sous le champ en cause, et la valeur saisie est gardée.
-		at := strings.Index(page, `id="site_new_reverse_proxy_`+tc.field+`"`)
-		if code != 200 || at < 0 {
-			t.Errorf("%s : %d", name, code)
-			continue
-		}
-		after := page[at:]
-		if i := strings.Index(after, "<p class="); i > 0 {
-			after = after[:i]
-		}
-		if !strings.Contains(after, "field-errors") || !strings.Contains(after, strings.NewReplacer("'", "&#039;").Replace(tc.want)) {
-			t.Errorf("%s : %q absent sous %s\n%s", name, tc.want, tc.field, after)
+		if got := newProxyErrors(page, tc.field); code != 200 || !strings.Contains(got, tc.want) {
+			t.Errorf("%s : %d, %q absent sous %s : %s", name, code, tc.want, tc.field, got)
 		}
 		if others := tc.form.Get("otherAddresses"); others != "" && !strings.Contains(page, strings.TrimSpace(strings.Split(others, "\n")[0])) {
 			t.Errorf("%s : saisie perdue", name)
@@ -201,6 +207,62 @@ func TestNewReverseProxyRefusals(t *testing.T) {
 	if code, loc := b.redirect(client, newProxyPage); code != http.StatusFound || loc != "/" {
 		t.Errorf("Client : %d %s", code, loc)
 	}
+}
+
+// Tous les refus sont montrés au premier envoi (G-497) : ceux des autres adresses et du cache
+// n'attendent pas que la première adresse soit juste. Un message nomme tous les éléments qu'il
+// refuse.
+func TestNewReverseProxyShowsEveryRefusal(t *testing.T) {
+	b := proxySetup(t)
+	admin := b.login("admin")
+	b.run.Reset()
+	const noSlash, form = proxyconf.MsgCachePath, siteops.MsgProxyAddressForm
+	for name, tc := range map[string]struct {
+		form url.Values
+		want map[string][]string // champ : refus attendus, aucun sinon
+	}{
+		"première adresse sans protocole": {newProxy("www.example.test", "ex", "192.0.2.10:8080", "192.0.2.11:8080\nhttp://app.example.net:8080\n192.0.2.12:8080\nhttp://192.0.2.13:8080", "static", "admin", "/cart", "compte"),
+			map[string][]string{"siteUser": {"This value is too short."}, "reverseProxyUrl": {form}, "otherAddresses": {form + " (192.0.2.11:8080, 192.0.2.12:8080)", msgProxyNewName + " (app.example.net:8080)"},
+				"cachePath": {noSlash}, "cacheExclude": {noSlash + " (admin, compte)"}}},
+		"première adresse vide": {newProxy("www.example.test", "exwww01", "", "https://192.0.2.11:8080", "", "/"),
+			map[string][]string{"reverseProxyUrl": {validate.MsgNotBlank}, "cachePath": {validate.MsgNotBlank}, "cacheExclude": {proxyconf.MsgCacheExcludeRoot + " (/)"}}},
+		"première adresse à arguments": {newProxy("www.example.test", "exwww01", "http://192.0.2.10/?a=1", "ftp://192.0.2.11"),
+			map[string][]string{"reverseProxyUrl": {siteproxy.MsgNotConvertible}, "otherAddresses": {form + " (ftp://192.0.2.11)"}}},
+		"noms et protocole": {newProxy("www.example.test", "exwww01", "http://localhost:3000", "192.0.2.11:8080"),
+			map[string][]string{"reverseProxyUrl": {msgProxyNewName + " (localhost:3000)"}, "otherAddresses": {form + " (192.0.2.11:8080)"}}},
+		"trop d'adresses et durée": {with(newProxy("www.example.test", "exwww01", "192.0.2.10", newProxyMany(proxyconf.MaxBackends+1), "/admin/img", "/admin"), "cacheDuration", "42"),
+			map[string][]string{"reverseProxyUrl": {form}, "otherAddresses": {msgProxyBackendsFull}, "cacheDuration": {proxyconf.MsgCacheDuration}, "cachePath": {proxyconf.MsgCacheRuleExcluded}}},
+		"cache décoché": {with(newProxy("www.example.test", "exwww01", "192.0.2.10:8080", ""), "cachePath", "static", "cacheExclude", "admin", "cacheDuration", "42"),
+			map[string][]string{"reverseProxyUrl": {form}}},
+	} {
+		code, page := b.create(admin, tc.form)
+		for _, field := range []string{"siteUser", "reverseProxyUrl", "otherAddresses", "cachePath", "cacheDuration", "cacheExclude"} {
+			got := newProxyErrors(page, field)
+			if code != 200 || (got == "") != (len(tc.want[field]) == 0) {
+				t.Errorf("%s : %d, sous %s : %q", name, code, field, got)
+			}
+			for _, want := range tc.want[field] {
+				if strings.Count(got, want) != 1 {
+					t.Errorf("%s : %q sous %s : %q", name, want, field, got)
+				}
+			}
+		}
+		if b.siteID("www.example.test") != 0 {
+			t.Fatalf("%s : le site a été créé", name)
+		}
+	}
+	if got := b.commands(); got != "" {
+		t.Errorf("un refus a lancé %s", got)
+	}
+}
+
+// newProxyMany : n adresses différentes, une par ligne.
+func newProxyMany(n int) string {
+	var out strings.Builder
+	for i := range n {
+		fmt.Fprintf(&out, "http://192.0.2.%d:9000\n", 100+i)
+	}
+	return out.String()
 }
 
 // Une configuration refusée après la création laisse un reverse proxy simple en service, et le dit

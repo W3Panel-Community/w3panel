@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -61,103 +63,191 @@ func proxyNewFields(f *form.Form) {
 	area(proxyNewCacheExclude, "Paths to exclude", "/admin")
 }
 
+// proxyNewRefuse porte un refus sur un champ du formulaire ; items : éléments en cause.
+type proxyNewRefuse func(field, msg string, items ...string)
+
 // proxyNewConfig : document que demande le formulaire de création, contrôlé comme le fera
 // siteproxy.Service.Save. nil : une seule adresse et pas de cache (reverse proxy simple), ou un
-// refus, porté par le champ en cause ; une adresse et le cache sont refusés ensemble.
+// refus, porté par le champ en cause. Les adresses et le cache sont contrôlés séparément : tous les
+// refus sont montrés au premier envoi, même quand la première adresse est refusée (G-497).
 func proxyNewConfig(f *form.Form, tr form.Translator) *proxyconf.Config {
-	refuse := func(field, msg, item string) {
+	refused := false
+	refuse := func(field, msg string, items ...string) {
 		msg = tr(msg)
-		if item != "" {
-			msg += " (" + item + ")"
+		if len(items) > 0 {
+			msg += " (" + strings.Join(items, ", ") + ")"
 		}
 		fd := f.Field(field)
 		fd.Errors = append(fd.Errors, msg)
+		refused = true
 	}
-	c, several := proxyNewAddresses(f, refuse)
-	if !f.Field(proxyNewCache).Checked {
-		if !several {
-			return nil
-		}
-		return c
+	cached := f.Field(proxyNewCache).Checked
+	c := proxyNewAddresses(f, cached, refuse)
+	var k *proxyconf.Cache
+	if cached {
+		k = proxyNewCacheSettings(f, refuse)
 	}
-	k := proxyconf.DefaultCache()
-	rule := &proxyCacheRuleForm{Path: submittedValue(f, proxyNewCachePath), Duration: submittedValue(f, proxyNewCacheDuration)}
-	if rule.Path == "" {
-		refuse(proxyNewCachePath, validate.MsgNotBlank, "")
-		return nil
-	}
-	if _, err := proxyStartCache(k, rule, submittedValue(f, proxyNewCacheExclude)); err != nil {
-		msg := msgProxyFailed
-		var pe *proxyconf.Error
-		if errors.As(err, &pe) {
-			msg = pe.Message
-		}
-		refuse(proxyNewCachePath, msg, "")
-		return nil
-	}
-	if c == nil {
+	if refused || c == nil || (k == nil && len(c.Groups[0].Backends) == 1) {
 		return nil
 	}
 	c.Cache = k
 	var inv *proxyconf.Invalid
 	if errors.As(c.Validate(siteops.ValidateReverseProxyURL), &inv) {
-		refuse(proxyNewField(inv.Field), inv.Message, inv.Value)
+		refuse(proxyNewField(inv.Field), inv.Message)
 		return nil
 	}
 	return c
 }
 
-// proxyNewAddresses : document des adresses du formulaire, sans cache ; several : il y en a
-// plusieurs. Une adresse répétée ne compte qu'une fois. nil : adresse refusée, et dite au premier
-// refus ; celui de la première adresse l'est par sitecreate.Creator.Validate quand sa forme est en
-// cause.
-func proxyNewAddresses(f *form.Form, refuse func(field, msg, item string)) (c *proxyconf.Config, several bool) {
+// proxyNewWrong : éléments refusés d'un champ à plusieurs lignes, rangés par message : dix adresses
+// mal écrites donnent un message, qui les nomme toutes.
+type proxyNewWrong struct {
+	messages []string
+	items    map[string][]string
+	n        int
+}
+
+func (w *proxyNewWrong) add(msg, item string) {
+	if w.items == nil {
+		w.items = map[string][]string{}
+	}
+	if w.items[msg] == nil {
+		w.messages = append(w.messages, msg)
+	}
+	w.items[msg] = append(w.items[msg], item)
+	w.n++
+}
+
+func (w *proxyNewWrong) tell(field string, refuse proxyNewRefuse) {
+	for _, msg := range w.messages {
+		refuse(field, msg, w.items[msg]...)
+	}
+}
+
+// proxyNewAddresses : document des adresses du formulaire, sans cache. Une adresse répétée ne
+// compte qu'une fois. nil : la première ne donne pas de document. Son refus pour sa forme est
+// porté par sitecreate.Creator.Validate ; les autres adresses sont contrôlées quand même.
+func proxyNewAddresses(f *form.Form, cached bool, refuse proxyNewRefuse) *proxyconf.Config {
 	address, others := submittedValue(f, proxyNewAddress), proxyWords(submittedValue(f, proxyNewOthers))
-	if siteops.ValidateReverseProxyURL(address) != "" {
-		return nil, false
-	}
-	c, err := proxyconf.FromSimpleURL(address)
-	if err != nil {
-		if len(others) > 0 || f.Field(proxyNewCache).Checked {
-			refuse(proxyNewAddress, siteproxy.MsgNotConvertible, "")
+	var c *proxyconf.Config
+	if siteops.ValidateReverseProxyURL(address) == "" {
+		var err error
+		if c, err = proxyconf.FromSimpleURL(address); err != nil && (len(others) > 0 || cached) {
+			refuse(proxyNewAddress, siteproxy.MsgNotConvertible)
 		}
-		return nil, false
 	}
-	g := &c.Groups[0]
-	given := map[string]bool{g.Backends[0].Address(): true}
+	if len(others) > proxyconf.MaxBackends {
+		refuse(proxyNewOthers, msgProxyBackendsFull)
+		return nil
+	}
+	var backends []proxyconf.Backend
+	given := map[string]bool{}
+	if c != nil {
+		backends = c.Groups[0].Backends
+		given[backends[0].Address()] = true
+	}
+	first := len(backends) // 1 : la première adresse est dans backends
+	var wrong proxyNewWrong
 	for _, raw := range others {
-		msg := siteops.ValidateReverseProxyURL(raw)
-		var o *proxyconf.Config
-		if msg == "" {
-			if o, err = proxyconf.FromSimpleURL(raw); err != nil {
-				msg = siteproxy.MsgNotConvertible
-			} else if o.Groups[0].Scheme != g.Scheme || proxyNewPath(o) != proxyNewPath(c) {
-				msg = msgProxyNewSameForm
+		b, msg := proxyNewOther(raw, c)
+		switch {
+		case msg != "":
+			wrong.add(msg, raw)
+		case !given[b.Address()]:
+			given[b.Address()] = true
+			backends = append(backends, *b)
+		}
+	}
+	// Plusieurs adresses, les refusées comprises : nginx ne prend alors que des adresses IP.
+	if len(backends)+wrong.n+1-first > 1 {
+		for i, b := range backends {
+			if _, err := netip.ParseAddr(b.Host); err == nil {
+				continue
+			}
+			if i < first {
+				refuse(proxyNewAddress, msgProxyNewName, b.Address())
+			} else {
+				wrong.add(msgProxyNewName, b.Address())
 			}
 		}
-		if msg != "" {
-			refuse(proxyNewOthers, msg, raw)
-			return nil, false
-		}
-		if b := o.Groups[0].Backends[0]; !given[b.Address()] {
-			given[b.Address()] = true
-			g.Backends = append(g.Backends, b)
-		}
 	}
-	if len(g.Backends) > proxyconf.MaxBackends {
-		refuse(proxyNewOthers, msgProxyBackendsFull, "")
-		return nil, false
+	wrong.tell(proxyNewOthers, refuse)
+	if len(backends) > proxyconf.MaxBackends {
+		refuse(proxyNewOthers, msgProxyBackendsFull)
 	}
-	var inv *proxyconf.Invalid
-	if errors.As(c.Validate(siteops.ValidateReverseProxyURL), &inv) {
-		msg := inv.Message
-		if msg == proxyconf.MsgNameInBalancedGroup {
-			msg = msgProxyNewName
+	if c != nil {
+		c.Groups[0].Backends = backends
+	}
+	return c
+}
+
+// proxyNewOther : backend d'une autre adresse, ou le message qui la refuse. c : document de la
+// première adresse, dont elle reprend le protocole et le chemin ; nil : rien à comparer.
+func proxyNewOther(raw string, c *proxyconf.Config) (*proxyconf.Backend, string) {
+	if msg := siteops.ValidateReverseProxyURL(raw); msg != "" {
+		return nil, msg
+	}
+	o, err := proxyconf.FromSimpleURL(raw)
+	if err != nil {
+		return nil, siteproxy.MsgNotConvertible
+	}
+	if c != nil && (o.Groups[0].Scheme != c.Groups[0].Scheme || proxyNewPath(o) != proxyNewPath(c)) {
+		return nil, msgProxyNewSameForm
+	}
+	return &o.Groups[0].Backends[0], ""
+}
+
+// proxyNewCacheSettings : cache du formulaire, avec sa première règle. Le chemin, la durée et
+// chaque chemin exclu sont contrôlés à part. Après un refus, la valeur rendue ne sert pas.
+func proxyNewCacheSettings(f *form.Form, refuse proxyNewRefuse) *proxyconf.Cache {
+	first := &proxyCacheRuleForm{Path: submittedValue(f, proxyNewCachePath), Duration: submittedValue(f, proxyNewCacheDuration)}
+	rule, exclude := first.rule(), submittedValue(f, proxyNewCacheExclude)
+	check := func(rules []proxyconf.CacheRule, exclude []string) string {
+		k := proxyconf.DefaultCache()
+		k.Rules, k.Exclude = rules, exclude
+		var inv *proxyconf.Invalid
+		if errors.As(k.Validate(), &inv) {
+			return inv.Message
 		}
-		refuse(proxyNewField(inv.Field), msg, inv.Value)
-		return nil, false
+		return ""
 	}
-	return c, len(g.Backends) > 1
+	if msg := check([]proxyconf.CacheRule{{Path: "/", Duration: rule.Duration}}, nil); msg != "" {
+		refuse(proxyNewCacheDuration, msg)
+	}
+	words := proxyWords(exclude)
+	if len(words) > proxyconf.MaxCacheExclude {
+		refuse(proxyNewCacheExclude, check(nil, words))
+	} else {
+		var wrong proxyNewWrong
+		var kept []string
+		for _, raw := range words {
+			next := append(slices.Clone(kept), proxyTrimSlashes(raw))
+			if msg := check(nil, next); msg != "" {
+				wrong.add(msg, raw)
+			} else {
+				kept = next
+			}
+		}
+		wrong.tell(proxyNewCacheExclude, refuse)
+	}
+	if first.Path == "" {
+		refuse(proxyNewCachePath, validate.MsgNotBlank)
+		return nil
+	}
+	if msg := check([]proxyconf.CacheRule{{Path: rule.Path, Duration: proxyconf.DefaultCacheDuration}}, nil); msg != "" {
+		refuse(proxyNewCachePath, msg)
+		return nil
+	}
+	k := proxyconf.DefaultCache()
+	if _, err := proxyStartCache(k, first, exclude); err != nil {
+		msg := msgProxyFailed
+		var pe *proxyconf.Error
+		if errors.As(err, &pe) {
+			msg = pe.Message
+		}
+		refuse(proxyNewCachePath, msg)
+	}
+	return k
 }
 
 // proxyNewPath : chemin demandé à l'application par la règle par défaut. « http://hôte » et

@@ -329,7 +329,7 @@ func (c *Config) Validate(checkTarget func(rawURL string) string) error {
 		return invalid("rules", "The default rule, on the path / for all the domains, cannot be removed.")
 	}
 	if c.Cache != nil {
-		return c.Cache.validate()
+		return c.Cache.Validate()
 	}
 	return nil
 }
