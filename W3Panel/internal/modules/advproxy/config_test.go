@@ -2,6 +2,7 @@ package advproxy
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -90,9 +91,31 @@ func TestValidateRefuses(t *testing.T) {
 		{"nom de groupe", "groups[0].name", func(c *Config) { c.Groups[0].Name = "a{b" }},
 		{"nom de groupe vide", "groups[0].name", func(c *Config) { c.Groups[0].Name = "" }},
 		{"protocole", "groups[0].scheme", func(c *Config) { c.Groups[0].Scheme = "grpc" }},
-		{"méthode", "groups[0].method", func(c *Config) { c.Groups[0].Method = "least_conn" }},
+		{"méthode inconnue", "groups[0].method", func(c *Config) { c.Groups[0].Method = "sticky" }},
+		{"méthode vide", "groups[0].method", func(c *Config) { c.Groups[0].Method = "" }},
+		{"méthode avec point-virgule", "groups[0].method", func(c *Config) { c.Groups[0].Method = "ip_hash; server 192.0.2.9" }},
 		{"aucun backend", "groups[0].backends", func(c *Config) { c.Groups[0].Backends = nil }},
-		{"deux backends", "groups[0].backends", func(c *Config) { c.Groups[0].Backends = append(c.Groups[0].Backends, c.Groups[0].Backends[0]) }},
+		{"vingt et un backends", "groups[0].backends", func(c *Config) { c.Groups[0].Backends = backends(MaxBackends + 1) }},
+		{"deux backends de même adresse", "groups[0].backends[1].host", func(c *Config) { c.Groups[0].Backends = append(c.Groups[0].Backends, c.Groups[0].Backends[0]) }},
+		{"nom d'hôte parmi plusieurs backends", "groups[0].backends[1].host", func(c *Config) {
+			c.Groups[0].Backends = append(c.Groups[0].Backends, Backend{Host: "backend.example.com", Port: 80, Weight: 1, Role: RoleActive})
+		}},
+		{"localhost parmi plusieurs backends", "groups[0].backends[1].host", func(c *Config) {
+			c.Groups[0].Backends = append(c.Groups[0].Backends, Backend{Host: "localhost", Port: 80, Weight: 1, Role: RoleActive})
+		}},
+		{"nom d'hôte avec une limite de connexions", "groups[0].backends[0].host", func(c *Config) {
+			c.Groups[0].Backends[0] = Backend{Host: "backend.example.com", Port: 80, Weight: 1, Role: RoleActive, MaxConns: 10}
+		}},
+		{"seul backend de secours", "groups[0].backends", func(c *Config) { c.Groups[0].Backends[0].Role = RoleBackup }},
+		{"seul backend désactivé", "groups[0].backends", func(c *Config) { c.Groups[0].Backends[0].Role = RoleDisabled }},
+		{"aucun backend actif parmi plusieurs", "groups[0].backends", func(c *Config) {
+			c.Groups[0].Backends = backends(3)
+			c.Groups[0].Backends[0].Role, c.Groups[0].Backends[1].Role, c.Groups[0].Backends[2].Role = RoleBackup, RoleDisabled, RoleDisabled
+		}},
+		{"secours avec la répartition par adresse", "groups[0].backends[1].role", func(c *Config) {
+			c.Groups[0].Method, c.Groups[0].Backends = MethodIPHash, backends(2)
+			c.Groups[0].Backends[1].Role = RoleBackup
+		}},
 		{"hôte avec point-virgule", "groups[0].backends[0].host", func(c *Config) { c.Groups[0].Backends[0].Host = "192.0.2.1;deny" }},
 		{"hôte avec variable", "groups[0].backends[0].host", func(c *Config) { c.Groups[0].Backends[0].Host = "$host" }},
 		{"hôte avec espace", "groups[0].backends[0].host", func(c *Config) { c.Groups[0].Backends[0].Host = "a b" }},
@@ -103,8 +126,12 @@ func TestValidateRefuses(t *testing.T) {
 		{"adresse non canonique", "groups[0].backends[0].host", func(c *Config) { c.Groups[0].Backends[0].Host = "2001:DB8::1" }},
 		{"port nul", "groups[0].backends[0].port", func(c *Config) { c.Groups[0].Backends[0].Port = 0 }},
 		{"port trop grand", "groups[0].backends[0].port", func(c *Config) { c.Groups[0].Backends[0].Port = 65536 }},
-		{"poids", "groups[0].backends[0].weight", func(c *Config) { c.Groups[0].Backends[0].Weight = 2 }},
-		{"rôle", "groups[0].backends[0].role", func(c *Config) { c.Groups[0].Backends[0].Role = "backup" }},
+		{"poids nul", "groups[0].backends[0].weight", func(c *Config) { c.Groups[0].Backends[0].Weight = 0 }},
+		{"poids trop grand", "groups[0].backends[0].weight", func(c *Config) { c.Groups[0].Backends[0].Weight = MaxWeight + 1 }},
+		{"rôle inconnu", "groups[0].backends[0].role", func(c *Config) { c.Groups[0].Backends[0].Role = "down" }},
+		{"rôle vide", "groups[0].backends[0].role", func(c *Config) { c.Groups[0].Backends[0].Role = "" }},
+		{"limite de connexions négative", "groups[0].backends[0].max_conns", func(c *Config) { c.Groups[0].Backends[0].MaxConns = -1 }},
+		{"limite de connexions trop grande", "groups[0].backends[0].max_conns", func(c *Config) { c.Groups[0].Backends[0].MaxConns = MaxConnections + 1 }},
 		{"aucune règle", "rules", func(c *Config) { c.Rules = nil }},
 		{"règle par défaut retirée", "rules", func(c *Config) { c.Rules = c.Rules[1:] }},
 		{"règle par défaut d'un domaine", "rules", func(c *Config) { c.Rules[0].Domain = "www.example.com" }},
@@ -233,6 +260,37 @@ func TestValidateAccepts(t *testing.T) {
 		"groupe sans règle": func(c *Config) {
 			c.Groups = append(c.Groups, Group{ID: "g3", Name: "Later", Scheme: SchemeHTTP, Method: MethodRoundRobin, Backends: []Backend{{Host: "backend.example.com", Port: 80, Weight: 1, Role: RoleActive}}})
 		},
+		"vingt backends aux bornes": func(c *Config) {
+			c.Groups[0].Backends = backends(MaxBackends)
+			for i := range c.Groups[0].Backends {
+				c.Groups[0].Backends[i].Weight, c.Groups[0].Backends[i].MaxConns = MaxWeight, MaxConnections
+			}
+		},
+		"au moins chargé, avec secours et désactivé": func(c *Config) {
+			c.Groups[0].Method, c.Groups[0].Backends = MethodLeastConn, backends(3)
+			c.Groups[0].Backends[1].Role, c.Groups[0].Backends[2].Role = RoleBackup, RoleDisabled
+		},
+		"par adresse, avec un backend désactivé": func(c *Config) {
+			c.Groups[0].Method, c.Groups[0].Backends = MethodIPHash, backends(3)
+			c.Groups[0].Backends[2].Role = RoleDisabled
+		},
+		"par adresse, un seul backend": func(c *Config) { c.Groups[0].Method = MethodIPHash },
+		"un seul backend avec limite":  func(c *Config) { c.Groups[0].Backends[0].MaxConns = 1 },
+		"un seul backend de poids 100": func(c *Config) { c.Groups[0].Backends[0].Weight = MaxWeight },
+		"backends en IPv6": func(c *Config) {
+			c.Groups[0].Backends = append(backends(1), Backend{Host: "2001:db8::1", Port: 8080, Weight: 1, Role: RoleActive})
+		},
+		"même adresse sur deux ports": func(c *Config) {
+			c.Groups[0].Backends = append(backends(1), Backend{Host: "192.0.2.101", Port: 8081, Weight: 1, Role: RoleActive})
+		},
+		"groupe https de plusieurs backends": func(c *Config) { c.Groups[1].Backends = backends(2) },
+		"gRPC vers plusieurs backends": func(c *Config) {
+			c.Groups[1].Backends = backends(2)
+			c.Rules[1].Preset, c.Rules[1].Rewrite = PresetGRPC, Rewrite{Mode: RewriteKeep}
+		},
+		"groupe réparti sans règle": func(c *Config) {
+			c.Groups = append(c.Groups, Group{ID: "g3", Name: "Later", Scheme: SchemeHTTP, Method: MethodLeastConn, Backends: backends(2)})
+		},
 	} {
 		c := routed(t)
 		change(c)
@@ -244,6 +302,15 @@ func TestValidateAccepts(t *testing.T) {
 			t.Errorf("%s : pas rendu : %v", name, err)
 		}
 	}
+}
+
+// backends : n backends actifs de poids 1, aux adresses 192.0.2.101 et suivantes, port 8080.
+func backends(n int) []Backend {
+	out := make([]Backend, n)
+	for i := range out {
+		out[i] = Backend{Host: "192.0.2." + strconv.Itoa(101+i), Port: 8080, Weight: 1, Role: RoleActive}
+	}
+	return out
 }
 
 // addRules ajoute n règles de chemin au document.

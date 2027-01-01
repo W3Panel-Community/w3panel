@@ -391,13 +391,14 @@ func TestRenderRewrites(t *testing.T) {
 // Forme de chaque vhost rendu : accolades appariées, jetons du cœur seulement, et rien que nginx
 // refuse au chargement. Dans une location écrite par expression ou nommée, proxy_pass n'a pas de
 // chemin (sauf cible écrite avec une variable) ; un backend désigné par un nom n'est jamais écrit
-// en toutes lettres sans variable, ce qui le ferait résoudre au chargement (G-218) ; chaque table
-// du niveau du fichier porte l'identifiant du site.
+// en toutes lettres sans variable, ce qui le ferait résoudre au chargement (G-218) : une cible
+// est une adresse IP, une variable, ou un bloc « upstream » écrit dans le même fichier (lot P2) ;
+// chaque table et chaque bloc du niveau du fichier porte l'identifiant du site.
 func TestRenderShape(t *testing.T) {
 	tokenRe := regexp.MustCompile(`\{\{[a-z_]+\}\}`)
 	known := map[string]bool{"{{server_name}}": true, "{{root}}": true, "{{ssl_certificate}}": true, "{{ssl_certificate_key}}": true,
 		"{{proxy_access_log}}": true, "{{nginx_error_log}}": true, "{{settings}}": true, "{{proxy_resolver}}": true}
-	staticPass := regexp.MustCompile(`^(?:proxy|grpc)_pass (?:https?|grpcs?)://(\[[0-9a-f:]+\]|[0-9.]+):\d+(/\S*)?;$`)
+	staticPass := regexp.MustCompile(`^(?:proxy|grpc)_pass (?:https?|grpcs?)://(?:(?:\[[0-9a-f:]+\]|[0-9.]+):\d+|(advproxy_7_g\d+))(/\S*)?;$`)
 	for name, c := range vectors(t) {
 		text, err := Render(c, vectorSite)
 		if err != nil {
@@ -416,8 +417,8 @@ func TestRenderShape(t *testing.T) {
 				t.Errorf("%s : variable %s sans l'identifiant du site", name, v)
 			}
 		}
-		if other, _ := Render(c, 8); strings.Contains(other, "$advproxy_7_") {
-			t.Errorf("%s : variable d'un autre site", name)
+		if other, _ := Render(c, 8); strings.Contains(other, "advproxy_7_") {
+			t.Errorf("%s : variable ou bloc d'un autre site", name)
 		}
 		s := read443(t, c)
 		blocks := append([]*locBlock{}, s.order...)
@@ -436,6 +437,8 @@ func TestRenderShape(t *testing.T) {
 					t.Errorf("%s : nom d'hôte résolu au chargement : %s", name, line)
 				case m != nil && m[2] != "" && !inPrefix:
 					t.Errorf("%s : proxy_pass avec un chemin hors de « location / » : %s", name, line)
+				case m != nil && m[1] != "" && !strings.Contains(text, "\nupstream "+m[1]+" {\n"):
+					t.Errorf("%s : bloc upstream absent pour %s", name, line)
 				}
 			}
 		}

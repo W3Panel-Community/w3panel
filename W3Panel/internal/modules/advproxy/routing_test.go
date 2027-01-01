@@ -50,7 +50,12 @@ func (b *bench) saved(step string, code int, body, domain, tab string) {
 }
 
 func group(name, scheme, host string, port int) url.Values {
-	return url.Values{"id": {""}, "name": {name}, "scheme": {scheme}, "host": {host}, "port": {strconv.Itoa(port)}}
+	return url.Values{"id": {""}, "name": {name}, "scheme": {scheme}, "method": {MethodRoundRobin}, "host": {host}, "port": {strconv.Itoa(port)}}
+}
+
+// backend : formulaire d'un backend du groupe ; key vide : ajout.
+func backend(group, key, host string, port int) url.Values {
+	return url.Values{"group": {group}, "key": {key}, "host": {host}, "port": {strconv.Itoa(port)}, "weight": {"1"}, "role": {RoleActive}, "max_conns": {""}}
 }
 
 func rule(domain, path, group, preset string) url.Values {
@@ -202,7 +207,7 @@ func TestRoutingForms(t *testing.T) {
 	b.unchanged("refus", id, held)
 
 	ev := b.events()
-	for _, want := range []string{EventGroup + ` {"backend":"https://192.0.2.20:8443","group":"g2","name":"API","new":true,"site":"www.example.test"}`,
+	for _, want := range []string{EventGroup + ` {"backend":"192.0.2.20:8443","group":"g2","method":"round_robin","name":"API","new":true,"scheme":"https","site":"www.example.test"}`,
 		EventRule + ` {"domain":"","group":"g2","headers":0,"new":true,"path":"/api","preset":"http","rewrite":"strip","site":"www.example.test"}`,
 		EventRule + ` {"domain":"api.example.test","group":"g2","headers":3,"new":true,"path":"/","preset":"sse","rewrite":"keep","site":"www.example.test"}`,
 		EventRuleDelete + ` {"domain":"api.example.test","group":"g2","path":"/","site":"www.example.test"}`} {
@@ -342,12 +347,19 @@ func TestRoutingRights(t *testing.T) {
 	held := b.state(id)
 	b.run.Reset()
 
-	for _, tab := range []string{"routing", "balancing"} {
-		code, page := b.get(client, "/site/"+domain+"/"+Name+"/"+tab+"?edit=%7C/")
+	// Aucune adresse n'ouvre un formulaire à un Client : ni celle d'une règle, ni celle d'un
+	// groupe, ni celle d'un backend, ni celle de l'ajout d'un backend.
+	for _, path := range []string{"routing?edit=%7C/", "balancing?edit=g1", "balancing?backend=g1%7C192.0.2.10%3A8080", "balancing?group=g1", "balancing"} {
+		code, page := b.get(client, "/site/"+domain+"/"+Name+"/"+path)
 		if code != 200 || !strings.Contains(page, "data-advproxy-read-only") || strings.Contains(page, "<form") && strings.Contains(page, `action="/site/`+domain+`/`+Name) ||
-			strings.Contains(page, "data-advproxy-edit") || strings.Contains(page, "data-advproxy-save") {
-			t.Errorf("Client, onglet %s : %d, formulaire ou bouton de modification", tab, code)
+			strings.Contains(page, "data-advproxy-edit") || strings.Contains(page, "data-advproxy-save") || strings.Contains(page, "data-advproxy-add-backend") ||
+			strings.Contains(page, "data-advproxy-backend-form") || strings.Contains(page, "data-advproxy-group-form") {
+			t.Errorf("Client, %s : %d, formulaire ou bouton de modification", path, code)
 		}
+	}
+	// Il lit les backends et leur état, comme les autres.
+	if _, page := b.get(client, "/site/"+domain+"/"+Name+"/balancing"); !strings.Contains(page, `data-advproxy-backend="192.0.2.10:8080"`) || !strings.Contains(page, "data-advproxy-state=") {
+		t.Error("Client : backends ou état absents de l'onglet Load Balancing")
 	}
 	// Le Client envoie quand même, avec un jeton valable pris par un administrateur du même
 	// navigateur : c'est son rôle qui est refusé, pas seulement le jeton.
@@ -359,6 +371,9 @@ func TestRoutingRights(t *testing.T) {
 		{"routing", "/delete", url.Values{"key": {"|/"}}},
 		{"balancing", "", group("Other", "http", "192.0.2.77", 80)},
 		{"balancing", "/delete", url.Values{"id": {"g1"}}},
+		{"balancing", "/backend", backend("g1", "", "192.0.2.78", 80)},
+		{"balancing", "/backend", backend("g1", "192.0.2.10:8080", "192.0.2.79", 80)},
+		{"balancing", "/backend/delete", url.Values{"group": {"g1"}, "key": {"192.0.2.10:8080"}}},
 	} {
 		page := "/site/" + domain + "/" + Name + "/" + try.tab
 		try.form.Set("_token", "x")
@@ -384,9 +399,10 @@ func TestRoutingRights(t *testing.T) {
 	}
 }
 
-// Groupes (un backend par groupe dans ce lot) : ajout, modification, retrait. Un groupe cité par
-// une règle ne se retire pas ; l'adresse d'un backend passe par le contrôle du cœur ; changer le
-// backend du groupe par défaut change l'adresse rendue au cœur.
+// Groupes : ajout (avec son premier backend), modification (nom, protocole, méthode), retrait. Un
+// groupe cité par une règle ne se retire pas ; l'adresse d'un backend passe par le contrôle du
+// cœur ; changer le protocole du groupe par défaut change l'adresse rendue au cœur. Les backends
+// d'un groupe en place : TestBackendForms.
 func TestGroupForms(t *testing.T) {
 	b := setup(t)
 	b.fixedHost(fixedDNS)
@@ -451,18 +467,37 @@ func TestGroupForms(t *testing.T) {
 		b.unchanged(name, id, held)
 	}
 
-	// Modification du groupe par défaut : nouveau backend, et nouvelle adresse rendue au cœur.
+	// Modification du groupe par défaut : nom, protocole et méthode ; ses backends restent. Le
+	// formulaire de modification n'a pas de champ d'adresse ; une adresse envoyée quand même
+	// n'est pas lue.
 	_, page = b.get(admin, "/site/"+domain+"/"+Name+"/balancing?edit=g1")
-	if !strings.Contains(page, `data-advproxy-group-form="edit"`) || !strings.Contains(page, `name="host" value="192.0.2.10"`) || !strings.Contains(page, `name="port" value="8080"`) {
-		t.Error("formulaire de modification d'un groupe : valeurs absentes")
+	form := page[strings.Index(page, `data-advproxy-group-form="edit"`):]
+	if !strings.Contains(page, `data-advproxy-group-form="edit"`) || !strings.Contains(form, `name="name" value="`+c.Groups[0].Name+`"`) || strings.Contains(form, `name="host"`) ||
+		strings.Contains(form, `name="port"`) || !strings.Contains(form, `<option value="round_robin" selected`) || !strings.Contains(form, `<option value="ip_hash"`) {
+		t.Error("formulaire de modification d'un groupe : valeurs absentes, ou champ d'adresse proposé")
 	}
-	code, body = b.send(admin, domain, "balancing", "", with(group("Main", "https", "192.0.2.11", 443), "id", "g1"))
+	code, body = b.send(admin, domain, "balancing", "", with(group("Main", "https", "192.0.2.11", 443), "id", "g1", "method", MethodLeastConn))
 	b.saved("modification du groupe", code, body, domain, "balancing")
-	if got := b.site(id).ReverseProxyURL; got != "https://192.0.2.11:443" {
+	if g := mustLoad(t, b, id).Config.Group("g1"); g.Name != "Main" || g.Scheme != SchemeHTTPS || g.Method != MethodLeastConn || len(g.Backends) != 1 || g.Backends[0].Address() != "192.0.2.10:8080" {
+		t.Errorf("modification du groupe : %+v", g)
+	}
+	if got := b.site(id).ReverseProxyURL; got != "https://192.0.2.10:8080" {
 		t.Errorf("adresse rendue au cœur : %q", got)
 	}
-	if st = b.state(id); !strings.Contains(st.file, "proxy_pass https://192.0.2.11:443;") || strings.Contains(st.file, "192.0.2.10:8080") {
-		t.Error("modification du groupe : le vhost garde l'ancien backend")
+	if st = b.state(id); !strings.Contains(st.file, "proxy_pass https://192.0.2.10:8080;") || strings.Contains(st.file, "192.0.2.11") || strings.Contains(st.file, "upstream") {
+		t.Error("modification du groupe : le vhost n'a pas le nouveau protocole, ou le backend a changé")
+	}
+	if ev := b.events(); !strings.Contains(ev, EventGroup+` {"group":"g1","method":"least_conn","name":"Main","new":false,"scheme":"https","site":"www.example.test"}`) {
+		t.Errorf("audit de la modification absent de\n%s", ev)
+	}
+	// Méthode inconnue ou absente : refusée, rien ne change.
+	held = b.state(id)
+	for _, method := range []string{"", "random", "ip_hash; server 192.0.2.66"} {
+		code, body = b.send(admin, domain, "balancing", "", with(group("Main", "https", "", 0), "id", "g1", "method", method))
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-advproxy-failure") {
+			t.Errorf("méthode %q : %d", method, code)
+		}
+		b.unchanged("méthode "+method, id, held)
 	}
 
 	// Retrait d'un groupe sans règle.

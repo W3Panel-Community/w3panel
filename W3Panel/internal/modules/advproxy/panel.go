@@ -5,20 +5,22 @@ import (
 	"errors"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"w3panel/internal/module"
 )
 
 // Onglets Routing, Load Balancing et Cache d'un proxy avancé.
 //
-// Lot P1 : l'onglet Routing règle les règles, l'onglet Load Balancing les groupes (un backend par
-// groupe jusqu'au lot P2). Chaque formulaire modifie une copie du document enregistré et la rend
-// à Module.Save : contrôle, rendu, « nginx -t », rechargement, retour arrière. Tous ceux qui ont
-// accès au site lisent ; seuls les administrateurs et les gestionnaires de sites changent
-// (décision D1). Le navigateur n'envoie que des valeurs de formulaire : aucune n'entre dans le
-// vhost sans passer par Config.Validate.
+// L'onglet Routing règle les règles (lot P1) ; l'onglet Load Balancing règle les groupes et leurs
+// backends, et montre l'état observé de chaque backend (lot P2). Chaque formulaire modifie une
+// copie du document enregistré et la rend à Module.Save : contrôle, rendu, « nginx -t »,
+// rechargement, retour arrière. Tous ceux qui ont accès au site lisent ; seuls les
+// administrateurs et les gestionnaires de sites changent (décision D1). Le navigateur n'envoie
+// que des valeurs de formulaire : aucune n'entre dans le vhost sans passer par Config.Validate.
 
 const (
 	templateDir = "Module/Advproxy/"
@@ -27,10 +29,12 @@ const (
 
 // Événements d'audit.
 const (
-	EventRule        = "ADVPROXY_RULE"
-	EventRuleDelete  = "ADVPROXY_RULE_DELETE"
-	EventGroup       = "ADVPROXY_GROUP"
-	EventGroupDelete = "ADVPROXY_GROUP_DELETE"
+	EventRule          = "ADVPROXY_RULE"
+	EventRuleDelete    = "ADVPROXY_RULE_DELETE"
+	EventGroup         = "ADVPROXY_GROUP"
+	EventGroupDelete   = "ADVPROXY_GROUP_DELETE"
+	EventBackend       = "ADVPROXY_BACKEND"
+	EventBackendDelete = "ADVPROXY_BACKEND_DELETE"
 )
 
 // Messages des formulaires (anglais, clés du catalogue de traductions).
@@ -45,6 +49,14 @@ const (
 	MsgGroupUsed     = "This group is used by a routing rule: change or remove the rule first."
 	MsgGroupsFull    = "A proxy has at most 10 groups."
 	MsgPortNotNumber = "The port is between 1 and 65535."
+
+	MsgBackendSaved      = "The backend was saved."
+	MsgBackendDeleted    = "The backend was removed."
+	MsgBackendGone       = "This backend no longer exists."
+	MsgBackendLast       = "A group keeps at least one backend: remove the group instead."
+	MsgBackendsFull      = "A group has at most 20 backends."
+	MsgWeightNotNumber   = "The weight of a backend is between 1 and 100."
+	MsgMaxConnsNotNumber = "The connection limit is between 1 and 100000, or empty for no limit."
 )
 
 var (
@@ -71,10 +83,22 @@ func (m *Module) RegisterPanel(h module.PanelHost) {
 	})
 	h.HandleFunc("GET "+prefix+"/balancing", func(w http.ResponseWriter, r *http.Request) {
 		m.page(h, w, r, "balancing", func(p *pageData) {
-			if id := r.URL.Query().Get("edit"); id != "" && p.canEdit {
+			if !p.canEdit {
+				return
+			}
+			q := r.URL.Query()
+			if g := p.config.Group(q.Get("edit")); g != nil {
+				p.group = groupFormOf(g)
+			}
+			// « ?backend=<groupe>|<adresse> » ouvre un backend ; « ?group=<groupe> » prépare un ajout.
+			if id, key, ok := strings.Cut(q.Get("backend"), "|"); ok {
 				if g := p.config.Group(id); g != nil {
-					p.group = groupFormOf(g)
+					if i := backendByKey(g, key); i >= 0 {
+						p.backend = backendFormOf(g, &g.Backends[i])
+					}
 				}
+			} else if g := p.config.Group(q.Get("group")); g != nil {
+				p.backend = &backendForm{Group: g.ID, Weight: "1", Role: RoleActive}
 			}
 		})
 	})
@@ -88,6 +112,8 @@ func (m *Module) RegisterPanel(h module.PanelHost) {
 	h.HandleFunc("POST "+prefix+"/routing/delete", func(w http.ResponseWriter, r *http.Request) { m.deleteRule(h, w, r) })
 	h.HandleFunc("POST "+prefix+"/balancing", func(w http.ResponseWriter, r *http.Request) { m.saveGroup(h, w, r) })
 	h.HandleFunc("POST "+prefix+"/balancing/delete", func(w http.ResponseWriter, r *http.Request) { m.deleteGroup(h, w, r) })
+	h.HandleFunc("POST "+prefix+"/balancing/backend", func(w http.ResponseWriter, r *http.Request) { m.saveBackend(h, w, r) })
+	h.HandleFunc("POST "+prefix+"/balancing/backend/delete", func(w http.ResponseWriter, r *http.Request) { m.deleteBackend(h, w, r) })
 }
 
 // pageData : ce qu'un onglet montre.
@@ -95,9 +121,17 @@ type pageData struct {
 	config  *Config
 	names   []string // domaines servis par le site
 	canEdit bool
-	// rule, group : formulaire ouvert (nil : formulaire d'ajout vide).
-	rule  *ruleForm
-	group *groupForm
+	// rule, group, backend : formulaire ouvert (nil : formulaire d'ajout vide).
+	rule    *ruleForm
+	group   *groupForm
+	backend *backendForm
+	// status : état observé des backends, par groupe (onglet Load Balancing) ; logUnread : le
+	// journal d'accès n'a pas pu être lu.
+	status    map[string]GroupStatus
+	logUnread bool
+	siteID    int64
+	// observedAt : instant de la lecture du journal, d'où partent les anciennetés montrées.
+	observedAt time.Time
 	// failure : refus du dernier envoi, montré au-dessus du formulaire.
 	failure string
 }
@@ -119,7 +153,38 @@ func (m *Module) load(h module.PanelHost, w http.ResponseWriter, r *http.Request
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return s, nil, false
 	}
-	return s, &pageData{config: st.Config, names: ps.Names, canEdit: CanEdit(h.User(r))}, true
+	return s, &pageData{config: st.Config, names: ps.Names, canEdit: CanEdit(h.User(r)), siteID: s.ID}, true
+}
+
+// observe lit l'état des backends dans le journal d'accès du site (onglet Load Balancing). Un
+// journal illisible ou absent ne coûte pas la page : les backends sont montrés sans état.
+func (m *Module) observe(r *http.Request, p *pageData) {
+	content, err := m.host.AccessLog(r.Context(), p.siteID, statusLines)
+	p.logUnread = err != nil
+	p.observedAt = now()
+	p.status = Observe(p.config, p.siteID, ParseAccessLog(content), p.observedAt)
+}
+
+// age : ancienneté d'un instant, en clair (« 3 min ago »). Une page de module ne reçoit pas le
+// fuseau horaire de l'utilisateur : une ancienneté se lit sans lui, et c'est elle qui compte pour
+// l'état d'un backend.
+func age(tr func(string) string, d time.Duration) string {
+	if d < 0 {
+		d = 0
+	}
+	var n time.Duration
+	var label string
+	switch {
+	case d < time.Minute:
+		n, label = d/time.Second, "%count% s ago"
+	case d < time.Hour:
+		n, label = d/time.Minute, "%count% min ago"
+	case d < 24*time.Hour:
+		n, label = d/time.Hour, "%count% h ago"
+	default:
+		n, label = d/(24*time.Hour), "%count% d ago"
+	}
+	return strings.ReplaceAll(tr(label), "%count%", strconv.FormatInt(int64(n), 10))
 }
 
 // page rend un onglet ; prepare ouvre un formulaire de modification.
@@ -130,6 +195,9 @@ func (m *Module) page(h module.PanelHost, w http.ResponseWriter, r *http.Request
 	}
 	if prepare != nil {
 		prepare(p)
+	}
+	if tab == "balancing" {
+		m.observe(r, p)
 	}
 	h.RenderSite(w, r, templateDir+tab+".html.twig", s, view(h, r, s, p))
 }
@@ -178,6 +246,9 @@ func (m *Module) refused(h module.PanelHost, w http.ResponseWriter, r *http.Requ
 		pe = &module.ProxyError{Message: "The change could not be applied."}
 	}
 	p.failure = pe.Text(func(msg string) string { return h.Translate(r, msg) })
+	if tab == "balancing" {
+		m.observe(r, p)
+	}
 	w.WriteHeader(http.StatusUnprocessableEntity)
 	h.RenderSite(w, r, templateDir+tab+".html.twig", s, view(h, r, s, p))
 }
@@ -321,24 +392,21 @@ func (m *Module) deleteRule(h module.PanelHost, w http.ResponseWriter, r *http.R
 
 // --- Groupes ------------------------------------------------------------------------------
 
-// groupForm : formulaire d'un groupe (un backend jusqu'au lot P2).
+// groupForm : formulaire d'un groupe. Host et Port : premier backend d'un groupe ajouté ; les
+// backends d'un groupe en place se règlent par leur propre formulaire.
 type groupForm struct {
 	// ID : groupe modifié ; vide : groupe ajouté.
-	ID                       string
-	Name, Scheme, Host, Port string
+	ID                               string
+	Name, Scheme, Method, Host, Port string
 }
 
 func groupFormOf(g *Group) *groupForm {
-	f := &groupForm{ID: g.ID, Name: g.Name, Scheme: g.Scheme}
-	if len(g.Backends) > 0 {
-		f.Host, f.Port = g.Backends[0].Host, strconv.Itoa(g.Backends[0].Port)
-	}
-	return f
+	return &groupForm{ID: g.ID, Name: g.Name, Scheme: g.Scheme, Method: g.Method}
 }
 
 func readGroupForm(r *http.Request) *groupForm {
 	v := func(name string) string { return strings.TrimSpace(r.PostFormValue(name)) }
-	return &groupForm{ID: r.PostFormValue("id"), Name: v("name"), Scheme: v("scheme"), Host: v("host"), Port: v("port")}
+	return &groupForm{ID: r.PostFormValue("id"), Name: v("name"), Scheme: v("scheme"), Method: v("method"), Host: v("host"), Port: v("port")}
 }
 
 // backendHost : adresse saisie, mise en forme : casse d'un nom, crochets d'une adresse IPv6,
@@ -354,6 +422,10 @@ func backendHost(raw string) string {
 	return host
 }
 
+func invalidForm(msg string) error {
+	return &module.ProxyError{Code: module.ProxyInvalid, Message: msg}
+}
+
 func (m *Module) saveGroup(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
 	s, p, ok := m.posted(h, w, r, "balancing")
 	if !ok {
@@ -361,30 +433,33 @@ func (m *Module) saveGroup(h module.PanelHost, w http.ResponseWriter, r *http.Re
 	}
 	f := readGroupForm(r)
 	p.group = f
-	port, err := strconv.Atoi(f.Port)
-	if err != nil {
-		m.refused(h, w, r, s, p, "balancing", &module.ProxyError{Code: module.ProxyInvalid, Message: MsgPortNotNumber})
-		return
-	}
 	next := p.config.Clone()
-	backend := Backend{Host: backendHost(f.Host), Port: port, Weight: 1, Role: RoleActive}
 	id := f.ID
+	audit := map[string]any{"name": f.Name, "scheme": f.Scheme, "method": f.Method, "new": id == ""}
 	if id == "" {
-		if id = next.NextGroupID(); id == "" {
-			m.refused(h, w, r, s, p, "balancing", &module.ProxyError{Code: module.ProxyInvalid, Message: MsgGroupsFull})
+		port, err := strconv.Atoi(f.Port)
+		if err != nil {
+			m.refused(h, w, r, s, p, "balancing", invalidForm(MsgPortNotNumber))
 			return
 		}
-		next.Groups = append(next.Groups, Group{ID: id, Name: f.Name, Scheme: f.Scheme, Method: MethodRoundRobin, Backends: []Backend{backend}})
+		if id = next.NextGroupID(); id == "" {
+			m.refused(h, w, r, s, p, "balancing", invalidForm(MsgGroupsFull))
+			return
+		}
+		backend := Backend{Host: backendHost(f.Host), Port: port, Weight: 1, Role: RoleActive}
+		next.Groups = append(next.Groups, Group{ID: id, Name: f.Name, Scheme: f.Scheme, Method: f.Method, Backends: []Backend{backend}})
+		audit["backend"] = backend.Address()
 	} else {
 		g := next.Group(id)
 		if g == nil {
 			p.group = nil
-			m.refused(h, w, r, s, p, "balancing", &module.ProxyError{Code: module.ProxyInvalid, Message: MsgGroupGone})
+			m.refused(h, w, r, s, p, "balancing", invalidForm(MsgGroupGone))
 			return
 		}
-		g.Name, g.Scheme, g.Backends = f.Name, f.Scheme, []Backend{backend}
+		g.Name, g.Scheme, g.Method = f.Name, f.Scheme, f.Method
 	}
-	m.apply(h, w, r, s, p, "balancing", next, MsgGroupSaved, EventGroup, map[string]any{"group": id, "name": f.Name, "backend": f.Scheme + "://" + backend.Address(), "new": f.ID == ""})
+	audit["group"] = id
+	m.apply(h, w, r, s, p, "balancing", next, MsgGroupSaved, EventGroup, audit)
 }
 
 func (m *Module) deleteGroup(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
@@ -401,18 +476,136 @@ func (m *Module) deleteGroup(h module.PanelHost, w http.ResponseWriter, r *http.
 		}
 	}
 	if at < 0 {
-		m.refused(h, w, r, s, p, "balancing", &module.ProxyError{Code: module.ProxyInvalid, Message: MsgGroupGone})
+		m.refused(h, w, r, s, p, "balancing", invalidForm(MsgGroupGone))
 		return
 	}
 	for _, ru := range next.Rules {
 		if ru.Group == id {
-			m.refused(h, w, r, s, p, "balancing", &module.ProxyError{Code: module.ProxyInvalid, Message: MsgGroupUsed})
+			m.refused(h, w, r, s, p, "balancing", invalidForm(MsgGroupUsed))
 			return
 		}
 	}
 	gone := next.Groups[at]
 	next.Groups = append(next.Groups[:at], next.Groups[at+1:]...)
 	m.apply(h, w, r, s, p, "balancing", next, MsgGroupDeleted, EventGroupDelete, map[string]any{"group": id, "name": gone.Name})
+}
+
+// --- Backends -----------------------------------------------------------------------------
+
+// backendForm : formulaire d'un backend.
+type backendForm struct {
+	// Group : groupe du backend. Key : backend modifié (« adresse:port ») ; vide : backend ajouté.
+	Group, Key                         string
+	Host, Port, Weight, Role, MaxConns string
+}
+
+func backendFormOf(g *Group, b *Backend) *backendForm {
+	f := &backendForm{Group: g.ID, Key: b.Address(), Host: b.Host, Port: strconv.Itoa(b.Port), Weight: strconv.Itoa(b.Weight), Role: b.Role}
+	if b.MaxConns > 0 {
+		f.MaxConns = strconv.Itoa(b.MaxConns)
+	}
+	return f
+}
+
+func readBackendForm(r *http.Request) *backendForm {
+	v := func(name string) string { return strings.TrimSpace(r.PostFormValue(name)) }
+	return &backendForm{Group: r.PostFormValue("group"), Key: r.PostFormValue("key"), Host: v("host"), Port: v("port"), Weight: v("weight"), Role: v("role"), MaxConns: v("max_conns")}
+}
+
+// backendByKey : indice du backend d'adresse key dans le groupe, -1 s'il n'y est pas.
+func backendByKey(g *Group, key string) int {
+	for i, b := range g.Backends {
+		if b.Address() == key {
+			return i
+		}
+	}
+	return -1
+}
+
+// backend : backend du formulaire. Seuls les nombres sont lus ici (un champ qui n'en est pas un
+// est refusé avec la règle du champ) ; poids vide : 1 ; limite vide : aucune. Le reste est jugé
+// par Config.Validate.
+func (f *backendForm) backend() (Backend, error) {
+	b := Backend{Host: backendHost(f.Host), Role: f.Role, Weight: 1}
+	var err error
+	if b.Port, err = strconv.Atoi(f.Port); err != nil {
+		return b, invalidForm(MsgPortNotNumber)
+	}
+	if f.Weight != "" {
+		if b.Weight, err = strconv.Atoi(f.Weight); err != nil {
+			return b, invalidForm(MsgWeightNotNumber)
+		}
+	}
+	if f.MaxConns != "" {
+		// « 0 » saisi n'est pas « sans limite » : la limite va de 1 à MaxConnections.
+		if b.MaxConns, err = strconv.Atoi(f.MaxConns); err != nil || b.MaxConns < 1 {
+			return b, invalidForm(MsgMaxConnsNotNumber)
+		}
+	}
+	return b, nil
+}
+
+func (m *Module) saveBackend(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
+	s, p, ok := m.posted(h, w, r, "balancing")
+	if !ok {
+		return
+	}
+	f := readBackendForm(r)
+	p.backend = f
+	next := p.config.Clone()
+	g := next.Group(f.Group)
+	if g == nil {
+		p.backend = nil
+		m.refused(h, w, r, s, p, "balancing", invalidForm(MsgGroupGone))
+		return
+	}
+	b, err := f.backend()
+	if err != nil {
+		m.refused(h, w, r, s, p, "balancing", err)
+		return
+	}
+	if f.Key == "" {
+		if len(g.Backends) >= MaxBackends {
+			m.refused(h, w, r, s, p, "balancing", invalidForm(MsgBackendsFull))
+			return
+		}
+		g.Backends = append(g.Backends, b)
+	} else {
+		i := backendByKey(g, f.Key)
+		if i < 0 {
+			p.backend = nil
+			m.refused(h, w, r, s, p, "balancing", invalidForm(MsgBackendGone))
+			return
+		}
+		g.Backends[i] = b
+	}
+	m.apply(h, w, r, s, p, "balancing", next, MsgBackendSaved, EventBackend, map[string]any{"group": g.ID, "backend": b.Address(), "weight": b.Weight,
+		"role": b.Role, "maxConns": b.MaxConns, "new": f.Key == ""})
+}
+
+func (m *Module) deleteBackend(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
+	s, p, ok := m.posted(h, w, r, "balancing")
+	if !ok {
+		return
+	}
+	next := p.config.Clone()
+	g := next.Group(r.PostFormValue("group"))
+	if g == nil {
+		m.refused(h, w, r, s, p, "balancing", invalidForm(MsgGroupGone))
+		return
+	}
+	i := backendByKey(g, r.PostFormValue("key"))
+	switch {
+	case i < 0:
+		m.refused(h, w, r, s, p, "balancing", invalidForm(MsgBackendGone))
+		return
+	case len(g.Backends) == 1:
+		m.refused(h, w, r, s, p, "balancing", invalidForm(MsgBackendLast))
+		return
+	}
+	gone := g.Backends[i]
+	g.Backends = append(g.Backends[:i], g.Backends[i+1:]...)
+	m.apply(h, w, r, s, p, "balancing", next, MsgBackendDeleted, EventBackendDelete, map[string]any{"group": g.ID, "backend": gone.Address()})
 }
 
 // --- Vue ----------------------------------------------------------------------------------
@@ -431,8 +624,17 @@ var (
 	rewriteOrder  = []string{RewriteKeep, RewriteStrip, RewriteReplace}
 	headerLabels  = map[string]string{HeaderSend: "Send to the backend", HeaderRemove: "Remove from the response", HeaderAdd: "Add to the response"}
 	headerOrder   = []string{HeaderSend, HeaderRemove, HeaderAdd}
-	methodLabels  = map[string]string{MethodRoundRobin: "Round robin"}
-	roleLabels    = map[string]string{RoleActive: "Active"}
+	methodLabels  = map[string]string{MethodRoundRobin: "Round robin", MethodLeastConn: "Least connections", MethodIPHash: "IP hash"}
+	methodHints   = map[string]string{
+		MethodRoundRobin: "Each backend in turn, according to its weight.",
+		MethodLeastConn:  "The backend with the fewest requests in progress: for requests of unequal length.",
+		MethodIPHash:     "A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.",
+	}
+	methodOrder = []string{MethodRoundRobin, MethodLeastConn, MethodIPHash}
+	roleLabels  = map[string]string{RoleActive: "Active", RoleBackup: "Backup", RoleDisabled: "Disabled"}
+	roleOrder   = []string{RoleActive, RoleBackup, RoleDisabled}
+	stateLabels = map[string]string{StateOnline: "Online", StateFailing: "Failing", StateIdle: "No traffic", StateDisabled: "Disabled", StateUnobserved: "Not observed"}
+	stateBadges = map[string]string{StateOnline: "badge-green", StateFailing: "badge-red", StateIdle: "badge-gray", StateDisabled: "badge-gray", StateUnobserved: "badge-gray"}
 )
 
 // choices : options d'une liste, dans l'ordre, celle de valeur selected cochée.
@@ -458,12 +660,30 @@ func view(h module.PanelHost, r *http.Request, s module.SiteRef, p *pageData) ma
 	}
 	groups := []any{}
 	for _, g := range c.Groups {
+		gs := p.status[g.ID]
 		backends := []any{}
-		for _, b := range g.Backends {
-			backends = append(backends, map[string]any{"address": b.Address(), "byName": b.IsName(), "weight": strconv.Itoa(b.Weight), "role": tr(roleLabels[b.Role])})
+		for i, b := range g.Backends {
+			row := map[string]any{"key": b.Address(), "address": b.Address(), "byName": b.IsName(), "weight": strconv.Itoa(b.Weight), "role": tr(roleLabels[b.Role]),
+				"maxConns": "", "editUrl": tabURL(s.Domain, "balancing") + "?backend=" + url.QueryEscape(g.ID+"|"+b.Address()) + "#backend-form"}
+			if b.MaxConns > 0 {
+				row["maxConns"] = strconv.Itoa(b.MaxConns)
+			}
+			if i < len(gs.Backends) {
+				st := gs.Backends[i]
+				row["state"], row["stateLabel"], row["stateBadge"] = st.State, tr(stateLabels[st.State]), stateBadges[st.State]
+				row["hasLastOK"], row["lastOK"] = !st.LastOK.IsZero(), age(tr, p.observedAt.Sub(st.LastOK))
+				row["attempts"], row["failures"], row["last"] = strconv.Itoa(st.Attempts), strconv.Itoa(st.Failures), age(tr, p.observedAt.Sub(st.Last))
+				row["hasFailures"] = st.Failures > 0
+				row["hasMean"], row["mean"] = st.Mean >= 0, strconv.FormatInt(st.Mean.Milliseconds(), 10)
+			}
+			backends = append(backends, row)
 		}
 		groups = append(groups, map[string]any{"id": g.ID, "name": g.Name, "scheme": g.Scheme, "method": tr(methodLabels[g.Method]), "backends": backends,
-			"rules": strconv.Itoa(used[g.ID]), "used": used[g.ID] > 0, "editUrl": tabURL(s.Domain, "balancing") + "?edit=" + g.ID + "#group-form"})
+			"rules": strconv.Itoa(used[g.ID]), "used": used[g.ID] > 0, "balanced": g.Balanced(), "single": len(g.Backends) == 1,
+			"full": len(g.Backends) >= MaxBackends, "count": strconv.Itoa(len(g.Backends)),
+			"unavailable": strconv.Itoa(gs.Unavailable), "unavailableRecent": gs.UnavailableRecent, "lastUnavailable": age(tr, p.observedAt.Sub(gs.LastUnavailable)),
+			"editUrl": tabURL(s.Domain, "balancing") + "?edit=" + g.ID + "#group-form",
+			"addUrl":  tabURL(s.Domain, "balancing") + "?group=" + g.ID + "#backend-form"})
 	}
 	rules := []any{}
 	for i := range c.Rules {
@@ -481,7 +701,10 @@ func view(h module.PanelHost, r *http.Request, s module.SiteRef, p *pageData) ma
 	data := map[string]any{"groups": groups, "rules": rules, "canEdit": p.canEdit, "csrfId": csrfID, "failure": p.failure,
 		"routingUrl": tabURL(s.Domain, "routing"), "balancingUrl": tabURL(s.Domain, "balancing"),
 		"rulesFull": len(c.Rules) >= MaxRules, "groupsFull": len(c.Groups) >= MaxGroups,
-		"maxRules": strconv.Itoa(MaxRules), "maxGroups": strconv.Itoa(MaxGroups), "maxHeaders": strconv.Itoa(MaxHeaders)}
+		"maxRules": strconv.Itoa(MaxRules), "maxGroups": strconv.Itoa(MaxGroups), "maxHeaders": strconv.Itoa(MaxHeaders),
+		"maxBackends": strconv.Itoa(MaxBackends), "maxWeight": strconv.Itoa(MaxWeight), "maxConnections": strconv.Itoa(MaxConnections),
+		"logUnread": p.logUnread, "maxFails": strconv.Itoa(maxFails), "failTimeout": strconv.Itoa(failTimeout),
+		"statusLines": strconv.Itoa(statusLines), "statusMinutes": strconv.Itoa(int(statusRecent.Minutes()))}
 
 	// Formulaire d'une règle : celui envoyé ou ouvert, sinon un ajout vide.
 	rf := p.rule
@@ -524,11 +747,32 @@ func view(h module.PanelHost, r *http.Request, s module.SiteRef, p *pageData) ma
 
 	gf := p.group
 	if gf == nil {
-		gf = &groupForm{Scheme: SchemeHTTP}
+		gf = &groupForm{Scheme: SchemeHTTP, Method: MethodRoundRobin}
 	}
-	data["groupForm"] = map[string]any{"id": gf.ID, "editing": gf.ID != "", "name": gf.Name, "host": gf.Host, "port": gf.Port,
+	methodChoices := []any{}
+	for _, k := range methodOrder {
+		methodChoices = append(methodChoices, map[string]any{"value": k, "label": tr(methodLabels[k]), "hint": tr(methodHints[k]), "selected": k == gf.Method})
+	}
+	data["groupForm"] = map[string]any{"id": gf.ID, "editing": gf.ID != "", "name": gf.Name, "host": gf.Host, "port": gf.Port, "methods": methodChoices,
 		"schemes": []any{map[string]any{"value": SchemeHTTP, "label": "HTTP", "selected": gf.Scheme != SchemeHTTPS},
 			map[string]any{"value": SchemeHTTPS, "label": "HTTPS", "selected": gf.Scheme == SchemeHTTPS}}}
+
+	// Formulaire d'un backend : celui envoyé ou ouvert, sinon un ajout vide au premier groupe.
+	bf := p.backend
+	if bf == nil {
+		bf = &backendForm{Group: c.Groups[0].ID, Weight: "1", Role: RoleActive}
+	}
+	backendGroups := []any{}
+	groupName := bf.Group
+	for _, g := range c.Groups {
+		backendGroups = append(backendGroups, map[string]any{"value": g.ID, "label": g.Name, "selected": g.ID == bf.Group})
+		if g.ID == bf.Group {
+			groupName = g.Name
+		}
+	}
+	data["backendForm"] = map[string]any{"group": bf.Group, "groupName": groupName, "key": bf.Key, "editing": bf.Key != "", "groups": backendGroups,
+		"host": bf.Host, "port": bf.Port, "weight": bf.Weight, "maxConns": bf.MaxConns, "roles": choices(tr, roleOrder, roleLabels, bf.Role),
+		"advanced": bf.MaxConns != ""}
 	return data
 }
 

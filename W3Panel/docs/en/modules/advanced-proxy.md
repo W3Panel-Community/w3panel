@@ -4,7 +4,7 @@
 
 The `advproxy` module turns a reverse proxy into an **advanced proxy**: its vhost is no longer written by hand, it is rendered by the module from a checked JSON document. It is an [optional module](optional-modules.md) compiled into W3Panel, disabled by default.
 
-This version sets the **routing**: rules by domain and by path, path rewriting, headers, name given to the backend, HTTP, WebSocket, SSE and gRPC presets. A group still has a single backend, and the cache is off (see [Limits](#12-limits)).
+This version sets the **routing** (rules by domain and by path, path rewriting, headers, name given to the backend, HTTP, WebSocket, SSE and gRPC presets) and the **load balancing** (several backends per group, method, weights, backup, connection limit, observed state of each backend). The cache is off (see [Limits](#12-limits)).
 
 ## Contents
 
@@ -76,7 +76,7 @@ A comment or an indentation added by hand does not count: the comparison is made
 | **Vhost** tab | editor | read-only, for everyone; saving is refused by the panel, the API and the MCP entry point |
 | **Settings**, address of the proxy | editable field | a card points to the Routing tab |
 | **Routing** tab | absent | the rules: table and form |
-| **Load Balancing** tab | absent | the groups and their backend: cards and form |
+| **Load Balancing** tab | absent | the groups, their backends and the observed state of each: cards and forms |
 | **Cache** tab | absent | says that the cache is off |
 | access log | `w3panel` format | `w3panel_proxy` format |
 
@@ -164,23 +164,89 @@ Each submission of the form goes through the same path as the conversion: the wh
 
 ## 6. Groups (Load Balancing tab)
 
-A group gathers the backends that provide the same service; the rules send to a group. A proxy has 1 to 10 groups, and a group has **a single backend** today.
+A group gathers the backends that provide the same service; the rules send to a group. A proxy has 1 to 10 groups, a group 1 to 20 backends.
+
+The tab shows one card per group: protocol, method, number of rules, then the table of its backends (address, weight, role, observed state). An administrator or a site manager also finds there the form of a backend and the form of a group.
+
+### 6.1 The group
 
 | Field | Value |
 |---|---|
 | **Name** | label shown in the rules: 1 to 40 letters, digits, spaces, `.`, `-` and `_` |
-| **Protocol** | HTTP or HTTPS, spoken to the backend. A gRPC rule speaks gRPC over it, encrypted with HTTPS |
-| **Backend address** | IPv4 or IPv6 address, or host name. A name is resolved at each request: nginx loads even when the name cannot be found |
-| **Port** | 1 to 65535 |
+| **Protocol** | HTTP or HTTPS, spoken to the backends. A gRPC rule speaks gRPC over it, encrypted with HTTPS |
+| **Method** | balancing between the active backends (next table) |
+| **Address of the first backend**, **Port** | on addition only: a group is born with one backend. The next ones are added with the form of a backend |
 
-The address passes the same check as that of a simple reverse proxy (`siteops.ValidateReverseProxyURL`: link-local addresses and the ports of the panel are refused). A group named by a rule cannot be removed: change or remove the rule first.
+| Method | Balancing |
+|---|---|
+| **Round robin** (default) | each backend in turn, according to its weight |
+| **Least connections** | the backend with the fewest requests in progress, weights included: for requests of unequal length |
+| **IP hash** | a visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. nginx keeps the first three octets of an IPv4 address (the visitors of one /24 go to the same backend) and the whole IPv6 address. No backup backend with this method |
+
+Changing a group changes its name, its protocol and its method; its backends do not move. A group named by a rule cannot be removed: change or remove the rule first.
+
+### 6.2 The backends
+
+| Field | Value |
+|---|---|
+| **Backend address** | IPv4 or IPv6 address. A host name is allowed only in a group of a single backend without connection limit: it is then resolved at each request, and nginx loads even when the name cannot be found |
+| **Port** | 1 to 65535 |
+| **Weight** | 1 to 100, 1 by default. A backend of weight 3 receives three times the requests of a backend of weight 1 |
+| **Role** | **Active**: receives requests. **Backup**: receives requests only when no active backend answers. **Disabled**: receives nothing, for a maintenance, and keeps its line |
+| **Connection limit** (under "Advanced") | simultaneous connections allowed to this backend, from 1 to 100000; empty: no limit |
+
+The address passes the same check as that of a simple reverse proxy (`siteops.ValidateReverseProxyURL`: link-local addresses and the ports of the panel are refused).
+
+Refused, with nothing changed:
+
+| Case | Message |
+|---|---|
+| a host name, or `localhost`, in a group of several backends or with a connection limit | "A host name is allowed only in a group of a single backend without connection limit: give an IP address." |
+| two backends with the same address and the same port in a group | "Two backends of the group have the same address." |
+| a group without an active backend | "A group has at least one active backend." |
+| a backup in a group with IP hash (nginx refuses this configuration) | "IP hash has no backup backend: choose another method, or another role for this backend." |
+| removing the last backend of a group | "A group keeps at least one backend: remove the group instead." |
+| a twenty-first backend | "A group has at most 20 backends." |
+
+A host name is refused among several backends because nginx resolves at load time the names written in a group: a name that cannot be found would block every site of the server.
+
+### 6.3 Failures: what nginx does
+
+These settings are fixed, and always written for a group of several backends:
+
+- **Backend set aside.** After 3 failed requests within 30 seconds, nginx sets the backend aside for 30 seconds, then tries it again. This is the passive detection of nginx, done on the requests of the visitors: nginx sends no check request.
+- **Replayed request.** On a connection error, a timeout or a 502, 503 or 504 response, the request goes once to another backend. A request that changes data (`POST`, `LOCK`, `PATCH`) is not replayed once it has been sent to a backend; it is replayed when the connection was refused.
+- **Backup.** A backup backend receives the requests when no active backend is available.
+- **Connection limit.** A backend at its limit is skipped. When every backend of the group is at its limit, the visitor receives an error 502: nginx does not queue the request.
+
+The count of failures and of connections is common to all the nginx processes (shared memory zone of the group).
+
+A single backend, without connection limit, is never set aside: it keeps the form of a simple reverse proxy (see 10.3).
+
+### 6.4 Observed state
+
+nginx sets failing backends aside, but does not say which ones. W3Panel therefore takes the state of each backend from the access log of the site: when the tab opens, it reads its last 2000 lines, under the account of the site. This is an **observation of the real requests**: W3Panel sends no request to the backends, and it is not W3Panel that sets them aside. The page says so in full.
+
+| State | Meaning |
+|---|---|
+| **Online** | the last attempt on the backend, within the last quarter of an hour, received a response |
+| **Failing** | its last attempt, within the last quarter of an hour, failed: connection refused or cut, timeout, 502, 503 or 504 response |
+| **No traffic** | no attempt within the last quarter of an hour: neither online nor failing |
+| **Disabled** | Disabled role |
+| **Not observed** | backend given by a name: the log holds the address reached, not the name |
+
+Under the state: the age of the last response, the average response time of the successful attempts, and the number of failures out of the number of attempts read. An attempt without a status (visitor gone before the response) counts neither as a response nor as a failure.
+
+The card of a group flags the recent requests for which nginx found **no available backend** (all set aside, or all at their connection limit): these visitors received an error 502.
+
+If the log cannot be read, the page is shown without state and says so.
 
 ## 7. Giving the site back to the core
 
 Unchecking the site (Modules page, or `wpanelctl module:site:disable`) makes it a simple reverse proxy again:
 
 - its vhost is that of the `ReverseProxy` template of the templates table, as for a site created today;
-- its address is that of the backend of the group of the default rule, followed by its replacement path. The other rules are no longer served;
+- its address is that of the first active backend of the group of the default rule, followed by its replacement path. The other rules and the other backends are no longer served;
 - its `www` redirect block is kept;
 - the document stays in the database. The Modules page flags the site with the "Data" badge.
 
@@ -204,8 +270,10 @@ One JSON document per site, table `w3panel_advproxy_site` (columns `document`, `
 
 ```json
 {"version":1,
- "groups":[{"id":"g1","name":"Application","scheme":"http","method":"round_robin",
-            "backends":[{"host":"10.0.0.5","port":8080,"weight":1,"role":"active"}]},
+ "groups":[{"id":"g1","name":"Application","scheme":"http","method":"least_conn",
+            "backends":[{"host":"10.0.0.5","port":8080,"weight":3,"role":"active"},
+                        {"host":"10.0.0.6","port":8080,"weight":1,"role":"active","max_conns":100},
+                        {"host":"10.0.0.7","port":8080,"weight":1,"role":"backup"}]},
            {"id":"g2","name":"API","scheme":"https","method":"round_robin",
             "backends":[{"host":"backend.example.com","port":8443,"weight":1,"role":"active"}]}],
  "rules":[{"domain":"","path":"/","group":"g1","preset":"websocket","rewrite":{"mode":"keep"}},
@@ -222,11 +290,13 @@ One JSON document per site, table `w3panel_advproxy_site` (columns `document`, `
 | `groups[].id` | `g1` to `g999`; never typed |
 | `groups[].name` | label of at most 40 characters; it does not enter the vhost |
 | `groups[].scheme` | `http`, `https` |
-| `groups[].method` | `round_robin` |
-| `groups[].backends` | a single backend |
-| `backends[].host` | IPv4 or IPv6 address, or lowercase host name |
+| `groups[].method` | `round_robin`, `least_conn`, `ip_hash` |
+| `groups[].backends` | 1 to 20 backends, at least one of them `active`; no two with the same address and the same port; no `backup` with `ip_hash` |
+| `backends[].host` | IPv4 or IPv6 address, or lowercase host name. An IP address only as soon as the group has several backends or the backend has a connection limit |
 | `backends[].port` | 1 to 65535 |
-| `backends[].weight`, `role` | `1`, `active` |
+| `backends[].weight` | 1 to 100 |
+| `backends[].role` | `active`, `backup`, `disabled` |
+| `backends[].max_conns` | absent (no limit), or 1 to 100000 |
 | `rules` | 1 to 20 rules, among them the default rule (empty `domain`, `path` `/`); no two rules with the same domain and the same path |
 | `rules[].domain` | empty, or lowercase domain name, with at least one dot; on saving, one of the domains served by the site |
 | `rules[].path` | `/` followed by `[A-Za-z0-9._~/-]`, at most 200 characters, without `//` or `..`, without trailing slash (except `/`) |
@@ -240,11 +310,11 @@ An unknown field, text after the document or a document over 64 KiB are refused.
 
 Nothing that enters the vhost comes as typed: addresses, ports, paths, header names and values are checked by a strict expression, the rest is taken from closed lists. A header value can neither close the string in which it is written, nor name an nginx variable.
 
-`Config.Sort` orders the rules on saving (common rules first, then by domain, then by path): the same set of rules gives the same document. The `host` and `headers` fields are absent when empty: a document from before these fields keeps its meaning and its vhost, byte for byte.
+`Config.Sort` orders the rules on saving (common rules first, then by domain, then by path): the same set of rules gives the same document. The `host`, `headers` and `max_conns` fields are absent when empty: a document from before these fields keeps its meaning and its vhost, byte for byte.
 
 ## 10. The vhost and the access log
 
-The module renders the `server` blocks of the site with the tokens of the core (`{{server_name}}`, `{{root}}`, certificate, `{{nginx_error_log}}`, `{{settings}}`) and two tokens reserved to reverse proxies:
+The module renders the `upstream` blocks of the groups of several backends (see 10.3) and the `server` blocks of the site, with the tokens of the core (`{{server_name}}`, `{{root}}`, certificate, `{{nginx_error_log}}`, `{{settings}}`) and two tokens reserved to reverse proxies:
 
 | Token | Rendering |
 |---|---|
@@ -313,20 +383,53 @@ A host name is always resolved at the request, never when nginx loads, where a n
 
 A rule that keeps the path sends it as it was received. A rule that rewrites it sends the path decoded then encoded again by nginx: `%20` stays `%20`, `%2F` becomes `/`.
 
-### 10.3 Presets, name and headers
+### 10.3 Groups of several backends
+
+A group is written in an `upstream` block as soon as it has several backends, or a single one with a connection limit (`Group.Balanced`). The blocks are at the top of the rendering, one per group named by a rule, in the order of the document:
+
+```nginx
+# Advanced Proxy: backends of the group g1.
+upstream advproxy_7_g1 {
+  zone advproxy_7_g1 128k;
+  least_conn;
+  server 10.0.0.5:8080 weight=3 max_fails=3 fail_timeout=30s;
+  server 10.0.0.6:8080 max_fails=3 fail_timeout=30s max_conns=100;
+  server 10.0.0.7:8080 max_fails=3 fail_timeout=30s backup;
+  server 10.0.0.8:8080 down;
+}
+```
+
+- The name of the block holds the identifier of the site and that of the group (`advproxy_<site>_<group>`, `UpstreamName`): it is unique on the server.
+- `zone`: shared memory of the group. Without it, each nginx process would count the failures and the connections alone. 128 KiB hold twenty backends.
+- `least_conn;` or `ip_hash;` according to the method; nothing for Round robin.
+- `max_fails=3 fail_timeout=30s`: fixed values (see 6.3). `weight` is written only when it differs from 1.
+- A disabled backend is written `down`: it receives nothing, and keeps its place in the balancing by address.
+
+The rules of the group target the block (`proxy_pass http://advproxy_7_g1;`, `grpc_pass grpc://advproxy_7_g1;`), with the rewrites of 10.2, and carry the replayed request:
+
+```nginx
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+```
+
+A gRPC rule carries `grpc_next_upstream` and `grpc_next_upstream_tries`. A group that no rule names writes nothing. A single backend without connection limit keeps the direct form of 10.2, without these two lines: the vhost of a converted site does not change.
+
+**TLS name.** Towards an `upstream` block, `proxy_ssl_server_name on;` would make nginx send the name of the block as the TLS name (observed on nginx 1.28.3). For a balanced HTTPS group, this directive is therefore written only with a name given in the rule, followed by `proxy_ssl_name <name>;`. Without a given name, no TLS name is sent, as towards a single backend given by its IP address.
+
+### 10.4 Presets, name and headers
 
 - **HTTP, WebSocket, SSE**: directives of the simple reverse proxy, with the `proxy_send_timeout` and `proxy_read_timeout` of the preset; SSE adds `proxy_buffering off;`.
-- **gRPC**: `grpc_pass grpc://…` (`grpcs://` for an HTTPS group), `grpc_ssl_server_name on;`, `grpc_set_header` for `Host`, `X-Real-IP` and `X-Forwarded-*`, `grpc_*_timeout` timeouts. No `proxy_*` directive.
+- **gRPC**: `grpc_pass grpc://…` (`grpcs://` for an HTTPS group), `grpc_ssl_server_name on;` (single backend; see 10.3 for a balanced group), `grpc_set_header` for `Host`, `X-Real-IP` and `X-Forwarded-*`, `grpc_*_timeout` timeouts. No `proxy_*` directive.
 - **Given name**: `proxy_set_header Host <name>;` and, for an HTTPS group, `proxy_ssl_name <name>;` (`grpc_ssl_name` with gRPC).
 - **Headers**: `proxy_set_header Name "value";`, `proxy_hide_header Name;`, `add_header Name "value" always;` (`grpc_set_header`, `grpc_hide_header` with gRPC). An `add_header` in a location cancels those of the `server` block: the security headers of the site are repeated there.
 
-The same document renders the same text, byte for byte: `internal/modules/advproxy/testdata` holds thirteen vectors (document and expected vhost) for the combinations of domain, path, rewriting, preset and headers; they are read back by `TestRenderVectors` and passed to the check of root by `TestContractAdvancedProxyVectors`.
+The same document renders the same text, byte for byte: `internal/modules/advproxy/testdata` holds twenty-one vectors (document and expected vhost) for the combinations of domain, path, rewriting, preset, headers, method, weight, role and connection limit; they are read back by `TestRenderVectors` and passed to the check of root by `TestContractAdvancedProxyVectors`.
 
-### 10.4 Login limit and rewriting
+### 10.5 Login limit and rewriting
 
 The login limit of the core counts the `POST` requests to the login URL of the site. Its key is read at the level of the `server` block (`set $wpanel_login_key …`, `vhost.LoginLimitDirective`), before the rewrites of the locations: a submission to a URL that a rule rewrites is counted like the others (`TestLoginLimitRendering`).
 
-### 10.5 Access log
+### 10.6 Access log
 
 The `w3panel_proxy` format (`/etc/nginx/conf.d/w3panel.conf`) is the `w3panel` format followed by four fields:
 
@@ -334,7 +437,7 @@ The `w3panel_proxy` format (`/etc/nginx/conf.d/w3panel.conf`) is the `w3panel` f
 up="10.0.0.5:8080" ust="200" urt="0.012" cache="-"
 ```
 
-`up`: backend that answered; `ust`: its status; `urt`: its response time; `cache`: state of the cache. A request replayed to another backend carries several values, separated by commas. A connection refused by the backend is written `ust="502"`. The start of the line does not change: the Logs page and the Logs tab read it as before. `advproxy.ParseAccessLog` reads these fields (`TestParseRealAccessLog`: lines written by nginx 1.28.3); nothing displays them yet.
+`up`: backend tried; `ust`: its status; `urt`: its response time; `cache`: state of the cache. A request replayed to another backend carries several values, separated by commas (`up="10.0.0.5:8080, 10.0.0.6:8080" ust="502, 200"`). A connection refused by the backend is written `ust="502"`. When nginx found no available backend in a group, `up` holds the name of its block (`up="advproxy_7_g1" ust="502"`). A visitor gone before the response leaves `ust="-"`, with the status 499. The start of the line does not change: the Logs page and the Logs tab read it as before. `advproxy.ParseAccessLog` reads these fields (`TestParseRealAccessLog`: lines written by nginx 1.28.3); `advproxy.Observe` takes from them the state of the backends shown in the Load Balancing tab (see 6.4).
 
 ## 11. Internals
 
@@ -343,10 +446,11 @@ up="10.0.0.5:8080" ust="200" urt="0.012" cache="-"
 | `internal/module/proxy.go` | contract: `ProxyModule` (`RegisterProxy`, `NewSiteCard`, `TakeSite`, `ReleaseSite`), `ProxyHost`, `ProxySite` (with `Names`, the served domains), `ProxyChange`, `ProxyError` and its codes, `VhostOwner`, `ProxyMarker`; closed list `proxyModules` (`advproxy` only) |
 | `internal/siteproxy` | implementation of `ProxyHost` by the core: `Site`, `Take`, `Update`, `Release` |
 | `internal/modules/advproxy/config.go` | document: `Parse`, `Validate`, `CheckDomains`, `Match`, `Sort`, `Encode`, `FromSimpleURL`, `SimpleURL` |
-| `internal/modules/advproxy/render.go` | `Render`: from the document to the text of the vhost |
+| `internal/modules/advproxy/render.go` | `Render`: from the document to the text of the vhost; `UpstreamName` |
 | `internal/modules/advproxy/store.go` | `TakeSite`, `ReleaseSite`, `Save`, `Load`, `CanEdit` |
 | `internal/modules/advproxy/panel.go` | the three tabs and their forms |
 | `internal/modules/advproxy/accesslog.go` | reader of the access log |
+| `internal/modules/advproxy/status.go` | `Observe`: state of the backends taken from the access log |
 | `internal/panel/proxymodule.go` | card and creation page, checkboxes of the Modules page |
 | `web/templates/Module/Advproxy/` | `routing`, `balancing`, `cache` templates |
 
@@ -364,14 +468,18 @@ The module touches nginx only through this path. It imports only the contract an
 
 **A form** (`panel.go`) changes a copy of the stored document and hands it to `Module.Save`, which checks the role (`CanEdit`), orders the rules (`Sort`), checks and renders the document (`Validate`, `Render`), checks the domains (`CheckDomains`, with `ProxySite.Names`), then goes through `ProxyHost.Update`. The browser sends form values only; the module does nothing but harmless formatting (trailing slash, case of a name, canonical writing of an IP address) and leaves every judgement to `Validate`.
 
+**Observed state** (`status.go`). When the Load Balancing tab is shown, and only then, `ProxyHost.AccessLog` returns the last 2000 lines of the access log of the site, read under its account (`sitelogs.Read`). `Observe` ties each attempt to a backend by the value of its address (nginx and the document do not shorten an IPv6 address the same way), keeps the state of the last attempt of less than 15 minutes, and counts apart the requests whose `up` holds the name of the block of the group. An unreadable log does not cost the page. The ages shown ("3 min ago") are computed by the module: a module page does not receive the time zone of the user.
+
 | Route | Fields |
 |---|---|
 | `GET /site/<domain>/advproxy/routing` | `?edit=<domain>\|<path>` opens the rule in the form |
 | `POST /site/<domain>/advproxy/routing` | `key` (changed rule, empty for an addition), `domain`, `path`, `group`, `preset`, `rewrite`, `rewrite_to`, `host`, `header_action_N`, `header_name_N`, `header_value_N` (N from 0 to 9) |
 | `POST /site/<domain>/advproxy/routing/delete` | `key` |
-| `GET /site/<domain>/advproxy/balancing` | `?edit=<identifier>` opens the group in the form |
-| `POST /site/<domain>/advproxy/balancing` | `id` (empty for an addition), `name`, `scheme`, `host`, `port` |
+| `GET /site/<domain>/advproxy/balancing` | `?edit=<group>` opens the group in its form; `?backend=<group>\|<address:port>` opens a backend; `?group=<group>` prepares the addition of a backend to the group |
+| `POST /site/<domain>/advproxy/balancing` | `id` (empty for an addition), `name`, `scheme`, `method`; `host` and `port` of the first backend, on addition only |
 | `POST /site/<domain>/advproxy/balancing/delete` | `id` |
+| `POST /site/<domain>/advproxy/balancing/backend` | `group`, `key` (`address:port` of the changed backend, empty for an addition), `host`, `port`, `weight`, `role`, `max_conns` |
+| `POST /site/<domain>/advproxy/balancing/backend/delete` | `group`, `key` |
 | `GET /site/<domain>/advproxy/cache` | — |
 
 Each `POST` carries the `_token` token (identifier `advproxy`): without it, response 403. Success: back to the tab (302). Refusal: the tab, with the reason (422).
@@ -386,14 +494,16 @@ Each `POST` carries the `_token` token (identifier `advproxy`): without it, resp
 | `SITE_REVERSE_PROXY_CREATE` with `module` | creation by the card |
 | `ADVPROXY_RULE` | `site`, `domain`, `path`, `group`, `preset`, `rewrite`, `headers` (number of lines), `new` |
 | `ADVPROXY_RULE_DELETE` | `site`, `domain`, `path`, `group` |
-| `ADVPROXY_GROUP` | `site`, `group`, `name`, `backend`, `new` |
+| `ADVPROXY_GROUP` | `site`, `group`, `name`, `scheme`, `method`, `new`; `backend` on addition |
 | `ADVPROXY_GROUP_DELETE` | `site`, `group`, `name` |
+| `ADVPROXY_BACKEND` | `site`, `group`, `backend`, `weight`, `role`, `maxConns`, `new` |
+| `ADVPROXY_BACKEND_DELETE` | `site`, `group`, `backend` |
 
 The value of a header is never written to the audit log.
 
 The module is in the `w3panel` binary only: no API route, no root operation, no `wpanelctl` command of its own. Exclusion tag: `w3panel_noadvproxy`.
 
-**Tests.** `module_test.go` and `routing_test.go` mount the module in the real panel, with the real operations of the core; only the system commands are simulated, and the vhosts are really written to a temporary directory.
+**Tests.** `module_test.go`, `routing_test.go` and `balancing_forms_test.go` mount the module in the real panel, with the real operations of the core; only the system commands are simulated, and the vhosts are really written to a temporary directory.
 
 | Guarantee | Test |
 |---|---|
@@ -404,19 +514,45 @@ The module is in the `w3panel` binary only: no API route, no root operation, no 
 | rewrites, shape of the vhost, headers, timeouts | `TestRenderRewrites`, `TestRenderShape`, `TestRenderHeaders`, `TestPresetTimeouts` |
 | forms of the rules and of the groups; a refusal changes nothing | `TestRoutingForms`, `TestRoutingFormRefusals`, `TestGroupForms` |
 | domains of the site; rule of a removed domain | `TestCheckDomains`, `TestRuleOfARemovedDomain` |
+| `upstream` blocks: method, weights, roles, limit; a single backend stays written directly | `TestRenderUpstreams`, `TestBalanced`, `TestRenderSingleBackendsStayDirect` |
+| replayed request and TLS name of a balanced group | `TestRenderRetry`, `TestRenderTLSNameOfBalancedGroups` |
+| forms of the backends; twenty backends at most | `TestBackendForms`, `TestBackendLimit` |
+| observed state: each state, real nginx log, page | `TestObserve`, `TestObserveWithoutRecentTraffic`, `TestObserveRealAccessLog`, `TestObservedStateInThePage` |
 | a Client changes nothing | `TestClientOnlyReads`, `TestRoutingRights` |
 | held vhost read-only for everyone | `TestHeldVhostIsReadOnlyForAdmins`, `TestHeldVhostIsNotEditedByHand` |
 | vhost changed by hand not converted | `TestCustomVhostIsNotConverted` |
-| site given back identical to the simple reverse proxy of before, even after rules | `TestReleaseGivesTheSiteBack`, `TestRoutedSiteIsGivenBack` |
+| site given back identical to the simple reverse proxy of before, even after rules; to the first active backend | `TestReleaseGivesTheSiteBack`, `TestRoutedSiteIsGivenBack`, `TestSimpleURLUsesTheFirstActiveBackend` |
 | module not disabled while it holds a site | `TestModuleStaysEnabledWhileItHoldsSites`, `TestProxyModuleKeepsRunningWhileItHoldsSites` |
 | creation by the card, and site left simple if the module fails | `TestCreateByTheCard` |
 | `wpanelctl` | `TestCommandLine` |
 
-**Trial on a real nginx** (1.28.3, Ubuntu 26.04, started without privilege in a temporary directory, outside any installation of W3Panel). The vhosts rendered by W3Panel for the thirteen vectors and for a trial document, each in service and suspended, with redirect block, login limit, blocked bots and addresses: all 28 are accepted by `nginx -t`. On the trial document, served: routing by domain and by path, rule of the domain before the common rule, removal and replacement of the prefix, backend given by a name, WebSocket (101 then echo) through a location by expression and through a named location, SSE events received one by one, gRPC rule up to `grpc_pass`, headers added, removed and replaced, body of a `POST` kept, `/.env` refused, suspended site, login limit holding on a rule that rewrites. With the web application firewall (ModSecurity-nginx 1.0.3) at the level of the `server` block: an attack in the arguments, the body, the URI or a header is refused (403) and logged once, with the jump by domain as without it, on a rule that rewrites as on another.
+**Trial on a real nginx** (1.28.3, Ubuntu 26.04, started without privilege in a temporary directory, outside any installation of W3Panel).
+
+*Routing.* The vhosts rendered by W3Panel for the thirteen vectors of the routing and for a trial document, each in service and suspended, with redirect block, login limit, blocked bots and addresses: all 28 are accepted by `nginx -t`. On the trial document, served: routing by domain and by path, rule of the domain before the common rule, removal and replacement of the prefix, backend given by a name, WebSocket (101 then echo) through a location by expression and through a named location, SSE events received one by one, gRPC rule up to `grpc_pass`, headers added, removed and replaced, body of a `POST` kept, `/.env` refused, suspended site, login limit holding on a rule that rewrites. With the web application firewall (ModSecurity-nginx 1.0.3) at the level of the `server` block: an attack in the arguments, the body, the URI or a header is refused (403) and logged once, with the jump by domain as without it, on a rule that rewrites as on another.
+
+*Load balancing.* The vhosts rendered for the twenty-one vectors, each in service and suspended: all 42 are accepted by `nginx -t`. On the `lb-trial` vector, served with real backends:
+
+- a stopped active backend is tried three times; each time the request goes to the other active backend and the visitor receives 200; after that nginx no longer tries it;
+- a `GET` that the backend answers with 503 is replayed; a `POST` is not;
+- once the second active backend is stopped too, the backup answers: no visitor saw an error;
+- two stopped active backends without backup: 502, then `up="advproxy_7_g3"` once both are set aside;
+- limit of one connection: the second simultaneous request receives 502, with `up="advproxy_7_g2"`;
+- IP hash: six requests on the same backend, the disabled backend never reached; weights 3 and 1: nine requests against three; Least connections: the busy backend is avoided;
+- HTTPS group: no TLS name without a given name, the given name otherwise;
+- rule of a domain to a balanced group, protections of the core holding, suspended site (503).
+
+The 64 lines of the access log of this trial are in `testdata/access-balancing.log`; `TestObserveRealAccessLog` takes from them the state observed during the trial.
 
 ## 12. Limits
 
-- **One backend per group.** Balancing, weights, backup and failover cannot be set.
+- **Observed state, not monitored.** W3Panel does not query the backends: the state comes from the requests of the visitors, in the last 2000 lines of the log and the last quarter of an hour. A backend without recent traffic is "No traffic", even when it is down. A backend given by a name is not observed. A backend set aside by nginx is tried again only every 30 seconds: its state changes only at these attempts. The same address in two groups carries the same state in both.
+- **Fixed failure settings.** 3 failures, 30 seconds, one replayed request: not adjustable. Open source nginx has no active check of the backends.
+- **Several active backends stopped together.** The request is replayed only once: until nginx has set the stopped backends aside (3 failures each), a request that tries two of them receives 502, even with a backup. With a single stopped active backend, no visitor sees an error.
+- **502, 503 or 504 response of a backend.** It counts as a failure: a backend that answers 503 on purpose (maintenance) is set aside like a failing backend. Give it the Disabled role instead. A `POST` is not replayed: the visitor receives the error of the backend.
+- **Connection limit.** No queue: 502 when every backend of the group is at its limit.
+- **IP hash.** No backup. The visitors of one IPv4 /24 go to the same backend. The balancing changes when a backend is added or removed; a disabled backend keeps its place.
+- **Host name.** Only in a group of a single backend without connection limit.
+- **TLS name of a balanced HTTPS group.** No name is sent without a name given in the rule; the given name applies to every backend of the group.
 - **No cache.** The Cache tab only says that it is off.
 - **No API and no command of its own.** The document is neither read nor written through the API or `wpanelctl`.
 - **Labels in English.** The texts of the module are not translated.
@@ -426,6 +562,6 @@ The module is in the `w3panel` binary only: no API route, no root operation, no 
 - **Vhost changed by hand.** It is not converted. Put the `ReverseProxy` template back in the Vhost tab of the site, or create the site with the card.
 - **Backend given by a name.** A DNS server is needed in `/etc/resolv.conf`. If these servers disappear after the conversion, the next vhost is written without `resolver` and the backend answers 502: give an IP address.
 - **Going back to a version without the module.** Give the sites back to the core first: an older version knows neither the tokens nor the `w3panel_proxy` log format of the held vhosts. Not tried.
-- **Tests.** The rendering was tried on a real nginx, outside the panel (see 11). Not tried: the module installed on a server, the forms in a browser, a WebSocket or an SSE stream held for more than 60 s, a real gRPC backend, Debian 13.
+- **Tests.** The rendering was tried on a real nginx, outside the panel (see 11). Not tried: the module installed on a server, the forms in a browser, the observed state on the log of a site in service, the effect of an nginx reload on the count of failures, a WebSocket or an SSE stream held for more than 60 s, a real gRPC backend, Debian 13.
 
-These limits are also in [limits-and-findings.md](../development/limits-and-findings.md) (L407 to L412).
+These limits are also in [limits-and-findings.md](../development/limits-and-findings.md) (L407 to L414).

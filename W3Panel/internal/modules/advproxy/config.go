@@ -33,6 +33,10 @@ const (
 	MaxHeaders = 10
 	// MaxHeaderValue : longueur de la valeur d'un en-tête.
 	MaxHeaderValue = 256
+	// MaxWeight : poids d'un backend (1 : part égale).
+	MaxWeight = 100
+	// MaxConnections : limite de connexions simultanées d'un backend.
+	MaxConnections = 100000
 	// MaxDocument : taille du document enregistré ou reçu.
 	MaxDocument = 64 << 10
 )
@@ -42,9 +46,17 @@ const (
 	SchemeHTTP  = "http"
 	SchemeHTTPS = "https"
 
+	// Méthodes de répartition d'un groupe : à tour de rôle, au backend le moins chargé, ou
+	// toujours le même backend pour une même adresse de visiteur (décision D2).
 	MethodRoundRobin = "round_robin"
+	MethodLeastConn  = "least_conn"
+	MethodIPHash     = "ip_hash"
 
-	RoleActive = "active"
+	// Rôles d'un backend : il reçoit des requêtes ; il n'en reçoit que si aucun backend actif ne
+	// répond ; il n'en reçoit aucune (maintenance), sans perdre sa ligne.
+	RoleActive   = "active"
+	RoleBackup   = "backup"
+	RoleDisabled = "disabled"
 
 	PresetHTTP      = "http"
 	PresetWebSocket = "websocket"
@@ -86,10 +98,13 @@ type Group struct {
 // Backend : serveur d'un groupe.
 type Backend struct {
 	// Host : adresse IP, ou nom d'hôte dans un groupe d'un seul backend (décision D4).
-	Host   string `json:"host"`
-	Port   int    `json:"port"`
+	Host string `json:"host"`
+	Port int    `json:"port"`
+	// Weight : part des requêtes, de 1 à MaxWeight.
 	Weight int    `json:"weight"`
 	Role   string `json:"role"`
+	// MaxConns : connexions simultanées permises vers ce backend ; 0 : sans limite.
+	MaxConns int `json:"max_conns,omitempty"`
 }
 
 // Rule : pour ce domaine et ce préfixe de chemin, envoyer vers ce groupe.
@@ -215,8 +230,7 @@ func (c *Config) Encode() ([]byte, error) {
 // simple : liens locaux et ports du panneau refusés) ; il rend un message, vide si l'adresse est
 // permise.
 //
-// Un backend par groupe jusqu'au lot P2, qui lève cette borne avec le rendu qui va avec : une
-// valeur que le rendu ne sait pas écrire n'est jamais acceptée. Les domaines des règles sont
+// Une valeur que le rendu ne sait pas écrire n'est jamais acceptée. Les domaines des règles sont
 // contrôlés ici dans leur forme ; CheckDomains dit s'ils sont ceux du site.
 func (c *Config) Validate(checkTarget func(rawURL string) string) error {
 	if c.Version != FormatVersion {
@@ -237,16 +251,14 @@ func (c *Config) Validate(checkTarget func(rawURL string) string) error {
 			return invalid(f+".name", "The group name takes 1 to 40 letters, digits, spaces, dots, dashes and underscores, and starts with a letter or a digit.")
 		case g.Scheme != SchemeHTTP && g.Scheme != SchemeHTTPS:
 			return invalid(f+".scheme", "The protocol is http or https.")
-		case g.Method != MethodRoundRobin:
+		case !methods[g.Method]:
 			return invalid(f+".method", "This balancing method is not available.")
-		case len(g.Backends) != 1:
-			return invalid(f+".backends", "A group has exactly one backend.")
+		case len(g.Backends) == 0 || len(g.Backends) > MaxBackends:
+			return invalid(f+".backends", "A group has between 1 and %d backends.", MaxBackends)
 		}
 		groups[g.ID] = true
-		for j, b := range g.Backends {
-			if err := b.validate(f+".backends["+strconv.Itoa(j)+"]", g.Scheme, checkTarget); err != nil {
-				return err
-			}
+		if err := g.validateBackends(f+".backends", checkTarget); err != nil {
+			return err
 		}
 	}
 	if len(c.Rules) == 0 || len(c.Rules) > MaxRules {
@@ -291,6 +303,68 @@ func (c *Config) Validate(checkTarget func(rawURL string) string) error {
 
 // presets : préréglages d'une règle.
 var presets = map[string]bool{PresetHTTP: true, PresetWebSocket: true, PresetSSE: true, PresetGRPC: true}
+
+// methods, roles : méthodes de répartition d'un groupe, rôles d'un backend.
+var (
+	methods = map[string]bool{MethodRoundRobin: true, MethodLeastConn: true, MethodIPHash: true}
+	roles   = map[string]bool{RoleActive: true, RoleBackup: true, RoleDisabled: true}
+)
+
+// Messages de refus propres aux groupes de plusieurs backends.
+const (
+	MsgNameInBalancedGroup = "A host name is allowed only in a group of a single backend without connection limit: give an IP address."
+	MsgNoActiveBackend     = "A group has at least one active backend."
+	MsgIPHashBackup        = "IP hash has no backup backend: choose another method, or another role for this backend."
+	MsgDuplicateBackend    = "Two backends of the group have the same address."
+)
+
+// Balanced : le groupe est rendu par un bloc « upstream » de nginx : il a plusieurs backends, ou
+// son backend a une limite de connexions. Un groupe d'un seul backend sans limite est écrit tel
+// quel dans la règle, comme un reverse proxy simple (lot P0) : son vhost ne change pas.
+func (g *Group) Balanced() bool {
+	return len(g.Backends) > 1 || (len(g.Backends) == 1 && g.Backends[0].MaxConns > 0)
+}
+
+// Primary : premier backend actif du groupe (nil dans un document non contrôlé).
+func (g *Group) Primary() *Backend {
+	for i := range g.Backends {
+		if g.Backends[i].Role == RoleActive {
+			return &g.Backends[i]
+		}
+	}
+	return nil
+}
+
+// validateBackends contrôle les backends du groupe, un par un puis ensemble.
+//
+// Dans un bloc « upstream », nginx résout un nom au chargement : un nom introuvable y ferait
+// refuser toute la configuration du serveur, et « localhost » y donnerait deux serveurs (IPv4 et
+// IPv6). Un groupe rendu par un bloc « upstream » ne prend donc que des adresses IP (décision D4).
+// nginx refuse un backend de secours avec la méthode « ip_hash » (essayé sur nginx 1.28).
+func (g *Group) validateBackends(f string, checkTarget func(string) string) error {
+	seen := map[string]bool{}
+	active := false
+	for j, b := range g.Backends {
+		bf := f + "[" + strconv.Itoa(j) + "]"
+		if err := b.validate(bf, g.Scheme, checkTarget); err != nil {
+			return err
+		}
+		switch {
+		case g.Balanced() && !b.isIP():
+			return invalid(bf+".host", MsgNameInBalancedGroup)
+		case seen[b.Address()]:
+			return invalid(bf+".host", MsgDuplicateBackend)
+		case g.Method == MethodIPHash && b.Role == RoleBackup:
+			return invalid(bf+".role", MsgIPHashBackup)
+		}
+		seen[b.Address()] = true
+		active = active || b.Role == RoleActive
+	}
+	if !active {
+		return invalid(f, MsgNoActiveBackend)
+	}
+	return nil
+}
 
 // validHost : nom d'hôte en minuscules.
 func validHost(h string) bool { return len(h) <= 253 && hostRe.MatchString(h) }
@@ -360,10 +434,12 @@ func (b Backend) validate(f, scheme string, checkTarget func(string) string) err
 	switch {
 	case b.Port < 1 || b.Port > 65535:
 		return invalid(f+".port", "The port is between 1 and 65535.")
-	case b.Weight != 1:
-		return invalid(f+".weight", "The weight of a backend is 1.")
-	case b.Role != RoleActive:
+	case b.Weight < 1 || b.Weight > MaxWeight:
+		return invalid(f+".weight", "The weight of a backend is between 1 and %d.", MaxWeight)
+	case !roles[b.Role]:
 		return invalid(f+".role", "This role is not available.")
+	case b.MaxConns < 0 || b.MaxConns > MaxConnections:
+		return invalid(f+".max_conns", "The connection limit is between 1 and %d, or empty for no limit.", MaxConnections)
 	}
 	if checkTarget != nil {
 		if msg := checkTarget(b.URL(scheme)); msg != "" {
@@ -411,6 +487,12 @@ func (b Backend) IsName() bool {
 	}
 	_, err := netip.ParseAddr(b.Host)
 	return err != nil
+}
+
+// isIP : le backend est désigné par une adresse IP.
+func (b Backend) isIP() bool {
+	_, err := netip.ParseAddr(b.Host)
+	return err == nil
 }
 
 // Group : groupe de cet identifiant (nil s'il n'existe pas).
@@ -508,18 +590,18 @@ func (c *Config) NextGroupID() string {
 }
 
 // SimpleURL : adresse d'un reverse proxy simple qui sert comme la règle par défaut : premier
-// backend de son groupe, suivi du chemin de remplacement. Elle est rendue au cœur quand le site
-// redevient un reverse proxy simple.
+// backend actif de son groupe, suivi du chemin de remplacement. Elle est rendue au cœur quand le
+// site redevient un reverse proxy simple.
 func (c *Config) SimpleURL() string {
 	r := c.DefaultRule()
 	if r == nil {
 		return ""
 	}
 	g := c.Group(r.Group)
-	if g == nil || len(g.Backends) == 0 {
+	if g == nil || g.Primary() == nil {
 		return ""
 	}
-	u := g.Backends[0].URL(g.Scheme)
+	u := g.Primary().URL(g.Scheme)
 	if r.Rewrite.Mode == RewriteReplace {
 		u += r.Rewrite.To
 	}

@@ -81,6 +81,74 @@ var securityHeaders = [][2]string{
 // les sites : elle est fixée dans la location qui s'en sert.
 const backendVar = "$advproxy_backend"
 
+// Détection passive des pannes, par nginx, sur les requêtes réelles (§5.2) : après maxFails
+// échecs en failTimeout secondes, le backend est écarté failTimeout secondes, puis réessayé.
+// Valeurs fixes, expliquées dans la page.
+const (
+	maxFails    = 3
+	failTimeout = 30
+	// upstreamZone : mémoire partagée d'un groupe, où nginx compte les échecs et les connexions
+	// pour tous ses processus. 64 Ko tiennent 40 backends aux adresses les plus longues (essayé
+	// sur nginx 1.28) ; un groupe en a 20 au plus.
+	upstreamZone = "128k"
+	// nextUpstream : cas où la requête repart vers un autre backend, une fois (tries : deux
+	// essais en tout). nginx ne rejoue pas une requête qui modifie des données (POST, LOCK,
+	// PATCH) une fois qu'elle est partie vers un backend.
+	nextUpstream      = "error timeout http_502 http_503 http_504"
+	nextUpstreamTries = 2
+)
+
+// UpstreamName : nom du bloc « upstream » d'un groupe du site, unique sur le serveur. C'est aussi
+// ce que nginx écrit au journal d'accès à la place d'une adresse quand aucun backend du groupe
+// n'est disponible.
+func UpstreamName(site int64, group string) string {
+	return fmt.Sprintf("advproxy_%d_%s", site, group)
+}
+
+// writeUpstreams écrit, au niveau du fichier, le bloc « upstream » de chaque groupe réparti
+// (Group.Balanced) cité par une règle, dans l'ordre du document.
+func writeUpstreams(b *strings.Builder, c *Config, site int64) {
+	used := map[string]bool{}
+	for _, r := range c.Rules {
+		used[r.Group] = true
+	}
+	for i := range c.Groups {
+		g := &c.Groups[i]
+		if !used[g.ID] || !g.Balanced() {
+			continue
+		}
+		name := UpstreamName(site, g.ID)
+		fmt.Fprintf(b, "# Advanced Proxy: backends of the group %s.\nupstream %s {\n  zone %s %s;\n", g.ID, name, name, upstreamZone)
+		switch g.Method {
+		case MethodLeastConn:
+			b.WriteString("  least_conn;\n")
+		case MethodIPHash:
+			b.WriteString("  ip_hash;\n")
+		}
+		for _, be := range g.Backends {
+			fmt.Fprintf(b, "  server %s", be.Address())
+			if be.Weight != 1 {
+				fmt.Fprintf(b, " weight=%d", be.Weight)
+			}
+			if be.Role == RoleDisabled {
+				// « down » : le backend ne reçoit rien, et garde sa place dans la répartition
+				// par adresse (ip_hash).
+				b.WriteString(" down;\n")
+				continue
+			}
+			fmt.Fprintf(b, " max_fails=%d fail_timeout=%ds", maxFails, failTimeout)
+			if be.MaxConns > 0 {
+				fmt.Fprintf(b, " max_conns=%d", be.MaxConns)
+			}
+			if be.Role == RoleBackup {
+				b.WriteString(" backup")
+			}
+			b.WriteString(";\n")
+		}
+		b.WriteString("}\n\n")
+	}
+}
+
 // place : chemin distinct des règles, et règle qui y sert chaque domaine.
 type place struct {
 	path string
@@ -149,19 +217,23 @@ func ruleName(r *Rule) string { return r.Domain + r.Path }
 // Sans règle propre à un domaine, chaque règle est une location. Avec au moins une, le nom
 // demandé compte : chaque chemin a une location qui renvoie vers la règle du domaine, lue dans
 // une table « map » ; chaque règle est alors écrite une fois, dans une location nommée.
+//
+// Un groupe de plusieurs backends (ou dont le backend a une limite de connexions) est un bloc
+// « upstream » du niveau du fichier, que ses règles nomment.
 func Render(c *Config, site int64) (string, error) {
 	if err := c.Validate(nil); err != nil {
 		return "", err
 	}
 	pls, domains := places(c)
 	var b strings.Builder
+	writeUpstreams(&b, c, site)
 	if len(domains) == 0 {
 		b.WriteString(vhostHead)
 		for _, pl := range pls {
 			r := &c.Rules[pl.common]
 			g := c.Group(r.Group)
 			fmt.Fprintf(&b, "\n  # Rule %s: group %s.\n  %s {\n", ruleName(r), g.ID, locationOf(pl.path))
-			writeRule(&b, r, g, r.Path == "/")
+			writeRule(&b, r, g, site, r.Path == "/")
 			b.WriteString("  }\n")
 		}
 		b.WriteString("}\n")
@@ -199,33 +271,50 @@ func Render(c *Config, site int64) (string, error) {
 		r := &c.Rules[i]
 		g := c.Group(r.Group)
 		fmt.Fprintf(&b, "\n  # Rule %s: group %s.\n  location @advproxy_r%d {\n", ruleName(r), g.ID, i+1)
-		writeRule(&b, r, g, false)
+		writeRule(&b, r, g, site, false)
 		b.WriteString("  }\n")
 	}
 	b.WriteString("}\n")
 	return b.String(), nil
 }
 
-// writeRule écrit le corps de la location d'une règle vers un groupe d'un seul backend. prefix :
-// la location est celle du préfixe / (« location / »), où nginx remplace lui-même le préfixe.
-func writeRule(b *strings.Builder, r *Rule, g *Group, prefix bool) {
-	be := g.Backends[0]
+// targetOf : cible d'un groupe dans une règle : le nom de son bloc « upstream » s'il est réparti,
+// sinon l'adresse de son backend (byName : désigné par un nom, résolu à chaque requête).
+func targetOf(g *Group, site int64) (addr string, byName bool) {
+	if g.Balanced() {
+		return UpstreamName(site, g.ID), false
+	}
+	return g.Backends[0].Address(), g.Backends[0].IsName()
+}
+
+// writeRule écrit le corps de la location d'une règle. prefix : la location est celle du préfixe /
+// (« location / »), où nginx remplace lui-même le préfixe.
+//
+// Nom TLS vers un groupe en https : celui annoncé par la règle, s'il y en a un. Sans nom
+// annoncé, nginx n'envoie aucun nom vers une adresse IP ; vers un bloc « upstream », il enverrait
+// le nom du bloc (essayé sur nginx 1.28) : le nom TLS n'y est donc demandé qu'avec un nom
+// annoncé, et un groupe de plusieurs backends se comporte comme un groupe d'un seul.
+func writeRule(b *strings.Builder, r *Rule, g *Group, site int64, prefix bool) {
+	addr, byName := targetOf(g, site)
 	host := "$host"
 	if r.Host != "" {
 		host = r.Host
 	}
+	named := r.Host != "" && g.Scheme == SchemeHTTPS
 	if r.Preset == PresetGRPC {
 		scheme := "grpc"
 		if g.Scheme == SchemeHTTPS {
 			scheme = "grpcs"
 		}
-		if be.IsName() {
-			fmt.Fprintf(b, "    {{proxy_resolver}}\n    set %s \"%s\";\n    grpc_pass %s://%s;\n", backendVar, be.Address(), scheme, backendVar)
+		if byName {
+			fmt.Fprintf(b, "    {{proxy_resolver}}\n    set %s \"%s\";\n    grpc_pass %s://%s;\n", backendVar, addr, scheme, backendVar)
 		} else {
-			fmt.Fprintf(b, "    grpc_pass %s://%s;\n", scheme, be.Address())
+			fmt.Fprintf(b, "    grpc_pass %s://%s;\n", scheme, addr)
 		}
-		b.WriteString("    grpc_ssl_server_name on;\n")
-		if r.Host != "" && g.Scheme == SchemeHTTPS {
+		if !g.Balanced() || named {
+			b.WriteString("    grpc_ssl_server_name on;\n")
+		}
+		if named {
 			fmt.Fprintf(b, "    grpc_ssl_name %s;\n", r.Host)
 		}
 		fmt.Fprintf(b, `    grpc_set_header Host %s;
@@ -237,11 +326,17 @@ func writeRule(b *strings.Builder, r *Rule, g *Group, prefix bool) {
 		writeHeaders(b, r, "grpc")
 		t := presetTimeout[r.Preset]
 		fmt.Fprintf(b, "    grpc_connect_timeout 60s;\n    grpc_send_timeout %ds;\n    grpc_read_timeout %ds;\n", t, t)
+		if g.Balanced() {
+			fmt.Fprintf(b, "    grpc_next_upstream %s;\n    grpc_next_upstream_tries %d;\n", nextUpstream, nextUpstreamTries)
+		}
 		return
 	}
-	writeProxyPass(b, r, g, prefix)
-	b.WriteString("    proxy_http_version 1.1;\n    proxy_ssl_server_name on;\n")
-	if r.Host != "" && g.Scheme == SchemeHTTPS {
+	writeProxyPass(b, r, g, site, prefix)
+	b.WriteString("    proxy_http_version 1.1;\n")
+	if !g.Balanced() || named {
+		b.WriteString("    proxy_ssl_server_name on;\n")
+	}
+	if named {
 		fmt.Fprintf(b, "    proxy_ssl_name %s;\n", r.Host)
 	}
 	fmt.Fprintf(b, `    proxy_set_header Host %s;
@@ -255,6 +350,9 @@ func writeRule(b *strings.Builder, r *Rule, g *Group, prefix bool) {
 	writeHeaders(b, r, "proxy")
 	t := presetTimeout[r.Preset]
 	fmt.Fprintf(b, "    proxy_connect_timeout 60s;\n    proxy_send_timeout %ds;\n    proxy_read_timeout %ds;\n", t, t)
+	if g.Balanced() {
+		fmt.Fprintf(b, "    proxy_next_upstream %s;\n    proxy_next_upstream_tries %d;\n", nextUpstream, nextUpstreamTries)
+	}
 	if r.Preset == PresetSSE {
 		// Réponse en flux : chaque événement part dès qu'il arrive.
 		b.WriteString("    proxy_buffering off;\n")
@@ -301,9 +399,9 @@ func writeHeaders(b *strings.Builder, r *Rule, family string) {
 
 // writeProxyPass écrit la cible d'une règle HTTP, et la réécriture du chemin.
 //
-// Adresse IP : écrite telle quelle. Nom d'hôte : résolu à chaque requête par les serveurs de
-// {{proxy_resolver}}, jamais au chargement de nginx, où un nom introuvable bloquerait tous les
-// sites du serveur (G-218).
+// Adresse IP, ou nom du bloc « upstream » d'un groupe réparti : écrit tel quel. Nom d'hôte :
+// résolu à chaque requête par les serveurs de {{proxy_resolver}}, jamais au chargement de nginx,
+// où un nom introuvable bloquerait tous les sites du serveur (G-218).
 //
 // Règle du chemin / :
 //   - adresse IP dans « location / » (prefix) : forme du reverse proxy simple ; sans chemin, nginx
@@ -315,12 +413,12 @@ func writeHeaders(b *strings.Builder, r *Rule, family string) {
 //
 // Autre chemin : « rewrite … break » retire ou remplace le préfixe, puis proxy_pass sans chemin
 // envoie le chemin obtenu. Sans réécriture, le chemin du visiteur part tel qu'il a été reçu.
-func writeProxyPass(b *strings.Builder, r *Rule, g *Group, prefix bool) {
-	be := g.Backends[0]
-	target := be.URL(g.Scheme)
+func writeProxyPass(b *strings.Builder, r *Rule, g *Group, site int64, prefix bool) {
+	addr, byName := targetOf(g, site)
+	target := g.Scheme + "://" + addr
 	if r.Path == "/" {
 		switch {
-		case be.IsName():
+		case byName:
 			if r.Rewrite.Mode == RewriteReplace {
 				target += strings.TrimRight(r.Rewrite.To, "/")
 			}
@@ -334,8 +432,8 @@ func writeProxyPass(b *strings.Builder, r *Rule, g *Group, prefix bool) {
 		}
 		return
 	}
-	if be.IsName() {
-		fmt.Fprintf(b, "    {{proxy_resolver}}\n    set %s \"%s\";\n", backendVar, be.Address())
+	if byName {
+		fmt.Fprintf(b, "    {{proxy_resolver}}\n    set %s \"%s\";\n", backendVar, addr)
 		target = g.Scheme + "://" + backendVar
 	}
 	q := regexp.QuoteMeta(r.Path)

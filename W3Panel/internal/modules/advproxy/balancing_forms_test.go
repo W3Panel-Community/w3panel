@@ -1,0 +1,413 @@
+package advproxy
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"w3panel/internal/system"
+)
+
+// G-482 (lot P2) : les formulaires des backends dans le vrai panneau, jusqu'au vhost écrit par le
+// cœur, et l'état observé montré dans la page. Outils du banc dans module_test.go et
+// routing_test.go.
+
+// groupCard : carte d'un groupe dans l'onglet Load Balancing.
+func groupCard(t *testing.T, page, id string) string {
+	t.Helper()
+	i := strings.Index(page, `data-advproxy-group="`+id+`"`)
+	if i < 0 {
+		t.Fatalf("carte du groupe %s absente", id)
+	}
+	card := page[i:]
+	if j := strings.Index(card, "</section>"); j >= 0 {
+		card = card[:j]
+	}
+	return card
+}
+
+// Critères du lot P2, du formulaire au vhost : un second backend fait du groupe un bloc
+// « upstream » ; poids, rôle et limite de connexions y sont écrits ; un backend se modifie et se
+// retire ; le dernier backend ramène la forme directe. Chaque envoi écrit le vhost par le cœur
+// (« nginx -t », rechargement) et laisse une trace d'audit.
+func TestBackendForms(t *testing.T) {
+	b := setup(t)
+	b.fixedHost(fixedDNS)
+	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
+	const domain = "www.example.test"
+	const tab = "/site/" + domain + "/" + Name + "/balancing"
+	admin := b.login("admin")
+	up := UpstreamName(id, "g1")
+
+	// Un backend seul : écrit en direct, pas de bouton de retrait, un lien d'ajout.
+	_, page := b.get(admin, tab)
+	for want, ok := range map[string]bool{`data-advproxy-backend-form="add"`: true, `data-advproxy-backend="192.0.2.10:8080"`: true, `/balancing/backend/delete"`: false,
+		`href="` + tab + `?group=g1#backend-form" data-advproxy-add-backend`: true, `name="max_conns"`: true, `<option value="backup"`: true, `<option value="disabled"`: true,
+		`href="` + tab + `?backend=g1%7C192.0.2.10%3A8080#backend-form"`: true} {
+		if strings.Contains(page, want) != ok {
+			t.Errorf("onglet, un backend : %q présent = %v", want, !ok)
+		}
+	}
+	if st := b.state(id); strings.Contains(st.file, "upstream") || !strings.Contains(st.file, "proxy_pass http://192.0.2.10:8080;") {
+		t.Fatal("vhost de départ : forme directe attendue")
+	}
+
+	// Second backend : bloc « upstream », requête rejouée une fois.
+	b.run.Reset()
+	code, body := b.send(admin, domain, "balancing", "/backend", backend("g1", "", "192.0.2.11", 8080))
+	b.saved("second backend", code, body, domain, "balancing")
+	if got := b.commands(); !strings.Contains(got, "nginx -t") || !strings.Contains(got, "reload") {
+		t.Errorf("second backend : commandes %q", got)
+	}
+	st := b.state(id)
+	for _, want := range []string{"upstream " + up + " {\n  zone " + up + " 128k;\n  server 192.0.2.10:8080 max_fails=3 fail_timeout=30s;\n  server 192.0.2.11:8080 max_fails=3 fail_timeout=30s;\n}\n",
+		"proxy_pass http://" + up + ";", "proxy_next_upstream error timeout http_502 http_503 http_504;", "proxy_next_upstream_tries 2;"} {
+		if !strings.Contains(st.file, want) {
+			t.Errorf("second backend : %q absent du vhost", want)
+		}
+	}
+	if strings.Contains(st.file, "proxy_pass http://192.0.2.10:8080;") {
+		t.Error("second backend : la règle vise encore le premier backend seul")
+	}
+	if got := b.site(id).ReverseProxyURL; got != "http://192.0.2.10:8080" {
+		t.Errorf("adresse rendue au cœur : %q", got)
+	}
+
+	// Secours avec poids et limite ; adresse IPv6 saisie entre crochets, en majuscules ; poids vide.
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "", "192.0.2.12", 8080), "weight", "5", "role", RoleBackup, "max_conns", "50"))
+	b.saved("secours", code, body, domain, "balancing")
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "", "[2001:DB8::12]", 8080), "weight", ""))
+	b.saved("IPv6", code, body, domain, "balancing")
+	st = b.state(id)
+	for _, want := range []string{"  server 192.0.2.12:8080 weight=5 max_fails=3 fail_timeout=30s max_conns=50 backup;\n", "  server [2001:db8::12]:8080 max_fails=3 fail_timeout=30s;\n"} {
+		if !strings.Contains(st.file, want) {
+			t.Errorf("secours, IPv6 : %q absent du vhost", want)
+		}
+	}
+	g := mustLoad(t, b, id).Config.Group("g1")
+	if len(g.Backends) != 4 || g.Backends[2] != (Backend{Host: "192.0.2.12", Port: 8080, Weight: 5, Role: RoleBackup, MaxConns: 50}) ||
+		g.Backends[3] != (Backend{Host: "2001:db8::12", Port: 8080, Weight: 1, Role: RoleActive}) {
+		t.Fatalf("backends : %+v", g.Backends)
+	}
+
+	// La carte montre chaque backend, sa limite, ses boutons ; le formulaire s'ouvre sur un backend.
+	_, page = b.get(admin, tab)
+	card := groupCard(t, page, "g1")
+	for _, want := range []string{`data-advproxy-backend="192.0.2.12:8080"`, "data-advproxy-max-conns", `/balancing/backend/delete"`, `name="key" value="192.0.2.12:8080"`,
+		`data-advproxy-backend="[2001:db8::12]:8080"`, `?backend=g1%7C%5B2001%3Adb8%3A%3A12%5D%3A8080#backend-form"`, `data-advproxy-state="idle"`} {
+		if !strings.Contains(card, want) {
+			t.Errorf("carte du groupe : %q absent", want)
+		}
+	}
+	_, page = b.get(admin, tab+"?backend=g1%7C192.0.2.12%3A8080")
+	form := page[strings.Index(page, `data-advproxy-backend-form="edit"`):]
+	for _, want := range []string{`name="key" value="192.0.2.12:8080"`, `name="group" value="g1"`, `name="host" value="192.0.2.12"`, `name="port" value="8080"`, `name="weight" value="5"`,
+		`name="max_conns" value="50"`, `<option value="backup" selected`, "data-advproxy-advanced open"} {
+		if !strings.Contains(page, `data-advproxy-backend-form="edit"`) || !strings.Contains(form, want) {
+			t.Errorf("formulaire de modification d'un backend : %q absent", want)
+		}
+	}
+	if _, page = b.get(admin, tab+"?backend="+url.QueryEscape("g1|[2001:db8::12]:8080")); !strings.Contains(page, `name="host" value="2001:db8::12"`) {
+		t.Error("formulaire de modification d'un backend IPv6 : adresse absente")
+	}
+	// « ?group= » prépare un ajout dans le groupe choisi ; un backend inconnu laisse le formulaire d'ajout.
+	if _, page = b.get(admin, tab+"?backend=g1%7C192.0.2.99%3A1"); !strings.Contains(page, `data-advproxy-backend-form="add"`) {
+		t.Error("backend inconnu : formulaire d'ajout attendu")
+	}
+
+	// Modification : désactivé (« down », sans perdre sa ligne), puis autre adresse à la même place.
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.11:8080", "192.0.2.11", 8080), "role", RoleDisabled, "weight", "3"))
+	b.saved("désactivé", code, body, domain, "balancing")
+	if st = b.state(id); !strings.Contains(st.file, "  server 192.0.2.11:8080 weight=3 down;\n") {
+		t.Error("désactivé : « down » absent du vhost")
+	}
+	code, body = b.send(admin, domain, "balancing", "/backend", backend("g1", "192.0.2.11:8080", "192.0.2.21", 9090))
+	b.saved("autre adresse", code, body, domain, "balancing")
+	if g = mustLoad(t, b, id).Config.Group("g1"); len(g.Backends) != 4 || g.Backends[1] != (Backend{Host: "192.0.2.21", Port: 9090, Weight: 1, Role: RoleActive}) {
+		t.Fatalf("autre adresse : %+v", g.Backends)
+	}
+
+	// Second groupe, d'un backend désigné par un nom.
+	code, body = b.send(admin, domain, "balancing", "", group("External", "https", "backend.example.com", 443))
+	b.saved("groupe par nom", code, body, domain, "balancing")
+
+	// Refus : rien ne change, le formulaire revient avec ce qui a été saisi.
+	held := b.state(id)
+	for name, tc := range map[string]struct {
+		action string
+		form   url.Values
+		want   string
+	}{
+		"nom d'hôte parmi plusieurs backends": {"/backend", backend("g1", "", "backend.example.com", 443), MsgNameInBalancedGroup},
+		"localhost parmi plusieurs backends":  {"/backend", backend("g1", "", "localhost", 3000), MsgNameInBalancedGroup},
+		"adresse IP ajoutée à côté d'un nom":  {"/backend", backend("g2", "", "192.0.2.30", 443), MsgNameInBalancedGroup},
+		"limite sur un nom d'hôte":            {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "max_conns", "5"), MsgNameInBalancedGroup},
+		"adresse déjà dans le groupe":         {"/backend", backend("g1", "", "192.0.2.10", 8080), MsgDuplicateBackend},
+		"modification vers une adresse prise": {"/backend", backend("g1", "192.0.2.21:9090", "192.0.2.10", 8080), MsgDuplicateBackend},
+		"plus aucun actif":                    {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "role", RoleBackup), MsgNoActiveBackend},
+		"dernier actif désactivé":             {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "role", RoleDisabled), MsgNoActiveBackend},
+		"poids nul":                           {"/backend", with(backend("g1", "", "192.0.2.40", 80), "weight", "0"), MsgWeightNotNumber},
+		"poids trop grand":                    {"/backend", with(backend("g1", "", "192.0.2.40", 80), "weight", "101"), MsgWeightNotNumber},
+		"poids qui n'est pas un nombre":       {"/backend", with(backend("g1", "", "192.0.2.40", 80), "weight", "2 down"), MsgWeightNotNumber},
+		"limite nulle":                        {"/backend", with(backend("g1", "", "192.0.2.40", 80), "max_conns", "0"), MsgMaxConnsNotNumber},
+		"limite négative":                     {"/backend", with(backend("g1", "", "192.0.2.40", 80), "max_conns", "-1"), MsgMaxConnsNotNumber},
+		"limite trop grande":                  {"/backend", with(backend("g1", "", "192.0.2.40", 80), "max_conns", "100001"), MsgMaxConnsNotNumber},
+		"limite qui n'est pas un nombre":      {"/backend", with(backend("g1", "", "192.0.2.40", 80), "max_conns", "5 backup"), MsgMaxConnsNotNumber},
+		"rôle inconnu":                        {"/backend", with(backend("g1", "", "192.0.2.40", 80), "role", "primary"), "This role is not available."},
+		"rôle avec point-virgule":             {"/backend", with(backend("g1", "", "192.0.2.40", 80), "role", "backup; server 192.0.2.66"), "This role is not available."},
+		"port qui n'est pas un nombre":        {"/backend", with(backend("g1", "", "192.0.2.40", 80), "port", "80 backup"), MsgPortNotNumber},
+		"port hors bornes":                    {"/backend", backend("g1", "", "192.0.2.40", 70000), "The port is between 1 and 65535."},
+		"adresse avec point-virgule":          {"/backend", backend("g1", "", "192.0.2.40; server 192.0.2.66", 80), "The address of the backend is an IP address or a host name."},
+		"adresse avec accolade":               {"/backend", backend("g1", "", "192.0.2.40 } upstream x {", 80), "The address of the backend is an IP address or a host name."},
+		"lien local":                          {"/backend", backend("g1", "", "169.254.169.254", 80), ""},
+		"groupe absent":                       {"/backend", backend("g9", "", "192.0.2.40", 80), MsgGroupGone},
+		"backend absent":                      {"/backend", backend("g1", "192.0.2.99:1", "192.0.2.40", 80), MsgBackendGone},
+		"retrait d'un backend absent":         {"/backend/delete", url.Values{"group": {"g1"}, "key": {"192.0.2.99:1"}}, MsgBackendGone},
+		"retrait dans un groupe absent":       {"/backend/delete", url.Values{"group": {"g9"}, "key": {"192.0.2.10:8080"}}, MsgGroupGone},
+		"retrait du dernier backend":          {"/backend/delete", url.Values{"group": {"g2"}, "key": {"backend.example.com:443"}}, MsgBackendLast},
+		"par adresse avec un secours":         {"", with(group("Application", "http", "", 0), "id", "g1", "method", MethodIPHash), MsgIPHashBackup},
+	} {
+		code, body := b.send(admin, domain, "balancing", tc.action, tc.form)
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-advproxy-failure") || !strings.Contains(body, tc.want) {
+			t.Errorf("%s : %d, message attendu %q", name, code, tc.want)
+		}
+		b.unchanged(name, id, held)
+	}
+	// Le formulaire refusé garde la saisie, et ne la rend jamais telle quelle à nginx.
+	_, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "", "192.0.2.40", 80), "weight", "101", "max_conns", "7"))
+	if !strings.Contains(body, `name="host" value="192.0.2.40"`) || !strings.Contains(body, `name="weight" value="101"`) || !strings.Contains(body, `name="max_conns" value="7"`) ||
+		!strings.Contains(body, "data-advproxy-advanced open") {
+		t.Error("formulaire refusé : la saisie n'est pas gardée")
+	}
+	// nginx refuse la configuration : l'ancien vhost et l'ancien document restent.
+	b.run.refuse = nginxRefuses
+	if code, body = b.send(admin, domain, "balancing", "/backend", backend("g1", "", "192.0.2.41", 80)); code != http.StatusUnprocessableEntity || !strings.Contains(body, "proxy_nope") {
+		t.Errorf("refus de nginx : %d", code)
+	}
+	b.run.refuse = nil
+	b.unchanged("refus de nginx", id, held)
+
+	// Retrait du secours : la répartition par adresse devient possible, et refuse ensuite un secours.
+	code, body = b.send(admin, domain, "balancing", "/backend/delete", url.Values{"group": {"g1"}, "key": {"192.0.2.12:8080"}})
+	b.saved("retrait du secours", code, body, domain, "balancing")
+	code, body = b.send(admin, domain, "balancing", "", with(group("Application", "http", "", 0), "id", "g1", "method", MethodIPHash))
+	b.saved("par adresse", code, body, domain, "balancing")
+	if st = b.state(id); !strings.Contains(st.file, "  zone "+up+" 128k;\n  ip_hash;\n  server 192.0.2.10:8080 ") || strings.Contains(st.file, "192.0.2.12") {
+		t.Error("par adresse : « ip_hash » absent du vhost, ou secours encore écrit")
+	}
+	held = b.state(id)
+	if code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "", "192.0.2.12", 8080), "role", RoleBackup)); code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgIPHashBackup) {
+		t.Errorf("secours avec la répartition par adresse : %d", code)
+	}
+	b.unchanged("secours avec la répartition par adresse", id, held)
+
+	// Le premier backend désactivé : l'adresse rendue au cœur est celle du premier actif.
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.10:8080", "192.0.2.10", 8080), "role", RoleDisabled))
+	b.saved("premier désactivé", code, body, domain, "balancing")
+	if got := b.site(id).ReverseProxyURL; got != "http://192.0.2.21:9090" {
+		t.Errorf("adresse rendue au cœur, premier backend désactivé : %q", got)
+	}
+
+	// Retour à un backend seul : forme directe ; puis une limite de connexions : bloc « upstream ».
+	for _, key := range []string{"192.0.2.10:8080", "[2001:db8::12]:8080"} {
+		code, body = b.send(admin, domain, "balancing", "/backend/delete", url.Values{"group": {"g1"}, "key": {key}})
+		b.saved("retrait de "+key, code, body, domain, "balancing")
+	}
+	if st = b.state(id); strings.Contains(st.file, "upstream") || strings.Contains(st.file, "next_upstream") || !strings.Contains(st.file, "proxy_pass http://192.0.2.21:9090;") {
+		t.Error("un backend seul : forme directe attendue")
+	}
+	_, page = b.get(admin, tab)
+	if card = groupCard(t, page, "g1"); strings.Contains(card, "/balancing/backend/delete") {
+		t.Error("un backend seul : bouton de retrait proposé")
+	}
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.21:9090", "192.0.2.21", 9090), "max_conns", "20"))
+	b.saved("limite sur un backend seul", code, body, domain, "balancing")
+	if st = b.state(id); !strings.Contains(st.file, "  ip_hash;\n  server 192.0.2.21:9090 max_fails=3 fail_timeout=30s max_conns=20;\n}\n") || !strings.Contains(st.file, "proxy_pass http://"+up+";") {
+		t.Error("limite sur un backend seul : bloc upstream attendu")
+	}
+
+	ev := b.events()
+	for _, want := range []string{
+		EventBackend + ` {"backend":"192.0.2.11:8080","group":"g1","maxConns":0,"new":true,"role":"active","site":"www.example.test","weight":1}`,
+		EventBackend + ` {"backend":"192.0.2.12:8080","group":"g1","maxConns":50,"new":true,"role":"backup","site":"www.example.test","weight":5}`,
+		EventBackend + ` {"backend":"192.0.2.21:9090","group":"g1","maxConns":0,"new":false,"role":"active","site":"www.example.test","weight":1}`,
+		EventBackendDelete + ` {"backend":"192.0.2.12:8080","group":"g1","site":"www.example.test"}`} {
+		if !strings.Contains(ev, want) {
+			t.Errorf("audit : %s absent de\n%s", want, ev)
+		}
+	}
+	if strings.Contains(ev, "192.0.2.40") || strings.Contains(ev, "192.0.2.41") {
+		t.Error("audit : un backend refusé est tracé comme enregistré")
+	}
+}
+
+// Vingt backends par groupe au plus : le vingt et unième est refusé, et la carte ne propose plus
+// d'ajout.
+func TestBackendLimit(t *testing.T) {
+	b := setup(t)
+	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
+	const domain = "www.example.test"
+	admin := b.login("admin")
+	c := mustLoad(t, b, id).Config.Clone()
+	c.Groups[0].Backends = backends(MaxBackends)
+	if err := b.mod.Save(context.Background(), adminRef, id, c); err != nil {
+		t.Fatal(err)
+	}
+	held := b.state(id)
+	if n := strings.Count(held.file, "\n  server 192.0.2."); n != MaxBackends {
+		t.Fatalf("%d backends dans le vhost", n)
+	}
+	_, page := b.get(admin, "/site/"+domain+"/"+Name+"/balancing")
+	if card := groupCard(t, page, "g1"); strings.Contains(card, "data-advproxy-add-backend") || strings.Count(card, "data-advproxy-backend=") != MaxBackends {
+		t.Error("groupe plein : ajout encore proposé, ou backends absents")
+	}
+	code, body := b.send(admin, domain, "balancing", "/backend", backend("g1", "", "192.0.2.200", 8080))
+	if code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgBackendsFull) {
+		t.Errorf("vingt et unième backend : %d", code)
+	}
+	b.unchanged("vingt et unième backend", id, held)
+	// Un backend d'un groupe plein se modifie encore.
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.101:8080", "192.0.2.101", 8080), "weight", strconv.Itoa(MaxWeight)))
+	b.saved("modification dans un groupe plein", code, body, domain, "balancing")
+}
+
+// logLine : ligne du journal d'accès au format « w3panel_proxy », il y a ago.
+func logLine(ago time.Duration, status int, up, ust, urt string) string {
+	at := time.Now().Add(-ago).UTC().Format("02/Jan/2006:15:04:05 -0700")
+	return fmt.Sprintf(`203.0.113.9 - - [%s] "GET / HTTP/2.0" %d 612 "-" "curl/8.5.0" "-" "203.0.113.9" up="%s" ust="%s" urt="%s" cache="-"`, at, status, up, ust, urt)
+}
+
+// accessLog : le journal d'accès que lira l'onglet (lecture sous le compte du site, simulée).
+func (b *bench) accessLog(lines ...string) {
+	b.run.Responses = map[string]system.FakeResponse{
+		"liste des journaux": {Result: system.Result{Stdout: []byte("access.log\nerror.log\n")}},
+		"lecture du journal": {Result: system.Result{Stdout: []byte(strings.Join(lines, "\n") + "\n")}},
+	}
+}
+
+// Critère du lot P2 : un backend arrêté passe « En échec » dans la page. L'état vient du journal
+// d'accès du site, lu sous son compte à l'ouverture de l'onglet : en ligne, en échec, sans trafic,
+// désactivé, non observé ; la page dit que c'est une observation, et signale les requêtes pour
+// lesquelles nginx n'a trouvé aucun backend. Un Client le lit aussi.
+func TestObservedStateInThePage(t *testing.T) {
+	b := setup(t)
+	b.fixedHost(fixedDNS)
+	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
+	b.grant(id)
+	const tab = "/site/www.example.test/" + Name + "/balancing"
+	c := mustLoad(t, b, id).Config.Clone()
+	c.Groups[0].Backends = append(c.Groups[0].Backends,
+		Backend{Host: "192.0.2.11", Port: 8080, Weight: 1, Role: RoleActive},
+		Backend{Host: "192.0.2.12", Port: 8080, Weight: 1, Role: RoleBackup},
+		Backend{Host: "192.0.2.13", Port: 8080, Weight: 1, Role: RoleDisabled})
+	c.Groups = append(c.Groups, Group{ID: "g2", Name: "External", Scheme: SchemeHTTPS, Method: MethodRoundRobin, Backends: []Backend{{Host: "backend.example.com", Port: 443, Weight: 1, Role: RoleActive}}})
+	if err := b.mod.Save(context.Background(), adminRef, id, c); err != nil {
+		t.Fatal(err)
+	}
+	admin := b.login("admin")
+	state := func(page, addr string) string {
+		t.Helper()
+		i := strings.Index(page, `data-advproxy-backend="`+addr+`"`)
+		if i < 0 {
+			t.Fatalf("backend %s absent de la page", addr)
+		}
+		row := page[i:]
+		return row[:strings.Index(row, "</tr>")]
+	}
+
+	// Journal illisible (aucun fichier) : la page s'affiche, sans état, et le dit.
+	code, page := b.get(admin, tab)
+	if code != 200 || !strings.Contains(page, "data-advproxy-log-unread") || !strings.Contains(page, "data-advproxy-observed") {
+		t.Fatalf("journal illisible : %d", code)
+	}
+	if row := state(page, "192.0.2.10:8080"); !strings.Contains(row, `data-advproxy-state="idle"`) || !strings.Contains(row, "No traffic") {
+		t.Errorf("journal illisible : état %s", row)
+	}
+
+	// Le premier actif est arrêté : ses requêtes sont rejouées vers le second, le visiteur est servi.
+	up := UpstreamName(id, "g1")
+	b.accessLog(
+		logLine(2*time.Hour+10*time.Minute, 200, "192.0.2.12:8080", "200", "0.008"),
+		logLine(5*time.Minute, 200, "192.0.2.10:8080", "200", "0.010"),
+		logLine(3*time.Minute, 200, "192.0.2.10:8080, 192.0.2.11:8080", "502, 200", "0.001, 0.030"),
+		logLine(90*time.Second, 200, "192.0.2.10:8080, 192.0.2.11:8080", "502, 200", "0.000, 0.050"),
+		logLine(80*time.Second, 200, "192.0.2.13:8080", "200", "0.005"),
+		`ligne d'un autre format`,
+	)
+	b.run.Reset()
+	_, page = b.get(admin, tab)
+	if strings.Contains(page, "data-advproxy-log-unread") || strings.Contains(page, "data-advproxy-unavailable") {
+		t.Error("journal lu : mention de journal illisible ou de groupe indisponible")
+	}
+	for addr, want := range map[string][]string{
+		"192.0.2.10:8080": {`data-advproxy-state="failing"`, "badge-red", "Failing", "data-advproxy-failures", "Failures: 2 of 3 attempts (last attempt: 1 min ago)", "Last answer: 5 min ago", "average response time: 10 ms"},
+		"192.0.2.11:8080": {`data-advproxy-state="online"`, "badge-green", "Online", "Last answer: 1 min ago", "average response time: 40 ms"},
+		"192.0.2.12:8080": {`data-advproxy-state="idle"`, "No traffic", "Last answer: 2 h ago"},
+		"192.0.2.13:8080": {`data-advproxy-state="disabled"`, "Disabled"},
+	} {
+		row := state(page, addr)
+		for _, w := range want {
+			if !strings.Contains(row, w) {
+				t.Errorf("%s : %q absent de\n%s", addr, w, row)
+			}
+		}
+	}
+	if row := state(page, "192.0.2.11:8080"); strings.Contains(row, "data-advproxy-failures") {
+		t.Error("backend en ligne : échecs annoncés")
+	}
+	if row := state(page, "backend.example.com:443"); !strings.Contains(row, `data-advproxy-state="unobserved"`) || !strings.Contains(row, "Not observed") {
+		t.Errorf("backend désigné par un nom : %s", row)
+	}
+	// Le journal est lu sous le compte du site, les deux mille dernières lignes.
+	read := false
+	for _, cmd := range b.run.Snapshot() {
+		if cmd.Name == "lecture du journal" {
+			read = cmd.As == "exwww01" && strings.Join(cmd.Args, " ") == "-n 2000 -- "+cmd.Args[len(cmd.Args)-1] && strings.HasSuffix(cmd.Args[len(cmd.Args)-1], "/access.log")
+		}
+	}
+	if !read {
+		t.Errorf("lecture du journal : %+v", b.run.Snapshot())
+	}
+
+	// Tous les backends écartés : nginx répond 502 sans en joindre aucun, la carte le signale.
+	b.accessLog(
+		logLine(2*time.Minute, 502, "192.0.2.10:8080, 192.0.2.11:8080", "502, 502", "0.000, 0.000"),
+		logLine(70*time.Second, 502, up, "502", "0.000"),
+		logLine(65*time.Second, 502, up, "502", "0.000"),
+		logLine(30*time.Second, 502, UpstreamName(id+1, "g1"), "502", "0.000"),
+	)
+	_, page = b.get(admin, tab)
+	card := groupCard(t, page, "g1")
+	if !strings.Contains(card, "data-advproxy-unavailable") || !strings.Contains(card, "for 2 recent requests (last one: 1 min ago)") {
+		t.Errorf("groupe indisponible : pas signalé\n%s", card[:min(len(card), 1500)])
+	}
+	if strings.Contains(groupCard(t, page, "g2"), "data-advproxy-unavailable") {
+		t.Error("groupe indisponible : signalé sur un autre groupe")
+	}
+	for _, addr := range []string{"192.0.2.10:8080", "192.0.2.11:8080"} {
+		if row := state(page, addr); !strings.Contains(row, `data-advproxy-state="failing"`) {
+			t.Errorf("%s : en échec attendu", addr)
+		}
+	}
+	// Un Client lit le même état ; un formulaire refusé le montre aussi.
+	if _, page = b.get(b.login("client"), tab); !strings.Contains(state(page, "192.0.2.10:8080"), `data-advproxy-state="failing"`) || !strings.Contains(page, "data-advproxy-unavailable") {
+		t.Error("Client : état absent")
+	}
+	if code, page = b.send(admin, "www.example.test", "balancing", "/backend", backend("g1", "", "192.0.2.10", 8080)); code != http.StatusUnprocessableEntity ||
+		!strings.Contains(state(page, "192.0.2.11:8080"), `data-advproxy-state="failing"`) {
+		t.Errorf("formulaire refusé : %d, état absent", code)
+	}
+	// Les autres onglets ne lisent pas le journal.
+	b.run.Reset()
+	b.get(admin, "/site/www.example.test/"+Name+"/routing")
+	for _, cmd := range b.run.Snapshot() {
+		if cmd.Name == "lecture du journal" {
+			t.Error("l'onglet Routing lit le journal d'accès")
+		}
+	}
+}
