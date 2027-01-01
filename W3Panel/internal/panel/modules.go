@@ -58,7 +58,6 @@ func (p *Panel) registerModulePages(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+modulesPage, p.adminModules)
 	mux.HandleFunc("POST "+modulesPage, p.adminModulesAction)
 	p.registerExtModulePages(mux)
-	p.registerProxyModulePages(mux)
 	// Anciennes adresses (favoris) : page et réglages des modules, redirigés (G-355).
 	mux.HandleFunc("GET "+legacyModulesPage, func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, modulesPage, http.StatusMovedPermanently)
@@ -69,9 +68,6 @@ func (p *Panel) registerModulePages(mux *http.ServeMux) {
 	for _, m := range p.modules().All() {
 		if sm, ok := m.(module.StagingModule); ok { // avant ses pages, qui s'en servent
 			sm.RegisterStaging(p.stagingHost())
-		}
-		if pm, ok := m.(module.ProxyModule); ok { // de même (G-480)
-			pm.RegisterProxy(p.proxyHost(m.Name()))
 		}
 		if pm, ok := m.(module.PanelModule); ok {
 			pm.RegisterPanel(&moduleHost{p: p, mux: mux, name: m.Name()})
@@ -361,9 +357,6 @@ func (p *Panel) adminModules(w http.ResponseWriter, r *http.Request) {
 		m := row.(map[string]any)
 		name := m["name"].(string)
 		m["access"] = access[name]
-		// Module qui tient le vhost de reverse proxys (G-480) : cocher un site le convertit, et
-		// aucun site ne l'est d'office (pas de réglage « nouveaux sites »).
-		_, m["proxy"] = p.modules().Get(name).(module.ProxyModule)
 		// Accès d'office des nouveaux sites (G-477) : mêmes modules que l'accordéon « Sites ».
 		if access[name] == nil {
 			continue
@@ -533,17 +526,6 @@ func (p *Panel) adminModulesSites(w http.ResponseWriter, r *http.Request) {
 		}
 		want[tm.Name()] = set
 	}
-	// Module qui tient des vhosts (G-480) : chaque case confie ou reprend un vhost, site par site.
-	if pm, ok := mods[0].(module.ProxyModule); ok {
-		proxies := map[int64]string{}
-		for id, typ := range types {
-			if typ == site.TypeReverseProxy {
-				proxies[id] = domains[id]
-			}
-		}
-		p.proxyModuleSites(w, r, pm, want[pm.Name()], proxies, back)
-		return
-	}
 	added, removed, err := module.ReplaceSiteAccess(ctx, p.DB, want, p.Now())
 	if err != nil {
 		p.actionFailed(r, err)
@@ -576,7 +558,7 @@ func (p *Panel) adminModulesNewSites(w http.ResponseWriter, r *http.Request, nam
 		p.actionFailed(r, err)
 		return
 	}
-	if !enabled || !module.PerSite(p.modules().Get(name)) || module.IsProxyModule(name) {
+	if !enabled || !module.PerSite(p.modules().Get(name)) {
 		return
 	}
 	on := r.PostFormValue("new_sites") == "1"
@@ -628,9 +610,7 @@ func (p *Panel) adminModulesAction(w http.ResponseWriter, r *http.Request) {
 			s.AddFlash("success", tr("The module has been enabled."))
 		}
 	case "disable":
-		if err := mgr.Disable(r.Context(), name); errors.Is(err, module.ErrHoldsSites) {
-			s.AddFlash("danger", tr("The module cannot be disabled while it generates the vhost of sites: uncheck its sites first."))
-		} else if err != nil {
+		if err := mgr.Disable(r.Context(), name); err != nil {
 			p.actionFailed(r, err)
 		} else {
 			p.audit(r, EventModuleDisable, map[string]any{"module": name})

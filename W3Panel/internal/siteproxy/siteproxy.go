@@ -24,7 +24,6 @@ import (
 	"fmt"
 	"strings"
 
-	"w3panel/internal/module"
 	"w3panel/internal/pagecache"
 	"w3panel/internal/proxyconf"
 	"w3panel/internal/site"
@@ -41,20 +40,18 @@ import (
 // Service : opérations sur les reverse proxys.
 type Service struct {
 	Ops *siteops.Ops
-	// Module : module dont la case du site (w3panel_module_site) suit la configuration, tant que le
-	// module Advanced Proxy existe (retiré au lot R3). Vide : aucune case.
-	Module string
 }
 
 // Messages des refus (anglais, clés du catalogue de traductions).
 const (
 	MsgNotProxy       = "This site is not a reverse proxy."
-	MsgManualVhost    = "The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first."
-	MsgNotConvertible = "The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy."
+	MsgManualVhost    = "The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version."
+	MsgNotConvertible = "The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it."
 	MsgVhostFailed    = "nginx refused the configuration. Nothing was changed."
 	MsgNoResolver     = "No DNS server is known on this server: a backend given by a name could not be reached. Give its IP address instead."
 	MsgCacheSize      = "The cache size is between 16 and 102400 MiB."
 	MsgNoCache        = "The cache is disabled: there is nothing to remove."
+	MsgSeveral        = "This reverse proxy has several backends: they are set in the Load Balancing tab."
 	MsgPurgePath      = "The address to remove from the cache is not valid."
 )
 
@@ -216,7 +213,26 @@ func (s *Service) Save(ctx context.Context, siteID int64, by string, c *proxycon
 	if c == nil {
 		return errors.New("siteproxy : configuration absente")
 	}
-	return s.change(ctx, siteID, save, by, c)
+	return s.change(ctx, siteID, save, by, c, "")
+}
+
+// SetAddress change l'adresse du reverse proxy, telle que les Paramètres la donnent. Site
+// configuré : celle de son seul backend, et le chemin envoyé par la règle par défaut ; plusieurs
+// backends : refusé. Autre site : son vhost garde son modèle. Le droit de choisir cette adresse est
+// contrôlé par l'appelant.
+func (s *Service) SetAddress(ctx context.Context, siteID int64, by, address string) error {
+	st, err := s.load(ctx, siteID)
+	if err != nil {
+		return err
+	}
+	configured, err := site.Repo{DB: s.Ops.DB}.ProxyConfigured(ctx, st.ID)
+	if err != nil {
+		return err
+	}
+	if !configured {
+		return s.Ops.UpdateReverseProxyURL(ctx, st, address) // relu sous le verrou
+	}
+	return s.change(ctx, siteID, setAddress, by, nil, address)
 }
 
 // Generate met en service la configuration que donne l'adresse du site, lue sous son verrou. Un
@@ -224,27 +240,28 @@ func (s *Service) Save(ctx context.Context, siteID int64, by string, c *proxycon
 // sont perdus ; sans force il est refusé, comme par Save.
 func (s *Service) Generate(ctx context.Context, siteID int64, by string, force bool) error {
 	if force {
-		return s.change(ctx, siteID, generateForced, by, nil)
+		return s.change(ctx, siteID, generateForced, by, nil, "")
 	}
-	return s.change(ctx, siteID, generate, by, nil)
+	return s.change(ctx, siteID, generate, by, nil, "")
 }
 
 // Reset ramène un site configuré au vhost simple, vers site.reverse_proxy_url (le premier backend
 // du groupe de la règle par défaut, tenu à jour par Save). La configuration est effacée, et le
 // cache avec elle. Le document n'est pas lu : un document abîmé n'empêche pas d'en sortir.
 func (s *Service) Reset(ctx context.Context, siteID int64) error {
-	return s.change(ctx, siteID, reset, "", nil)
+	return s.change(ctx, siteID, reset, "", nil, "")
 }
 
 // Sens d'un changement.
 const (
 	save = iota
+	setAddress
 	generate
 	generateForced
 	reset
 )
 
-func (s *Service) change(ctx context.Context, siteID int64, way int, by string, c *proxyconf.Config) error {
+func (s *Service) change(ctx context.Context, siteID int64, way int, by string, c *proxyconf.Config, address string) error {
 	st, err := s.load(ctx, siteID)
 	if err != nil {
 		return err
@@ -273,13 +290,21 @@ func (s *Service) change(ctx context.Context, siteID int64, way int, by string, 
 		if way == generate || way == generateForced {
 			return nil
 		}
+		if way == setAddress {
+			if address == st.ReverseProxyURL {
+				return nil
+			}
+			if c, err = s.readdress(ctx, st.ID, address); err != nil {
+				return err
+			}
+		}
 		i := strings.Index(st.VhostTemplate, proxyconf.Marker)
 		if i >= 0 {
 			prefix = st.VhostTemplate[:i]
 		} else { // base retouchée : le site peut toujours être réglé, ou ramené au vhost simple
 			prefix = defaultPrefix(st, vs)
 		}
-	case way == reset:
+	case way == reset || way == setAddress: // revenu au vhost simple entre-temps
 		return refusal(proxyconf.CodeNotHeld, proxyconf.MsgNotConfigured)
 	default:
 		var standard bool
@@ -409,6 +434,25 @@ func (s *Service) change(ctx context.Context, siteID int64, way int, by string, 
 	return nil
 }
 
+// readdress : document enregistré d'un site configuré, vers une autre adresse.
+func (s *Service) readdress(ctx context.Context, siteID int64, address string) (*proxyconf.Config, error) {
+	var doc string
+	if err := s.Ops.DB.QueryRowContext(ctx, `SELECT document FROM w3panel_site_proxy WHERE site_id = ?`, siteID).Scan(&doc); err != nil {
+		return nil, err
+	}
+	c, err := proxyconf.Parse([]byte(doc))
+	if err != nil {
+		return nil, err
+	}
+	if !c.SingleBackend() {
+		return nil, refusal(proxyconf.CodeInvalid, MsgSeveral)
+	}
+	if c, err = c.WithAddress(address); err != nil {
+		return nil, refusal(proxyconf.CodeInvalid, MsgNotConvertible)
+	}
+	return c, nil
+}
+
 // build contrôle le document (adresses et domaines compris) et rend sa partie du vhost et son
 // texte enregistré.
 func (s *Service) build(ctx context.Context, st *site.Site, c *proxyconf.Config) (text string, doc []byte, err error) {
@@ -430,29 +474,16 @@ func (s *Service) build(ctx context.Context, st *site.Site, c *proxyconf.Config)
 	return text, doc, err
 }
 
-// write enregistre le document (celui en place devient le précédent), ou l'efface (doc nil), et
-// la case du module qui le suit.
+// write enregistre le document (celui en place devient le précédent), ou l'efface (doc nil).
 func (s *Service) write(ctx context.Context, tx *sql.Tx, siteID int64, doc []byte, by, now string) error {
 	if doc == nil {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM w3panel_site_proxy WHERE site_id = ?`, siteID); err != nil {
-			return err
-		}
-		if s.Module != "" {
-			_, err := tx.ExecContext(ctx, `DELETE FROM `+module.SiteAccessTable+` WHERE module = ? AND site_id = ?`, s.Module, siteID)
-			return err
-		}
-		return nil
+		_, err := tx.ExecContext(ctx, `DELETE FROM w3panel_site_proxy WHERE site_id = ?`, siteID)
+		return err
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO w3panel_site_proxy (site_id, document, previous, updated_by, created_at, updated_at) VALUES (?, ?, '', ?, ?, ?)
+	_, err := tx.ExecContext(ctx, `INSERT INTO w3panel_site_proxy (site_id, document, previous, updated_by, created_at, updated_at) VALUES (?, ?, '', ?, ?, ?)
 		ON CONFLICT (site_id) DO UPDATE SET previous = w3panel_site_proxy.document, document = excluded.document, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-		siteID, string(doc), by, now, now); err != nil {
-		return err
-	}
-	if s.Module != "" {
-		_, err := tx.ExecContext(ctx, `INSERT INTO `+module.SiteAccessTable+` (module, site_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, s.Module, siteID, now)
-		return err
-	}
-	return nil
+		siteID, string(doc), by, now, now)
+	return err
 }
 
 // defaultPrefix : bloc de redirection www qu'un site neuf reçoit : domaine nu ou « www »

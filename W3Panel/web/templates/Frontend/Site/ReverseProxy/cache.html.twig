@@ -1,23 +1,23 @@
 {% extends 'Layout/site.html.twig' %}
 {% block pageTitle %}{{ t("Cache") }}{% endblock %}
-{% block siteTab %}advproxy-cache{% endblock %}
+{% block siteTab %}rproxy-cache{% endblock %}
 {% block siteBody %}
-{#- Onglet Cache d'un proxy avancé (module Advanced Proxy, todo_advanced-proxy.md, §5.3 et §7,
-    lot P3, G-483) : interrupteur, règles de cache, préfixes exclus, purge, répartition des états
+{#- Onglet Cache d'un reverse proxy (todo_advanced-proxy.md, §5.3 et §7, G-483 ; au cœur depuis
+    G-489) : interrupteur, règles de cache, préfixes exclus, purge, répartition des états
     lue dans le journal d'accès ; cookies de session, réponse périmée et taille sous « Advanced ».
     Le cache est coupé par défaut et ne garde que ce qu'une règle désigne. Un Client lit.
     Chemins et adresses en dir="ltr". -#}
 {% from 'UI/ui.html.twig' import icon %}
-<div class="space-y-6" data-advproxy="cache">
-{% if not canEdit %}<div class="alert alert-info" role="status" data-advproxy-read-only>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Only administrators and site managers can change an advanced proxy.") }}</div></div>{% endif %}
-{% if failure %}<div class="alert alert-danger" role="alert" data-advproxy-failure>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div class="break-words">{{ failure }}</div></div>{% endif %}
+<div class="space-y-6" data-rproxy="cache">
+{% include "Frontend/Site/ReverseProxy/notice.html.twig" %}
+{% if failure %}<div class="alert alert-danger" role="alert" data-rproxy-failure>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div class="break-words">{{ failure }}</div></div>{% endif %}
 <div class="space-y-1.5 text-sm text-gray-600 dark:text-gray-400">
   <p>{{ t("The cache keeps responses of the backends and serves them again without reaching a backend. It is disabled by default. Enabled, it keeps only what a cache rule names.") }}</p>
-  <p data-advproxy-cache-never>{{ t("Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in WebSocket, SSE or gRPC preset serves.") }}</p>
+  <p data-rproxy-cache-never>{{ t("Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in WebSocket, SSE or gRPC preset serves.") }}</p>
   <p>{{ t("A response handled by the cache carries the header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED or STALE. An address without this header is outside the cache.") }}</p>
 </div>
 
-<section class="card" data-advproxy-cache="{% if cache.enabled %}on{% else %}off{% endif %}">
+<section class="card" data-rproxy-cache="{% if cache.enabled %}on{% else %}off{% endif %}">
   <div class="card-header">
     <h2 class="card-title">{{ t("Cache") }}</h2>
     {% if cache.enabled %}<span class="badge badge-green">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}
@@ -25,7 +25,7 @@
   <div class="card-body space-y-4 text-sm text-gray-700 dark:text-gray-300">
     {% if cache.enabled %}
     <p>{{ t("The cache is enabled. Disabling it empties it.") }}</p>
-    {% if not cache.hasRules %}<div class="alert alert-info" role="status" data-advproxy-cache-no-rule>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("No cache rule yet: nothing is kept. Add a rule below.") }}</div></div>{% endif %}
+    {% if not cache.hasRules %}<div class="alert alert-info" role="status" data-rproxy-cache-no-rule>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("No cache rule yet: nothing is kept. Add a rule below.") }}</div></div>{% endif %}
     {% else %}
     <p>{{ t("The cache is disabled: every request goes to the backends.") }}</p>
     {% endif %}
@@ -34,37 +34,37 @@
       <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
       {% if cache.enabled %}
       <input type="hidden" name="enabled" value="0">
-      <button type="submit" class="btn btn-secondary" data-advproxy-cache-toggle="off"
+      <button type="submit" class="btn btn-secondary" data-rproxy-cache-toggle="off"
         data-confirm="{{ t("Disable the cache? Everything it keeps is removed.") }}" data-confirm-label="{{ t("Disable") }}">{{ t("Disable the cache") }}</button>
       {% else %}
       <input type="hidden" name="enabled" value="1">
-      <button type="submit" class="btn btn-blue" data-advproxy-cache-toggle="on">{{ t("Enable the cache") }}</button>
+      <button type="submit" class="btn btn-primary" data-rproxy-cache-toggle="on">{{ t("Enable the cache") }}</button>
       {% endif %}
     </form>
     {% endif %}
   </div>
 </section>
 
-<section class="card overflow-hidden" data-advproxy-cache-rules>
+<section class="card overflow-hidden" data-rproxy-cache-rules>
   <div class="card-header"><h2 class="card-title">{{ t("Cache rules") }}</h2></div>
   <div class="border-b border-gray-200 px-5 py-3 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400">
     <p>{{ t("A rule keeps the responses to the addresses under a path: /static applies to /static and /static/…, not to /statics; / applies to the whole site. When two rules apply, the longest path wins.") }}</p>
-    {% if cache.hasInactive %}<p class="mt-1.5 text-amber-700 dark:text-amber-400" data-advproxy-cache-inactive-note>{{ t("A rule marked “No effect” keeps nothing: every address it names is served by a routing rule in WebSocket, SSE or gRPC preset. Choose the HTTP preset for these addresses in the Routing tab.") }}</p>{% endif %}
-    {% if cache.hasStreams %}<p class="mt-1.5" data-advproxy-cache-streams>{{ t("Routing rules never cached, whatever the cache rules:") }} <span dir="ltr">{{ cache.streams }}</span></p>{% endif %}
+    {% if cache.hasInactive %}<p class="mt-1.5 text-amber-700 dark:text-amber-400" data-rproxy-cache-inactive-note>{{ t("A rule marked “No effect” keeps nothing: every address it names is served by a routing rule in WebSocket, SSE or gRPC preset. Choose the HTTP preset for these addresses in the Routing tab.") }}</p>{% endif %}
+    {% if cache.hasStreams %}<p class="mt-1.5" data-rproxy-cache-streams>{{ t("Routing rules never cached, whatever the cache rules:") }} <span dir="ltr">{{ cache.streams }}</span></p>{% endif %}
   </div>
   {% if cache.hasRules %}
-  <div class="overflow-x-auto">
+  <div class="relative overflow-x-auto">
     <table class="table-modern">
       <thead><tr><th scope="col">{{ t("Path") }}</th><th scope="col">{{ t("Cache duration") }}</th>{% if canEdit %}<th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th>{% endif %}</tr></thead>
       <tbody>
       {% for rule in cache.rules %}
-        <tr data-advproxy-cache-rule="{{ rule.path }}">
+        <tr data-rproxy-cache-rule="{{ rule.path }}">
           <td><code class="font-mono text-xs" dir="ltr">{{ rule.path }}</code></td>
-          <td>{{ rule.duration }}{% if rule.force %} <span class="badge badge-amber" data-advproxy-cache-forced>{{ t("Imposed") }}</span>{% endif %}{% if rule.inactive %} <span class="badge badge-red" data-advproxy-cache-inactive>{{ t("No effect") }}</span>{% endif %}</td>
+          <td>{{ rule.duration }}{% if rule.force %} <span class="badge badge-amber" data-rproxy-cache-forced>{{ t("Imposed") }}</span>{% endif %}{% if rule.inactive %} <span class="badge badge-red" data-rproxy-cache-inactive>{{ t("No effect") }}</span>{% endif %}</td>
           {% if canEdit %}
           <td>
             <span class="flex items-center justify-end gap-1">
-              <a class="icon-btn" href="{{ rule.editUrl }}" title="{{ t("Edit") }}" aria-label="{{ t("Edit") }}" data-advproxy-edit-cache-rule>{{ icon('pencil') }}</a>
+              <a class="icon-btn" href="{{ rule.editUrl }}" title="{{ t("Edit") }}" aria-label="{{ t("Edit") }}" data-rproxy-edit-cache-rule>{{ icon('pencil') }}</a>
               <form method="post" action="{{ cacheUrl }}/rule/delete" class="contents">
                 <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
                 <input type="hidden" name="key" value="{{ rule.path }}">
@@ -80,33 +80,33 @@
     </table>
   </div>
   {% else %}
-  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400" data-advproxy-cache-empty>{{ t("No cache rule.") }}</p></div>
+  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400" data-rproxy-cache-empty>{{ t("No cache rule.") }}</p></div>
   {% endif %}
 </section>
 
 {% if canEdit %}
-<section class="card form-modern" id="cache-rule-form" data-advproxy-cache-rule-form="{% if cacheRuleForm.editing %}edit{% else %}add{% endif %}">
+<section class="card form-modern" id="cache-rule-form" data-rproxy-cache-rule-form="{% if cacheRuleForm.editing %}edit{% else %}add{% endif %}">
   <div class="card-header"><h2 class="card-title">{% if cacheRuleForm.editing %}{{ t("Change the cache rule") }}{% else %}{{ t("Add a cache rule") }}{% endif %}</h2></div>
   {% if cache.rulesFull and not cacheRuleForm.editing %}
-  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400" data-advproxy-cache-rules-full>{{ t("A cache has at most %limit% rules.", {'%limit%': cache.maxRules}) }}</p></div>
+  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400" data-rproxy-cache-rules-full>{{ t("A cache has at most %limit% rules.", {'%limit%': cache.maxRules}) }}</p></div>
   {% else %}
   <form method="post" action="{{ cacheUrl }}/rule" data-submit-progress="{{ t("Saving") }}">
     <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
     <input type="hidden" name="key" value="{{ cacheRuleForm.key }}">
     <div class="card-body grid gap-5 sm:grid-cols-2">
       <div>
-        <label class="required" for="advproxy_cache_path">{{ t("Path") }}</label>
-        <input type="text" id="advproxy_cache_path" name="path" value="{{ cacheRuleForm.path }}" class="font-mono" dir="ltr" required maxlength="200" placeholder="/static" autocomplete="off" spellcheck="false">
+        <label class="required" for="rproxy_cache_path">{{ t("Path") }}</label>
+        <input type="text" id="rproxy_cache_path" name="path" value="{{ cacheRuleForm.path }}" class="font-mono" dir="ltr" required maxlength="200" placeholder="/static" autocomplete="off" spellcheck="false">
         <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.") }}</p>
       </div>
       <div>
-        <label class="required" for="advproxy_cache_duration">{{ t("Cache duration") }}</label>
-        <select id="advproxy_cache_duration" name="duration">
+        <label class="required" for="rproxy_cache_duration">{{ t("Cache duration") }}</label>
+        <select id="rproxy_cache_duration" name="duration">
           {% for d in cacheRuleForm.durations %}<option value="{{ d.value }}"{% if d.selected %} selected{% endif %}>{{ d.label }}</option>{% endfor %}
         </select>
         <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Used when the backend says nothing. When the backend sends Cache-Control or Expires, its headers are followed.") }}</p>
       </div>
-      <details class="sm:col-span-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-advproxy-advanced{% if cacheRuleForm.advanced %} open{% endif %}>
+      <details class="sm:col-span-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-rproxy-advanced{% if cacheRuleForm.advanced %} open{% endif %}>
         <summary class="cursor-pointer text-sm font-medium text-gray-900 dark:text-white">{{ t("Advanced") }}</summary>
         <div class="mt-4">
           <label class="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-200">
@@ -119,21 +119,21 @@
     </div>
     <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
       {% if cacheRuleForm.editing %}<a class="btn btn-secondary" href="{{ cacheUrl }}">{{ t("Cancel") }}</a>{% endif %}
-      <button type="submit" class="btn btn-blue" data-advproxy-save-cache-rule>{% if cacheRuleForm.editing %}{{ t("Save") }}{% else %}{{ icon('plus', 'size-4') }}{{ t("Add the rule") }}{% endif %}</button>
+      <button type="submit" class="btn btn-primary" data-rproxy-save-cache-rule>{% if cacheRuleForm.editing %}{{ t("Save") }}{% else %}{{ icon('plus', 'size-4') }}{{ t("Add the rule") }}{% endif %}</button>
     </div>
   </form>
   {% endif %}
 </section>
 {% endif %}
 
-<section class="card form-modern" data-advproxy-cache-exclude>
+<section class="card form-modern" data-rproxy-cache-exclude>
   <div class="card-header"><h2 class="card-title">{{ t("Excluded paths") }}</h2></div>
   <div class="card-body space-y-4">
     <p class="text-sm text-gray-600 dark:text-gray-400">{{ t("Nothing is kept under an excluded path, even inside a cache rule: an administration area, a cart, an account page.") }}</p>
     {% if cache.hasExclude %}
     <ul class="divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
       {% for path in cache.exclude %}
-      <li class="flex items-center justify-between gap-3 px-4 py-2" data-advproxy-cache-excluded="{{ path }}">
+      <li class="flex items-center justify-between gap-3 px-4 py-2" data-rproxy-cache-excluded="{{ path }}">
         <code class="font-mono text-xs" dir="ltr">{{ path }}</code>
         {% if canEdit %}
         <form method="post" action="{{ cacheUrl }}/exclude/delete" class="contents">
@@ -147,19 +147,19 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="text-sm text-gray-500 dark:text-gray-400" data-advproxy-cache-no-exclude>{{ t("No excluded path.") }}</p>
+    <p class="text-sm text-gray-500 dark:text-gray-400" data-rproxy-cache-no-exclude>{{ t("No excluded path.") }}</p>
     {% endif %}
     {% if canEdit %}
     {% if cache.excludeFull %}
-    <p class="text-sm text-gray-500 dark:text-gray-400" data-advproxy-cache-exclude-full>{{ t("A cache has at most %limit% excluded paths.", {'%limit%': cache.maxExclude}) }}</p>
+    <p class="text-sm text-gray-500 dark:text-gray-400" data-rproxy-cache-exclude-full>{{ t("A cache has at most %limit% excluded paths.", {'%limit%': cache.maxExclude}) }}</p>
     {% else %}
     <form method="post" action="{{ cacheUrl }}/exclude" class="flex flex-wrap items-end gap-3" data-submit-progress="{{ t("Saving") }}">
       <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
       <div class="grow sm:max-w-md">
-        <label class="required" for="advproxy_cache_exclude">{{ t("Path to exclude") }}</label>
-        <input type="text" id="advproxy_cache_exclude" name="path" value="{{ cache.excludePath }}" class="font-mono" dir="ltr" required maxlength="200" placeholder="/admin" autocomplete="off" spellcheck="false">
+        <label class="required" for="rproxy_cache_exclude">{{ t("Path to exclude") }}</label>
+        <input type="text" id="rproxy_cache_exclude" name="path" value="{{ cache.excludePath }}" class="font-mono" dir="ltr" required maxlength="200" placeholder="/admin" autocomplete="off" spellcheck="false">
       </div>
-      <button type="submit" class="btn btn-secondary" data-advproxy-save-cache-exclude>{{ icon('plus', 'size-4') }}{{ t("Exclude") }}</button>
+      <button type="submit" class="btn btn-secondary" data-rproxy-save-cache-exclude>{{ icon('plus', 'size-4') }}{{ t("Exclude") }}</button>
     </form>
     {% endif %}
     {% endif %}
@@ -167,22 +167,22 @@
 </section>
 
 {% if cache.enabled %}
-<section class="card overflow-hidden" data-advproxy-cache-status>
+<section class="card overflow-hidden" data-rproxy-cache-status>
   <div class="card-header"><h2 class="card-title">{{ t("Cache status") }}</h2></div>
   <div class="border-b border-gray-200 px-5 py-3 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400">
-    {% if logUnread %}<p class="text-amber-700 dark:text-amber-400" data-advproxy-log-unread>{{ t("The access log of the site could not be read: the state of the cache is not known.") }}</p>
-    {% else %}<p data-advproxy-cache-read>{{ t("Read in the last %lines% lines of the access log of the site: %handled% requests handled by the cache out of %read%.", {'%lines%': statusLines, '%handled%': cache.handled, '%read%': cache.read}) }}</p>{% endif %}
+    {% if logUnread %}<p class="text-amber-700 dark:text-amber-400" data-rproxy-log-unread>{{ t("The access log of the site could not be read: the state of the cache is not known.") }}</p>
+    {% else %}<p data-rproxy-cache-read>{{ t("Read in the last %lines% lines of the access log of the site: %handled% requests handled by the cache out of %read%.", {'%lines%': statusLines, '%handled%': cache.handled, '%read%': cache.read}) }}</p>{% endif %}
   </div>
   {% if cache.hasStats %}
-  <div class="overflow-x-auto">
+  <div class="relative overflow-x-auto">
     <table class="table-modern">
       <thead><tr><th scope="col">{{ t("State") }}</th><th scope="col">{{ t("Requests") }}</th><th scope="col">{{ t("Share") }}</th><th scope="col">{{ t("Meaning") }}</th></tr></thead>
       <tbody>
       {% for share in cache.shares %}
-        <tr data-advproxy-cache-state="{{ share.state }}">
+        <tr data-rproxy-cache-state="{{ share.state }}">
           <td><span class="badge {{ share.badge }}" dir="ltr">{{ share.state }}</span></td>
-          <td data-advproxy-cache-count>{{ share.count }}</td>
-          <td data-advproxy-cache-percent>{{ share.percent }} %</td>
+          <td data-rproxy-cache-count>{{ share.count }}</td>
+          <td data-rproxy-cache-percent>{{ share.percent }} %</td>
           <td class="text-gray-500 dark:text-gray-400">{{ share.hint }}</td>
         </tr>
       {% endfor %}
@@ -190,27 +190,27 @@
     </table>
   </div>
   {% else %}
-  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400" data-advproxy-cache-no-stats>{{ t("No request handled by the cache in these lines.") }}</p></div>
+  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400" data-rproxy-cache-no-stats>{{ t("No request handled by the cache in these lines.") }}</p></div>
   {% endif %}
 </section>
 
 {% if canEdit %}
-<section class="card form-modern" data-advproxy-cache-purge>
+<section class="card form-modern" data-rproxy-cache-purge>
   <div class="card-header"><h2 class="card-title">{{ t("Empty the cache") }}</h2></div>
   <div class="card-body space-y-5">
     <form method="post" action="{{ cacheUrl }}/purge" class="flex flex-wrap items-end gap-3" data-submit-progress="{{ t("Removing") }}">
       <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
       <div class="grow sm:max-w-xl">
-        <label class="required" for="advproxy_cache_address">{{ t("Address to remove") }}</label>
-        <input type="text" id="advproxy_cache_address" name="address" value="{{ cache.purgeAddress }}" class="font-mono" dir="ltr" required maxlength="2048" placeholder="/static/app.css" autocomplete="off" spellcheck="false">
+        <label class="required" for="rproxy_cache_address">{{ t("Address to remove") }}</label>
+        <input type="text" id="rproxy_cache_address" name="address" value="{{ cache.purgeAddress }}" class="font-mono" dir="ltr" required maxlength="2048" placeholder="/static/app.css" autocomplete="off" spellcheck="false">
       </div>
-      <button type="submit" class="btn btn-secondary" data-advproxy-purge-address>{{ t("Remove this address") }}</button>
+      <button type="submit" class="btn btn-secondary" data-rproxy-purge-address>{{ t("Remove this address") }}</button>
     </form>
     <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("A path (/static/app.css) is removed for every domain of the site; a full address (https://%domain%/static/app.css) for its domain only. The address is the exact one requested, arguments included. A response kept in several variants (Vary header) loses only one of them: empty the whole cache instead.", {'%domain%': cache.domain}) }}</p>
     <form method="post" action="{{ cacheUrl }}/purge" class="border-t border-gray-200 pt-5 dark:border-gray-800" data-submit-progress="{{ t("Removing") }}">
       <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
       <input type="hidden" name="address" value="">
-      <button type="submit" class="btn btn-secondary" data-advproxy-purge-all
+      <button type="submit" class="btn btn-secondary" data-rproxy-purge-all
         data-confirm="{{ t("Empty the whole cache of the site?") }}" data-confirm-label="{{ t("Empty") }}">{{ icon('trash', 'size-4') }}{{ t("Empty the whole cache") }}</button>
     </form>
   </div>
@@ -219,15 +219,15 @@
 {% endif %}
 
 {% if canEdit %}
-<section class="card form-modern" data-advproxy-cache-settings>
-  <details data-advproxy-advanced{% if cache.advanced %} open{% endif %}>
-    <summary class="card-header cursor-pointer"><h2 class="card-title">{{ t("Advanced") }}</h2></summary>
-    <form method="post" action="{{ cacheUrl }}/settings" data-submit-progress="{{ t("Saving") }}">
+<section class="card form-modern" data-rproxy-cache-settings>
+  <details data-rproxy-advanced{% if cache.advanced %} open{% endif %}>
+    <summary class="cursor-pointer px-5 py-4 text-base font-semibold">{{ t("Advanced") }}</summary>
+    <form method="post" action="{{ cacheUrl }}/settings" class="border-t border-gray-200 dark:border-gray-800" data-submit-progress="{{ t("Saving") }}">
       <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
       <div class="card-body grid gap-5 sm:grid-cols-2">
         <div class="sm:col-span-2">
-          <label for="advproxy_cache_cookies">{{ t("Session cookies") }}</label>
-          <textarea id="advproxy_cache_cookies" name="cookies" rows="6" class="font-mono sm:max-w-md" dir="ltr" autocomplete="off" spellcheck="false">{{ cache.cookies }}</textarea>
+          <label for="rproxy_cache_cookies">{{ t("Session cookies") }}</label>
+          <textarea id="rproxy_cache_cookies" name="cookies" rows="6" class="font-mono sm:max-w-md" dir="ltr" autocomplete="off" spellcheck="false">{{ cache.cookies }}</textarea>
           <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.", {'%limit%': cache.maxCookies}) }}</p>
         </div>
         <div>
@@ -238,13 +238,13 @@
           <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("When the backend does not answer, or answers an error 500, 502, 503 or 504, the visitor receives the last response kept, even expired, instead of the error.") }}</p>
         </div>
         <div>
-          <label for="advproxy_cache_size">{{ t("Cache size (MiB)") }}</label>
-          <input type="number" id="advproxy_cache_size" name="size" value="{{ cache.size }}" class="sm:w-40" dir="ltr" min="{{ cache.minSize }}" max="{{ cache.maxSize }}"{% if cache.defaultSize %} placeholder="{{ cache.defaultSize }}"{% endif %}>
+          <label for="rproxy_cache_size">{{ t("Cache size (MiB)") }}</label>
+          <input type="number" id="rproxy_cache_size" name="size" value="{{ cache.size }}" class="sm:w-40" dir="ltr" min="{{ cache.minSize }}" max="{{ cache.maxSize }}"{% if cache.defaultSize %} placeholder="{{ cache.defaultSize }}"{% endif %}>
           <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Disk space of the cache of this site, from %min% to %max% MiB. Empty: the default size of the server.", {'%min%': cache.minSize, '%max%': cache.maxSize}) }}{% if cache.defaultSize %} {{ t("Default size: %size% MiB.", {'%size%': cache.defaultSize}) }}{% endif %}</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
-        <button type="submit" class="btn btn-blue" data-advproxy-save-cache-settings>{{ t("Save") }}</button>
+        <button type="submit" class="btn btn-primary" data-rproxy-save-cache-settings>{{ t("Save") }}</button>
       </div>
     </form>
   </details>

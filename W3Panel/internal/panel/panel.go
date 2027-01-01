@@ -73,6 +73,8 @@ type Panel struct {
 	PHPDir         string // versions de PHP installées (/etc/php)
 	BinDir         string // interpréteurs Python (/usr/bin)
 	VhostDir       string // vhosts nginx des sites (/etc/nginx/sites-enabled)
+	// Resolvers : serveurs DNS donnés aux reverse proxys (siteops.Ops.Resolvers) ; nil : ceux de la machine.
+	Resolvers func() []string
 	// ResourcesDir : ressources du paquet (création de sites) ; HTTP3 : réglage app.http3.
 	ResourcesDir string
 	HTTP3        bool

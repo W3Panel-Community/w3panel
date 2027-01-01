@@ -1,4 +1,4 @@
-package advproxy
+package panel
 
 import (
 	"context"
@@ -16,65 +16,12 @@ import (
 // Banc du lot P1 (G-481) : les formulaires des onglets Routing et Load Balancing dans le vrai
 // panneau, jusqu'au vhost écrit par le cœur. Outils du banc dans module_test.go.
 
-// taken : reverse proxy simple confié au module.
-func (b *bench) taken(domain, user, target string) int64 {
-	b.t.Helper()
-	id := b.addProxy(domain, user, target)
-	if err := b.mod.TakeSite(context.Background(), id, false); err != nil {
-		b.t.Fatal(err)
-	}
-	return id
-}
-
-// alias : domaine associé du site, servi directement ou redirigé vers le principal.
-func (b *bench) alias(id int64, name string, redirect bool) {
-	b.t.Helper()
-	b.exec(`INSERT INTO w3panel_site_domain (site_id, name, redirect, created_at) VALUES (?, ?, ?, '2027-01-01 00:00:00')`, id, name, redirect)
-}
-
-// send envoie un formulaire d'un onglet, avec le jeton de la page ; rend le code et la page (ou
-// la destination du renvoi).
-func (b *bench) send(c *http.Client, domain, tab, action string, form url.Values) (int, string) {
-	b.t.Helper()
-	page := "/site/" + domain + "/" + Name + "/" + tab
-	form.Set("_token", b.tokenOf(c, page, "_token"))
-	return b.post(c, page+action, form)
-}
-
-// saved : le formulaire a été accepté (renvoi vers l'onglet).
-func (b *bench) saved(step string, code int, body, domain, tab string) {
-	b.t.Helper()
-	if want := "/site/" + domain + "/" + Name + "/" + tab; code != http.StatusFound || body != want {
-		b.t.Fatalf("%s : %d %s", step, code, body)
-	}
-}
-
-func group(name, scheme, host string, port int) url.Values {
-	return url.Values{"id": {""}, "name": {name}, "scheme": {scheme}, "method": {proxyconf.MethodRoundRobin}, "host": {host}, "port": {strconv.Itoa(port)}}
-}
-
-// backend : formulaire d'un backend du groupe ; key vide : ajout.
-func backend(group, key, host string, port int) url.Values {
-	return url.Values{"group": {group}, "key": {key}, "host": {host}, "port": {strconv.Itoa(port)}, "weight": {"1"}, "role": {proxyconf.RoleActive}, "max_conns": {""}}
-}
-
-func rule(domain, path, group, preset string) url.Values {
-	return url.Values{"key": {""}, "domain": {domain}, "path": {path}, "group": {group}, "preset": {preset}, "rewrite": {proxyconf.RewriteKeep}}
-}
-
-func with(form url.Values, pairs ...string) url.Values {
-	for i := 0; i+1 < len(pairs); i += 2 {
-		form.Set(pairs[i], pairs[i+1])
-	}
-	return form
-}
-
 // Critère du lot P1, du formulaire au vhost : deux groupes, une règle de chemin réécrite, une
 // règle propre à un domaine avec nom annoncé et en-têtes, puis modification et retrait. Chaque
 // envoi écrit le vhost par le cœur (« nginx -t », rechargement), enregistre le document rangé,
 // garde le précédent et laisse une trace d'audit.
 func TestRoutingForms(t *testing.T) {
-	b := setup(t)
+	b := proxySetup(t)
 	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
 	b.alias(id, "api.example.test", false)
 	b.alias(id, "old.example.test", true)
@@ -82,9 +29,9 @@ func TestRoutingForms(t *testing.T) {
 	admin := b.login("admin")
 
 	// Le formulaire propose tous les domaines servis, jamais un domaine redirigé.
-	_, page := b.get(admin, "/site/"+domain+"/"+Name+"/routing")
+	_, page := b.get(admin, "/site/"+domain+"/reverse-proxy/routing")
 	for want, ok := range map[string]bool{`<option value="www.example.test"`: true, `<option value="api.example.test"`: true, `<option value="old.example.test"`: false,
-		`data-advproxy-rule-form="add"`: true, `<option value="sse"`: true, `<option value="grpc"`: true, `name="header_name_9"`: true, `name="header_name_10"`: false} {
+		`data-rproxy-rule-form="add"`: true, `<option value="sse"`: true, `<option value="grpc"`: true, `name="header_name_9"`: true, `name="header_name_10"`: false} {
 		if strings.Contains(page, want) != ok {
 			t.Errorf("formulaire d'ajout : %q présent = %v", want, !ok)
 		}
@@ -145,20 +92,20 @@ func TestRoutingForms(t *testing.T) {
 	if !strings.HasSuffix(st.template, proxyconf.Marker+tpl) {
 		t.Error("règle de domaine : le modèle enregistré n'est pas le rendu du document")
 	}
-	if ps, _ := b.mod.host.Read(context.Background(), id); strings.Join(ps.Names, " ") != "www.example.test api.example.test" {
+	if ps, _ := b.svc.Read(context.Background(), id); strings.Join(ps.Names, " ") != "www.example.test api.example.test" {
 		t.Errorf("domaines servis vus par le module : %v", ps.Names)
 	}
 
 	// L'onglet montre les règles ; le formulaire de modification reprend la règle.
-	_, page = b.get(admin, "/site/"+domain+"/"+Name+"/routing")
-	for _, want := range []string{`data-advproxy-rule="|/"`, `data-advproxy-rule="|/api"`, `data-advproxy-rule="api.example.test|/"`, "backend.example.com", "Header lines: 3"} {
+	_, page = b.get(admin, "/site/"+domain+"/reverse-proxy/routing")
+	for _, want := range []string{`data-rproxy-rule="|/"`, `data-rproxy-rule="|/api"`, `data-rproxy-rule="api.example.test|/"`, "backend.example.com", "Header lines: 3"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("onglet Routing : %q absent", want)
 		}
 	}
-	_, page = b.get(admin, "/site/"+domain+"/"+Name+"/routing?edit=api.example.test%7C/")
-	for _, want := range []string{`data-advproxy-rule-form="edit"`, `name="key" value="api.example.test|/"`, `<option value="api.example.test" selected`, `<option value="sse" selected`,
-		`name="host" value="backend.example.com"`, `name="header_name_0" value="X-Env"`, `name="header_value_0" value="prod a&#39;b #c"`, `<option value="remove" selected`, "data-advproxy-advanced open"} {
+	_, page = b.get(admin, "/site/"+domain+"/reverse-proxy/routing?edit=api.example.test%7C/")
+	for _, want := range []string{`data-rproxy-rule-form="edit"`, `name="key" value="api.example.test|/"`, `<option value="api.example.test" selected`, `<option value="sse" selected`,
+		`name="host" value="backend.example.com"`, `name="header_name_0" value="X-Env"`, `name="header_value_0" value="prod a&#39;b #c"`, `<option value="remove" selected`, "data-rproxy-advanced open"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("formulaire de modification : %q absent", want)
 		}
@@ -195,22 +142,22 @@ func TestRoutingForms(t *testing.T) {
 	}
 	held := b.state(id)
 	code, body = b.send(admin, domain, "routing", "/delete", url.Values{"key": {"|/"}})
-	if code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgRuleDefault) {
+	if code != http.StatusUnprocessableEntity || !strings.Contains(body, msgProxyRuleDefault) {
 		t.Errorf("retrait de la règle par défaut : %d", code)
 	}
-	if code, body = b.send(admin, domain, "routing", "/delete", url.Values{"key": {"|/gone"}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgRuleGone) {
+	if code, body = b.send(admin, domain, "routing", "/delete", url.Values{"key": {"|/gone"}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, msgProxyRuleGone) {
 		t.Errorf("retrait d'une règle absente : %d", code)
 	}
-	if code, body = b.send(admin, domain, "routing", "", with(rule("", "/x", "g1", proxyconf.PresetHTTP), "key", "|/gone")); code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgRuleGone) {
+	if code, body = b.send(admin, domain, "routing", "", with(rule("", "/x", "g1", proxyconf.PresetHTTP), "key", "|/gone")); code != http.StatusUnprocessableEntity || !strings.Contains(body, msgProxyRuleGone) {
 		t.Errorf("modification d'une règle absente : %d", code)
 	}
 	b.unchanged("refus", id, held)
 
 	ev := b.events()
-	for _, want := range []string{EventGroup + ` {"backend":"192.0.2.20:8443","group":"g2","method":"round_robin","name":"API","new":true,"scheme":"https","site":"www.example.test"}`,
-		EventRule + ` {"domain":"","group":"g2","headers":0,"new":true,"path":"/api","preset":"http","rewrite":"strip","site":"www.example.test"}`,
-		EventRule + ` {"domain":"api.example.test","group":"g2","headers":3,"new":true,"path":"/","preset":"sse","rewrite":"keep","site":"www.example.test"}`,
-		EventRuleDelete + ` {"domain":"api.example.test","group":"g2","path":"/","site":"www.example.test"}`} {
+	for _, want := range []string{EventSiteProxyGroup + ` {"backend":"192.0.2.20:8443","group":"g2","method":"round_robin","name":"API","new":true,"scheme":"https","site":"www.example.test"}`,
+		EventSiteProxyRule + ` {"domain":"","group":"g2","headers":0,"new":true,"path":"/api","preset":"http","rewrite":"strip","site":"www.example.test"}`,
+		EventSiteProxyRule + ` {"domain":"api.example.test","group":"g2","headers":3,"new":true,"path":"/","preset":"sse","rewrite":"keep","site":"www.example.test"}`,
+		EventSiteProxyRuleDelete + ` {"domain":"api.example.test","group":"g2","path":"/","site":"www.example.test"}`} {
 		if !strings.Contains(ev, want) {
 			t.Errorf("audit : %s absent de\n%s", want, ev)
 		}
@@ -224,7 +171,7 @@ func TestRoutingForms(t *testing.T) {
 // validateur, dont les caractères spéciaux dans un en-tête. Un refus ne change rien : ni vhost,
 // ni document, ni commande de root ; la page revient avec le message et ce qui a été saisi.
 func TestRoutingFormRefusals(t *testing.T) {
-	b := setup(t)
+	b := proxySetup(t)
 	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
 	b.alias(id, "api.example.test", false)
 	otherSite := b.addProxy("shop.example.test", "exshop01", "http://192.0.2.30:8080")
@@ -284,7 +231,7 @@ func TestRoutingFormRefusals(t *testing.T) {
 		"modification vers un autre domaine": {with(rule("shop.example.test", "/api", "g1", proxyconf.PresetHTTP), "key", "|/api"), proxyconf.MsgDomainNotServed},
 	} {
 		code, body := b.send(admin, domain, "routing", "", tc.form)
-		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-advproxy-failure") || !strings.Contains(body, tc.want) {
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-rproxy-failure") || !strings.Contains(body, tc.want) {
 			t.Errorf("%s : %d, message attendu %q", name, code, tc.want)
 		}
 		// Le formulaire revient tel qu'il a été envoyé.
@@ -301,7 +248,7 @@ func TestRoutingFormRefusals(t *testing.T) {
 	for _, tok := range []string{"", "x"} {
 		form := rule("", "/csrf", "g1", proxyconf.PresetHTTP)
 		form.Set("_token", tok)
-		if code, _ := b.post(admin, "/site/"+domain+"/"+Name+"/routing", form); code != http.StatusForbidden {
+		if code, _ := b.post(admin, "/site/"+domain+"/reverse-proxy/routing", form); code != http.StatusForbidden {
 			t.Errorf("jeton %q : %d", tok, code)
 		}
 	}
@@ -311,14 +258,14 @@ func TestRoutingFormRefusals(t *testing.T) {
 	for i := len(full.Rules); i < proxyconf.MaxRules; i++ {
 		full.Rules = append(full.Rules, proxyconf.Rule{Path: "/p" + strings.Repeat("x", i), Group: "g1", Preset: proxyconf.PresetHTTP, Rewrite: proxyconf.Rewrite{Mode: proxyconf.RewriteKeep}})
 	}
-	if err := b.mod.Save(context.Background(), adminRef, id, full); err != nil {
+	if err := b.svc.Save(context.Background(), id, "admin", full); err != nil {
 		t.Fatal(err)
 	}
 	held = b.state(id)
 	if code, body := b.send(admin, domain, "routing", "", rule("", "/one-too-many", "g1", proxyconf.PresetHTTP)); code != http.StatusUnprocessableEntity || !strings.Contains(body, "between 1 and 20 rules") {
 		t.Errorf("vingt et unième règle : %d", code)
 	}
-	if _, page := b.get(admin, "/site/"+domain+"/"+Name+"/routing"); !strings.Contains(page, "data-advproxy-rules-full") || strings.Contains(page, `name="path"`) {
+	if _, page := b.get(admin, "/site/"+domain+"/reverse-proxy/routing"); !strings.Contains(page, "data-rproxy-rules-full") || strings.Contains(page, `name="path"`) {
 		t.Error("vingt règles : le formulaire d'ajout est encore proposé")
 	}
 	b.unchanged("vingt et unième règle", id, held)
@@ -341,7 +288,7 @@ func TestRoutingFormRefusals(t *testing.T) {
 // Décision D1 : un Client lit les onglets et n'y change rien ; un gestionnaire de sites règle
 // comme un administrateur.
 func TestRoutingRights(t *testing.T) {
-	b := setup(t)
+	b := proxySetup(t)
 	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
 	b.grant(id)
 	const domain = "www.example.test"
@@ -352,15 +299,15 @@ func TestRoutingRights(t *testing.T) {
 	// Aucune adresse n'ouvre un formulaire à un Client : ni celle d'une règle, ni celle d'un
 	// groupe, ni celle d'un backend, ni celle de l'ajout d'un backend.
 	for _, path := range []string{"routing?edit=%7C/", "balancing?edit=g1", "balancing?backend=g1%7C192.0.2.10%3A8080", "balancing?group=g1", "balancing"} {
-		code, page := b.get(client, "/site/"+domain+"/"+Name+"/"+path)
-		if code != 200 || !strings.Contains(page, "data-advproxy-read-only") || strings.Contains(page, "<form") && strings.Contains(page, `action="/site/`+domain+`/`+Name) ||
-			strings.Contains(page, "data-advproxy-edit") || strings.Contains(page, "data-advproxy-save") || strings.Contains(page, "data-advproxy-add-backend") ||
-			strings.Contains(page, "data-advproxy-backend-form") || strings.Contains(page, "data-advproxy-group-form") {
+		code, page := b.get(client, "/site/"+domain+"/reverse-proxy/"+path)
+		if code != 200 || !strings.Contains(page, "data-rproxy-read-only") || strings.Contains(page, "<form") && strings.Contains(page, `action="/site/`+domain+`/`+"reverse-proxy") ||
+			strings.Contains(page, "data-rproxy-edit") || strings.Contains(page, "data-rproxy-save") || strings.Contains(page, "data-rproxy-add-backend") ||
+			strings.Contains(page, "data-rproxy-backend-form") || strings.Contains(page, "data-rproxy-group-form") {
 			t.Errorf("Client, %s : %d, formulaire ou bouton de modification", path, code)
 		}
 	}
 	// Il lit les backends et leur état, comme les autres.
-	if _, page := b.get(client, "/site/"+domain+"/"+Name+"/balancing"); !strings.Contains(page, `data-advproxy-backend="192.0.2.10:8080"`) || !strings.Contains(page, "data-advproxy-state=") {
+	if _, page := b.get(client, "/site/"+domain+"/reverse-proxy/balancing"); !strings.Contains(page, `data-rproxy-backend="192.0.2.10:8080"`) || !strings.Contains(page, "data-rproxy-state=") {
 		t.Error("Client : backends ou état absents de l'onglet Load Balancing")
 	}
 	// Le Client envoie quand même, avec un jeton valable pris par un administrateur du même
@@ -377,14 +324,11 @@ func TestRoutingRights(t *testing.T) {
 		{"balancing", "/backend", backend("g1", "192.0.2.10:8080", "192.0.2.79", 80)},
 		{"balancing", "/backend/delete", url.Values{"group": {"g1"}, "key": {"192.0.2.10:8080"}}},
 	} {
-		page := "/site/" + domain + "/" + Name + "/" + try.tab
+		page := "/site/" + domain + "/reverse-proxy/" + try.tab
 		try.form.Set("_token", "x")
 		if code, _ := b.post(client, page+try.action, try.form); code != http.StatusForbidden {
 			t.Errorf("Client sans jeton, %s%s : %d", try.tab, try.action, code)
 		}
-	}
-	if err := b.mod.Save(context.Background(), clientRef, id, other(t)); codeOf(err) != proxyconf.CodeReadOnly {
-		t.Errorf("Save par un Client : %v", err)
 	}
 	b.unchanged("Client", id, held)
 	if got := b.commands(); got != "" {
@@ -406,8 +350,7 @@ func TestRoutingRights(t *testing.T) {
 // cœur ; changer le protocole du groupe par défaut change l'adresse rendue au cœur. Les backends
 // d'un groupe en place : TestBackendForms.
 func TestGroupForms(t *testing.T) {
-	b := setup(t)
-	b.fixedHost(fixedDNS)
+	b := proxySetup(t)
 	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
 	const domain = "www.example.test"
 	admin := b.login("admin")
@@ -435,12 +378,12 @@ func TestGroupForms(t *testing.T) {
 		}
 	}
 
-	_, page := b.get(admin, "/site/"+domain+"/"+Name+"/balancing")
-	if !strings.Contains(page, `data-advproxy-group="g2"`) || !strings.Contains(page, "backend.example.com:8443") || !strings.Contains(page, `data-advproxy-group-form="add"`) {
+	_, page := b.get(admin, "/site/"+domain+"/reverse-proxy/balancing")
+	if !strings.Contains(page, `data-rproxy-group="g2"`) || !strings.Contains(page, "backend.example.com:8443") || !strings.Contains(page, `data-rproxy-group-form="add"`) {
 		t.Error("onglet Load Balancing : groupe ou formulaire absent")
 	}
 	// Un groupe cité par une règle n'a pas de bouton de retrait, et son retrait est refusé.
-	if g1 := page[strings.Index(page, `data-advproxy-group="g1"`):strings.Index(page, `data-advproxy-group="g2"`)]; strings.Contains(g1, "/balancing/delete") {
+	if g1 := page[strings.Index(page, `data-rproxy-group="g1"`):strings.Index(page, `data-rproxy-group="g2"`)]; strings.Contains(g1, "/balancing/delete") {
 		t.Error("groupe cité par une règle : bouton de retrait proposé")
 	}
 	held := b.state(id)
@@ -449,11 +392,11 @@ func TestGroupForms(t *testing.T) {
 		form   url.Values
 		want   string
 	}{
-		"retrait d'un groupe cité":     {"/delete", url.Values{"id": {"g2"}}, MsgGroupUsed},
-		"retrait du groupe par défaut": {"/delete", url.Values{"id": {"g1"}}, MsgGroupUsed},
-		"retrait d'un groupe absent":   {"/delete", url.Values{"id": {"g9"}}, MsgGroupGone},
-		"modification d'un absent":     {"", with(group("X", "http", "192.0.2.50", 80), "id", "g9"), MsgGroupGone},
-		"port qui n'est pas un nombre": {"", with(group("X", "http", "192.0.2.50", 80), "port", "80; deny all"), MsgPortNotNumber},
+		"retrait d'un groupe cité":     {"/delete", url.Values{"id": {"g2"}}, msgProxyGroupUsed},
+		"retrait du groupe par défaut": {"/delete", url.Values{"id": {"g1"}}, msgProxyGroupUsed},
+		"retrait d'un groupe absent":   {"/delete", url.Values{"id": {"g9"}}, msgProxyGroupGone},
+		"modification d'un absent":     {"", with(group("X", "http", "192.0.2.50", 80), "id", "g9"), msgProxyGroupGone},
+		"port qui n'est pas un nombre": {"", with(group("X", "http", "192.0.2.50", 80), "port", "80; deny all"), msgProxyPortNotNumber},
 		"port hors bornes":             {"", group("X", "http", "192.0.2.50", 70000), "The port is between 1 and 65535."},
 		"nom avec accolade":            {"", group("a{b", "http", "192.0.2.50", 80), "The group name takes"},
 		"protocole inconnu":            {"", group("X", "ftp", "192.0.2.50", 80), "The protocol is http or https."},
@@ -463,7 +406,7 @@ func TestGroupForms(t *testing.T) {
 		"lien local":                   {"", group("X", "http", "169.254.169.254", 80), ""},
 	} {
 		code, body := b.send(admin, domain, "balancing", tc.action, tc.form)
-		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-advproxy-failure") || !strings.Contains(body, tc.want) {
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-rproxy-failure") || !strings.Contains(body, tc.want) {
 			t.Errorf("%s : %d, message attendu %q", name, code, tc.want)
 		}
 		b.unchanged(name, id, held)
@@ -472,9 +415,9 @@ func TestGroupForms(t *testing.T) {
 	// Modification du groupe par défaut : nom, protocole et méthode ; ses backends restent. Le
 	// formulaire de modification n'a pas de champ d'adresse ; une adresse envoyée quand même
 	// n'est pas lue.
-	_, page = b.get(admin, "/site/"+domain+"/"+Name+"/balancing?edit=g1")
-	form := page[strings.Index(page, `data-advproxy-group-form="edit"`):]
-	if !strings.Contains(page, `data-advproxy-group-form="edit"`) || !strings.Contains(form, `name="name" value="`+c.Groups[0].Name+`"`) || strings.Contains(form, `name="host"`) ||
+	_, page = b.get(admin, "/site/"+domain+"/reverse-proxy/balancing?edit=g1")
+	form := page[strings.Index(page, `data-rproxy-group-form="edit"`):]
+	if !strings.Contains(page, `data-rproxy-group-form="edit"`) || !strings.Contains(form, `name="name" value="`+c.Groups[0].Name+`"`) || strings.Contains(form, `name="host"`) ||
 		strings.Contains(form, `name="port"`) || !strings.Contains(form, `<option value="round_robin" selected`) || !strings.Contains(form, `<option value="ip_hash"`) {
 		t.Error("formulaire de modification d'un groupe : valeurs absentes, ou champ d'adresse proposé")
 	}
@@ -489,14 +432,14 @@ func TestGroupForms(t *testing.T) {
 	if st = b.state(id); !strings.Contains(st.file, "proxy_pass https://192.0.2.10:8080;") || strings.Contains(st.file, "192.0.2.11") || strings.Contains(st.file, "upstream") {
 		t.Error("modification du groupe : le vhost n'a pas le nouveau protocole, ou le backend a changé")
 	}
-	if ev := b.events(); !strings.Contains(ev, EventGroup+` {"group":"g1","method":"least_conn","name":"Main","new":false,"scheme":"https","site":"www.example.test"}`) {
+	if ev := b.events(); !strings.Contains(ev, EventSiteProxyGroup+` {"group":"g1","method":"least_conn","name":"Main","new":false,"scheme":"https","site":"www.example.test"}`) {
 		t.Errorf("audit de la modification absent de\n%s", ev)
 	}
 	// Méthode inconnue ou absente : refusée, rien ne change.
 	held = b.state(id)
 	for _, method := range []string{"", "random", "ip_hash; server 192.0.2.66"} {
 		code, body = b.send(admin, domain, "balancing", "", with(group("Main", "https", "", 0), "id", "g1", "method", method))
-		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-advproxy-failure") {
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-rproxy-failure") {
 			t.Errorf("méthode %q : %d", method, code)
 		}
 		b.unchanged("méthode "+method, id, held)
@@ -517,14 +460,14 @@ func TestGroupForms(t *testing.T) {
 		t.Errorf("dix groupes : %+v", c.Groups)
 	}
 	held = b.state(id)
-	if code, body = b.send(admin, domain, "balancing", "", group("Too many", "http", "192.0.2.61", 80)); code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgGroupsFull) {
+	if code, body = b.send(admin, domain, "balancing", "", group("Too many", "http", "192.0.2.61", 80)); code != http.StatusUnprocessableEntity || !strings.Contains(body, msgProxyGroupsFull) {
 		t.Errorf("onzième groupe : %d", code)
 	}
-	if _, page = b.get(admin, "/site/"+domain+"/"+Name+"/balancing"); !strings.Contains(page, "data-advproxy-groups-full") {
+	if _, page = b.get(admin, "/site/"+domain+"/reverse-proxy/balancing"); !strings.Contains(page, "data-rproxy-groups-full") {
 		t.Error("dix groupes : le formulaire d'ajout est encore proposé")
 	}
 	b.unchanged("onzième groupe", id, held)
-	if ev := b.events(); !strings.Contains(ev, EventGroupDelete+` {"group":"g3","name":"Six","site":"www.example.test"}`) {
+	if ev := b.events(); !strings.Contains(ev, EventSiteProxyGroupDelete+` {"group":"g3","name":"Six","site":"www.example.test"}`) {
 		t.Errorf("audit du retrait absent de\n%s", ev)
 	}
 }
@@ -532,7 +475,7 @@ func TestGroupForms(t *testing.T) {
 // Un domaine retiré du site laisse une règle sans effet : le vhost en service reste valide, la
 // règle est signalée, et rien ne s'enregistre tant qu'elle n'est pas retirée ou changée.
 func TestRuleOfARemovedDomain(t *testing.T) {
-	b := setup(t)
+	b := proxySetup(t)
 	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
 	b.alias(id, "api.example.test", false)
 	const domain = "www.example.test"
@@ -550,11 +493,11 @@ func TestRuleOfARemovedDomain(t *testing.T) {
 	if !strings.Contains(held.file, "server_name www.example.test;") || !strings.Contains(held.file, "api.example.test r2;") {
 		t.Fatal("vhost attendu : le domaine n'est plus servi, sa règle reste écrite, sans effet")
 	}
-	_, page := b.get(admin, "/site/"+domain+"/"+Name+"/routing")
-	if !strings.Contains(page, "data-advproxy-stale") {
+	_, page := b.get(admin, "/site/"+domain+"/reverse-proxy/routing")
+	if !strings.Contains(page, "data-rproxy-stale") {
 		t.Error("règle d'un domaine retiré : pas signalée")
 	}
-	if _, page = b.get(admin, "/site/"+domain+"/"+Name+"/routing?edit=api.example.test%7C/"); !strings.Contains(page, `<option value="api.example.test" selected`) {
+	if _, page = b.get(admin, "/site/"+domain+"/reverse-proxy/routing?edit=api.example.test%7C/"); !strings.Contains(page, `<option value="api.example.test" selected`) {
 		t.Error("règle d'un domaine retiré : son domaine n'est pas montré dans le formulaire")
 	}
 	code, body = b.send(admin, domain, "routing", "", rule("", "/api", "g1", proxyconf.PresetHTTP))
@@ -568,10 +511,10 @@ func TestRuleOfARemovedDomain(t *testing.T) {
 	b.saved("autre règle", code, body, domain, "routing")
 }
 
-// Un proxy avancé routé redevient un reverse proxy simple : vers le premier backend du groupe de
+// Un reverse proxy routé redevient un reverse proxy simple : vers le premier backend du groupe de
 // la règle par défaut, document effacé (G-488) ; repris, il repart de la seule règle par défaut.
 func TestRoutedSiteIsGivenBack(t *testing.T) {
-	b := setup(t)
+	b := proxySetup(t)
 	ctx := context.Background()
 	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
 	b.alias(id, "api.example.test", false)
@@ -579,25 +522,25 @@ func TestRoutedSiteIsGivenBack(t *testing.T) {
 	c.Groups = append(c.Groups, proxyconf.Group{ID: "g2", Name: "API", Scheme: proxyconf.SchemeHTTP, Method: proxyconf.MethodRoundRobin, Backends: []proxyconf.Backend{{Host: "192.0.2.20", Port: 9000, Weight: 1, Role: proxyconf.RoleActive}}})
 	c.Rules = append(c.Rules, proxyconf.Rule{Domain: "api.example.test", Path: "/", Group: "g2", Preset: proxyconf.PresetGRPC, Rewrite: proxyconf.Rewrite{Mode: proxyconf.RewriteKeep}},
 		proxyconf.Rule{Path: "/api", Group: "g2", Preset: proxyconf.PresetHTTP, Rewrite: proxyconf.Rewrite{Mode: proxyconf.RewriteStrip}})
-	if err := b.mod.Save(ctx, adminRef, id, c); err != nil {
+	if err := b.svc.Save(ctx, id, "admin", c); err != nil {
 		t.Fatal(err)
 	}
 	routed := b.state(id)
 	if !strings.Contains(routed.file, "grpc_pass grpc://192.0.2.20:9000;") || !strings.Contains(routed.file, "@rproxy_r3") {
 		t.Fatal("vhost routé attendu")
 	}
-	if err := b.mod.ReleaseSite(ctx, id); err != nil {
+	if err := b.svc.Reset(ctx, id); err != nil {
 		t.Fatal(err)
 	}
 	simple := b.state(id)
-	if simple.held || simple.url != "http://192.0.2.10:8080" || strings.Contains(simple.file, "rproxy_") || strings.Contains(simple.file, "192.0.2.20") ||
+	if simple.configured || simple.url != "http://192.0.2.10:8080" || strings.Contains(simple.file, "rproxy_") || strings.Contains(simple.file, "192.0.2.20") ||
 		!strings.Contains(simple.file, "proxy_pass http://192.0.2.10:8080;") || simple.document != "" {
 		t.Errorf("site rendu : %+v", simple)
 	}
-	if err := b.mod.TakeSite(ctx, id, false); err != nil {
+	if err := b.svc.Generate(ctx, id, "", false); err != nil {
 		t.Fatal(err)
 	}
-	if again := b.state(id); !again.held || again.previous != "" || len(mustLoad(t, b, id).Config.Rules) != 1 {
+	if again := b.state(id); !again.configured || again.previous != "" || len(mustLoad(t, b, id).Config.Rules) != 1 {
 		t.Errorf("site repris : règles %d", len(mustLoad(t, b, id).Config.Rules))
 	}
 }

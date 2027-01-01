@@ -266,9 +266,11 @@ func (p *Panel) siteVhost(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// Vhost tenu par un module (G-480) : lecture seule pour tous.
-	managed := p.vhostOwner(r, s) != ""
-	p.render(w, r, "Frontend/Site/vhost.html.twig", map[string]any{"site": siteMap(s, nil), "canEditVhost": canEditVhost(r) && !managed, "vhostManaged": managed})
+	// Reverse proxy configuré (G-488) : lecture seule pour tous ; administrateurs et gestionnaires
+	// de sites y reviennent au vhost simple (décision D2).
+	managed := p.proxyConfigured(r, s)
+	p.render(w, r, "Frontend/Site/vhost.html.twig", map[string]any{"site": siteMap(s, nil), "canEditVhost": canEditVhost(r) && !managed, "vhostManaged": managed,
+		"canReset": managed && canEditVhost(r), "simpleAddress": s.ReverseProxyURL, "csrfId": siteProxyToken})
 }
 
 // canEditVhost indique si l'utilisateur connecté peut enregistrer des directives nginx :
@@ -305,7 +307,7 @@ func (p *Panel) siteVhostSave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The CSRF token is invalid.", http.StatusForbidden)
 		return
 	}
-	if p.vhostOwner(r, s) != "" { // refusé aussi par siteops.UpdateVhostTemplate, sous le verrou
+	if p.proxyConfigured(r, s) { // refusé aussi par siteops.UpdateVhostTemplate, sous le verrou
 		sess.AddFlash("danger", p.translator(r)(siteops.MsgVhostManaged))
 		http.Redirect(w, r, "/site/"+s.DomainName+"/vhost", http.StatusFound)
 		return

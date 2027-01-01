@@ -393,37 +393,28 @@ func TestFailureKeepsEverything(t *testing.T) {
 	}
 }
 
-// Le document part avec le site. Sans module nommé, aucune case n'est écrite ; avec un module
-// (jusqu'au lot R3), sa case suit le document.
+// Le document part avec le site, et avec le retour au vhost simple.
 func TestDocumentRow(t *testing.T) {
 	b := setup(t)
 	id := b.add("www.example.test", "exwww01", "http://192.0.2.10:8080")
-	count := func(table string) (n int) {
+	rows := func() (n int) {
 		t.Helper()
-		if err := b.db.QueryRow(`SELECT COUNT(*) FROM ` + table).Scan(&n); err != nil {
+		if err := b.db.QueryRow(`SELECT COUNT(*) FROM w3panel_site_proxy`).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		return n
 	}
-	if err := b.svc.Generate(ctx, id, "", false); err != nil {
-		t.Fatal(err)
+	if err := b.svc.Generate(ctx, id, "", false); err != nil || rows() != 1 {
+		t.Fatalf("document absent (%v)", err)
 	}
-	if count("w3panel_site_proxy") != 1 || count("w3panel_module_site") != 0 {
-		t.Error("sans module : document absent, ou case écrite")
+	if err := b.svc.Reset(ctx, id); err != nil || rows() != 0 {
+		t.Errorf("retour : document gardé (%v)", err)
 	}
-	b.svc.Module = "advproxy"
-	if err := b.svc.Save(ctx, id, "admin", b.read(id).Config); err != nil || count("w3panel_module_site") != 1 {
-		t.Errorf("avec un module : case absente (%v)", err)
-	}
-	if err := b.svc.Reset(ctx, id); err != nil || count("w3panel_module_site") != 0 || count("w3panel_site_proxy") != 0 {
-		t.Errorf("retour : reste une case ou un document (%v)", err)
-	}
-	b.svc.Module = ""
 	if err := b.svc.Generate(ctx, id, "", false); err != nil {
 		t.Fatal(err)
 	}
 	b.exec(`DELETE FROM site WHERE id = ?`, id)
-	if count("w3panel_site_proxy") != 0 {
+	if rows() != 0 {
 		t.Error("document d'un site supprimé gardé")
 	}
 }

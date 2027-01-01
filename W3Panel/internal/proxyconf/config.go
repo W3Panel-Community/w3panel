@@ -633,6 +633,29 @@ func (c *Config) SimpleURL() string {
 	return u
 }
 
+// SingleBackend : la configuration n'a qu'un backend en tout. Son adresse se règle alors aussi dans
+// les Paramètres du site (décision D3).
+func (c *Config) SingleBackend() bool { return len(c.Groups) == 1 && len(c.Groups[0].Backends) == 1 }
+
+// WithAddress : copie d'une configuration à un seul backend, vers l'adresse raw (celle des
+// Paramètres) : protocole, hôte et port du backend, chemin envoyé par la règle par défaut. Le reste
+// ne change pas.
+func (c *Config) WithAddress(raw string) (*Config, error) {
+	from, err := FromSimpleURL(raw)
+	if err != nil {
+		return nil, err
+	}
+	next := c.Clone()
+	rule := next.DefaultRule()
+	if !next.SingleBackend() || rule == nil {
+		return nil, errNotConvertible
+	}
+	g, target := &next.Groups[0], from.Groups[0]
+	g.Scheme, g.Backends[0].Host, g.Backends[0].Port = target.Scheme, target.Backends[0].Host, target.Backends[0].Port
+	rule.Rewrite = from.DefaultRule().Rewrite
+	return next, nil
+}
+
 // errNotConvertible : adresse d'un reverse proxy simple qu'un document ne sait pas reprendre.
 var errNotConvertible = errors.New("adresse non reprise")
 

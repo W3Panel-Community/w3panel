@@ -221,25 +221,21 @@ func allowDemo(t *testing.T, e *testEnv, domain string) {
 	}
 }
 
-// proxyAPI : module qui tient des vhosts (nom de la liste fermée du contrat), vu par l'API.
+// proxyAPI : module des reverse proxys (nom de la liste fermée du contrat), vu par l'API.
 type proxyAPI struct {
 	demoAPI
 	host module.ProxyHost
 }
 
-func (m *proxyAPI) Name() string                                { return "advproxy" }
-func (m *proxyAPI) Scopes() []string                            { return []string{"advproxy:read"} }
-func (m *proxyAPI) SiteTabs() []module.Tab                      { return nil }
-func (m *proxyAPI) APIRoutes() []module.APIRoute                { return nil }
-func (m *proxyAPI) NewSiteCard() module.NewSiteCard             { return module.NewSiteCard{} }
-func (m *proxyAPI) RegisterProxy(h module.ProxyHost)            { m.host = h }
-func (m *proxyAPI) TakeSite(context.Context, int64, bool) error { return nil }
-func (m *proxyAPI) ReleaseSite(context.Context, int64) error    { return nil }
+func (m *proxyAPI) Name() string                     { return "advproxy" }
+func (m *proxyAPI) Scopes() []string                 { return []string{"advproxy:read"} }
+func (m *proxyAPI) SiteTabs() []module.Tab           { return nil }
+func (m *proxyAPI) APIRoutes() []module.APIRoute     { return nil }
+func (m *proxyAPI) RegisterProxy(h module.ProxyHost) { m.host = h }
 
-// G-484 (lot P4 du proxy avancé) : le programme de l'API prête à un module qui tient des vhosts
-// les opérations du cœur, au nom du module, comme le panneau le fait pour ses pages ; sans elles
-// ses routes ne pourraient écrire aucun vhost. La table des routes lue sans services (page de
-// documentation du panneau) ne prête rien : elle ne doit pas remplacer ce que le panneau a prêté.
+// G-484 (lot P4 du proxy avancé) : le programme de l'API prête au module des reverse proxys les
+// opérations du cœur ; sans elles ses routes ne pourraient écrire aucun vhost. La table des routes lue sans services (page de
+// documentation du panneau) ne prête rien : elle n'a rien à prêter.
 func TestProxyModuleGetsCoreOperations(t *testing.T) {
 	mod := &proxyAPI{}
 	reg := &module.Registry{}
@@ -252,7 +248,7 @@ func TestProxyModuleGetsCoreOperations(t *testing.T) {
 	}
 	e := newEnvWith(t, func(d *Deps) { d.Modules = reg })
 	sp, ok := mod.host.(*siteproxy.Service)
-	if !ok || sp.Ops == nil || sp.Ops != e.deps.Services.Ops || sp.Module != "advproxy" {
+	if !ok || sp.Ops == nil || sp.Ops != e.deps.Services.Ops {
 		t.Fatalf("opérations prêtées : %#v", mod.host)
 	}
 }

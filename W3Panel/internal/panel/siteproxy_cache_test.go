@@ -1,4 +1,4 @@
-package advproxy
+package panel
 
 import (
 	"context"
@@ -23,25 +23,24 @@ import (
 
 const (
 	cacheSite = "www.example.test"
-	cacheTab  = "/site/" + cacheSite + "/" + Name + "/cache"
+	cacheTab  = "/site/" + cacheSite + "/reverse-proxy/cache"
 	// Commandes de root d'un vhost mis en service, et d'une réécriture des zones de nginx.
 	vhostCmds = "écriture de exwww01.conf | nginx -t | systemctl reload nginx"
 	zonesCmd  = "zones du cache de pages"
 	zoneCmds  = zonesCmd + " | systemctl reload nginx"
 )
 
-// cacheBench : proxy avancé « www.example.test » (compte exwww01), avec un domaine associé servi.
+// cacheBench : reverse proxy configuré « www.example.test » (compte exwww01), avec un domaine associé servi.
 // Sa règle par défaut passe en préréglage HTTP : celle d'un site converti est en WebSocket, que
 // le cache ne traite jamais (TestCacheOnAConvertedSite).
-func cacheBench(t *testing.T) (*bench, int64, *http.Client) {
+func cacheBench(t *testing.T) (*proxyBench, int64, *http.Client) {
 	t.Helper()
-	b := setup(t)
-	b.fixedHost(fixedDNS)
+	b := proxySetup(t)
 	id := b.taken(cacheSite, "exwww01", "http://192.0.2.10:8080")
 	b.alias(id, "app.example.test", false)
 	c := mustLoad(t, b, id).Config.Clone()
 	c.Rules[0].Preset = proxyconf.PresetHTTP
-	if err := b.mod.Save(context.Background(), adminRef, id, c); err != nil {
+	if err := b.svc.Save(context.Background(), id, "admin", c); err != nil {
 		t.Fatal(err)
 	}
 	return b, id, b.login("admin")
@@ -52,7 +51,7 @@ func cacheRule(key, path string, duration int) url.Values {
 }
 
 // zone : ligne de la zone du site dans la base du cœur (taille 0 : celle du serveur).
-func (b *bench) zone(id int64) (found bool, size int) {
+func (b *proxyBench) zone(id int64) (found bool, size int) {
 	b.t.Helper()
 	var n sql.NullInt64
 	err := b.db.QueryRow(`SELECT size_mib FROM w3panel_site_proxy_cache WHERE site_id = ?`, id).Scan(&n)
@@ -66,7 +65,7 @@ func (b *bench) zone(id int64) (found bool, size int) {
 }
 
 // zonesSent : ce que chaque commande « cache zones » lancée depuis le dernier Reset a reçu.
-func (b *bench) zonesSent() []string {
+func (b *proxyBench) zonesSent() []string {
 	var out []string
 	for _, c := range b.run.Snapshot() {
 		if c.Name == zonesCmd {
@@ -77,7 +76,7 @@ func (b *bench) zonesSent() []string {
 }
 
 // purges : arguments de chaque commande « cache purge » lancée depuis le dernier Reset.
-func (b *bench) purges() []string {
+func (b *proxyBench) purges() []string {
 	var out []string
 	for _, c := range b.run.Snapshot() {
 		if c.Program == system.ProgRoot && len(c.Args) >= 2 && c.Args[0] == "cache" && c.Args[1] == "purge" {
@@ -88,7 +87,7 @@ func (b *bench) purges() []string {
 }
 
 // enableCache active le cache par le formulaire.
-func (b *bench) enableCache(c *http.Client) {
+func (b *proxyBench) enableCache(c *http.Client) {
 	b.t.Helper()
 	code, body := b.send(c, cacheSite, "cache", "", url.Values{"enabled": {"1"}})
 	b.saved("activation du cache", code, body, cacheSite, "cache")
@@ -105,10 +104,10 @@ func TestCacheForms(t *testing.T) {
 
 	// Au départ : coupé, pas de règle, ni état ni purge à montrer, réglages par défaut.
 	_, page := b.get(admin, cacheTab)
-	for want, ok := range map[string]bool{`data-advproxy-cache="off"`: true, `data-advproxy-cache-toggle="on"`: true, "data-advproxy-cache-empty": true,
-		`data-advproxy-cache-rule-form="add"`: true, `<option value="3600" selected`: true, "data-advproxy-cache-status": false, "data-advproxy-cache-purge": false,
-		"data-advproxy-cache-settings": true, ">JSESSIONID\nPHPSESSID\nconnect.sid\nlaravel_session\nsessionid\nwordpress_logged_in_</textarea>": true,
-		`placeholder="256"`: true, `name="stale" value="1" checked`: true, "data-advproxy-cache-never": true, "data-advproxy-cache-no-exclude": true} {
+	for want, ok := range map[string]bool{`data-rproxy-cache="off"`: true, `data-rproxy-cache-toggle="on"`: true, "data-rproxy-cache-empty": true,
+		`data-rproxy-cache-rule-form="add"`: true, `<option value="3600" selected`: true, "data-rproxy-cache-status": false, "data-rproxy-cache-purge": false,
+		"data-rproxy-cache-settings": true, ">JSESSIONID\nPHPSESSID\nconnect.sid\nlaravel_session\nsessionid\nwordpress_logged_in_</textarea>": true,
+		`placeholder="256"`: true, `name="stale" value="1" checked`: true, "data-rproxy-cache-never": true, "data-rproxy-cache-no-exclude": true} {
 		if strings.Contains(page, want) != ok {
 			t.Errorf("onglet au départ : %q présent = %v", want, !ok)
 		}
@@ -167,9 +166,9 @@ func TestCacheForms(t *testing.T) {
 
 	// L'onglet, cache activé : état lu dans le journal (illisible ici), purge, règle en place.
 	_, page = b.get(admin, cacheTab)
-	for want, ok := range map[string]bool{`data-advproxy-cache="on"`: true, `data-advproxy-cache-toggle="off"`: true, `data-advproxy-cache-rule="/static"`: true,
-		"data-advproxy-cache-status": true, "data-advproxy-log-unread": true, "data-advproxy-cache-purge": true, "data-advproxy-purge-all": true,
-		"data-advproxy-cache-no-rule": false, "data-advproxy-cache-forced": false, `href="` + cacheTab + `?rule=%2Fstatic#cache-rule-form" `: true} {
+	for want, ok := range map[string]bool{`data-rproxy-cache="on"`: true, `data-rproxy-cache-toggle="off"`: true, `data-rproxy-cache-rule="/static"`: true,
+		"data-rproxy-cache-status": true, "data-rproxy-log-unread": true, "data-rproxy-cache-purge": true, "data-rproxy-purge-all": true,
+		"data-rproxy-cache-no-rule": false, "data-rproxy-cache-forced": false, `href="` + cacheTab + `?rule=%2Fstatic#cache-rule-form" `: true} {
 		if strings.Contains(page, want) != ok {
 			t.Errorf("onglet, cache activé : %q présent = %v", want, !ok)
 		}
@@ -177,13 +176,13 @@ func TestCacheForms(t *testing.T) {
 
 	// Modification d'une règle : autre chemin, un jour, durée imposée. La zone ne change pas.
 	_, page = b.get(admin, cacheTab+"?rule=%2Fstatic")
-	form := page[strings.Index(page, `data-advproxy-cache-rule-form=`):]
-	for _, want := range []string{`data-advproxy-cache-rule-form="edit"`, `name="key" value="/static"`, `name="path" value="/static"`, `<option value="3600" selected`} {
+	form := page[strings.Index(page, `data-rproxy-cache-rule-form=`):]
+	for _, want := range []string{`data-rproxy-cache-rule-form="edit"`, `name="key" value="/static"`, `name="path" value="/static"`, `<option value="3600" selected`} {
 		if !strings.Contains(form, want) {
 			t.Errorf("formulaire de modification d'une règle : %q absent", want)
 		}
 	}
-	if _, page = b.get(admin, cacheTab+"?rule=%2Fnope"); !strings.Contains(page, `data-advproxy-cache-rule-form="add"`) {
+	if _, page = b.get(admin, cacheTab+"?rule=%2Fnope"); !strings.Contains(page, `data-rproxy-cache-rule-form="add"`) {
 		t.Error("règle inconnue : formulaire d'ajout attendu")
 	}
 	b.run.Reset()
@@ -200,10 +199,10 @@ func TestCacheForms(t *testing.T) {
 		}
 	}
 	_, page = b.get(admin, cacheTab)
-	if !strings.Contains(page, "data-advproxy-cache-forced") || !strings.Contains(page, `data-advproxy-cache-rule="/assets"`) {
+	if !strings.Contains(page, "data-rproxy-cache-forced") || !strings.Contains(page, `data-rproxy-cache-rule="/assets"`) {
 		t.Error("règle modifiée : durée imposée absente de la liste")
 	}
-	if _, page = b.get(admin, cacheTab+"?rule=%2Fassets"); !strings.Contains(page, `name="force" value="1" checked`) || !strings.Contains(page[strings.Index(page, `data-advproxy-cache-rule-form=`):], "data-advproxy-advanced open") {
+	if _, page = b.get(admin, cacheTab+"?rule=%2Fassets"); !strings.Contains(page, `name="force" value="1" checked`) || !strings.Contains(page[strings.Index(page, `data-rproxy-cache-rule-form=`):], "data-rproxy-advanced open") {
 		t.Error("règle à durée imposée : option avancée fermée dans le formulaire")
 	}
 
@@ -221,7 +220,7 @@ func TestCacheForms(t *testing.T) {
 	if !strings.Contains(st.file, "location ~ ^/admin(/|$) {") || strings.Contains(admin443, "proxy_cache") || strings.Contains(admin443, "X-Cache-Status") || !strings.Contains(admin443, "proxy_pass http://192.0.2.10:8080;") {
 		t.Errorf("préfixe exclu : location attendue sans cache\n%s", admin443)
 	}
-	if _, page = b.get(admin, cacheTab); !strings.Contains(page, `data-advproxy-cache-excluded="/admin"`) || strings.Contains(page, "data-advproxy-cache-no-exclude") {
+	if _, page = b.get(admin, cacheTab); !strings.Contains(page, `data-rproxy-cache-excluded="/admin"`) || strings.Contains(page, "data-rproxy-cache-no-exclude") {
 		t.Error("préfixe exclu absent de l'onglet")
 	}
 	code, body = b.send(admin, cacheSite, "cache", "/exclude/delete", url.Values{"path": {"/admin"}})
@@ -252,8 +251,8 @@ func TestCacheForms(t *testing.T) {
 		t.Errorf("réglages : document %+v", k)
 	}
 	_, page = b.get(admin, cacheTab)
-	settings := page[strings.Index(page, "data-advproxy-cache-settings"):]
-	for want, ok := range map[string]bool{"data-advproxy-advanced open": true, `name="size" value="64"`: true, `name="stale" value="1" checked`: false, ">PHPSESSID\nmy.session\nother_cookie</textarea>": true} {
+	settings := page[strings.Index(page, "data-rproxy-cache-settings"):]
+	for want, ok := range map[string]bool{"data-rproxy-advanced open": true, `name="size" value="64"`: true, `name="stale" value="1" checked`: false, ">PHPSESSID\nmy.session\nother_cookie</textarea>": true} {
 		if strings.Contains(settings, want) != ok {
 			t.Errorf("réglages dans l'onglet : %q présent = %v", want, !ok)
 		}
@@ -307,19 +306,19 @@ func TestCacheForms(t *testing.T) {
 	if k := mustLoad(t, b, id).Config.Cache; k == nil || k.Enabled || len(k.Rules) != 1 || k.Rules[0] != (proxyconf.CacheRule{Path: "/assets", Duration: 86400, Force: true}) || len(k.Cookies) != 1 {
 		t.Errorf("cache coupé : document %+v", k)
 	}
-	if _, page = b.get(admin, cacheTab); !strings.Contains(page, `data-advproxy-cache="off"`) || !strings.Contains(page, `data-advproxy-cache-rule="/assets"`) || strings.Contains(page, "data-advproxy-cache-purge") {
+	if _, page = b.get(admin, cacheTab); !strings.Contains(page, `data-rproxy-cache="off"`) || !strings.Contains(page, `data-rproxy-cache-rule="/assets"`) || strings.Contains(page, "data-rproxy-cache-purge") {
 		t.Error("cache coupé : onglet inattendu")
 	}
 
 	ev := b.events()
-	for _, want := range []string{EventCacheRule + ` {"duration":3600,"force":false,"new":true,"path":"/static","site":"www.example.test"}`,
-		EventCache + ` {"enabled":true,"site":"www.example.test"}`,
-		EventCacheRule + ` {"duration":86400,"force":true,"new":false,"path":"/assets","site":"www.example.test"}`,
-		EventCacheExclude + ` {"path":"/admin","site":"www.example.test"}`,
-		EventCacheExcludeDelete + ` {"path":"/admin","site":"www.example.test"}`,
-		EventCache + ` {"cookies":3,"site":"www.example.test","sizeMiB":64,"stale":false}`,
-		EventCacheRuleDelete + ` {"path":"/","site":"www.example.test"}`,
-		EventCache + ` {"enabled":false,"site":"www.example.test"}`} {
+	for _, want := range []string{EventSiteProxyCacheRule + ` {"duration":3600,"force":false,"new":true,"path":"/static","site":"www.example.test"}`,
+		EventSiteProxyCache + ` {"enabled":true,"site":"www.example.test"}`,
+		EventSiteProxyCacheRule + ` {"duration":86400,"force":true,"new":false,"path":"/assets","site":"www.example.test"}`,
+		EventSiteProxyCacheExclude + ` {"path":"/admin","site":"www.example.test"}`,
+		EventSiteProxyCacheExcludeDelete + ` {"path":"/admin","site":"www.example.test"}`,
+		EventSiteProxyCache + ` {"cookies":3,"site":"www.example.test","sizeMiB":64,"stale":false}`,
+		EventSiteProxyCacheRuleDelete + ` {"path":"/","site":"www.example.test"}`,
+		EventSiteProxyCache + ` {"enabled":false,"site":"www.example.test"}`} {
 		if !strings.Contains(ev, want) {
 			t.Errorf("journal d'audit : %q absent\n%s", want, ev)
 		}
@@ -369,8 +368,8 @@ func TestCacheFormRefusals(t *testing.T) {
 		"durée vide":                       {"/rule", with(cacheRule("", "/x", 60), "duration", ""), proxyconf.MsgCacheDuration},
 		"règle sous un préfixe exclu":      {"/rule", cacheRule("", "/shop/cart/items", 60), proxyconf.MsgCacheRuleExcluded},
 		"règle au préfixe exclu":           {"/rule", cacheRule("", "/shop/cart", 60), proxyconf.MsgCacheRuleExcluded},
-		"règle absente":                    {"/rule", cacheRule("/nope", "/x", 60), MsgCacheRuleGone},
-		"retrait d'une règle absente":      {"/rule/delete", url.Values{"key": {"/nope"}}, MsgCacheRuleGone},
+		"règle absente":                    {"/rule", cacheRule("/nope", "/x", 60), msgProxyCacheRuleGone},
+		"retrait d'une règle absente":      {"/rule/delete", url.Values{"key": {"/nope"}}, msgProxyCacheRuleGone},
 		"tout le site exclu":               {"/exclude", url.Values{"path": {"/"}}, proxyconf.MsgCacheExcludeRoot},
 		"exclusion en double":              {"/exclude", url.Values{"path": {"/shop/cart/"}}, proxyconf.MsgCacheExcludeTwice},
 		"exclusion qui couvre une règle":   {"/exclude", url.Values{"path": {"/static"}}, proxyconf.MsgCacheExcludeRule},
@@ -378,7 +377,7 @@ func TestCacheFormRefusals(t *testing.T) {
 		"exclusion avec espace":            {"/exclude", url.Values{"path": {"/a b"}}, proxyconf.MsgCachePath},
 		"exclusion avec point-virgule":     {"/exclude", url.Values{"path": {"/a;}"}}, proxyconf.MsgCachePath},
 		"exclusion vide":                   {"/exclude", url.Values{"path": {""}}, proxyconf.MsgCachePath},
-		"retrait d'une exclusion absente":  {"/exclude/delete", url.Values{"path": {"/nope"}}, MsgCacheExcludeGone},
+		"retrait d'une exclusion absente":  {"/exclude/delete", url.Values{"path": {"/nope"}}, msgProxyCacheExcludeGone},
 		"cookie avec point-virgule":        {"/settings", cookies("PHPSESSID\nsess;ion"), proxyconf.MsgCacheCookie},
 		"cookie avec parenthèse":           {"/settings", cookies("a)|(.*"), proxyconf.MsgCacheCookie},
 		"cookie avec guillemet":            {"/settings", cookies(`a"`), proxyconf.MsgCacheCookie},
@@ -386,11 +385,11 @@ func TestCacheFormRefusals(t *testing.T) {
 		"cookie trop long":                 {"/settings", cookies(strings.Repeat("a", 65)), proxyconf.MsgCacheCookie},
 		"cookie en double, autre casse":    {"/settings", cookies("PHPSESSID\nphpsessid"), proxyconf.MsgCacheCookieTwice},
 		"trop de cookies":                  {"/settings", cookies(strings.Join(many, "\n")), "A cache has at most 20 session cookies."},
-		"taille trop petite":               {"/settings", size("15"), MsgCacheSizeNotNumber},
-		"taille nulle":                     {"/settings", size("0"), MsgCacheSizeNotNumber},
-		"taille trop grande":               {"/settings", size("102401"), MsgCacheSizeNotNumber},
-		"taille négative":                  {"/settings", size("-64"), MsgCacheSizeNotNumber},
-		"taille qui n'est pas un nombre":   {"/settings", size("64m inactive=1y"), MsgCacheSizeNotNumber},
+		"taille trop petite":               {"/settings", size("15"), msgProxyCacheSizeNotNumber},
+		"taille nulle":                     {"/settings", size("0"), msgProxyCacheSizeNotNumber},
+		"taille trop grande":               {"/settings", size("102401"), msgProxyCacheSizeNotNumber},
+		"taille négative":                  {"/settings", size("-64"), msgProxyCacheSizeNotNumber},
+		"taille qui n'est pas un nombre":   {"/settings", size("64m inactive=1y"), msgProxyCacheSizeNotNumber},
 		"purge d'une adresse sans barre":   {"/purge", url.Values{"address": {"static/app.css"}}, proxyconf.MsgPurgeAddress},
 		"purge d'un autre protocole":       {"/purge", url.Values{"address": {"ftp://www.example.test/a"}}, proxyconf.MsgPurgeAddress},
 		"purge avec un compte":             {"/purge", url.Values{"address": {"https://user@www.example.test/a"}}, proxyconf.MsgPurgeAddress},
@@ -398,7 +397,7 @@ func TestCacheFormRefusals(t *testing.T) {
 		"purge d'un nom qui ressemble":     {"/purge", url.Values{"address": {"https://www.example.test.example.net/a"}}, proxyconf.MsgPurgeHost},
 	} {
 		code, body := b.send(admin, cacheSite, "cache", tc.action, tc.form)
-		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-advproxy-failure") || !strings.Contains(body, tc.want) {
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-rproxy-failure") || !strings.Contains(body, tc.want) {
 			t.Errorf("%s : %d, message attendu %q", name, code, tc.want)
 		}
 		b.unchanged(name, id, held)
@@ -419,7 +418,7 @@ func TestCacheFormRefusals(t *testing.T) {
 		t.Error("exclusion refusée : la saisie n'est pas gardée")
 	}
 	if _, body = b.send(admin, cacheSite, "cache", "/settings", url.Values{"cookies": {"mine"}, "size": {"7"}}); !strings.Contains(body, ">mine</textarea>") || !strings.Contains(body, `name="size" value="7"`) ||
-		strings.Contains(body, `name="stale" value="1" checked`) || !strings.Contains(body[strings.Index(body, "data-advproxy-cache-settings"):], "data-advproxy-advanced open") {
+		strings.Contains(body, `name="stale" value="1" checked`) || !strings.Contains(body[strings.Index(body, "data-rproxy-cache-settings"):], "data-rproxy-advanced open") {
 		t.Error("réglages refusés : la saisie n'est pas gardée")
 	}
 	if _, body = b.send(admin, cacheSite, "cache", "/purge", url.Values{"address": {"https://shop.example.test/a"}}); !strings.Contains(body, `name="address" value="https://shop.example.test/a"`) {
@@ -433,30 +432,30 @@ func TestCacheFormRefusals(t *testing.T) {
 		c.Cache.Rules = append(c.Cache.Rules, proxyconf.CacheRule{Path: fmt.Sprintf("/r%d", i), Duration: 60})
 		c.Cache.Exclude = append(c.Cache.Exclude, fmt.Sprintf("/e%d", i))
 	}
-	if err := b.mod.Save(context.Background(), adminRef, id, c); err != nil {
+	if err := b.svc.Save(context.Background(), id, "admin", c); err != nil {
 		t.Fatal(err)
 	}
 	held = b.state(id)
 	_, page := b.get(admin, cacheTab)
-	if !strings.Contains(page, "data-advproxy-cache-rules-full") || !strings.Contains(page, "data-advproxy-cache-exclude-full") || strings.Contains(page, "data-advproxy-save-cache-rule") ||
-		strings.Contains(page, "data-advproxy-save-cache-exclude") {
+	if !strings.Contains(page, "data-rproxy-cache-rules-full") || !strings.Contains(page, "data-rproxy-cache-exclude-full") || strings.Contains(page, "data-rproxy-save-cache-rule") ||
+		strings.Contains(page, "data-rproxy-save-cache-exclude") {
 		t.Error("listes pleines : l'onglet propose encore un ajout")
 	}
 	// Une règle en place se modifie encore.
-	if _, page = b.get(admin, cacheTab+"?rule=%2Fr3"); !strings.Contains(page, `data-advproxy-cache-rule-form="edit"`) || !strings.Contains(page, "data-advproxy-save-cache-rule") {
+	if _, page = b.get(admin, cacheTab+"?rule=%2Fr3"); !strings.Contains(page, `data-rproxy-cache-rule-form="edit"`) || !strings.Contains(page, "data-rproxy-save-cache-rule") {
 		t.Error("listes pleines : une règle en place ne se modifie plus")
 	}
 	for action, tc := range map[string]struct {
 		form url.Values
 		want string
-	}{"/rule": {cacheRule("", "/r10", 60), MsgCacheRulesFull}, "/exclude": {url.Values{"path": {"/e10"}}, MsgCacheExcludeFull}} {
+	}{"/rule": {cacheRule("", "/r10", 60), msgProxyCacheRulesFull}, "/exclude": {url.Values{"path": {"/e10"}}, msgProxyCacheExcludeFull}} {
 		if code, body := b.send(admin, cacheSite, "cache", action, tc.form); code != http.StatusUnprocessableEntity || !strings.Contains(body, tc.want) {
 			t.Errorf("liste pleine, %s : %d", action, code)
 		}
 	}
 	b.unchanged("listes pleines", id, held)
 	c.Cache.Rules = append(c.Cache.Rules, proxyconf.CacheRule{Path: "/r10", Duration: 60})
-	if err := b.mod.Save(context.Background(), adminRef, id, c); codeOf(err) != proxyconf.CodeInvalid {
+	if err := b.svc.Save(context.Background(), id, "admin", c); codeOf(err) != proxyconf.CodeInvalid {
 		t.Errorf("onze règles rendues au module : %v", err)
 	}
 	b.unchanged("onze règles", id, held)
@@ -498,7 +497,7 @@ func TestCachePurge(t *testing.T) {
 	if got := b.commands(); got != "purge du cache de exwww01" {
 		t.Errorf("purge du site : commandes de root %q", got)
 	}
-	if _, page := b.get(admin, cacheTab); !strings.Contains(page, MsgCachePurged) {
+	if _, page := b.get(admin, cacheTab); !strings.Contains(page, msgProxyCachePurged) {
 		t.Error("purge du site : message absent")
 	}
 
@@ -509,7 +508,7 @@ func TestCachePurge(t *testing.T) {
 	if got := b.purges(); len(got) != 2 || got[0] != "exwww01 www.example.test /static/app.css?v=3&token=SECRET" || got[1] != "exwww01 app.example.test /static/app.css?v=3&token=SECRET" {
 		t.Errorf("purge d'un chemin : commandes %q", got)
 	}
-	if _, page := b.get(admin, cacheTab); !strings.Contains(page, MsgCacheAddressPurged) {
+	if _, page := b.get(admin, cacheTab); !strings.Contains(page, msgProxyCacheAddressPurged) {
 		t.Error("purge d'un chemin : message absent")
 	}
 
@@ -556,7 +555,7 @@ func TestCachePurge(t *testing.T) {
 		return nil
 	}
 	events := b.events()
-	if code, body = b.send(admin, cacheSite, "cache", "/purge", url.Values{"address": {""}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgCachePurgeFailed) || strings.Contains(body, "Permission denied") {
+	if code, body = b.send(admin, cacheSite, "cache", "/purge", url.Values{"address": {""}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, msgProxyCachePurgeFailed) || strings.Contains(body, "Permission denied") {
 		t.Errorf("purge en échec : %d", code)
 	}
 	if b.events() != events {
@@ -567,9 +566,9 @@ func TestCachePurge(t *testing.T) {
 	// La purge ne touche ni au vhost ni à la zone ni au document.
 	b.unchanged("purges", id, before)
 	ev := b.events()
-	for _, want := range []string{EventCachePurge + ` {"all":true,"site":"www.example.test"}`,
-		EventCachePurge + ` {"all":false,"hosts":2,"path":"/static/app.css","site":"www.example.test"}`,
-		EventCachePurge + ` {"all":false,"hosts":1,"path":"/page","site":"www.example.test"}`} {
+	for _, want := range []string{EventSiteProxyCachePurge + ` {"all":true,"site":"www.example.test"}`,
+		EventSiteProxyCachePurge + ` {"all":false,"hosts":2,"path":"/static/app.css","site":"www.example.test"}`,
+		EventSiteProxyCachePurge + ` {"all":false,"hosts":1,"path":"/page","site":"www.example.test"}`} {
 		if !strings.Contains(ev, want) {
 			t.Errorf("journal d'audit : %q absent\n%s", want, ev)
 		}
@@ -594,9 +593,9 @@ func TestCacheRights(t *testing.T) {
 	// Le Client lit : état, règles, exclusions, répartition ; ni formulaire, ni bouton, ni réglage.
 	for _, path := range []string{"", "?rule=%2Fstatic"} {
 		code, page := b.get(client, cacheTab+path)
-		for want, ok := range map[string]bool{"data-advproxy-read-only": true, `data-advproxy-cache="on"`: true, `data-advproxy-cache-rule="/static"`: true, `data-advproxy-cache-excluded="/admin"`: true,
-			"data-advproxy-cache-status": true, `action="` + cacheTab: false, "data-advproxy-cache-toggle": false, "data-advproxy-cache-rule-form": false, "data-advproxy-edit-cache-rule": false,
-			"data-advproxy-save-cache": false, "data-advproxy-cache-purge": false, "data-advproxy-cache-settings": false, "data-advproxy-purge": false} {
+		for want, ok := range map[string]bool{"data-rproxy-read-only": true, `data-rproxy-cache="on"`: true, `data-rproxy-cache-rule="/static"`: true, `data-rproxy-cache-excluded="/admin"`: true,
+			"data-rproxy-cache-status": true, `action="` + cacheTab: false, "data-rproxy-cache-toggle": false, "data-rproxy-cache-rule-form": false, "data-rproxy-edit-cache-rule": false,
+			"data-rproxy-save-cache": false, "data-rproxy-cache-purge": false, "data-rproxy-cache-settings": false, "data-rproxy-purge": false} {
 			if code != 200 || strings.Contains(page, want) != ok {
 				t.Errorf("Client, onglet%s : %d, %q présent = %v", path, code, want, !ok)
 			}
@@ -639,7 +638,7 @@ func TestCacheRights(t *testing.T) {
 	// Client du site. Ses formulaires, jeton compris, sont refusés pour son rôle.
 	b.exec(`UPDATE user SET role = 'ROLE_USER' WHERE user_name = 'manager'`)
 	b.exec(`INSERT INTO user_sites (user_id, site_id) SELECT id, ? FROM user WHERE user_name = 'manager'`, id)
-	if code, page := b.get(demoted, cacheTab); code != 200 || !strings.Contains(page, "data-advproxy-read-only") {
+	if code, page := b.get(demoted, cacheTab); code != 200 || !strings.Contains(page, "data-rproxy-read-only") {
 		t.Fatalf("compte rétrogradé : %d, onglet encore modifiable", code)
 	}
 	for _, p := range posts {
@@ -651,7 +650,7 @@ func TestCacheRights(t *testing.T) {
 			t.Errorf("compte rétrogradé, %s : %d %s", p.action, code, loc)
 		}
 	}
-	if _, page := b.get(demoted, cacheTab); !strings.Contains(page, MsgReadOnly) {
+	if _, page := b.get(demoted, cacheTab); !strings.Contains(page, msgProxyReadOnly) {
 		t.Error("compte rétrogradé : refus non annoncé")
 	}
 	b.unchanged("Client", id, held)
@@ -740,7 +739,7 @@ func TestCacheFailuresRestoreEverything(t *testing.T) {
 	b.run.refuse = nil
 	b.exec(`CREATE TRIGGER refuse BEFORE UPDATE ON w3panel_site_proxy BEGIN SELECT RAISE(ABORT, 'base'); END`)
 	b.run.Reset()
-	if err := b.mod.Save(ctx, adminRef, id, enabled); err == nil {
+	if err := b.svc.Save(ctx, id, "admin", enabled); err == nil {
 		t.Fatal("enregistrement impossible accepté")
 	}
 	if got := b.commands(); got != zoneCmds+" | "+vhostCmds+" | "+vhostCmds+" | "+zoneCmds {
@@ -754,7 +753,7 @@ func TestCacheFailuresRestoreEverything(t *testing.T) {
 	}
 
 	// Activé pour de bon.
-	if err := b.mod.Save(ctx, adminRef, id, enabled); err != nil {
+	if err := b.svc.Save(ctx, id, "admin", enabled); err != nil {
 		t.Fatal(err)
 	}
 	on := b.state(id)
@@ -767,7 +766,7 @@ func TestCacheFailuresRestoreEverything(t *testing.T) {
 	// Coupé, mais root ne retire pas la zone : le vhost du cache est remis, la zone est restée.
 	b.run.refuse = zonesFail
 	b.run.Reset()
-	if err := b.mod.Save(ctx, adminRef, id, disabled); err == nil {
+	if err := b.svc.Save(ctx, id, "admin", disabled); err == nil {
 		t.Fatal("zone non retirée : cache annoncé coupé")
 	}
 	if got := b.commands(); got != vhostCmds+" | "+zonesCmd+" | "+vhostCmds {
@@ -782,7 +781,7 @@ func TestCacheFailuresRestoreEverything(t *testing.T) {
 	b.run.refuse = nil
 	b.exec(`CREATE TRIGGER refuse BEFORE UPDATE ON w3panel_site_proxy BEGIN SELECT RAISE(ABORT, 'base'); END`)
 	b.run.Reset()
-	if err := b.mod.Save(ctx, adminRef, id, disabled); err == nil {
+	if err := b.svc.Save(ctx, id, "admin", disabled); err == nil {
 		t.Fatal("enregistrement impossible accepté")
 	}
 	if got := b.commands(); got != vhostCmds+" | "+zoneCmds+" | "+zoneCmds+" | "+vhostCmds {
@@ -800,7 +799,7 @@ func TestCacheFailuresRestoreEverything(t *testing.T) {
 	sized.Cache.SizeMiB = 512
 	b.run.refuse = nginxRefuses
 	b.run.Reset()
-	if err := b.mod.Save(ctx, adminRef, id, sized); codeOf(err) != proxyconf.CodeVhostFailed {
+	if err := b.svc.Save(ctx, id, "admin", sized); codeOf(err) != proxyconf.CodeVhostFailed {
 		t.Fatalf("taille changée, refus de nginx : %v", err)
 	}
 	if got := b.zonesSent(); len(got) != 2 || got[0] != "exwww01 - 512 - proxy\n" || got[1] != "exwww01 - 256 - proxy\n" {
@@ -814,7 +813,7 @@ func TestCacheFailuresRestoreEverything(t *testing.T) {
 }
 
 // Un site rendu (décoché dans la page Modules) perd sa zone et ce qu'elle garde : le reverse
-// proxy simple n'a pas de cache. Un autre proxy avancé garde la sienne. Repris, le site repart
+// proxy simple n'a pas de cache. Un autre reverse proxy configuré garde la sienne. Repris, le site repart
 // d'un document neuf, sans cache.
 func TestCacheLeavesWithTheSite(t *testing.T) {
 	b, id, admin := cacheBench(t)
@@ -823,7 +822,7 @@ func TestCacheLeavesWithTheSite(t *testing.T) {
 	for _, site := range []int64{id, shop} {
 		c := mustLoad(t, b, site).Config.Clone()
 		c.Cache = &proxyconf.Cache{Enabled: true, Rules: []proxyconf.CacheRule{{Path: "/", Duration: 300}}, Cookies: proxyconf.DefaultSessionCookies, Stale: true, SizeMiB: 32}
-		if err := b.mod.Save(ctx, adminRef, site, c); err != nil {
+		if err := b.svc.Save(ctx, site, "admin", c); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -833,7 +832,7 @@ func TestCacheLeavesWithTheSite(t *testing.T) {
 	b.run.Reset()
 	resized := mustLoad(t, b, id).Config.Clone()
 	resized.Cache.SizeMiB = 48
-	if err := b.mod.Save(ctx, adminRef, id, resized); err != nil {
+	if err := b.svc.Save(ctx, id, "admin", resized); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.zonesSent(); len(got) != 1 || got[0] != "exshop01 - 32 - proxy\nexwww01 - 48 - proxy\n" {
@@ -842,7 +841,7 @@ func TestCacheLeavesWithTheSite(t *testing.T) {
 
 	// Rendu : vhost simple d'abord, puis la zone retirée ; celle de l'autre site reste.
 	b.run.Reset()
-	if err := b.mod.ReleaseSite(ctx, id); err != nil {
+	if err := b.svc.Reset(ctx, id); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.commands(); got != vhostCmds+" | "+zoneCmds {
@@ -857,7 +856,7 @@ func TestCacheLeavesWithTheSite(t *testing.T) {
 	if found, size := b.zone(shop); !found || size != 32 {
 		t.Errorf("autre site : ligne de la zone %v, %d", found, size)
 	}
-	if st := b.state(id); st.held || strings.Contains(st.file, "proxy_cache") || strings.Contains(st.template, vhost.ProxyCacheZoneToken) {
+	if st := b.state(id); st.configured || strings.Contains(st.file, "proxy_cache") || strings.Contains(st.template, vhost.ProxyCacheZoneToken) {
 		t.Errorf("site rendu : cache dans le vhost simple\n%s", st.file)
 	}
 	// Plus rien à vider pour lui.
@@ -868,13 +867,13 @@ func TestCacheLeavesWithTheSite(t *testing.T) {
 	// Repris : le module repart de l'adresse du site (document neuf, l'ancien effacé au retour) ;
 	// le cache n'est pas repris, aucune zone n'est déclarée.
 	b.run.Reset()
-	if err := b.mod.TakeSite(ctx, id, false); err != nil {
+	if err := b.svc.Generate(ctx, id, "", false); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.commands(); got != vhostCmds {
 		t.Errorf("site repris : commandes %q", got)
 	}
-	if st := b.state(id); !st.held || strings.Contains(st.file, "proxy_cache") || st.previous != "" {
+	if st := b.state(id); !st.configured || strings.Contains(st.file, "proxy_cache") || st.previous != "" {
 		t.Errorf("site repris : cache dans le vhost, ou ancien document gardé\n%s", st.previous)
 	}
 	if found, _ := b.zone(id); found || mustLoad(t, b, id).Config.Cache != nil {
@@ -884,7 +883,7 @@ func TestCacheLeavesWithTheSite(t *testing.T) {
 	c := mustLoad(t, b, id).Config.Clone()
 	c.Rules[0].Preset = proxyconf.PresetHTTP
 	c.Cache = &proxyconf.Cache{Enabled: true, Rules: []proxyconf.CacheRule{{Path: "/", Duration: 300}}, Cookies: proxyconf.DefaultSessionCookies, Stale: true}
-	if err := b.mod.Save(ctx, adminRef, id, c); err != nil {
+	if err := b.svc.Save(ctx, id, "admin", c); err != nil {
 		t.Fatal(err)
 	}
 	if found, _ := b.zone(id); !found {
@@ -901,8 +900,8 @@ func TestCacheLeavesWithTheSite(t *testing.T) {
 }
 
 // purgeByCore : purge demandée au cœur, sans passer par l'onglet.
-func purgeByCore(b *bench, id int64, address string) error {
-	_, _, err := b.mod.host.Purge(context.Background(), id, address)
+func purgeByCore(b *proxyBench, id int64, address string) error {
+	_, _, err := b.svc.Purge(context.Background(), id, address)
 	return err
 }
 
@@ -924,7 +923,7 @@ func TestCacheStatusInThePage(t *testing.T) {
 	b.grant(id)
 	share := func(page, state string) string {
 		t.Helper()
-		i := strings.Index(page, `data-advproxy-cache-state="`+state+`"`)
+		i := strings.Index(page, `data-rproxy-cache-state="`+state+`"`)
 		if i < 0 {
 			t.Fatalf("état %s absent de la page", state)
 		}
@@ -943,7 +942,7 @@ func TestCacheStatusInThePage(t *testing.T) {
 
 	// Cache coupé : pas de carte, et le journal n'est pas lu.
 	b.run.Reset()
-	if _, page := b.get(admin, cacheTab); strings.Contains(page, "data-advproxy-cache-status") {
+	if _, page := b.get(admin, cacheTab); strings.Contains(page, "data-rproxy-cache-status") {
 		t.Error("cache coupé : répartition montrée")
 	}
 	for _, c := range b.run.Snapshot() {
@@ -957,29 +956,29 @@ func TestCacheStatusInThePage(t *testing.T) {
 	b.saved("règle", code, body, cacheSite, "cache")
 	for _, who := range []string{"admin", "client"} {
 		_, page := b.get(b.login(who), cacheTab)
-		if strings.Contains(page, "data-advproxy-log-unread") || strings.Contains(page, "data-advproxy-cache-no-stats") || !strings.Contains(page, "10 requests handled by the cache out of 12") {
+		if strings.Contains(page, "data-rproxy-log-unread") || strings.Contains(page, "data-rproxy-cache-no-stats") || !strings.Contains(page, "10 requests handled by the cache out of 12") {
 			t.Errorf("%s : répartition absente ou journal illisible", who)
 		}
 		for state, want := range map[string][2]string{"HIT": {"6", "60 %"}, "MISS": {"2", "20 %"}, "BYPASS": {"1", "10 %"}, "EXPIRED": {"0", "0 %"}, "STALE": {"1", "10 %"}} {
 			row := share(page, state)
-			if !strings.Contains(row, "data-advproxy-cache-count>"+want[0]+"<") || !strings.Contains(row, "data-advproxy-cache-percent>"+want[1]+"<") {
+			if !strings.Contains(row, "data-rproxy-cache-count>"+want[0]+"<") || !strings.Contains(row, "data-rproxy-cache-percent>"+want[1]+"<") {
 				t.Errorf("%s, état %s : %s", who, state, row)
 			}
 		}
-		if strings.Contains(page, `data-advproxy-cache-state="OTHER"`) {
+		if strings.Contains(page, `data-rproxy-cache-state="OTHER"`) {
 			t.Errorf("%s : état « OTHER » montré sans requête", who)
 		}
 	}
 
 	// Aucune requête traitée par le cache dans les lignes lues : la carte le dit.
 	b.accessLog(cacheLine(time.Minute, "GET", "/", 200, "-"))
-	if _, page := b.get(admin, cacheTab); !strings.Contains(page, "data-advproxy-cache-no-stats") || strings.Contains(page, "data-advproxy-cache-state=") ||
+	if _, page := b.get(admin, cacheTab); !strings.Contains(page, "data-rproxy-cache-no-stats") || strings.Contains(page, "data-rproxy-cache-state=") ||
 		!strings.Contains(page, "0 requests handled by the cache out of 1") {
 		t.Error("aucune requête traitée : message absent")
 	}
 	// Journal illisible : la page s'affiche et le dit.
 	b.run.Responses = nil
-	if code, page := b.get(admin, cacheTab); code != 200 || !strings.Contains(page, "data-advproxy-log-unread") || strings.Contains(page, "data-advproxy-cache-read") {
+	if code, page := b.get(admin, cacheTab); code != 200 || !strings.Contains(page, "data-rproxy-log-unread") || strings.Contains(page, "data-rproxy-cache-read") {
 		t.Errorf("journal illisible : %d", code)
 	}
 }
@@ -989,8 +988,7 @@ func TestCacheStatusInThePage(t *testing.T) {
 // et sa règle n'écrivent rien dans le vhost, et l'onglet dit que la règle est sans effet. La
 // règle de routage passée en HTTP, le cache s'écrit.
 func TestCacheOnAConvertedSite(t *testing.T) {
-	b := setup(t)
-	b.fixedHost(fixedDNS)
+	b := proxySetup(t)
 	id := b.taken(cacheSite, "exwww01", "http://192.0.2.10:8080")
 	admin := b.login("admin")
 	if r := mustLoad(t, b, id).Config.Rules[0]; r.Preset != proxyconf.PresetWebSocket {
@@ -1000,7 +998,7 @@ func TestCacheOnAConvertedSite(t *testing.T) {
 	// Cache coupé : la règle est déjà signalée, avant l'activation.
 	code, body := b.send(admin, cacheSite, "cache", "/rule", cacheRule("", "/static", 3600))
 	b.saved("règle", code, body, cacheSite, "cache")
-	if _, page := b.get(admin, cacheTab); !strings.Contains(page, "data-advproxy-cache-inactive>") || !strings.Contains(page, "data-advproxy-cache-inactive-note") {
+	if _, page := b.get(admin, cacheTab); !strings.Contains(page, "data-rproxy-cache-inactive>") || !strings.Contains(page, "data-rproxy-cache-inactive-note") {
 		t.Error("cache coupé : règle sans effet non signalée")
 	}
 	b.enableCache(admin)
@@ -1017,7 +1015,7 @@ func TestCacheOnAConvertedSite(t *testing.T) {
 		t.Error("cache activé : zone absente")
 	}
 	_, page := b.get(admin, cacheTab)
-	for _, want := range []string{`data-advproxy-cache="on"`, "data-advproxy-cache-inactive>", "data-advproxy-cache-inactive-note", "data-advproxy-cache-streams", "/ (WebSocket)"} {
+	for _, want := range []string{`data-rproxy-cache="on"`, "data-rproxy-cache-inactive>", "data-rproxy-cache-inactive-note", "data-rproxy-cache-streams", "/ (WebSocket)"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("onglet, règle par défaut en WebSocket : %q absent", want)
 		}
@@ -1030,7 +1028,7 @@ func TestCacheOnAConvertedSite(t *testing.T) {
 	if strings.Count(st.file, "proxy_cache "+vhost.CacheZoneName("exwww01")+";") != 1 || !strings.Contains(st.file, "# Rule /static/img: group g1, cached 1h.") {
 		t.Errorf("règle de routage HTTP sous la règle de cache : une location gardée attendue\n%s", st.file)
 	}
-	if _, page = b.get(admin, cacheTab); strings.Contains(page, "data-advproxy-cache-inactive") || !strings.Contains(page, "data-advproxy-cache-streams") {
+	if _, page = b.get(admin, cacheTab); strings.Contains(page, "data-rproxy-cache-inactive") || !strings.Contains(page, "data-rproxy-cache-streams") {
 		t.Error("règle de cache qui garde quelque chose : encore signalée sans effet")
 	}
 
@@ -1041,7 +1039,7 @@ func TestCacheOnAConvertedSite(t *testing.T) {
 	if strings.Count(st.file, "proxy_cache "+vhost.CacheZoneName("exwww01")+";") != 2 || strings.Contains(st.file, "not cached") {
 		t.Errorf("règle par défaut en HTTP : deux locations gardées attendues\n%s", st.file)
 	}
-	if _, page = b.get(admin, cacheTab); strings.Contains(page, "data-advproxy-cache-inactive") || strings.Contains(page, "data-advproxy-cache-streams") {
+	if _, page = b.get(admin, cacheTab); strings.Contains(page, "data-rproxy-cache-inactive") || strings.Contains(page, "data-rproxy-cache-streams") {
 		t.Error("règle par défaut en HTTP : mention d'une règle sans effet ou jamais gardée")
 	}
 }

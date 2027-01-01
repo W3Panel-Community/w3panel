@@ -237,9 +237,9 @@ cd /home/exshop && wpanelctl db:export --databaseName=exshopdb --file=backups/ex
 | `site:git:commands` | root | `--domainName` (req.), `--set`, `--clear` | post-update commands (`--set`: read from standard input) |
 | `site:git:log` | root | `--domainName` (req.) | operation history |
 | `site:git:disconnect` | root | `--domainName` (req.), `--yes` | disconnects the repository (files kept) |
-| `site:advproxy:show` | root | `--domainName` (req.) | writes the document of an advanced proxy, as indented JSON |
+| `site:advproxy:show` | root | `--domainName` (req.) | writes the document of a configured reverse proxy, as indented JSON |
 | `site:advproxy:apply` | root | `--domainName` (req.) | reads a document on standard input and applies it (checks, `nginx -t`, reload; code 1 and nothing changed if it is refused) |
-| `site:advproxy:cache:purge` | root | `--domainName` (req.), `--address` | empties the cache of an advanced proxy, or removes one address from it (path, or full address of the site) |
+| `site:advproxy:cache:purge` | root | `--domainName` (req.), `--address` | empties the cache of a configured reverse proxy, or removes one address from it (path, or full address of the site) |
 
 A module command answers `Module "git" is disabled.` (code 1) as long as the module is disabled, and refuses a site for which it is not allowed (`cli.moduleRun`). How it works: `../modules/optional-modules.md`.
 

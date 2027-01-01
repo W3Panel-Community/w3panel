@@ -27,7 +27,7 @@ Ces règles sont écrites en tête de `internal/module/module.go` et vérifiées
 - **Un module compilé est toujours enregistré, mais n'agit que s'il est activé.** L'état est la clé `module.<nom>.enabled` de la table `config` (`"1"` : activé ; absente : désactivé). Chaque page, route d'API et commande passe par une garde qui relit cet état à chaque appel, sans redémarrage. Désactivé, le module ne lance rien et ne touche à aucune table ; ses données restent.
 - **Un module à onglet de site est permis site par site.** Il n'est utilisable sur un site que s'il est activé **et** coché pour ce site (table `w3panel_module_site`). Sans case, il répond comme désactivé (404) pour tout le monde, administrateur compris. Aucun site existant n'est coché par défaut.
 - **Un module peut être permis d'office sur les nouveaux sites** (G-477, interrupteur « Enable on new sites », coupé par défaut, clé `module.<nom>.new_sites`). Il est alors coché à la création d'un site, par le panneau, `wpanelctl`, l'API ou un module externe, s'il est activé et s'il a un onglet pour ce type. Jamais sur un reverse proxy ni sur une copie de Staging. Les sites existants ne changent pas. Au mieux : un échec laisse la case vide et s'inscrit au journal.
-- **Un module de la liste `proxyModules` tient le vhost des proxys inverses cochés pour lui** (G-480, `advproxy` seul). La case et le vhost changent ensemble : cocher confie le vhost au module, décocher le rend au cœur. Un tel module n'est jamais permis d'office sur les nouveaux sites et ne se désactive pas tant qu'il tient un site. Voir [doc_advanced-proxy.md](doc_advanced-proxy.md).
+- **Un module de la liste `proxyModules` reçoit les opérations du cœur sur les proxys inverses** (G-480, `advproxy` seul) : lire une configuration, la remplacer, vider le cache. Les onglets, la création et le vhost sont au cœur (G-489). Voir [doc_advanced-proxy.md](doc_advanced-proxy.md).
 
 ## 2. Le contrat : internal/module
 
@@ -70,7 +70,7 @@ Le cœur détecte chaque capacité par une assertion de type.
 | `RootModule` | `RootOps() map[string]RootOp` | opérations de `w3panel-root module <nom> <op>` |
 | `EndpointModule` | `Endpoint(h EndpointHost) http.Handler` | adresse publique `/<nom>` hors session ; réservée aux noms de la liste fermée `endpointModules` (aujourd'hui `mcp` seul) |
 | `StagingModule` | `RegisterStaging(h StagingHost)` | reçoit les opérations de Staging du cœur, avant `RegisterPanel` ; réservée aux noms de la liste fermée `stagingModules` (`staging` seul) |
-| `ProxyModule` | `RegisterProxy(h ProxyHost)`, `NewSiteCard() NewSiteCard`, `TakeSite(ctx, siteID, fresh) error`, `ReleaseSite(ctx, siteID) error` | écrit le vhost des proxys inverses cochés pour lui ; carte de « Créer un site » ; réservée aux noms de la liste fermée `proxyModules` (`advproxy` seul) |
+| `ProxyModule` | `RegisterProxy(h ProxyHost)` | reçoit les opérations du cœur sur les proxys inverses ; réservée aux noms de la liste fermée `proxyModules` (`advproxy` seul) |
 
 ### Ce que le cœur prête au module
 
@@ -82,7 +82,7 @@ Le cœur détecte chaque capacité par une assertion de type.
 | `RootHost` | opération root | `SiteAccount(nom)` : compte d'un site relu par root dans `/etc/passwd` et `/etc/group` (groupe `w3panel-sites`, jamais un compte du système) ; mis en œuvre par `rootop.Host.SiteAccount` (`internal/rootop/account.go`) |
 | `EndpointHost` | point d'entrée public | `DB`, `Access` (compte, site, accès, activation relus à chaque appel), `Audit`, `ClientIP`, `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `Settings` |
 | `StagingHost` | module Staging (`internal/module/staging.go`, mis en œuvre par `internal/sitestaging`) | `Plan`, `Create`, `Refresh`, `Interrupted`, `Recover`, `Access`, `Go`, `Connections`, `NewPassword` |
-| `ProxyHost` | module Advanced Proxy (`internal/module/proxy.go`, mis en œuvre par `internal/siteproxy`) | `Read` (`proxyconf.Proxy` : état, configuration, domaines servis), `Save`, `Generate`, `Reset`, `Purge`, `AccessLog`, `CacheDefaultMiB` ; le document, son contrôle, le vhost et la zone de cache sont au cœur |
+| `ProxyHost` | module Advanced Proxy (`internal/module/proxy.go`, mis en œuvre par `internal/siteproxy`) | `Read` (`proxyconf.Proxy` : état, configuration, domaines servis), `Save`, `Purge` ; le document, son contrôle, le vhost et la zone de cache sont au cœur |
 
 Types d'échange : `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Erreurs typées : `Error` (API : `Status`, `Code`, `Message`), `ActionError` et `FileError` (point d'entrée, codes `Action…` et `File…`). Les interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` et `SiteSettings` sont mises en œuvre par le panneau dans `internal/panel/modulefiles.go`, `modulesite.go` et `modulesettings.go`. Constante utile : `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, valeur de `IPAddressDeny=` pour les unités lancées sous un compte de site.
 

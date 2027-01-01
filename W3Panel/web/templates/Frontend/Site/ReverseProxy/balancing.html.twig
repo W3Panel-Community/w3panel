@@ -1,29 +1,29 @@
 {% extends 'Layout/site.html.twig' %}
 {% block pageTitle %}{{ t("Load Balancing") }}{% endblock %}
-{% block siteTab %}advproxy-balancing{% endblock %}
+{% block siteTab %}rproxy-balancing{% endblock %}
 {% block siteBody %}
-{#- Onglet Load Balancing d'un proxy avancé (module Advanced Proxy, todo_advanced-proxy.md, lot P2,
-    G-482) : une carte par groupe (méthode, backends, état observé de chacun), puis le formulaire
+{#- Onglet Load Balancing d'un reverse proxy (todo_advanced-proxy.md, G-482 ; au cœur depuis
+    G-489) : une carte par groupe (méthode, backends, état observé de chacun), puis le formulaire
     d'un backend et celui d'un groupe (ajout, ou modification ouverte par « ?backend= » et
     « ?edit= »). L'état vient du journal d'accès : W3Panel observe les requêtes réelles, nginx
     écarte les backends. Un Client lit. Adresses en dir="ltr". -#}
 {% from 'UI/ui.html.twig' import icon %}
-<div class="space-y-6" data-advproxy="balancing">
-{% if not canEdit %}<div class="alert alert-info" role="status" data-advproxy-read-only>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Only administrators and site managers can change an advanced proxy.") }}</div></div>{% endif %}
-{% if failure %}<div class="alert alert-danger" role="alert" data-advproxy-failure>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div class="break-words">{{ failure }}</div></div>{% endif %}
+<div class="space-y-6" data-rproxy="balancing">
+{% include "Frontend/Site/ReverseProxy/notice.html.twig" %}
+{% if failure %}<div class="alert alert-danger" role="alert" data-rproxy-failure>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div class="break-words">{{ failure }}</div></div>{% endif %}
 <div class="space-y-1.5 text-sm text-gray-600 dark:text-gray-400">
   <p>{{ t("A group gathers the backends that provide the same service. The routing rules send the requests to a group.") }}</p>
   <p>{{ t("nginx sets a backend aside for %seconds% seconds after %failures% failed requests within %seconds% seconds, then tries it again. A failed request goes once to another backend of the group; a request that changes data (POST) is not replayed once it has been sent to a backend.", {'%seconds%': failTimeout, '%failures%': maxFails}) }}</p>
-  <p data-advproxy-observed>{{ t("The state of a backend is observed by W3Panel on the real requests of the access log (last %lines% lines, last %minutes% minutes): no request is sent to the backends, and nginx is the one that sets a backend aside. A backend without recent request shows No traffic.", {'%lines%': statusLines, '%minutes%': statusMinutes}) }}</p>
-  {% if logUnread %}<p class="text-amber-700 dark:text-amber-400" data-advproxy-log-unread>{{ t("The access log of the site could not be read: the state of the backends is not known.") }}</p>{% endif %}
+  <p data-rproxy-observed>{{ t("The state of a backend is observed by W3Panel on the real requests of the access log (last %lines% lines, last %minutes% minutes): no request is sent to the backends, and nginx is the one that sets a backend aside. A backend without recent request shows No traffic.", {'%lines%': statusLines, '%minutes%': statusMinutes}) }}</p>
+  {% if logUnread %}<p class="text-amber-700 dark:text-amber-400" data-rproxy-log-unread>{{ t("The access log of the site could not be read: the state of the backends is not known.") }}</p>{% endif %}
 </div>
 {% for group in groups %}
-<section class="card overflow-hidden" data-advproxy-group="{{ group.id }}">
+<section class="card overflow-hidden" data-rproxy-group="{{ group.id }}">
   <div class="card-header">
     <h2 class="card-title">{{ group.name }}</h2>
     {% if canEdit %}
     <span class="flex items-center gap-1">
-      <a class="icon-btn" href="{{ group.editUrl }}" title="{{ t("Edit") }}" aria-label="{{ t("Edit") }}" data-advproxy-edit>{{ icon('pencil') }}</a>
+      <a class="icon-btn" href="{{ group.editUrl }}" title="{{ t("Edit") }}" aria-label="{{ t("Edit") }}" data-rproxy-edit>{{ icon('pencil') }}</a>
       {% if not group.used %}
       <form method="post" action="{{ balancingUrl }}/delete" class="contents">
         <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
@@ -37,36 +37,36 @@
   </div>
   <dl class="grid gap-x-6 gap-y-2 border-b border-gray-200 px-5 py-3 text-sm sm:grid-cols-3 dark:border-gray-800">
     <div class="flex gap-2"><dt class="text-gray-500 dark:text-gray-400">{{ t("Protocol") }}</dt><dd class="font-medium uppercase">{{ group.scheme }}</dd></div>
-    <div class="flex gap-2"><dt class="text-gray-500 dark:text-gray-400">{{ t("Method") }}</dt><dd class="font-medium" data-advproxy-method>{{ group.method }}</dd></div>
-    <div class="flex gap-2"><dt class="text-gray-500 dark:text-gray-400">{{ t("Routing rules") }}</dt><dd class="font-medium" data-advproxy-group-rules>{{ group.rules }}</dd></div>
+    <div class="flex gap-2"><dt class="text-gray-500 dark:text-gray-400">{{ t("Method") }}</dt><dd class="font-medium" data-rproxy-method>{{ group.method }}</dd></div>
+    <div class="flex gap-2"><dt class="text-gray-500 dark:text-gray-400">{{ t("Routing rules") }}</dt><dd class="font-medium" data-rproxy-group-rules>{{ group.rules }}</dd></div>
   </dl>
   {% if group.unavailableRecent %}
   <div class="border-b border-gray-200 px-5 py-3 dark:border-gray-800">
-    <div class="alert alert-danger" role="alert" data-advproxy-unavailable>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("nginx found no available backend in this group for %count% recent requests (last one: %age%): every backend was set aside or at its connection limit. The visitors received an error 502.", {'%count%': group.unavailable, '%age%': group.lastUnavailable}) }}</div></div>
+    <div class="alert alert-danger" role="alert" data-rproxy-unavailable>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("nginx found no available backend in this group for %count% recent requests (last one: %age%): every backend was set aside or at its connection limit. The visitors received an error 502.", {'%count%': group.unavailable, '%age%': group.lastUnavailable}) }}</div></div>
   </div>
   {% endif %}
-  <div class="overflow-x-auto">
+  <div class="relative overflow-x-auto">
     <table class="table-modern">
       <thead><tr><th scope="col">{{ t("Backend") }}</th><th scope="col">{{ t("Weight") }}</th><th scope="col">{{ t("Role") }}</th><th scope="col">{{ t("Observed state") }}</th>{% if canEdit %}<th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th>{% endif %}</tr></thead>
       <tbody>
       {% for backend in group.backends %}
-        <tr data-advproxy-backend="{{ backend.address }}">
+        <tr data-rproxy-backend="{{ backend.address }}">
           <td>
             <code class="font-mono text-xs" dir="ltr">{{ backend.address }}</code>{% if backend.byName %} <span class="text-gray-500 dark:text-gray-400">({{ t("name resolved at each request") }})</span>{% endif %}
-            {% if backend.maxConns %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-advproxy-max-conns>{{ t("Connection limit: %count%", {'%count%': backend.maxConns}) }}</p>{% endif %}
+            {% if backend.maxConns %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-rproxy-max-conns>{{ t("Connection limit: %count%", {'%count%': backend.maxConns}) }}</p>{% endif %}
           </td>
           <td>{{ backend.weight }}</td>
           <td>{{ backend.role }}</td>
-          <td data-advproxy-state="{{ backend.state }}">
+          <td data-rproxy-state="{{ backend.state }}">
             <span class="badge {{ backend.stateBadge }}">{{ backend.stateLabel }}</span>
-            {% if backend.state == 'unobserved' %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("A backend given by a name is not observed: the access log holds the address reached, not the name.") }}</p>{% endif %}
+            {% if simple %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-rproxy-not-yet>{{ t("Observed once a setting has been saved in one of the three tabs.") }}</p>{% elif backend.state == 'unobserved' %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("A backend given by a name is not observed: the access log holds the address reached, not the name.") }}</p>{% endif %}
             {% if backend.hasLastOK %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("Last answer: %age%", {'%age%': backend.lastOK}) }}{% if backend.hasMean %} · {{ t("average response time: %ms% ms", {'%ms%': backend.mean}) }}{% endif %}</p>{% endif %}
-            {% if backend.hasFailures %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-advproxy-failures>{{ t("Failures: %failures% of %attempts% attempts (last attempt: %age%)", {'%failures%': backend.failures, '%attempts%': backend.attempts, '%age%': backend.last}) }}</p>{% endif %}
+            {% if backend.hasFailures %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-rproxy-failures>{{ t("Failures: %failures% of %attempts% attempts (last attempt: %age%)", {'%failures%': backend.failures, '%attempts%': backend.attempts, '%age%': backend.last}) }}</p>{% endif %}
           </td>
           {% if canEdit %}
           <td>
             <span class="flex items-center justify-end gap-1">
-              <a class="icon-btn" href="{{ backend.editUrl }}" title="{{ t("Edit") }}" aria-label="{{ t("Edit") }}" data-advproxy-edit-backend>{{ icon('pencil') }}</a>
+              <a class="icon-btn" href="{{ backend.editUrl }}" title="{{ t("Edit") }}" aria-label="{{ t("Edit") }}" data-rproxy-edit-backend>{{ icon('pencil') }}</a>
               {% if not group.single %}
               <form method="post" action="{{ balancingUrl }}/backend/delete" class="contents">
                 <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
@@ -86,26 +86,26 @@
   </div>
   {% if canEdit and not group.full %}
   <div class="flex justify-end border-t border-gray-200 px-5 py-3 dark:border-gray-800">
-    <a class="btn btn-secondary" href="{{ group.addUrl }}" data-advproxy-add-backend>{{ icon('plus', 'size-4') }}{{ t("Add a backend") }}</a>
+    <a class="btn btn-secondary" href="{{ group.addUrl }}" data-rproxy-add-backend>{{ icon('plus', 'size-4') }}{{ t("Add a backend") }}</a>
   </div>
   {% endif %}
 </section>
 {% endfor %}
 
 {% if canEdit %}
-<section class="card form-modern" id="backend-form" data-advproxy-backend-form="{% if backendForm.editing %}edit{% else %}add{% endif %}">
+<section class="card form-modern" id="backend-form" data-rproxy-backend-form="{% if backendForm.editing %}edit{% else %}add{% endif %}">
   <div class="card-header"><h2 class="card-title">{% if backendForm.editing %}{{ t("Change the backend") }}{% else %}{{ t("Add a backend") }}{% endif %}</h2></div>
   <form method="post" action="{{ balancingUrl }}/backend" data-submit-progress="{{ t("Saving") }}">
     <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
     <input type="hidden" name="key" value="{{ backendForm.key }}">
     <div class="card-body grid gap-5 sm:grid-cols-2">
       <div>
-        <label class="required" for="advproxy_backend_group">{{ t("Group") }}</label>
+        <label class="required" for="rproxy_backend_group">{{ t("Group") }}</label>
         {% if backendForm.editing %}
         <input type="hidden" name="group" value="{{ backendForm.group }}">
-        <input type="text" id="advproxy_backend_group" value="{{ backendForm.groupName }}" disabled>
+        <input type="text" id="rproxy_backend_group" value="{{ backendForm.groupName }}" disabled>
         {% else %}
-        <select id="advproxy_backend_group" name="group">
+        <select id="rproxy_backend_group" name="group">
           {% for g in backendForm.groups %}<option value="{{ g.value }}"{% if g.selected %} selected{% endif %}>{{ g.label }}</option>{% endfor %}
         </select>
         {% endif %}
@@ -113,67 +113,67 @@
       </div>
       <div class="grid grid-cols-[1fr_7rem] gap-3">
         <div>
-          <label class="required" for="advproxy_backend_host">{{ t("Backend address") }}</label>
-          <input type="text" id="advproxy_backend_host" name="host" value="{{ backendForm.host }}" class="font-mono" dir="ltr" required maxlength="253" placeholder="10.0.0.6" autocomplete="off" spellcheck="false">
+          <label class="required" for="rproxy_backend_host">{{ t("Backend address") }}</label>
+          <input type="text" id="rproxy_backend_host" name="host" value="{{ backendForm.host }}" class="font-mono" dir="ltr" required maxlength="253" placeholder="10.0.0.6" autocomplete="off" spellcheck="false">
         </div>
         <div>
-          <label class="required" for="advproxy_backend_port">{{ t("Port") }}</label>
-          <input type="number" id="advproxy_backend_port" name="port" value="{{ backendForm.port }}" class="font-mono" dir="ltr" required min="1" max="65535" placeholder="8080">
+          <label class="required" for="rproxy_backend_port">{{ t("Port") }}</label>
+          <input type="number" id="rproxy_backend_port" name="port" value="{{ backendForm.port }}" class="font-mono" dir="ltr" required min="1" max="65535" placeholder="8080">
         </div>
         <p class="col-span-2 text-sm text-gray-500 dark:text-gray-400">{{ t("An IP address. A host name is allowed only in a group of a single backend without connection limit: it is then resolved at each request.") }}</p>
       </div>
       <div>
-        <label for="advproxy_backend_weight">{{ t("Weight") }}</label>
-        <input type="number" id="advproxy_backend_weight" name="weight" value="{{ backendForm.weight }}" class="sm:w-32" dir="ltr" min="1" max="{{ maxWeight }}" placeholder="1">
+        <label for="rproxy_backend_weight">{{ t("Weight") }}</label>
+        <input type="number" id="rproxy_backend_weight" name="weight" value="{{ backendForm.weight }}" class="sm:w-32" dir="ltr" min="1" max="{{ maxWeight }}" placeholder="1">
         <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("From 1 to %limit%. A backend of weight 3 receives three times the requests of a backend of weight 1.", {'%limit%': maxWeight}) }}</p>
       </div>
       <div>
-        <label for="advproxy_backend_role">{{ t("Role") }}</label>
-        <select id="advproxy_backend_role" name="role">
+        <label for="rproxy_backend_role">{{ t("Role") }}</label>
+        <select id="rproxy_backend_role" name="role">
           {% for c in backendForm.roles %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
         </select>
         <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Active: receives requests. Backup: receives requests only when no active backend answers. Disabled: receives nothing, for a maintenance, and keeps its line.") }}</p>
       </div>
-      <details class="sm:col-span-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-advproxy-advanced{% if backendForm.advanced %} open{% endif %}>
+      <details class="sm:col-span-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-rproxy-advanced{% if backendForm.advanced %} open{% endif %}>
         <summary class="cursor-pointer text-sm font-medium text-gray-900 dark:text-white">{{ t("Advanced") }}</summary>
         <div class="mt-4">
-          <label for="advproxy_backend_max_conns">{{ t("Connection limit") }}</label>
-          <input type="number" id="advproxy_backend_max_conns" name="max_conns" value="{{ backendForm.maxConns }}" class="sm:w-40" dir="ltr" min="1" max="{{ maxConnections }}">
+          <label for="rproxy_backend_max_conns">{{ t("Connection limit") }}</label>
+          <input type="number" id="rproxy_backend_max_conns" name="max_conns" value="{{ backendForm.maxConns }}" class="sm:w-40" dir="ltr" min="1" max="{{ maxConnections }}">
           <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Simultaneous connections allowed to this backend, to protect a fragile server. Empty: no limit. When every backend of the group is at its limit, the visitor receives an error 502.") }}</p>
         </div>
       </details>
     </div>
     <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
       {% if backendForm.editing %}<a class="btn btn-secondary" href="{{ balancingUrl }}">{{ t("Cancel") }}</a>{% endif %}
-      <button type="submit" class="btn btn-blue" data-advproxy-save-backend>{% if backendForm.editing %}{{ t("Save") }}{% else %}{{ icon('plus', 'size-4') }}{{ t("Add the backend") }}{% endif %}</button>
+      <button type="submit" class="btn btn-primary" data-rproxy-save-backend>{% if backendForm.editing %}{{ t("Save") }}{% else %}{{ icon('plus', 'size-4') }}{{ t("Add the backend") }}{% endif %}</button>
     </div>
   </form>
 </section>
 
-<section class="card form-modern" id="group-form" data-advproxy-group-form="{% if groupForm.editing %}edit{% else %}add{% endif %}">
+<section class="card form-modern" id="group-form" data-rproxy-group-form="{% if groupForm.editing %}edit{% else %}add{% endif %}">
   <div class="card-header"><h2 class="card-title">{% if groupForm.editing %}{{ t("Change the group") }}{% else %}{{ t("Add a group") }}{% endif %}</h2></div>
   {% if groupsFull and not groupForm.editing %}
-  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400" data-advproxy-groups-full>{{ t("A proxy has at most %limit% groups.", {'%limit%': maxGroups}) }}</p></div>
+  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400" data-rproxy-groups-full>{{ t("A proxy has at most %limit% groups.", {'%limit%': maxGroups}) }}</p></div>
   {% else %}
   <form method="post" action="{{ balancingUrl }}" data-submit-progress="{{ t("Saving") }}">
     <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
     <input type="hidden" name="id" value="{{ groupForm.id }}">
     <div class="card-body grid gap-5 sm:grid-cols-2">
       <div>
-        <label class="required" for="advproxy_group_name">{{ t("Name") }}</label>
-        <input type="text" id="advproxy_group_name" name="name" value="{{ groupForm.name }}" required maxlength="40" placeholder="API" autocomplete="off">
+        <label class="required" for="rproxy_group_name">{{ t("Name") }}</label>
+        <input type="text" id="rproxy_group_name" name="name" value="{{ groupForm.name }}" required maxlength="40" placeholder="API" autocomplete="off">
         <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Shown in the rules. Letters, digits, spaces, dots, dashes and underscores.") }}</p>
       </div>
       <div>
-        <label class="required" for="advproxy_group_scheme">{{ t("Protocol") }}</label>
-        <select id="advproxy_group_scheme" name="scheme">
+        <label class="required" for="rproxy_group_scheme">{{ t("Protocol") }}</label>
+        <select id="rproxy_group_scheme" name="scheme">
           {% for c in groupForm.schemes %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
         </select>
         <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Protocol spoken to the backends. A gRPC rule uses gRPC over it, encrypted with HTTPS.") }}</p>
       </div>
       <div class="sm:col-span-2">
-        <label class="required" for="advproxy_group_method">{{ t("Method") }}</label>
-        <select id="advproxy_group_method" name="method" class="sm:w-96">
+        <label class="required" for="rproxy_group_method">{{ t("Method") }}</label>
+        <select id="rproxy_group_method" name="method" class="sm:w-96">
           {% for c in groupForm.methods %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
         </select>
         <ul class="mt-1.5 space-y-0.5 text-sm text-gray-500 dark:text-gray-400">
@@ -183,12 +183,12 @@
       {% if not groupForm.editing %}
       <div class="grid grid-cols-[1fr_7rem] gap-3 sm:col-span-2 sm:max-w-xl">
         <div>
-          <label class="required" for="advproxy_group_host">{{ t("Address of the first backend") }}</label>
-          <input type="text" id="advproxy_group_host" name="host" value="{{ groupForm.host }}" class="font-mono" dir="ltr" required maxlength="253" placeholder="10.0.0.5" autocomplete="off" spellcheck="false">
+          <label class="required" for="rproxy_group_host">{{ t("Address of the first backend") }}</label>
+          <input type="text" id="rproxy_group_host" name="host" value="{{ groupForm.host }}" class="font-mono" dir="ltr" required maxlength="253" placeholder="10.0.0.5" autocomplete="off" spellcheck="false">
         </div>
         <div>
-          <label class="required" for="advproxy_group_port">{{ t("Port") }}</label>
-          <input type="number" id="advproxy_group_port" name="port" value="{{ groupForm.port }}" class="font-mono" dir="ltr" required min="1" max="65535" placeholder="8080">
+          <label class="required" for="rproxy_group_port">{{ t("Port") }}</label>
+          <input type="number" id="rproxy_group_port" name="port" value="{{ groupForm.port }}" class="font-mono" dir="ltr" required min="1" max="65535" placeholder="8080">
         </div>
         <p class="col-span-2 text-sm text-gray-500 dark:text-gray-400">{{ t("An IP address, or a host name. A host name is resolved at each request: the site keeps loading when the name cannot be found. The other backends are added once the group exists.") }}</p>
       </div>
@@ -196,7 +196,7 @@
     </div>
     <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
       {% if groupForm.editing %}<a class="btn btn-secondary" href="{{ balancingUrl }}">{{ t("Cancel") }}</a>{% endif %}
-      <button type="submit" class="btn btn-blue" data-advproxy-save>{% if groupForm.editing %}{{ t("Save") }}{% else %}{{ icon('plus', 'size-4') }}{{ t("Add the group") }}{% endif %}</button>
+      <button type="submit" class="btn btn-primary" data-rproxy-save>{% if groupForm.editing %}{{ t("Save") }}{% else %}{{ icon('plus', 'size-4') }}{{ t("Add the group") }}{% endif %}</button>
     </div>
   </form>
   {% endif %}

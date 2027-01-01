@@ -12,6 +12,7 @@ import (
 	"w3panel/internal/form"
 	"w3panel/internal/i18n"
 	"w3panel/internal/pagecache"
+	"w3panel/internal/proxyconf"
 	"w3panel/internal/secret"
 	"w3panel/internal/session"
 	"w3panel/internal/site"
@@ -170,10 +171,10 @@ func (p *Panel) settingsForms(r *http.Request, s *site.Site) (map[string]any, er
 		data["pythonSettingsForm"] = f
 		data["appInfo"] = appView(s, py)
 	case site.TypeReverseProxy:
-		// Vhost tenu par un module (G-480) : l'adresse ne se règle plus ici, la carte y renvoie.
-		if owner := p.vhostOwner(r, s); owner != "" {
-			href, label := p.vhostOwnerLink(r, s, owner)
-			data["reverseProxyModule"] = map[string]any{"href": href, "label": label}
+		// Plusieurs backends (décision D3, G-489) : ils se règlent dans l'onglet Load Balancing, la
+		// carte y renvoie.
+		if !p.proxyAddressInSettings(r, s) {
+			data["proxyBalancingUrl"] = proxyTabURL(s.DomainName, "balancing")
 			break
 		}
 		f := form.New("site_reverse_proxy_settings", action)
@@ -260,7 +261,7 @@ func (p *Panel) cipher() *secret.Cipher {
 
 // siteOperations renvoie le service des opérations sur les sites (vhost, PHP, permissions).
 func (p *Panel) siteOperations() *siteops.Ops {
-	ops := &siteops.Ops{DB: p.DB, Run: p.System, VhostDir: p.VhostDir, PHPRoot: p.PHPDir, Now: p.Now, Cipher: p.cipher(),
+	ops := &siteops.Ops{DB: p.DB, Run: p.System, VhostDir: p.VhostDir, PHPRoot: p.PHPDir, Now: p.Now, Cipher: p.cipher(), Resolvers: p.Resolvers,
 		OnDelete: []siteops.DeleteHook{p.acmeDNSService().SiteDeleted}} // G-202
 	// Cache de pages : zone retirée avec le site (todo_cache-nginx.md).
 	ops.OnDelete = append(ops.OnDelete, (&pagecache.Service{Ops: ops}).SiteDeleted, sitestaging.SiteDeleted(p.DB))
@@ -389,7 +390,13 @@ func (p *Panel) saveReverseProxy(w http.ResponseWriter, r *http.Request, s *site
 		fd.Errors = append(fd.Errors, msg)
 		return false
 	}
-	if err := p.siteOperations().UpdateReverseProxyURL(r.Context(), s, fd.Value); err != nil {
+	err := p.siteProxyService().SetAddress(context.WithoutCancel(r.Context()), s.ID, CurrentUser(r.Context()).UserName, fd.Value)
+	var refused *proxyconf.Error
+	if errors.As(err, &refused) {
+		fd.Errors = append(fd.Errors, refused.Text(p.translator(r)))
+		return false
+	}
+	if err != nil {
 		p.actionFailed(r, err)
 		return false
 	}

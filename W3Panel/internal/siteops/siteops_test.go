@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"w3panel/internal/module"
 	"w3panel/internal/phpfpm"
 	"w3panel/internal/site"
 	"w3panel/internal/store"
@@ -696,9 +695,9 @@ func TestApplyConfigModes(t *testing.T) {
 	}
 }
 
-// G-480 : le vhost d'un reverse proxy tenu par un module (site coché pour « advproxy ») ne se
-// modifie plus à la main et son adresse ne se règle plus : refus avant toute commande, base
-// inchangée. Le même site, rendu au cœur, se règle de nouveau.
+// G-488 : le vhost d'un reverse proxy configuré ne se modifie plus à la main et son adresse ne se
+// règle plus par UpdateReverseProxyURL : refus avant toute commande, base inchangée. Le même site,
+// revenu au vhost simple, se règle de nouveau.
 func TestHeldVhostIsNotEditedByHand(t *testing.T) {
 	f := setup(t, false)
 	const held = "# tenu\nserver {\n  {{server_name}}\n  location / { proxy_pass http://192.0.2.10:8080; }\n}\n"
@@ -724,11 +723,7 @@ func TestHeldVhostIsNotEditedByHand(t *testing.T) {
 	if tplNow != held || urlNow != "http://192.0.2.10:8080" {
 		t.Fatalf("base modifiée : %q %q", tplNow, urlNow)
 	}
-	// La case d'un module ne tient pas le vhost : seule la configuration enregistrée compte.
 	if _, err := f.ops.DB.Exec(`DELETE FROM w3panel_site_proxy WHERE site_id = ?`, f.site.ID); err != nil {
-		t.Fatal(err)
-	}
-	if err := module.SetSiteAllowed(ctx, f.ops.DB, "advproxy", f.site.ID, true, f.ops.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ops.UpdateReverseProxyURL(ctx, f.site, "http://192.0.2.77:9000"); err != nil {

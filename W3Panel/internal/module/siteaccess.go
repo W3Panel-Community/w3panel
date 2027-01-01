@@ -156,8 +156,7 @@ func AllowNewSite(ctx context.Context, db *store.DB, reg *Registry, siteID int64
 	}
 	var errs []error
 	for _, m := range reg.All() {
-		// Jamais un module qui tient des vhosts (G-480) : sa case ne change qu'avec le vhost du site.
-		if !AppliesTo(m, siteType) || proxyModules[m.Name()] {
+		if !AppliesTo(m, siteType) {
 			continue
 		}
 		on, err := Enabled(ctx, db, m.Name())

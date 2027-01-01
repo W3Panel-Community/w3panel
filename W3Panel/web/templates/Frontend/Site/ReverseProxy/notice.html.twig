@@ -1,0 +1,5 @@
+{#- En tête des trois onglets d'un reverse proxy (G-489) : lecture seule pour un Client ; site à
+    l'état simple, dont le premier réglage fait écrire le vhost par W3Panel. -#}
+{% from 'UI/ui.html.twig' import icon %}
+{% if not canEdit %}<div class="alert alert-info" role="status" data-rproxy-read-only>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.") }}</div></div>
+{% elif simple %}<div class="alert alert-info" role="status" data-rproxy-simple>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.") }}</div></div>{% endif %}

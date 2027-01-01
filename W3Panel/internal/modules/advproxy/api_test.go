@@ -339,7 +339,7 @@ func TestAPICachePurge(t *testing.T) {
 
 // Critère du lot P4 : lire et écrire le document par wpanelctl. « show » rend un document que
 // « apply » relit tel quel ; un document refusé, ou refusé par nginx, ne change rien et se dit ;
-// les commandes ne valent que pour un site confié au module.
+// les commandes ne valent que pour un site configuré.
 func TestCommandsReadAndWriteTheDocument(t *testing.T) {
 	b, id, admin := cacheBench(t)
 	ctx := context.Background()
@@ -453,11 +453,11 @@ func TestCommandsReadAndWriteTheDocument(t *testing.T) {
 		t.Errorf("purge d'un autre nom : %d %q", code, out)
 	}
 
-	// Site qui n'est pas confié au module, site inconnu, module désactivé : rien n'est lu ni écrit.
+	// Site dont rien n'est configuré, site inconnu : rien n'est lu ni écrit.
 	for _, args := range [][]string{{"site:advproxy:show"}, {"site:advproxy:apply"}, {"site:advproxy:cache:purge"}} {
 		b.run.Reset()
-		if code, out := run(shown, append(args, "--domainName=plain.example.test")...); code != 1 || !strings.Contains(out, `Module "advproxy" is not enabled for the site plain.example.test`) || b.commands() != "" {
-			t.Errorf("%s, site non confié : %d %q", args[0], code, out)
+		if code, out := run(shown, append(args, "--domainName=plain.example.test")...); code != 1 || !strings.Contains(out, proxyconf.MsgNotConfigured) || b.commands() != "" {
+			t.Errorf("%s, site non configuré : %d %q", args[0], code, out)
 		}
 		if code, out := run(shown, append(args, "--domainName=absent.example.test")...); code != 1 || !strings.Contains(out, "does not exist") {
 			t.Errorf("%s, site inconnu : %d %q", args[0], code, out)
@@ -466,5 +466,5 @@ func TestCommandsReadAndWriteTheDocument(t *testing.T) {
 			t.Errorf("%s sans --domainName : %d %q", args[0], code, out)
 		}
 	}
-	b.unchanged("site non confié", simple, plain)
+	b.unchanged("site non configuré", simple, plain)
 }

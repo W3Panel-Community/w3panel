@@ -98,7 +98,7 @@ func Refused(err error) error {
 }
 
 // MsgNotConfigured : réglage demandé à un site qui n'a pas de configuration enregistrée.
-const MsgNotConfigured = "This site has no advanced proxy configuration."
+const MsgNotConfigured = "Nothing is configured for this reverse proxy yet."
 
 // Refus de PurgeTarget.
 const (

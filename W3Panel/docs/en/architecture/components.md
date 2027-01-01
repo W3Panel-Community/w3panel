@@ -236,7 +236,7 @@ a tool, except for the modules (`TestImportBoundaries`).
 | `sitestaging` | core of Staging: creation of the isolated site, copy of the files and of the database | [staging.md](../modules/staging.md) |
 | `stagingfiles` | copy of the files of a staging site, under the accounts of the sites | [staging.md](../modules/staging.md) |
 | `stagingname` | names of a staging site, reserved prefix | [staging.md](../modules/staging.md) |
-| `modules/advproxy` | Advanced Proxy module: tabs, forms, API routes and commands of an advanced proxy | [advanced-proxy.md](../modules/advanced-proxy.md) |
+| `modules/advproxy` | Advanced Proxy module: API routes and commands of a configured reverse proxy (the tabs are in `panel`) | [advanced-proxy.md](../modules/advanced-proxy.md) |
 | `proxyconf` | configuration of a reverse proxy: document and checks, rendering of the vhost, state of the backends and of the cache read from the access log | [advanced-proxy.md](../modules/advanced-proxy.md) |
 | `siteproxy` | reverse proxies: the three states, saving of the document, vhost put in service and rollback, cache zone and purge | [advanced-proxy.md](../modules/advanced-proxy.md) |
 | `extmodule` | external modules: manifest, package, signed catalog, versions | [external-modules.md](../modules/external-modules.md) |
@@ -379,7 +379,7 @@ ignored by Git), omitted here.
 | `sitemetrics` | `dashboard`, `store`, `system` |
 | `sitenames` | `pagecache`, `rootop`, `site`, `siteops`, `sitesecurity`, `system`, `vhost`, `waf` |
 | `siteops` | `backupexcludes`, `customdomain`, `phpfpm`, `psl`, `resources`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess` |
-| `siteproxy` | `module`, `pagecache`, `proxyconf`, `resources`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |
+| `siteproxy` | `pagecache`, `proxyconf`, `resources`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |
 | `siteredis` | `site`, `store`, `system` |
 | `sitesecurity` | `htpasswd`, `site`, `siteops`, `store`, `system`, `validate`, `vhost` |
 | `siteshell` | `module` |

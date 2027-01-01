@@ -143,7 +143,7 @@ Scopes (`internal/api/apikey/apikey.go`); `admin` grants all the others:
 | `events:read` | panel audit log and API request log |
 | `snapshots:write` | deleting a snapshot; also required to reduce the retention of automatic snapshots |
 | `git:read`, `git:write` | Git module routes (module scopes, valid even when the module is disabled: the routes then answer 404 `MODULE_DISABLED`) |
-| `advproxy:read`, `advproxy:write` | Advanced Proxy module routes: read the document of an advanced proxy; replace it and empty its cache (same rules) |
+| `advproxy:read`, `advproxy:write` | Advanced Proxy module routes: read the document of a configured reverse proxy; replace it and empty its cache (same rules) |
 | `<module>:read`, `<module>:write` | routes of an installed external module (`Store.ExtraScopes`); kept without effect if the module is removed |
 
 The scopes from before the redesign (`ssl:*`, `php:*`, `cache:write`, `system:*`, `security:*`, `vhosts:read`, `backups:read`, `backups:write`) no longer exist; a key that still carries one keeps it with no effect.
@@ -844,7 +844,7 @@ The 202 routes return a job (`Job`, kinds `git.connect`, `git.branch`, `git.upda
 
 ### Advanced Proxy module (`/sites/{site}/advproxy`)
 
-Routes declared by `internal/modules/advproxy/api.go`, registered like those of the Git module; `routes.registerModules` first lends the module the operations of the core (`siteproxy.Service`), without which it writes no vhost. They answer 404 `MODULE_DISABLED` for a site that is not an advanced proxy. The specification descriptions are in English. The document, its fields and examples: `../modules/advanced-proxy.md` (sections 10 and 10.1).
+Routes declared by `internal/modules/advproxy/api.go`, registered like those of the Git module; `routes.registerModules` first lends the module the operations of the core (`siteproxy.Service`), without which it writes no vhost. They answer 409 `ADVPROXY_NOT_HELD` for a site that is not a configured reverse proxy, and 404 `MODULE_DISABLED` when the module is disabled. The specification descriptions are in English. The document, its fields and examples: `../modules/advanced-proxy.md` (sections 10 and 10.1).
 
 Module codes (all routes declare them): 422 `ADVPROXY_INVALID` (document or address refused; the message names the value at fault), `ADVPROXY_VHOST_REFUSED` (refused by `nginx -t`, with its message); 409 `ADVPROXY_CACHE_DISABLED`, `ADVPROXY_NOT_HELD`; 404 `MODULE_DISABLED`. The three routes are synchronous.
 

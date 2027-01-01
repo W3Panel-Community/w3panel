@@ -70,6 +70,7 @@ func (p *Panel) Register(mux *http.ServeMux) {
 	p.registerAdminer(mux)
 	mux.HandleFunc("GET /admin/app/version/check", p.appVersionCheck)
 	// Modules en dernier (lot M0, G-332) : leurs motifs sont confinés à leurs préfixes.
+	p.registerSiteProxyPages(mux)
 	p.registerModulePages(mux)
 }
 

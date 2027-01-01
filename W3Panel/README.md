@@ -253,7 +253,7 @@ internal/modules/git/   module Git : onglet Git des sites, tables, historique de
 internal/modules/mcp/    module MCP : /mcp, jetons à trois accès, outils de fichiers, bases, journaux, vhost et réglages d'un site
 internal/modules/git/gitexec/  partie root du module Git : dossier vérifié sans lien, git durci sous le compte du site (systemd-run)
 internal/modules/staging/   module Staging : onglet, droits, lien entre les deux sites, suivi des copies (G-451)
-internal/modules/advproxy/  module Advanced Proxy : onglets, formulaires, routes d'API et commandes wpanelctl d'un proxy avancé ; le moteur est dans proxyconf et siteproxy (G-480 à G-488, docs/fr/modules/doc_advanced-proxy.md)
+internal/modules/advproxy/  module Advanced Proxy : routes d'API et commandes wpanelctl d'un reverse proxy, jusqu'à leur passage au cœur ; les onglets sont dans panel, le moteur dans proxyconf et siteproxy (G-480 à G-489, docs/fr/modules/doc_advanced-proxy.md)
 internal/proxyconf/     configuration d'un proxy inverse : document et contrôle, rendu du vhost, état des backends et du cache lu dans le journal d'accès (G-488)
 internal/siteproxy/     proxys inverses : les trois états, enregistrement du document et mise en service du vhost, retour arrière, zone de cache et purge (G-488)
 internal/modules/console/   module Console : terminal Bash d'un site (onglet, WebSocket, sessions, terminal du panneau ; partie root : bash confiné par systemd-run --pty, sous le compte du site) (docs/fr/modules/doc_modules-optionnels.md)

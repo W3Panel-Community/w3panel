@@ -321,7 +321,7 @@ official GitHub actions only.
 | Job | When | Content |
 |---|---|---|
 | `tests` | push to `main`, pull request | Ubuntu 24.04, throwaway MariaDB 11.8 and PostgreSQL 18 services, Go according to `go.mod`, Node.js 22, `nginx` and `libnginx-mod-http-cache-purge` installed; `make test` with `W3PANEL_TEST_MYSQL` and `W3PANEL_TEST_PG`; `go build` and `go vet` with `-tags w3panel_nogit`; staticcheck |
-| `systems` | push, pull request | in `debian:13` and `ubuntu:26.04`: `nginx`, `acl`, `openssh-server`, `sudo`; `go test -count=1 ./internal/vhosttpl/ ./internal/webaccess/ ./internal/rootop/ ./packaging/` under an ordinary account `ci`, then the reference vhosts of the Advanced Proxy module (`TestVectorsPassNginxCheck`) |
+| `systems` | push, pull request | in `debian:13` and `ubuntu:26.04`: `nginx`, `acl`, `openssh-server`, `sudo`; `go test -count=1 ./internal/vhosttpl/ ./internal/webaccess/ ./internal/rootop/ ./packaging/` under an ordinary account `ci`, then the reference vhosts of a configured reverse proxy (`TestVectorsPassNginxCheck`) |
 | `waf-rules` | always | `packaging/waf/check-rules.sh` in `debian:13` and `ubuntu:26.04`, on amd64 and arm64 |
 | `nightly` | every night at 3:17 (UTC) and on demand, if `waf-rules` succeeds | `make front`, `go test -race`, govulncheck, `packaging/build-deb.sh --arch amd64` and `--arch arm64`, `go test ./packaging/`, packages and `w3panel-install` kept 14 days as artifacts |
 

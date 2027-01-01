@@ -510,7 +510,7 @@ func TestRenderedVariablesAreDeclared(t *testing.T) {
 }
 
 // Activé sans règle, le cache ne garde rien : le vhost est celui du même document sans cache, et
-// la zone du site est pourtant demandée au cœur (Module.Save), prête pour la première règle.
+// la zone du site est pourtant demandée au cœur (siteproxy.Service), prête pour la première règle.
 func TestRenderCacheWithoutRuleKeepsNothing(t *testing.T) {
 	ws := Rule{Path: "/ws", Group: "g1", Preset: PresetWebSocket, Rewrite: Rewrite{Mode: RewriteKeep}}
 	for _, tc := range []struct {

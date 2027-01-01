@@ -29,7 +29,7 @@ const (
 )
 
 // EventDocument : document remplacé par l'API ou par wpanelctl.
-const EventDocument = "ADVPROXY_DOCUMENT"
+const EventDocument = "SITE_REVERSE_PROXY_DOCUMENT"
 
 // Scopes : portées du module.
 func (m *Module) Scopes() []string { return []string{ScopeRead, ScopeWrite} }

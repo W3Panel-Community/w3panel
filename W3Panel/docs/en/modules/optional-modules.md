@@ -27,7 +27,7 @@ These rules are written at the top of `internal/module/module.go` and checked by
 - **A compiled module is always registered, but acts only when enabled.** The state is the `module.<name>.enabled` key of the `config` table (`"1"`: enabled; missing: disabled). Every page, API route and command goes through a guard that rereads this state on each call, without a restart. When disabled, the module starts nothing and touches no table; its data stays.
 - **A module with a site tab is allowed site by site.** It can be used on a site only if it is enabled **and** checked for that site (table `w3panel_module_site`). Without the checkbox, it answers as if disabled (404) for everyone, administrators included. No existing site is checked by default.
 - **A module can be allowed automatically on new sites** (G-477, "Enable on new sites" switch, off by default, key `module.<name>.new_sites`). It is then checked when a site is created, by the panel, `wpanelctl`, the API or an external module, if it is enabled and has a tab for that type. Never on a reverse proxy nor on a Staging copy. Existing sites do not change. Best effort: a failure leaves the box empty and is written to the log.
-- **A module of the `proxyModules` list holds the vhost of the reverse proxies checked for it** (G-480, `advproxy` only). The checkbox and the vhost change together: checking hands the vhost to the module, unchecking gives it back to the core. Such a module is never allowed automatically on new sites and cannot be disabled while it holds a site. See [advanced-proxy.md](advanced-proxy.md).
+- **A module of the `proxyModules` list receives the operations of the core on reverse proxies** (G-480, `advproxy` only): read a configuration, replace it, empty the cache. The tabs, the creation and the vhost belong to the core (G-489). See [advanced-proxy.md](advanced-proxy.md).
 
 ## 2. The contract: internal/module
 
@@ -70,7 +70,7 @@ The core detects each capability with a type assertion.
 | `RootModule` | `RootOps() map[string]RootOp` | operations of `w3panel-root module <name> <op>` |
 | `EndpointModule` | `Endpoint(h EndpointHost) http.Handler` | public address `/<name>` outside the session; reserved for names in the closed list `endpointModules` (today `mcp` only) |
 | `StagingModule` | `RegisterStaging(h StagingHost)` | receives the staging operations of the core, before `RegisterPanel`; reserved for names in the closed list `stagingModules` (`staging` only) |
-| `ProxyModule` | `RegisterProxy(h ProxyHost)`, `NewSiteCard() NewSiteCard`, `TakeSite(ctx, siteID, fresh) error`, `ReleaseSite(ctx, siteID) error` | writes the vhost of the reverse proxies checked for it; card of "Create a site"; reserved for names in the closed list `proxyModules` (`advproxy` only) |
+| `ProxyModule` | `RegisterProxy(h ProxyHost)` | receives the operations of the core on reverse proxies; reserved for names in the closed list `proxyModules` (`advproxy` only) |
 
 ### What the core lends to the module
 
@@ -82,7 +82,7 @@ The core detects each capability with a type assertion.
 | `RootHost` | root operation | `SiteAccount(name)`: a site's account reread by root from `/etc/passwd` and `/etc/group` (group `w3panel-sites`, never a system account); implemented by `rootop.Host.SiteAccount` (`internal/rootop/account.go`) |
 | `EndpointHost` | public entry point | `DB`, `Access` (account, site, access, activation reread on each call), `Audit`, `ClientIP`, `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `Settings` |
 | `StagingHost` | Staging module (`internal/module/staging.go`, implemented by `internal/sitestaging`) | `Plan`, `Create`, `Refresh`, `Interrupted`, `Recover`, `Access`, `Go`, `Connections`, `NewPassword` |
-| `ProxyHost` | Advanced Proxy module (`internal/module/proxy.go`, implemented by `internal/siteproxy`) | `Read` (`proxyconf.Proxy`: state, configuration, served domains), `Save`, `Generate`, `Reset`, `Purge`, `AccessLog`, `CacheDefaultMiB`; the document, its checks, the vhost and the cache zone belong to the core |
+| `ProxyHost` | Advanced Proxy module (`internal/module/proxy.go`, implemented by `internal/siteproxy`) | `Read` (`proxyconf.Proxy`: state, configuration, served domains), `Save`, `Purge`; the document, its checks, the vhost and the cache zone belong to the core |
 
 Exchange types: `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Typed errors: `Error` (API: `Status`, `Code`, `Message`), `ActionError` and `FileError` (entry point, `Action…` and `File…` codes). The interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` and `SiteSettings` are implemented by the panel in `internal/panel/modulefiles.go`, `modulesite.go` and `modulesettings.go`. Useful constant: `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, the `IPAddressDeny=` value for units started under a site account.
 

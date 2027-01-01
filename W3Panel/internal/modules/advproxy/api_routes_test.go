@@ -24,6 +24,8 @@ import (
 	"w3panel/internal/modules/advproxy"
 	"w3panel/internal/proxyconf"
 	"w3panel/internal/services"
+	"w3panel/internal/siteops"
+	"w3panel/internal/siteproxy"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
 )
@@ -40,6 +42,7 @@ type apiEnv struct {
 	keys  *apikey.Store
 	admin string
 	fake  *system.Fake
+	ops   *siteops.Ops
 	// tokens : clés déjà créées, par portées.
 	tokens map[string]string
 }
@@ -95,7 +98,7 @@ func newAPIEnv(t *testing.T, reg *module.Registry) *apiEnv {
 	}
 	s := &api.Server{Keys: keys, AuditDB: apiDB, Version: "0.1.0", RateLimit: 1000, TLS: true}
 	routes.Register(s, &routes.Deps{PanelDB: panel, APIDB: apiDB, Services: sv, Jobs: jm, Cfg: &cfg, Version: "0.1.0", Log: log, Now: time.Now, Modules: reg})
-	return &apiEnv{t: t, h: s.Handler(), srv: s, panel: panel, keys: keys, admin: admin, fake: fake, tokens: map[string]string{}}
+	return &apiEnv{t: t, h: s.Handler(), srv: s, panel: panel, keys: keys, admin: admin, fake: fake, ops: sv.Ops, tokens: map[string]string{}}
 }
 
 // token : clé d'administrateur limitée aux portées données.
@@ -210,22 +213,21 @@ func TestAdvancedProxyAPI(t *testing.T) {
 	e.panel.Exec(`INSERT INTO user_sites (user_id, site_id) SELECT u.id, s.id FROM user u, site s WHERE u.user_name = 'alice'`)
 	const doc, purge = "/api/v1/sites/proxy.example.test/advproxy", "/api/v1/sites/proxy.example.test/advproxy/cache/purge"
 
-	// Module désactivé, puis activé sans que le site lui soit confié : 404, comme tout module.
+	// Module désactivé : 404, comme tout module. Activé : rien n'est configuré sur le site, 409.
 	if code, env := e.call("GET", doc, e.admin, ""); code != 404 || errCode(env) != "MODULE_DISABLED" {
 		t.Fatalf("module désactivé : %d %s", code, errCode(env))
 	}
 	if _, err := (&module.Manager{DB: e.panel, Registry: reg}).Enable(ctx, advproxy.Name); err != nil {
 		t.Fatal(err)
 	}
-	if code, env := e.call("GET", doc, e.admin, ""); code != 404 || errCode(env) != "MODULE_DISABLED" {
-		t.Fatalf("site non confié : %d %s", code, errCode(env))
+	if code, env := e.call("GET", doc, e.admin, ""); code != 409 || errCode(env) != "ADVPROXY_NOT_HELD" {
+		t.Fatalf("site non configuré : %d %s", code, errCode(env))
 	}
-	// Le site est confié au module par les opérations que le programme de l'API lui a prêtées.
 	var id int64
 	if err := e.panel.QueryRow(`SELECT id FROM site WHERE domain_name = 'proxy.example.test'`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	if err := mod.TakeSite(ctx, id, true); err != nil {
+	if err := (&siteproxy.Service{Ops: e.ops}).Generate(ctx, id, "", true); err != nil {
 		t.Fatal(err)
 	}
 
@@ -239,7 +241,7 @@ func TestAdvancedProxyAPI(t *testing.T) {
 			t.Fatalf("GET par %s : %+v", who, c)
 		}
 	}
-	if code, env := e.call("GET", "/api/v1/sites/plain.example.test/advproxy", alice, ""); code != 404 || errCode(env) != "MODULE_DISABLED" {
+	if code, env := e.call("GET", "/api/v1/sites/plain.example.test/advproxy", alice, ""); code != 409 || errCode(env) != "ADVPROXY_NOT_HELD" {
 		t.Errorf("reverse proxy simple : %d %s", code, errCode(env))
 	}
 	if code, env := e.call("GET", doc, e.token(apikey.ScopeSitesRead), ""); code != 403 || errCode(env) != "INSUFFICIENT_SCOPE" {

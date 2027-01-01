@@ -49,7 +49,7 @@ func TestReverseProxyPages(t *testing.T) {
 	for _, tbl := range []string{`database_user WHERE database_id IN (SELECT id FROM "database")`, `"database"`, `cron_job`, `ssh_user`, `ftp_user`, `w3panel_sftp_user`, `w3panel_ftp_account`, `w3panel_site_login`, `w3panel_site_sqlite`, `w3panel_database_free_user`, `w3panel_site_action`, `w3panel_site_redis`} {
 		exec(`DELETE FROM ` + tbl)
 	}
-	const bare = "settings vhost certificates protection logs"
+	const bare = "settings vhost reverse-proxy/routing reverse-proxy/balancing reverse-proxy/cache certificates protection logs"
 	if got := tabs("settings"); got != bare {
 		t.Fatalf("reverse proxy : %q", got)
 	}
@@ -87,13 +87,13 @@ func TestReverseProxyPages(t *testing.T) {
 		t.Fatalf("connexion sans clé ni mot de passe : %q", got)
 	}
 	exec(`UPDATE w3panel_site_login SET ssh_keys = 'ssh-ed25519 AAAA'`)
-	if got := tabs("settings"); got != "settings vhost certificates protection users logs" {
+	if got := tabs("settings"); got != "settings vhost reverse-proxy/routing reverse-proxy/balancing reverse-proxy/cache certificates protection users logs" {
 		t.Fatalf("clé SSH : %q", got)
 	}
 	exec(`INSERT INTO "database" (site_id, created_at, updated_at, name) VALUES (?, ?, ?, 'rpdb01')`, id, now, now)
 	exec(`INSERT INTO cron_job (site_id, created_at, updated_at, minute, hour, day, month, weekday, command) VALUES (?, ?, ?, '*', '*', '*', '*', '*', 'true')`, id, now, now)
 	exec(`INSERT INTO w3panel_site_redis (site_id, created_at, updated_at, max_memory_mb) VALUES (?, ?, ?, 64)`, id, now, now)
-	if got := tabs("settings"); got != "settings vhost databases certificates protection users cron-jobs logs" {
+	if got := tabs("settings"); got != "settings vhost reverse-proxy/routing reverse-proxy/balancing reverse-proxy/cache databases certificates protection users cron-jobs logs" {
 		t.Fatalf("base et tâche : %q", got)
 	}
 	if _, body = e.get(t, base+"settings"); !strings.Contains(body, `id="redis"`) {

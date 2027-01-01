@@ -19,6 +19,9 @@
 {% set siteTabs = [
   ['settings', path('wpanel_site_settings', {'domainName': site.domainName}), t("Settings"), 'settings', true],
   ['vhost', path('wpanel_site_vhost', {'domainName': site.domainName}), t("Vhost"), 'sites', true],
+  ['rproxy-routing', '/site/' ~ site.domainName ~ '/reverse-proxy/routing', t("Routing"), 'branch', site.type == 'reverse-proxy'],
+  ['rproxy-balancing', '/site/' ~ site.domainName ~ '/reverse-proxy/balancing', t("Load Balancing"), 'instance', site.type == 'reverse-proxy'],
+  ['rproxy-cache', '/site/' ~ site.domainName ~ '/reverse-proxy/cache', t("Cache"), 'gauge', site.type == 'reverse-proxy'],
   ['databases', path('wpanel_site_databases', {'domainName': site.domainName}), t("Databases"), 'database', site.type != constant('App\\Entity\\Site::TYPE_STATIC') and ('databases' not in hidden or tab == 'databases')],
   ['cache', path('wpanel_site_page_cache', {'domainName': site.domainName}), t("Page Cache"), 'gauge', site.type == constant('App\\Entity\\Site::TYPE_PHP') and site.varnishCache == true],
   ['certificates', path('wpanel_site_certificates', {'domainName': site.domainName}), t("SSL/TLS"), 'lock', true],
