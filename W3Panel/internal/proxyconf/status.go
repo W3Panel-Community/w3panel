@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// État observé des backends (todo_advanced-proxy.md, §5.2, décision D3).
+// État observé des backends (G-482).
 //
 // nginx libre écarte un backend en panne, mais ne dit à personne lequel : W3Panel tire donc
 // l'état du journal d'accès du site (format « w3panel_proxy »), où chaque requête porte les

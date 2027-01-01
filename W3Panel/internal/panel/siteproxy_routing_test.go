@@ -87,7 +87,7 @@ func TestRoutingForms(t *testing.T) {
 	if strings.Contains(st.file, "{{") || st.file != vhost.Render(st.template, b.vhostSite(id))+"\n" {
 		t.Error("règle de domaine : le fichier en service n'est pas le rendu du modèle enregistré")
 	}
-	// Le rendu du module est celui du document : rien d'autre n'a été écrit.
+	// Le vhost rendu est celui du document : rien d'autre n'a été écrit.
 	tpl, _ := proxyconf.Render(c, id)
 	if !strings.HasSuffix(st.template, proxyconf.Marker+tpl) {
 		t.Error("règle de domaine : le modèle enregistré n'est pas le rendu du document")

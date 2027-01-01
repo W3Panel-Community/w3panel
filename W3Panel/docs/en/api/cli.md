@@ -175,7 +175,7 @@ cd /home/exshop && wpanelctl db:export --databaseName=exshopdb --file=backups/ex
 | `nginx:config:check` | root, wpanel | — | `nginx -t`; refusal: critical notification, code 1 |
 | `site:security:apply` | root | — | rewrites the vhost of basic-auth sites that have blocked IPs or bots |
 | `site:reverse-proxy:sync` | root | — | vhosts of reverse proxies to a host name put back into the form resolved on each request |
-| `site:reverse-proxy:show` | root | `--domainName` (req.) | writes the document of a reverse proxy (routing, load balancing, cache), as indented JSON; site never set: the one given by its address ([advanced-proxy.md](../modules/advanced-proxy.md)) |
+| `site:reverse-proxy:show` | root | `--domainName` (req.) | writes the document of a reverse proxy (routing, load balancing, cache), as indented JSON; site never set: the one given by its address ([reverse-proxy.md](../modules/reverse-proxy.md)) |
 | `site:reverse-proxy:apply` | root | `--domainName` (req.) | reads a document on standard input and applies it (checks, `nginx -t`, reload; code 1 and nothing changed if it is refused) |
 | `site:reverse-proxy:reset` | root | `--domainName` (req.), `--force` | goes back to the simple vhost and erases the configuration and the cache; asks for confirmation, or `--force` |
 | `site:reverse-proxy:cache:purge` | root | `--domainName` (req.), `--address` | empties the cache, or removes one address from it (path, or full address of the site) |

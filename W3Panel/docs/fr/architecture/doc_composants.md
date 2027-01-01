@@ -236,8 +236,8 @@ un outil, sauf pour les modules (`TestImportBoundaries`).
 | `sitestaging` | cœur du Staging : création du site isolé, copie des fichiers et de la base | [doc_staging.md](../modules/doc_staging.md) |
 | `stagingfiles` | copie des fichiers d'un Staging, sous le compte des sites | [doc_staging.md](../modules/doc_staging.md) |
 | `stagingname` | noms d'un Staging, préfixe réservé | [doc_staging.md](../modules/doc_staging.md) |
-| `proxyconf` | configuration d'un proxy inverse : document et contrôle, rendu du vhost, état des backends et du cache lu dans le journal d'accès | [doc_advanced-proxy.md](../modules/doc_advanced-proxy.md) |
-| `siteproxy` | proxys inverses : les trois états, enregistrement du document, mise en service du vhost et retour arrière, zone de cache et purge | [doc_advanced-proxy.md](../modules/doc_advanced-proxy.md) |
+| `proxyconf` | configuration d'un proxy inverse : document et contrôle, rendu du vhost, état des backends et du cache lu dans le journal d'accès | [doc_reverse-proxy.md](../modules/doc_reverse-proxy.md) |
+| `siteproxy` | proxys inverses : les trois états, enregistrement du document, mise en service du vhost et retour arrière, zone de cache et purge | [doc_reverse-proxy.md](../modules/doc_reverse-proxy.md) |
 | `extmodule` | modules externes : manifeste, paquet, catalogue signé, versions | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
 | `extmanage` | modules externes côté panneau et `wpanelctl` : installation, mise à jour, retrait, état en base | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
 | `extmodule/host` | socket des capacités : permissions, tâches, retour arrière | [doc_modules-externes.md](../modules/doc_modules-externes.md) |

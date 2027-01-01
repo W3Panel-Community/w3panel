@@ -145,7 +145,7 @@ func TestCacheZones(t *testing.T) {
 	}
 }
 
-// Zone d'un reverse proxy tenu par un module (todo_advanced-proxy.md, lot P3, G-483) : même nom
+// Zone d'un reverse proxy configuré (G-483) : même nom
 // et même dossier que le cache de pages, déclarée par proxy_cache_path, sans jeton de purge.
 // Les lignes du cache de pages ne changent pas.
 func TestCacheZonesProxy(t *testing.T) {

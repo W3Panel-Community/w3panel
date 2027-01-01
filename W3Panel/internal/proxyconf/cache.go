@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Cache d'un reverse proxy (todo_advanced-proxy.md, §5.3, lot P3, G-483).
+// Cache d'un reverse proxy (G-483).
 //
 // Le cache est coupé par défaut. Activé, il ne garde que ce qu'une règle de cache désigne : un
 // préfixe de chemin et une durée. Rien n'est gardé pour une requête qui porte un en-tête

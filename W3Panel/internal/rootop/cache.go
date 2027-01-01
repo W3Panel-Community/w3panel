@@ -34,7 +34,7 @@ import (
 // pas la base et ne connaît d'un vhost que son domaine (nom du fichier) ; le contrôle des vhosts
 // limite ainsi fastcgi_cache à la zone du site (cacheZoneDirective).
 //
-// Zone d'un reverse proxy (todo_advanced-proxy.md, lot P3, G-483) : même nom, même dossier, même
+// Zone d'un reverse proxy (G-483) : même nom, même dossier, même
 // forme de clé, déclarée par proxy_cache_path au lieu de fastcgi_cache_path, sans jeton de purge
 // (un reverse proxy n'a pas de contrôleur PHP qui purge). Un site a l'une ou l'autre, jamais les
 // deux : nginx refuse qu'une zone déclarée pour un module serve à l'autre. La purge est la même.

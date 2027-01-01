@@ -175,7 +175,7 @@ cd /home/exshop && wpanelctl db:export --databaseName=exshopdb --file=backups/ex
 | `nginx:config:check` | root, wpanel | — | `nginx -t` ; refus : notification critique, code 1 |
 | `site:security:apply` | root | — | réécrit le vhost des sites à basic auth qui ont des IP ou robots bloqués |
 | `site:reverse-proxy:sync` | root | — | vhosts des proxys inverses vers un nom d'hôte remis à la forme résolue à chaque requête |
-| `site:reverse-proxy:show` | root | `--domainName` (obl.) | écrit le document d'un proxy inverse (routage, répartition, cache), en JSON indenté ; site jamais réglé : celui que donne son adresse ([doc_advanced-proxy.md](../modules/doc_advanced-proxy.md)) |
+| `site:reverse-proxy:show` | root | `--domainName` (obl.) | écrit le document d'un proxy inverse (routage, répartition, cache), en JSON indenté ; site jamais réglé : celui que donne son adresse ([doc_reverse-proxy.md](../modules/doc_reverse-proxy.md)) |
 | `site:reverse-proxy:apply` | root | `--domainName` (obl.) | lit un document sur l'entrée standard et l'applique (contrôle, `nginx -t`, rechargement ; code 1 et rien de changé s'il est refusé) |
 | `site:reverse-proxy:reset` | root | `--domainName` (obl.), `--force` | ramène au vhost simple et efface la configuration et le cache ; demande confirmation, ou `--force` |
 | `site:reverse-proxy:cache:purge` | root | `--domainName` (obl.), `--address` | vide le cache, ou en retire une adresse (chemin, ou adresse complète du site) |

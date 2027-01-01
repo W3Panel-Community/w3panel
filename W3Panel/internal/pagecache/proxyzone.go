@@ -11,8 +11,8 @@ import (
 	"w3panel/internal/store"
 )
 
-// Zone de cache d'un reverse proxy dont le vhost est tenu par un module (todo_advanced-proxy.md,
-// lot P3, G-483 ; table w3panel_site_proxy_cache, migration 49).
+// Zone de cache d'un reverse proxy dont le vhost est généré par W3Panel (G-483 ; table
+// w3panel_site_proxy_cache, migration 49).
 //
 // Elle est déclarée avec les zones du cache de pages, par la même commande de root (Zones,
 // SyncZones) : même nom, même dossier, même forme de clé, donc même purge. La ligne du site est

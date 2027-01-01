@@ -413,7 +413,7 @@ A token created before migration 4 keeps its access: `read` if it was read-only,
 | `delete_database` | `full` | deletes the database; its users are kept, blocked until they have a database |
 | `set_nodejs_version`, `set_redis` | `full` | version offered by `get_site_info`; Redis of the site enabled or disabled |
 | `update_vhost` | `full` | administrator and site manager only; `{{…}}` placeholders unchanged, paths inside the site, no new target |
-| `update_reverse_proxy` | `full` | administrator and site manager only; replaces the document of a reverse proxy, without any new backend address ([advanced-proxy.md](advanced-proxy.md)) |
+| `update_reverse_proxy` | `full` | administrator and site manager only; replaces the document of a reverse proxy, without any new backend address ([reverse-proxy.md](reverse-proxy.md)) |
 
 `execute_sql`, `change_tables` and `delete_database` copy the database first; if the copy fails, nothing runs. `update_vhost` copies the vhost first.
 

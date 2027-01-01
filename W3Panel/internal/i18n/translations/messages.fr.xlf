@@ -9902,10 +9902,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>Un nom par ligne, %limit% au plus. Une requête qui porte un cookie dont le nom commence par l'un de ces noms n'utilise pas le cache : le visiteur est connecté, et la page est la sienne. Les autres cookies (mesure d'audience) n'empêchent pas le cache.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>Seuls les administrateurs et les gestionnaires de sites peuvent modifier un proxy avancé.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>Seulement quand le chemin de la règle est remplacé.</target>
@@ -10085,26 +10081,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>Avec la règle /api : garder envoie /api/users, retirer envoie /users, remplacer par /v2 envoie /v2/users.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>Créer un Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>URL du premier backend</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>Nouvel Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>Transforme un reverse proxy en proxy avancé : routage par domaine et par chemin, répartition de charge entre plusieurs backends, et cache.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10329,10 +10305,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>L'adresse du backend n'est pas valide.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>L'adresse de ce reverse proxy porte des arguments, des identifiants ou des caractères inhabituels : il ne peut pas devenir un proxy avancé.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10574,10 +10546,6 @@
                 <source>This rule no longer exists.</source>
                 <target>Cette règle n'existe plus.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>Ce site n'a pas de configuration de proxy avancé.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>Cette façon de réécrire le chemin n'est pas disponible.</target>
@@ -10610,10 +10578,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>Cocher un reverse proxy en fait un proxy avancé : il répond comme avant, et son vhost est alors écrit par le module. Le décocher en refait un reverse proxy simple, vers son premier backend ; sa configuration avancée est gardée.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>nginx a refusé la configuration. Rien n'a été changé.</target>
@@ -10634,38 +10598,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>L'adresse à retirer du cache n'est pas valide.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>Le cache de ce site est désactivé.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>Le module ne peut pas être désactivé tant qu'il génère le vhost de sites : décochez d'abord ses sites.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>Le site a été créé en reverse proxy simple : le module n'a pas pu le prendre.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>Le vhost de ce site est déjà généré par un module.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>Le vhost de ce site est généré par un module et ne peut pas être modifié à la main.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>Le vhost de ce site est généré par un module : ses backends se règlent dans les onglets du module.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>Le vhost de ce site n'est pas généré par ce module.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>Le vhost de ce site n'est pas le vhost par défaut d'un reverse proxy : il a été modifié à la main, ou vient d'une version plus ancienne. Un proxy avancé le remplacerait. Remettez d'abord le modèle ReverseProxy dans l'onglet Vhost du site.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>Ce site n'est pas un reverse proxy.</target>
@@ -10677,6 +10609,82 @@
             <trans-unit id="w3panel-g485-275">
                 <source>Cache duration</source>
                 <target>Durée en cache</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>Changez d'abord l'adresse dans l'onglet Paramètres.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>Revenir au vhost simple</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>Revenir au vhost simple ? Les règles de routage, les groupes de backends et le cache de ce site sont effacés.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>Rien n'est encore réglé ici : toutes les requêtes vont à l'adresse de l'onglet Paramètres. Dès le premier réglage enregistré dans un de ces onglets, W3Panel écrit le vhost du site, qui ne peut alors plus être modifié à la main.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>Rien n'est encore configuré pour ce reverse proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>Observé une fois qu'un réglage a été enregistré dans un des trois onglets.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>Seuls les administrateurs et les gestionnaires de sites peuvent modifier le routage, la répartition de charge et le cache d'un reverse proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>Remplacer le vhost de ce site par le vhost généré ? Les modifications faites à la main sont perdues. Le vhost actuel reste lisible dans la page Événements de l'administrateur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>Reverse Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>Le routage, la répartition de charge et le cache ont besoin du vhost généré. Il envoie toutes les requêtes à l'adresse de l'onglet Paramètres, puis tout se règle dans ces trois onglets.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>L'adresse de ce reverse proxy porte des arguments, des identifiants ou des caractères inhabituels : le routage, la répartition de charge et le cache ne peuvent pas l'utiliser.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>Le vhost simple envoie toutes les requêtes à %address% et peut être modifié à la main.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>Le vhost de ce reverse proxy est généré à partir des onglets Routage, Répartition de charge et Cache : il ne peut pas être modifié à la main.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>Le vhost de ce reverse proxy n'est pas celui que W3Panel génère : il a été modifié à la main, ou vient d'une version plus ancienne.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>Le vhost de ce reverse proxy est maintenant généré par W3Panel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>Ce reverse proxy a plusieurs backends : ils se règlent dans l'onglet Répartition de charge.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>Ce reverse proxy utilise de nouveau le vhost simple. Sa configuration a été effacée.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>Utiliser le vhost généré</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>Vhost non généré par W3Panel</target>
             </trans-unit>
         </body>
     </file>

@@ -2,8 +2,7 @@
 {% block pageTitle %}{{ t("Load Balancing") }}{% endblock %}
 {% block siteTab %}rproxy-balancing{% endblock %}
 {% block siteBody %}
-{#- Onglet Load Balancing d'un reverse proxy (todo_advanced-proxy.md, G-482 ; au cœur depuis
-    G-489) : une carte par groupe (méthode, backends, état observé de chacun), puis le formulaire
+{#- Onglet Load Balancing d'un reverse proxy (G-482, G-489) : une carte par groupe (méthode, backends, état observé de chacun), puis le formulaire
     d'un backend et celui d'un groupe (ajout, ou modification ouverte par « ?backend= » et
     « ?edit= »). L'état vient du journal d'accès : W3Panel observe les requêtes réelles, nginx
     écarte les backends. Un Client lit. Adresses en dir="ltr". -#}

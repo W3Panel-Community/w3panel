@@ -505,7 +505,8 @@ type SiteReverseProxy interface {
 	// Read : document enregistré, ou celui que donne l'adresse d'un site jamais réglé.
 	Read(ctx context.Context) (string, error)
 	// Update remplace le document, avec les contrôles des onglets (nginx -t, retour arrière) ;
-	// refus (ActionForbidden) à toute adresse de backend qui n'est pas déjà dans la configuration. Rend les données du journal d'audit.
+	// refus (ActionForbidden) à toute adresse de backend qui n'est pas déjà dans la configuration.
+	// Rend les données du journal d'audit.
 	Update(ctx context.Context, document []byte) (audit map[string]any, err error)
 }
 

@@ -844,7 +844,7 @@ Les routes en 202 rendent une tâche (`Job`, kinds `git.connect`, `git.branch`, 
 
 ### Proxys inverses (`/sites/{site}/reverse-proxy`)
 
-Fichier : `siteproxy.go`. Le document d'un proxy inverse se lit et se remplace en entier, par le service des onglets du panneau (`siteproxy.Service`). Un site jamais réglé rend le document que donne son adresse, sans rien écrire ; le premier `PUT` le fait passer au vhost généré. Les messages de refus sont en anglais. Le document, ses champs et des exemples : `../modules/doc_advanced-proxy.md` (sections 10 et 10.1).
+Fichier : `siteproxy.go`. Le document d'un proxy inverse se lit et se remplace en entier, par le service des onglets du panneau (`siteproxy.Service`). Un site jamais réglé rend le document que donne son adresse, sans rien écrire ; le premier `PUT` le fait passer au vhost généré. Les messages de refus sont en anglais. Le document, ses champs et des exemples : `../modules/doc_reverse-proxy.md` (sections 10 et 10.1).
 
 Codes : 422 `REVERSE_PROXY_INVALID` (document ou adresse refusés ; le message désigne la valeur en cause), `INVALID_VHOST` (refus de `nginx -t`, avec son message), `NOT_A_REVERSE_PROXY` (site d'un autre type) ; 409 `REVERSE_PROXY_MANUAL_VHOST` (vhost manuel : pas de document), `REVERSE_PROXY_CACHE_DISABLED`. Les trois routes sont synchrones.
 

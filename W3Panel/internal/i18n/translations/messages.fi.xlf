@@ -9738,10 +9738,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>Yksi nimi riviä kohden, enintään %limit%. Pyyntö, jonka evästeen nimi alkaa jollakin näistä nimistä, ei käytä välimuistia: kävijä on kirjautunut sisään, ja sivu on hänen omansa. Muut evästeet (kävijämittaus) eivät estä välimuistin käyttöä.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>Vain ylläpitäjät ja sivustojen hallinnoijat voivat muuttaa edistynyttä välityspalvelinta.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>Vain kun säännön polku korvataan.</target>
@@ -9921,26 +9917,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>Säännöllä /api: säilyttäminen lähettää /api/users, poistaminen lähettää /users ja korvaaminen polulla /v2 lähettää /v2/users.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>Edistynyt välityspalvelin</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>Luo edistynyt välityspalvelin</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>Ensimmäisen taustapalvelimen URL-osoite</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>Uusi edistynyt välityspalvelin</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>Muuttaa käänteisen välityspalvelimen edistyneeksi välityspalvelimeksi: reititys verkkotunnuksen ja polun mukaan, kuormantasaus usean taustapalvelimen välillä sekä välimuisti.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10165,10 +10141,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>Taustapalvelimen osoite ei kelpaa.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>Tämän käänteisen välityspalvelimen osoitteessa on argumentteja, tunnistetietoja tai epätavallisia merkkejä: siitä ei voi tehdä edistynyttä välityspalvelinta.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10410,10 +10382,6 @@
                 <source>This rule no longer exists.</source>
                 <target>Tätä sääntöä ei enää ole.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>Tällä sivustolla ei ole edistyneen välityspalvelimen määritystä.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>Tämä polun uudelleenkirjoitustapa ei ole käytettävissä.</target>
@@ -10446,10 +10414,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>Käänteisen välityspalvelimen valitseminen tekee siitä edistyneen välityspalvelimen: se vastaa kuten ennenkin, ja sen vhostin kirjoittaa silloin moduuli. Valinnan poistaminen tekee siitä jälleen yksinkertaisen käänteisen välityspalvelimen, joka osoittaa ensimmäiseen taustapalvelimeensa; sen edistynyt määritys säilytetään.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>nginx hylkäsi määrityksen. Mitään ei muutettu.</target>
@@ -10470,38 +10434,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>Välimuistista poistettava osoite ei kelpaa.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>Tämän sivuston välimuisti on pois käytöstä.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>Moduulia ei voi poistaa käytöstä niin kauan kuin se luo sivustojen vhosteja: poista ensin sen sivustojen valinnat.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>Sivusto luotiin yksinkertaisena käänteisenä välityspalvelimena: moduuli ei voinut ottaa sitä hallintaansa.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>Tämän sivuston vhostin luo jo jokin moduuli.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>Tämän sivuston vhostin luo moduuli, eikä sitä voi muokata käsin.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>Tämän sivuston vhostin luo moduuli: sen taustapalvelimet määritetään moduulin välilehdillä.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>Tämän sivuston vhostia ei luo tämä moduuli.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>Tämän sivuston vhost ei ole käänteisen välityspalvelimen oletus-vhost: sitä on muokattu käsin, tai se on peräisin vanhemmasta versiosta. Edistynyt välityspalvelin korvaisi sen. Palauta ensin ReverseProxy-malli sivuston Vhost-välilehdellä.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>Tämä sivusto ei ole käänteinen välityspalvelin.</target>
@@ -10513,6 +10445,82 @@
             <trans-unit id="w3panel-g485-275">
                 <source>Cache duration</source>
                 <target>Välimuistiaika</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>Muuta ensin osoite Asetukset-välilehdellä.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>Palaa yksinkertaiseen vhostiin</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>Palataanko yksinkertaiseen vhostiin? Tämän sivuston reitityssäännöt, taustapalvelinryhmät ja välimuisti poistetaan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>Täällä ei ole vielä määritetty mitään: kaikki pyynnöt menevät Asetukset-välilehden osoitteeseen. Kun jollakin näistä välilehdistä tallennetaan ensimmäinen asetus, W3Panel alkaa kirjoittaa sivuston vhostin, eikä sitä voi enää muokata käsin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>Tälle käänteiselle välityspalvelimelle ei ole vielä määritetty mitään.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>Seurataan, kun jollakin kolmesta välilehdestä on tallennettu asetus.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>Vain ylläpitäjät ja sivustojen hallinnoijat voivat muuttaa käänteisen välityspalvelimen reititystä, kuormantasausta ja välimuistia.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>Korvataanko tämän sivuston vhost luodulla vhostilla? Käsin tehdyt muutokset menetetään. Nykyinen vhost on edelleen luettavissa ylläpitäjän Tapahtumat-sivulla.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>Käänteinen välityspalvelin</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>Reititys, kuormantasaus ja välimuisti tarvitsevat luodun vhostin. Se lähettää kaikki pyynnöt Asetukset-välilehden osoitteeseen, minkä jälkeen kaikki määritetään näillä kolmella välilehdellä.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>Tämän käänteisen välityspalvelimen osoitteessa on argumentteja, tunnistetietoja tai epätavallisia merkkejä: reititys, kuormantasaus ja välimuisti eivät voi käyttää sitä.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>Yksinkertainen vhost lähettää kaikki pyynnöt osoitteeseen %address%, ja sitä voi muokata käsin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>Tämän käänteisen välityspalvelimen vhost luodaan välilehdistä Reititys, Kuormantasaus ja Välimuisti: sitä ei voi muokata käsin.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>Tämän käänteisen välityspalvelimen vhost ei ole W3Panelin luoma: sitä on muokattu käsin, tai se on peräisin vanhemmasta versiosta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>Tämän käänteisen välityspalvelimen vhostin luo nyt W3Panel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>Tällä käänteisellä välityspalvelimella on useita taustapalvelimia: ne määritetään Kuormantasaus-välilehdellä.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>Tämä käänteinen välityspalvelin käyttää taas yksinkertaista vhostia. Sen määritykset on poistettu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>Käytä luotua vhostia</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>Vhost ei ole W3Panelin luoma</target>
             </trans-unit>
         </body>
     </file>

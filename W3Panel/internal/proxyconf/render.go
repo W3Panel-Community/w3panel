@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Rendu du vhost (todo_advanced-proxy.md, §8.4) : fonction pure, du document vers la partie du
+// Rendu du vhost (G-480) : fonction pure, du document vers la partie du
 // modèle de vhost que W3Panel écrit. Même document, même texte, à l'octet près (vecteurs de
 // testdata). Le texte garde les jetons du cœur : noms du site, certificat, journaux, réglages de
 // la protection. Le cœur continue donc à gérer les domaines, les certificats, la suspension et le

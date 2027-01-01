@@ -565,10 +565,10 @@ func TestConfiguredProxyTokens(t *testing.T) {
 
 // G-483 : jeton de la zone de cache d'un reverse proxy tenu par un module. Le nom rendu est celui
 // de la zone du site (compte, ou domaine d'un site non migré), le seul que root accepte dans son
-// vhost ; le module ne l'écrit jamais lui-même.
+// vhost ; le rendu ne l'écrit jamais en toutes lettres.
 func TestProxyCacheZoneToken(t *testing.T) {
 	if ProxyCacheZoneToken != "{{proxy_cache_zone}}" {
-		t.Error("nom du jeton changé : le module Advanced Proxy en dépend")
+		t.Error("nom du jeton changé : le rendu des reverse proxys (internal/proxyconf) en dépend")
 	}
 	const tpl = "server {\n  location / {\n    proxy_cache {{proxy_cache_zone}};\n  }\n}\n"
 	byAccount := &Site{Type: TypeReverseProxy, RegistrableDomain: "example.com", User: "example", FileKey: "example"}

@@ -122,15 +122,15 @@ func TestContractVhostTemplates(t *testing.T) {
 		"/opt/w3panel/services/nginx/ssl-certificates/custom-domain.crt", "/opt/w3panel/services/nginx/ssl-certificates/custom-domain.key"))
 }
 
-// Vhosts écrits par le module Advanced Proxy (G-480) : chaque vecteur de rendu du module
-// (internal/proxyconf/testdata/*.vhost), posé dans le modèle d'un site comme le fait le
-// cœur (bloc de redirection www, ligne du module), passe le contrôle root, avec toutes les
-// options du site. Un rendu du module que root refuserait se voit ici, pas sur un serveur.
-func TestContractAdvancedProxyVectors(t *testing.T) {
+// Vhosts générés des reverse proxys (G-480) : chaque vecteur de rendu
+// (internal/proxyconf/testdata/*.vhost), posé dans le modèle d'un site comme le fait
+// internal/siteproxy (bloc de redirection www, ligne de commentaire), passe le
+// contrôle root, avec toutes les options du site. Un rendu que root refuserait se voit ici, pas sur un serveur.
+func TestContractReverseProxyVectors(t *testing.T) {
 	h := contractHost(t)
 	files, _ := filepath.Glob("../proxyconf/testdata/*.vhost")
 	if len(files) < 6 {
-		t.Fatalf("%d vecteurs du module Advanced Proxy trouvés", len(files))
+		t.Fatalf("%d vecteurs de reverse proxys trouvés", len(files))
 	}
 	const path = "/etc/nginx/sites-enabled/www.example.com.conf"
 	for _, f := range files {
@@ -162,11 +162,11 @@ func TestContractAdvancedProxyVectors(t *testing.T) {
 	}
 }
 
-// Cache d'un proxy avancé (G-483) : le vhost rendu cite la zone de son site, par le jeton du
-// cœur, et root l'accepte (TestContractAdvancedProxyVectors). Le même texte, écrit dans le vhost
+// Cache d'un reverse proxy configuré (G-483) : le vhost rendu cite la zone de son site, par le jeton du
+// cœur, et root l'accepte (TestContractReverseProxyVectors). Le même texte, écrit dans le vhost
 // d'un autre site, citerait la zone du premier : root le refuse. Un vhost ne lit ni ne remplit
-// que le cache de son site, quel que soit le module qui l'écrit.
-func TestContractAdvancedProxyCacheZone(t *testing.T) {
+// que le cache de son site, d'où que vienne son texte.
+func TestContractReverseProxyCacheZone(t *testing.T) {
 	h := contractHost(t)
 	// Second site, avec son compte : son vhost est accepté tant qu'il ne cite que sa zone.
 	os.WriteFile(h.PasswdFile, []byte("root:x:0:0::/root:/bin/bash\nwww-data:x:33:33::/var/www:/usr/sbin/nologin\nexample:x:1001:1001::/home/example:/bin/bash\nother01:x:1002:1002::/home/other01:/bin/bash\n"), 0o644)

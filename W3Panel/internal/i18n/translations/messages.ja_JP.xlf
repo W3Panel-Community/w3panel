@@ -9742,10 +9742,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>1 行に 1 つの名前、最大 %limit% 個。名前がこれらのいずれかで始まる Cookie を含むリクエストは、キャッシュを使用しません。訪問者がログイン中で、ページがその訪問者専用のものだからです。その他の Cookie（アクセス解析など）はキャッシュの妨げになりません。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>アドバンストプロキシを変更できるのは管理者とサイトマネージャーのみです。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>ルールのパスを置き換える場合のみ。</target>
@@ -9925,26 +9921,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>ルール /api の場合: 保持すると /api/users、削除すると /users、/v2 に置き換えると /v2/users を送ります。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>アドバンストプロキシ</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>アドバンストプロキシを作成</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>最初のバックエンドの URL</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>新しいアドバンストプロキシ</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>リバースプロキシをアドバンストプロキシに変換します。ドメインとパスによるルーティング、複数のバックエンド間の負荷分散、キャッシュを利用できます。</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10169,10 +10145,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>バックエンドのアドレスが無効です。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>このリバースプロキシのアドレスには、クエリ文字列、認証情報、または特殊な文字が含まれているため、アドバンストプロキシにできません。</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10414,10 +10386,6 @@
                 <source>This rule no longer exists.</source>
                 <target>このルールはもう存在しません。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>このサイトにはアドバンストプロキシの設定がありません。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>このパスの書き換え方法は利用できません。</target>
@@ -10450,10 +10418,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>リバースプロキシにチェックを入れると、アドバンストプロキシになります。これまでどおり応答し、そのバーチャルホストはモジュールによって書き込まれるようになります。チェックを外すと、最初のバックエンドに転送する通常のリバースプロキシに戻ります。アドバンストプロキシの設定は保持されます。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>nginx が設定を拒否しました。何も変更されていません。</target>
@@ -10474,38 +10438,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>キャッシュから削除するアドレスが無効です。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>このサイトのキャッシュは無効です。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>モジュールがサイトのバーチャルホストを生成している間は、モジュールを無効にできません。先に、該当するサイトのチェックを外してください。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>サイトは通常のリバースプロキシとして作成されました。モジュールがサイトを引き継げませんでした。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>このサイトのバーチャルホストは、すでにモジュールによって生成されています。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>このサイトのバーチャルホストはモジュールによって生成されており、手動では編集できません。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>このサイトのバーチャルホストはモジュールによって生成されています。バックエンドはモジュールのタブで設定します。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>このサイトのバーチャルホストは、このモジュールが生成したものではありません。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>このサイトのバーチャルホストは、リバースプロキシのデフォルトのバーチャルホストではありません。手動で変更されたか、以前のバージョンのものです。アドバンストプロキシにすると置き換えられます。先に、サイトの「Vhost」タブで ReverseProxy テンプレートに戻してください。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>このサイトはリバースプロキシではありません。</target>
@@ -10517,6 +10449,82 @@
             <trans-unit id="w3panel-g485-275">
                 <source>Cache duration</source>
                 <target>キャッシュ期間</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>先に「設定」タブでアドレスを変更してください。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>シンプルなバーチャルホストに戻す</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>シンプルなバーチャルホストに戻しますか？このサイトのルーティングルール、バックエンドグループ、キャッシュは消去されます。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>ここではまだ何も設定されていません。すべてのリクエストは「設定」タブのアドレスに送られます。これらのタブのいずれかで最初の設定を保存すると、それ以降は W3Panel がサイトのバーチャルホストを書き込み、手動では編集できなくなります。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>このリバースプロキシにはまだ何も設定されていません。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>3 つのタブのいずれかで設定を保存すると、観測が始まります。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>リバースプロキシのルーティング、負荷分散、キャッシュを変更できるのは管理者とサイトマネージャーのみです。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>このサイトのバーチャルホストを、生成されたものに置き換えますか？手動で行った変更は失われます。現在のバーチャルホストは、管理者の「履歴」ページで引き続き確認できます。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>リバースプロキシ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>ルーティング、負荷分散、キャッシュには、生成されたバーチャルホストが必要です。このバーチャルホストはすべてのリクエストを「設定」タブのアドレスに送り、その後の設定はすべてこの 3 つのタブで行います。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>このリバースプロキシのアドレスには、クエリ文字列、認証情報、または特殊な文字が含まれているため、ルーティング、負荷分散、キャッシュでは使用できません。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>シンプルなバーチャルホストは、すべてのリクエストを %address% に送り、手動で編集できます。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>このリバースプロキシのバーチャルホストは「ルーティング」「負荷分散」「キャッシュ」タブから生成されており、手動では編集できません。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>このリバースプロキシのバーチャルホストは、W3Panel が生成するものではありません。手動で変更されたか、以前のバージョンのものです。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>このリバースプロキシのバーチャルホストは、W3Panel が生成するようになりました。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>このリバースプロキシには複数のバックエンドがあります。「負荷分散」タブで設定します。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>このリバースプロキシは、再びシンプルなバーチャルホストを使用しています。設定は消去されました。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>生成されたバーチャルホストを使用</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>W3Panel が生成していないバーチャルホスト</target>
             </trans-unit>
         </body>
     </file>

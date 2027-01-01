@@ -9742,10 +9742,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>Soronként egy név, legfeljebb %limit%. Az olyan kérés, amely e nevek valamelyikével kezdődő nevű sütit hordoz, nem használja a gyorsítótárat: a látogató be van jelentkezve, és az oldal csak az övé. A többi süti (látogatottságmérés) nem akadályozza a gyorsítótár használatát.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>Fejlett proxyt csak a rendszergazdák és a webhelykezelők módosíthatnak.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>Csak akkor, ha a szabály útvonala le van cserélve.</target>
@@ -9925,26 +9921,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>Az /api szabállyal: a megtartás az /api/users, az eltávolítás a /users, a /v2-re cserélés a /v2/users útvonalat küldi.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>Fejlett proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>Fejlett proxy létrehozása</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>Az első backend URL-je</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>Új fejlett proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>Egy fordított proxyt fejlett proxyvá alakít: útválasztás domain és útvonal szerint, terheléselosztás több backend között, valamint gyorsítótár.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10169,10 +10145,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>A backend címe érvénytelen.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>Ennek a fordított proxynak a címe argumentumokat, hitelesítő adatokat vagy szokatlan karaktereket tartalmaz: nem alakítható fejlett proxyvá.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10414,10 +10386,6 @@
                 <source>This rule no longer exists.</source>
                 <target>Ez a szabály már nem létezik.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>Ehhez a webhelyhez nem tartozik fejlett proxy konfiguráció.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>Az útvonal átírásának ez a módja nem érhető el.</target>
@@ -10450,10 +10418,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>Egy fordított proxy bejelölése fejlett proxyvá teszi: ugyanúgy válaszol, mint korábban, a vhostját pedig ettől kezdve a modul írja. A kijelölés megszüntetése újra egyszerű fordított proxyvá teszi, amely az első backendjére mutat; a fejlett konfigurációja megmarad.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>Az nginx elutasította a konfigurációt. Semmi sem változott.</target>
@@ -10474,38 +10438,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>A gyorsítótárból eltávolítandó cím érvénytelen.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>Ennek a webhelynek a gyorsítótára ki van kapcsolva.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>A modul nem kapcsolható ki, amíg webhelyek vhostját állítja elő: előbb szüntesse meg a webhelyei kijelölését.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>A webhely egyszerű fordított proxyként jött létre: a modul nem tudta átvenni.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>Ennek a webhelynek a vhostját már egy modul állítja elő.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>Ennek a webhelynek a vhostját egy modul állítja elő, ezért kézzel nem szerkeszthető.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>Ennek a webhelynek a vhostját egy modul állítja elő: a backendjei a modul lapjain állíthatók be.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>Ennek a webhelynek a vhostját nem ez a modul állítja elő.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>Ennek a webhelynek a vhostja nem egy fordított proxy alapértelmezett vhostja: kézzel módosították, vagy egy régebbi verzióból származik. Egy fejlett proxy lecserélné. Előbb állítsa vissza a ReverseProxy sablont a webhely Vhost lapján.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>Ez a webhely nem fordított proxy.</target>
@@ -10517,6 +10449,82 @@
             <trans-unit id="w3panel-g485-275">
                 <source>Cache duration</source>
                 <target>Gyorsítótárazás ideje</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>Előbb módosítsa a címet a Beállítások lapon.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>Visszatérés az egyszerű vhosthoz</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>Visszatér az egyszerű vhosthoz? Ennek a webhelynek az útválasztási szabályai, backendcsoportjai és gyorsítótára törlődnek.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>Itt még semmi nincs beállítva: minden kérés a Beállítások lapon megadott címre megy. Az ezen lapok valamelyikén mentett első beállítástól kezdve a W3Panel írja a webhely vhostját, amely ezután kézzel már nem szerkeszthető.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>Ehhez a fordított proxyhoz még semmi nincs beállítva.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>Azután figyelhető meg, hogy a három lap valamelyikén beállítást mentettek.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>A fordított proxy útválasztását, terheléselosztását és gyorsítótárát csak a rendszergazdák és a webhelykezelők módosíthatják.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>Lecseréli ennek a webhelynek a vhostját az előállítottra? A kézi módosítások elvesznek. A jelenlegi vhost továbbra is olvasható a rendszergazda Események oldalán.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>Fordított proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>Az útválasztáshoz, a terheléselosztáshoz és a gyorsítótárhoz az előállított vhost szükséges. Ez minden kérést a Beállítások lapon megadott címre küld, ezután minden ezen a három lapon állítható be.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>Ennek a fordított proxynak a címe argumentumokat, hitelesítő adatokat vagy szokatlan karaktereket tartalmaz: az útválasztás, a terheléselosztás és a gyorsítótár nem tudja használni.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>Az egyszerű vhost minden kérést ide küld: %address%, és kézzel szerkeszthető.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>Ennek a fordított proxynak a vhostja az Útválasztás, a Terheléselosztás és a Gyorsítótár lapból készül: kézzel nem szerkeszthető.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>Ennek a fordított proxynak a vhostja nem az, amelyet a W3Panel állít elő: kézzel módosították, vagy egy régebbi verzióból származik.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>Ennek a fordított proxynak a vhostját mostantól a W3Panel állítja elő.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>Ennek a fordított proxynak több backendje van: ezek a Terheléselosztás lapon állíthatók be.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>Ez a fordított proxy ismét az egyszerű vhostot használja. A konfigurációja törlődött.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>Az előállított vhost használata</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>Nem a W3Panel által előállított vhost</target>
             </trans-unit>
         </body>
     </file>

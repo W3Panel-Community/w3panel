@@ -2,8 +2,7 @@
 {% block pageTitle %}{{ t("Cache") }}{% endblock %}
 {% block siteTab %}rproxy-cache{% endblock %}
 {% block siteBody %}
-{#- Onglet Cache d'un reverse proxy (todo_advanced-proxy.md, §5.3 et §7, G-483 ; au cœur depuis
-    G-489) : interrupteur, règles de cache, préfixes exclus, purge, répartition des états
+{#- Onglet Cache d'un reverse proxy (G-483, G-489) : interrupteur, règles de cache, préfixes exclus, purge, répartition des états
     lue dans le journal d'accès ; cookies de session, réponse périmée et taille sous « Advanced ».
     Le cache est coupé par défaut et ne garde que ce qu'une règle désigne. Un Client lit.
     Chemins et adresses en dir="ltr". -#}

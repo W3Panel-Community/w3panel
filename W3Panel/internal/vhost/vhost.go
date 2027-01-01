@@ -173,7 +173,7 @@ const LoginLimitKeyVar = "$wpanel_login_key"
 // location : nginx garde cette valeur pour toute la requête, et la limite juge donc l'adresse
 // demandée par le visiteur. Sans cette ligne, la clé n'était lue qu'au moment de compter, après
 // les réécritures de la location : un envoi vers une adresse réécrite par « rewrite … break »
-// (règle d'un proxy avancé, G-481, ou vhost modifié à la main) n'était pas compté (essayé sur
+// (règle d'un reverse proxy, G-481, ou vhost modifié à la main) n'était pas compté (essayé sur
 // nginx 1.28).
 func LoginLimitDirective(domain string, attempts int) string {
 	zone := LoginLimitZone(domain)

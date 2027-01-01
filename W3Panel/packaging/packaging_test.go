@@ -1271,7 +1271,7 @@ func TestNginxDefaultServerRejectsUnknownHosts(t *testing.T) {
 	}
 }
 
-// G-483 : table des erreurs du backend, citée par les vhosts d'un proxy avancé qui a un cache
+// G-483 : table des erreurs du backend, citée par les vhosts d'un reverse proxy qui a un cache
 // (« proxy_no_cache ») : sans elle, nginx refuserait ces vhosts. Son contenu est fixé par
 // TestRenderedVariablesAreDeclared (internal/proxyconf).
 func TestNginxProxyCacheBadStatusMap(t *testing.T) {
@@ -1285,10 +1285,10 @@ func TestNginxProxyCacheBadStatusMap(t *testing.T) {
 	}
 }
 
-// G-480 : format de journal des reverse proxys dont le vhost est écrit par un module. C'est le
+// G-480 : format de journal des reverse proxys dont le vhost est généré par W3Panel. C'est le
 // format « w3panel » entier (la page Logs et fail2ban lisent le début de la ligne tel quel), suivi
-// du backend qui a servi, de son code, de son temps de réponse et de l'état du cache, que lit le
-// module Advanced Proxy. Son nom est celui que le panneau écrit dans les vhosts.
+// du backend qui a servi, de son code, de son temps de réponse et de l'état du cache, que lisent
+// les onglets d'un reverse proxy. Son nom est celui que le panneau écrit dans les vhosts.
 // G-487 : le temps est celui de l'en-tête de la réponse. Avec $upstream_response_time, la durée
 // entière des WebSocket et des flux SSE entrait dans la moyenne affichée (35 s, vu sur un serveur).
 func TestNginxProxyLogFormat(t *testing.T) {

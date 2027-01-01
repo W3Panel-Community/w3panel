@@ -9734,10 +9734,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>Одна назва на рядок, не більше %limit%. Запит із cookie, назва якого починається з однієї з цих назв, не використовує кеш: відвідувач увійшов, і сторінка призначена лише йому. Інші cookie (вимірювання аудиторії) кешуванню не заважають.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>Змінювати розширений проксі можуть лише адміністратори та менеджери сайтів.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>Лише коли шлях правила замінюється.</target>
@@ -9917,26 +9913,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>З правилом /api: якщо шлях залишити, надсилається /api/users, якщо видалити — /users, якщо замінити на /v2 — /v2/users.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>Розширений Проксі</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>Створити Розширений Проксі</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>URL Першого Бекенда</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>Новий Розширений Проксі</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>Перетворює зворотний проксі на розширений проксі: маршрутизація за доменом і шляхом, балансування навантаження між кількома бекендами та кеш.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10161,10 +10137,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>Недійсна адреса бекенда.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>Адреса цього зворотного проксі містить аргументи, облікові дані або незвичні символи: його не можна перетворити на розширений проксі.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10406,10 +10378,6 @@
                 <source>This rule no longer exists.</source>
                 <target>Цього правила більше не існує.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>Цей сайт не має конфігурації розширеного проксі.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>Цей спосіб переписування шляху недоступний.</target>
@@ -10442,10 +10410,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>Якщо позначити зворотний проксі, він стає розширеним проксі: він відповідає як раніше, а його віртуальний хост відтепер створює модуль. Якщо зняти позначку, він знову стає простим зворотним проксі, що веде до свого першого бекенда; його розширена конфігурація зберігається.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>nginx відхилив конфігурацію. Нічого не змінено.</target>
@@ -10466,38 +10430,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>Недійсна адреса для видалення з кешу.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>Кеш цього сайту вимкнено.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>Модуль не можна вимкнути, доки він генерує віртуальний хост сайтів: спочатку зніміть позначки з його сайтів.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>Сайт створено як простий зворотний проксі: модуль не зміг узяти його під керування.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>Віртуальний хост цього сайту вже генерується модулем.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>Віртуальний хост цього сайту генерується модулем, і його не можна редагувати вручну.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>Віртуальний хост цього сайту генерується модулем: його бекенди налаштовуються на вкладках модуля.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>Віртуальний хост цього сайту генерується не цим модулем.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>Віртуальний хост цього сайту відрізняється від віртуального хоста за замовчуванням для зворотного проксі: його було змінено вручну або створено старішою версією. Розширений проксі замінив би його. Спочатку поверніть шаблон ReverseProxy на вкладці «Вірт. Хост» сайту.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>Цей сайт не є зворотним проксі.</target>
@@ -10509,6 +10441,82 @@
             <trans-unit id="w3panel-g485-275">
                 <source>Cache duration</source>
                 <target>Час зберігання в кеші</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>Спочатку змініть адресу на вкладці «Налаштування».</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>Повернутися до простого віртуального хоста</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>Повернутися до простого віртуального хоста? Правила маршрутизації, групи бекендів і кеш цього сайту буде видалено.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>Тут ще нічого не налаштовано: усі запити йдуть на адресу з вкладки «Налаштування». Після першого налаштування, збереженого на одній із цих вкладок, віртуальний хост сайту записує W3Panel, і його більше не можна редагувати вручну.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>Для цього зворотного проксі ще нічого не налаштовано.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>Спостерігається після збереження налаштування на одній із трьох вкладок.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>Змінювати маршрутизацію, балансування навантаження та кеш зворотного проксі можуть лише адміністратори та менеджери сайтів.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>Замінити віртуальний хост цього сайту на згенерований? Зміни, внесені вручну, буде втрачено. Поточний віртуальний хост залишиться доступним для читання на сторінці «Події» адміністратора.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>Зворотний проксі</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>Для маршрутизації, балансування навантаження та кешу потрібен згенерований віртуальний хост. Він надсилає всі запити на адресу з вкладки «Налаштування», а потім усе налаштовується на цих трьох вкладках.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>Адреса цього зворотного проксі містить аргументи, облікові дані або незвичні символи: маршрутизація, балансування навантаження та кеш не можуть її використовувати.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>Простий віртуальний хост надсилає всі запити на %address%, і його можна редагувати вручну.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>Віртуальний хост цього зворотного проксі генерується на основі вкладок «Маршрутизація», «Балансування навантаження» та «Кеш»: його не можна редагувати вручну.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>Віртуальний хост цього зворотного проксі відрізняється від того, який генерує W3Panel: його було змінено вручну або створено старішою версією.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>Тепер віртуальний хост цього зворотного проксі генерує W3Panel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>Цей зворотний проксі має кілька бекендів: вони налаштовуються на вкладці «Балансування навантаження».</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>Цей зворотний проксі знову використовує простий віртуальний хост. Його конфігурацію видалено.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>Використати згенерований віртуальний хост</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>Віртуальний хост створено не W3Panel</target>
             </trans-unit>
         </body>
     </file>

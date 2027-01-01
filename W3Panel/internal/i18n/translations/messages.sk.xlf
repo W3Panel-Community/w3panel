@@ -9734,10 +9734,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>Jeden názov na riadok, najviac %limit%. Požiadavka so súborom cookie, ktorého názov sa začína niektorým z týchto názvov, cache nepoužíva: návštevník je prihlásený a stránka patrí iba jemu. Ostatné súbory cookie (meranie návštevnosti) používaniu cache nebránia.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>Pokročilú proxy môžu meniť iba administrátori a správcovia stránok.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>Iba keď sa cesta pravidla nahrádza.</target>
@@ -9917,26 +9913,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>Pri pravidle /api: zachovanie posiela /api/users, odstránenie posiela /users, nahradenie cestou /v2 posiela /v2/users.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>Pokročilá proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>Vytvoriť pokročilú proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>URL adresa prvého backendu</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>Nová pokročilá proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>Zmení reverznú proxy na pokročilú proxy: smerovanie podľa domény a cesty, vyvažovanie záťaže medzi viacerými backendmi a cache.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10161,10 +10137,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>Adresa backendu nie je platná.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>Adresa tejto reverznej proxy obsahuje argumenty, prihlasovacie údaje alebo nezvyčajné znaky: nemôže sa stať pokročilou proxy.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10406,10 +10378,6 @@
                 <source>This rule no longer exists.</source>
                 <target>Toto pravidlo už neexistuje.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>Táto stránka nemá konfiguráciu pokročilej proxy.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>Tento spôsob prepisu cesty nie je dostupný.</target>
@@ -10442,10 +10410,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>Zaškrtnutím sa z reverznej proxy stane pokročilá proxy: odpovedá ako predtým a jej vhost potom zapisuje modul. Zrušením zaškrtnutia sa z nej opäť stane jednoduchá reverzná proxy smerujúca na jej prvý backend; jej pokročilá konfigurácia zostane zachovaná.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>nginx konfiguráciu odmietol. Nič sa nezmenilo.</target>
@@ -10466,38 +10430,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>Adresa na odstránenie z cache nie je platná.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>Cache tejto stránky je vypnutá.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>Modul nemožno vypnúť, kým generuje vhost stránok: najprv zrušte zaškrtnutie jeho stránok.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>Stránka bola vytvorená ako jednoduchá reverzná proxy: modul ju nemohol prevziať.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>Vhost tejto stránky už generuje niektorý modul.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>Vhost tejto stránky generuje modul a nemožno ho upravovať ručne.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>Vhost tejto stránky generuje modul: jej backendy sa nastavujú na kartách modulu.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>Vhost tejto stránky negeneruje tento modul.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>Vhost tejto stránky nie je predvoleným vhostom reverznej proxy: bol zmenený ručne alebo pochádza zo staršej verzie. Pokročilá proxy by ho nahradila. Najprv vráťte šablónu ReverseProxy na karte Vhost editor stránky.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>Táto stránka nie je reverzná proxy.</target>
@@ -10509,6 +10441,82 @@
             <trans-unit id="w3panel-g485-275">
                 <source>Cache duration</source>
                 <target>Doba uloženia v cache</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>Najprv zmeňte adresu na karte Nastavenia.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>Vrátiť sa k jednoduchému vhostu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>Vrátiť sa k jednoduchému vhostu? Pravidlá smerovania, skupiny backendov a cache tejto stránky sa vymažú.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>Zatiaľ tu nie je nič nastavené: všetky požiadavky smerujú na adresu z karty Nastavenia. Od prvého nastavenia uloženého na niektorej z týchto kariet zapisuje vhost stránky W3Panel a už ho nemožno upravovať ručne.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>Pre túto reverznú proxy zatiaľ nie je nič nastavené.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>Sleduje sa po uložení nastavenia na jednej z troch kariet.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>Smerovanie, vyvažovanie záťaže a cache reverznej proxy môžu meniť iba administrátori a správcovia stránok.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>Nahradiť vhost tejto stránky vygenerovaným? Ručné zmeny sa stratia. Súčasný vhost zostane čitateľný na stránke Udalosti administrátora.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>Reverzná proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>Smerovanie, vyvažovanie záťaže a cache potrebujú vygenerovaný vhost. Ten posiela všetky požiadavky na adresu z karty Nastavenia a všetko sa potom nastavuje na týchto troch kartách.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>Adresa tejto reverznej proxy obsahuje argumenty, prihlasovacie údaje alebo nezvyčajné znaky: smerovanie, vyvažovanie záťaže a cache ju nemôžu použiť.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>Jednoduchý vhost posiela všetky požiadavky na %address% a možno ho upravovať ručne.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>Vhost tejto reverznej proxy sa generuje z kariet Smerovanie, Vyvažovanie záťaže a Cache: nemožno ho upravovať ručne.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>Vhost tejto reverznej proxy nie je ten, ktorý generuje W3Panel: bol zmenený ručne alebo pochádza zo staršej verzie.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>Vhost tejto reverznej proxy teraz generuje W3Panel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>Táto reverzná proxy má viacero backendov: nastavujú sa na karte Vyvažovanie záťaže.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>Táto reverzná proxy opäť používa jednoduchý vhost. Jej nastavenie bolo vymazané.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>Použiť vygenerovaný vhost</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>Vhost nevygenerovaný W3Panelom</target>
             </trans-unit>
         </body>
     </file>

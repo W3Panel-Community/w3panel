@@ -9738,10 +9738,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>По едно име на ред, най-много %limit%. Заявка, която носи бисквитка, чието име започва с някое от тези имена, не използва кеша: посетителят е влязъл в профила си и страницата е лично негова. Останалите бисквитки (измерване на аудиторията) не пречат на кеша.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>Само администраторите и мениджърите на сайтове могат да променят разширено proxy.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>Само когато пътят на правилото се заменя.</target>
@@ -9921,26 +9917,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>С правилото /api: запазването изпраща /api/users, премахването изпраща /users, замяната с /v2 изпраща /v2/users.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>Създайте Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>URL адрес на първия бекенд</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>Нов Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>Превръща reverse proxy в разширено proxy: маршрутизация по домейн и по път, балансиране на натоварването между няколко бекенда и кеш.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10165,10 +10141,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>Адресът на бекенда не е валиден.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>Адресът на това reverse proxy съдържа аргументи, данни за вход или необичайни знаци: то не може да стане разширено proxy.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10410,10 +10382,6 @@
                 <source>This rule no longer exists.</source>
                 <target>Това правило вече не съществува.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>Този сайт няма конфигурация на разширено proxy.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>Този начин на пренаписване на пътя не е наличен.</target>
@@ -10446,10 +10414,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>Отметването на reverse proxy го прави разширено proxy: то отговаря както преди, а неговият vhost след това се записва от модула. Премахването на отметката го прави отново просто reverse proxy към първия му бекенд; разширената му конфигурация се запазва.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>nginx отхвърли конфигурацията. Нищо не е променено.</target>
@@ -10470,38 +10434,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>Адресът за премахване от кеша не е валиден.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>Кешът на този сайт е изключен.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>Модулът не може да бъде изключен, докато генерира vhost-а на сайтове: първо премахнете отметките на неговите сайтове.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>Сайтът е създаден като просто reverse proxy: модулът не можа да го поеме.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>Vhost-ът на този сайт вече се генерира от модул.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>Vhost-ът на този сайт се генерира от модул и не може да се редактира ръчно.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>Vhost-ът на този сайт се генерира от модул: неговите бекенди се задават в разделите на модула.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>Vhost-ът на този сайт не се генерира от този модул.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>Vhost-ът на този сайт не е vhost-ът по подразбиране на reverse proxy: променен е ръчно или идва от по-стара версия. Разширено proxy би го заменило. Първо върнете шаблона ReverseProxy в раздела „Vhost“ на сайта.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>Този сайт не е reverse proxy.</target>
@@ -10509,6 +10441,82 @@
             <trans-unit id="w3panel-g485-274">
                 <source>Vhost template is too large.</source>
                 <target>Шаблонът за vhost е твърде голям.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>Първо променете адреса в раздела „Настройки“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>Връщане към обикновения vhost</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>Връщане към обикновения vhost? Правилата за маршрутизация, групите бекенди и кешът на този сайт се изтриват.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>Тук още нищо не е зададено: всички заявки отиват към адреса от раздела „Настройки“. От първата настройка, запазена в някой от тези раздели, W3Panel пише vhost-а на сайта и той вече не може да се редактира ръчно.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>За това reverse proxy още нищо не е конфигурирано.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>Наблюдава се, след като бъде запазена настройка в един от трите раздела.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>Само администраторите и мениджърите на сайтове могат да променят маршрутизацията, балансирането на натоварването и кеша на reverse proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>Да се замени ли vhost-ът на този сайт с генерирания? Ръчно направените промени се губят. Текущият vhost остава достъпен за четене в страницата „Събития“ на администратора.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>Reverse Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>Маршрутизацията, балансирането на натоварването и кешът изискват генерирания vhost. Той изпраща всички заявки към адреса от раздела „Настройки“, след което всичко се задава в тези три раздела.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>Адресът на това reverse proxy съдържа аргументи, данни за вход или необичайни знаци: маршрутизацията, балансирането на натоварването и кешът не могат да го използват.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>Обикновеният vhost изпраща всички заявки към %address% и може да се редактира ръчно.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>Vhost-ът на това reverse proxy се генерира от разделите „Маршрутизация“, „Балансиране на натоварването“ и „Кеш“: не може да се редактира ръчно.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>Vhost-ът на това reverse proxy не е този, който W3Panel генерира: променен е ръчно или идва от по-стара версия.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>Vhost-ът на това reverse proxy вече се генерира от W3Panel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>Това reverse proxy има няколко бекенда: те се задават в раздела „Балансиране на натоварването“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>Това reverse proxy отново използва обикновения vhost. Конфигурацията му е изтрита.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>Използване на генерирания vhost</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>Vhost, който не е генериран от W3Panel</target>
             </trans-unit>
         </body>
     </file>

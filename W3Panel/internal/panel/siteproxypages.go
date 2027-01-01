@@ -29,7 +29,7 @@ import (
 // Chaque formulaire (siteproxyforms.go, siteproxycache.go) modifie une copie du document et la rend
 // à siteproxy.Service.Save : contrôle, rendu, « nginx -t », rechargement, retour arrière. Tous ceux
 // qui ont accès au site lisent ; seuls les administrateurs et les gestionnaires de sites changent
-// (décision D1 de todo_advanced-proxy.md). Le navigateur n'envoie que des valeurs de formulaire :
+// (G-481). Le navigateur n'envoie que des valeurs de formulaire :
 // aucune n'entre dans le vhost sans passer par proxyconf.Config.Validate.
 
 const (

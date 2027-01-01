@@ -9734,10 +9734,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>Mỗi dòng một tên, tối đa %limit%. Một yêu cầu mang cookie có tên bắt đầu bằng một trong các tên này sẽ không dùng bộ nhớ đệm: khách truy cập đã đăng nhập, và trang là của riêng họ. Các cookie khác (đo lường lượng truy cập) không ngăn việc dùng bộ nhớ đệm.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>Chỉ quản trị viên và người quản lý trang web mới có thể thay đổi một proxy nâng cao.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>Chỉ khi đường dẫn của quy tắc được thay thế.</target>
@@ -9917,26 +9913,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>Với quy tắc /api: giữ nguyên thì gửi /api/users, gỡ bỏ thì gửi /users, thay bằng /v2 thì gửi /v2/users.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>Tạo Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>URL backend đầu tiên</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>Advanced Proxy mới</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>Biến một reverse proxy thành một proxy nâng cao: định tuyến theo tên miền và theo đường dẫn, cân bằng tải giữa nhiều backend, và bộ nhớ đệm.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10161,10 +10137,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>Địa chỉ của backend không hợp lệ.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>Địa chỉ của reverse proxy này có chứa tham số, thông tin đăng nhập hoặc ký tự bất thường: nó không thể trở thành proxy nâng cao.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10406,10 +10378,6 @@
                 <source>This rule no longer exists.</source>
                 <target>Quy tắc này không còn tồn tại.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>Trang web này không có cấu hình proxy nâng cao.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>Cách viết lại đường dẫn này không khả dụng.</target>
@@ -10442,10 +10410,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>Đánh dấu một reverse proxy sẽ biến nó thành proxy nâng cao: nó phản hồi như trước, và vhost của nó khi đó do mô-đun ghi. Bỏ đánh dấu sẽ biến nó trở lại thành reverse proxy đơn giản, trỏ tới backend đầu tiên của nó; cấu hình nâng cao của nó được giữ lại.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>nginx đã từ chối cấu hình. Không có gì bị thay đổi.</target>
@@ -10466,38 +10430,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>Địa chỉ cần gỡ bỏ khỏi bộ nhớ đệm không hợp lệ.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>Bộ nhớ đệm của trang web này đã tắt.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>Không thể tắt mô-đun khi nó vẫn đang tạo vhost cho các trang web: hãy bỏ đánh dấu các trang web của nó trước.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>Trang web đã được tạo dưới dạng reverse proxy đơn giản: mô-đun không thể tiếp nhận nó.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>Vhost của trang web này đã được một mô-đun tạo ra.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>Vhost của trang web này do một mô-đun tạo ra và không thể sửa thủ công.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>Vhost của trang web này do một mô-đun tạo ra: các backend của nó được thiết lập trong các tab của mô-đun.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>Vhost của trang web này không do mô-đun này tạo ra.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>Vhost của trang web này không phải là vhost mặc định của một reverse proxy: nó đã bị sửa thủ công, hoặc đến từ một phiên bản cũ hơn. Một proxy nâng cao sẽ thay thế nó. Trước tiên, hãy đặt lại mẫu ReverseProxy trong tab Vhost của trang web.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>Trang web này không phải là reverse proxy.</target>
@@ -10509,6 +10441,82 @@
             <trans-unit id="w3panel-g485-275">
                 <source>Cache duration</source>
                 <target>Thời gian lưu bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>Trước tiên, hãy thay đổi địa chỉ trong tab Cài đặt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>Quay lại vhost đơn giản</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>Quay lại vhost đơn giản? Các quy tắc định tuyến, các nhóm backend và bộ nhớ đệm của trang web này sẽ bị xóa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>Chưa có gì được thiết lập ở đây: mọi yêu cầu đều đến địa chỉ trong tab Cài đặt. Kể từ thiết lập đầu tiên được lưu trong một trong các tab này, W3Panel sẽ ghi vhost của trang web và không thể sửa thủ công vhost đó nữa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>Chưa có gì được cấu hình cho reverse proxy này.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>Được quan sát sau khi một thiết lập được lưu trong một trong ba tab.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>Chỉ quản trị viên và người quản lý trang web mới có thể thay đổi định tuyến, cân bằng tải và bộ nhớ đệm của một reverse proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>Thay thế vhost của trang web này bằng vhost được tạo ra? Các thay đổi thủ công sẽ bị mất. Vhost hiện tại vẫn có thể đọc được trong trang Sự kiện của quản trị viên.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>Reverse Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>Định tuyến, cân bằng tải và bộ nhớ đệm cần vhost được tạo ra. Vhost này gửi mọi yêu cầu đến địa chỉ trong tab Cài đặt, sau đó mọi thứ được thiết lập trong ba tab này.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>Địa chỉ của reverse proxy này có chứa tham số, thông tin đăng nhập hoặc ký tự bất thường: định tuyến, cân bằng tải và bộ nhớ đệm không thể sử dụng nó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>Vhost đơn giản gửi mọi yêu cầu đến %address% và có thể sửa thủ công.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>Vhost của reverse proxy này được tạo ra từ các tab Định tuyến, Cân bằng tải và Bộ nhớ đệm: không thể sửa thủ công.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>Vhost của reverse proxy này không phải là vhost do W3Panel tạo ra: nó đã bị sửa thủ công, hoặc đến từ một phiên bản cũ hơn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>Vhost của reverse proxy này hiện do W3Panel tạo ra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>Reverse proxy này có nhiều backend: chúng được thiết lập trong tab Cân bằng tải.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>Reverse proxy này đã dùng lại vhost đơn giản. Cấu hình của nó đã bị xóa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>Dùng vhost được tạo ra</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>Vhost không do W3Panel tạo ra</target>
             </trans-unit>
         </body>
     </file>

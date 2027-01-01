@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-// Document de configuration d'un reverse proxy (todo_advanced-proxy.md, §8.2 et §8.3). Un document
+// Document de configuration d'un reverse proxy (G-480, G-488). Un document
 // par site, en JSON, avec un numéro de format. Il ne contient que des valeurs prises dans des
 // listes fermées ou contrôlées par une expression stricte : aucun texte libre n'entre dans la
 // configuration de nginx. Le même document sert aux pages, à l'API et à wpanelctl.

@@ -15,7 +15,7 @@ import (
 	"w3panel/internal/web"
 )
 
-// Onglet Cache d'un reverse proxy (todo_advanced-proxy.md, §5.3 et §7, G-483 ; siteproxypages.go) :
+// Onglet Cache d'un reverse proxy (G-483 ; siteproxypages.go) :
 // interrupteur, règles, préfixes exclus, purge, répartition des états ; cookies de session,
 // réponse périmée et taille sous « Advanced ». Chaque formulaire modifie une copie du document et
 // la rend à siteproxy.Service.Save, comme ceux des deux autres onglets. La purge ne change pas le

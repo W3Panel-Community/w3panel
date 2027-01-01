@@ -36,9 +36,9 @@ import (
 	"w3panel/resources"
 )
 
-// Banc des onglets d'un reverse proxy (G-489 ; essais déplacés du module Advanced Proxy, G-480 à
-// G-485) : le vrai panneau, avec les vraies opérations du cœur (internal/siteproxy,
-// siteops.ApplyVhost). Seules les commandes du système sont simulées.
+// Banc des onglets d'un reverse proxy (G-480 à G-485, G-489) : le vrai panneau, avec les vraies
+// opérations du cœur (internal/siteproxy, siteops.ApplyVhost). Seules les commandes du système sont
+// simulées.
 
 // runner : exécuteur du banc. Les commandes sont enregistrées (system.Fake) ; les écritures et les
 // retraits que w3panel-root ferait dans le dossier des vhosts sont vraiment faits, pour que le
@@ -336,7 +336,7 @@ func (b *proxyBench) events() string {
 	return strings.Join(out, "\n")
 }
 
-// codeOf : code d'un refus du module ou du cœur (vide pour une autre erreur).
+// codeOf : code d'un refus (vide pour une autre erreur).
 func codeOf(err error) string {
 	var pe *proxyconf.Error
 	if errors.As(err, &pe) {

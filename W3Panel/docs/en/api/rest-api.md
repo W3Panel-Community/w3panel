@@ -844,7 +844,7 @@ The 202 routes return a job (`Job`, kinds `git.connect`, `git.branch`, `git.upda
 
 ### Reverse proxies (`/sites/{site}/reverse-proxy`)
 
-File: `siteproxy.go`. The document of a reverse proxy is read and replaced as a whole, through the service of the tabs of the panel (`siteproxy.Service`). A site that was never set returns the document given by its address, without writing anything; the first `PUT` moves it to the generated vhost. The refusal messages are in English. The document, its fields and examples: `../modules/advanced-proxy.md` (sections 10 and 10.1).
+File: `siteproxy.go`. The document of a reverse proxy is read and replaced as a whole, through the service of the tabs of the panel (`siteproxy.Service`). A site that was never set returns the document given by its address, without writing anything; the first `PUT` moves it to the generated vhost. The refusal messages are in English. The document, its fields and examples: `../modules/reverse-proxy.md` (sections 10 and 10.1).
 
 Codes: 422 `REVERSE_PROXY_INVALID` (document or address refused; the message names the value at fault), `INVALID_VHOST` (refused by `nginx -t`, with its message), `NOT_A_REVERSE_PROXY` (site of another type); 409 `REVERSE_PROXY_MANUAL_VHOST` (manual vhost: no document), `REVERSE_PROXY_CACHE_DISABLED`. The three routes are synchronous.
 

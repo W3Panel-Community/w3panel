@@ -413,7 +413,7 @@ Un jeton créé avant la migration 4 garde son accès : `read` s'il était en le
 | `delete_database` | `full` | supprime la base ; ses utilisateurs sont gardés, bloqués tant qu'ils n'ont pas de base |
 | `set_nodejs_version`, `set_redis` | `full` | version proposée par `get_site_info` ; Redis du site activé ou désactivé |
 | `update_vhost` | `full` | administrateur et gestionnaire seulement ; repères `{{…}}` inchangés, chemins dans le site, aucune nouvelle cible |
-| `update_reverse_proxy` | `full` | administrateur et gestionnaire seulement ; remplace le document d'un proxy inverse, sans adresse de backend nouvelle ([doc_advanced-proxy.md](doc_advanced-proxy.md)) |
+| `update_reverse_proxy` | `full` | administrateur et gestionnaire seulement ; remplace le document d'un proxy inverse, sans adresse de backend nouvelle ([doc_reverse-proxy.md](doc_reverse-proxy.md)) |
 
 `execute_sql`, `change_tables` et `delete_database` copient d'abord la base ; si la copie échoue, rien n'est exécuté. `update_vhost` copie d'abord le vhost.
 

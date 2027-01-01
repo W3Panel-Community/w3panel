@@ -2,7 +2,7 @@
 # - À chaque poussée sur main (et pull request) : make test (front, tests du plugin Vite,
 #   go vet, gofmt, tests Go et JavaScript) avec un vrai nginx pour le contrôle des modèles de
 #   vhost, puis staticcheck ; essais sensibles au système dans les conteneurs Debian 13 et
-#   Ubuntu 26.04 (G-378), dont les vhosts de référence du module Advanced Proxy (G-486).
+#   Ubuntu 26.04 (G-378), dont les vhosts de référence des reverse proxys (G-486).
 # - Chaque nuit (et à la demande) : tests avec le détecteur de concurrence, govulncheck, et
 #   construction des paquets .deb amd64 et arm64, gardés 14 jours comme artefacts.
 # - Pare-feu applicatif (G-135) : plus rien n'est compilé, le module ModSecurity de nginx vient
@@ -117,8 +117,8 @@ jobs:
           chown -R ci "$GITHUB_WORKSPACE"
           runuser -u ci -- env PATH="$PATH" HOME=/home/ci GOFLAGS=-buildvcs=false \
             go test -count=1 ./internal/vhosttpl/ ./internal/webaccess/ ./internal/rootop/ ./packaging/
-      - name: Vecteurs du module Advanced Proxy acceptés par le nginx de la distribution (G-486)
-        # Chaque vhost de référence du module, rendu par le cœur, passe « nginx -t ». Le compte
+      - name: Vhosts de reverse proxys acceptés par le nginx de la distribution (G-486)
+        # Chaque vhost de référence, rendu comme celui d'un site, passe « nginx -t ». Le compte
         # des vhosts acceptés est exigé : l'essai s'ignore de lui-même sans nginx.
         run: |
           out=$(runuser -u ci -- env PATH="$PATH" HOME=/home/ci GOFLAGS=-buildvcs=false \

@@ -1,6 +1,6 @@
 # Reverse proxy: routing, load balancing, cache
 
-**English** · [Français](../../fr/modules/doc_advanced-proxy.md)
+**English** · [Français](../../fr/modules/doc_reverse-proxy.md)
 
 Every reverse proxy site has three tabs: **Routing**, **Load Balancing** and **Cache**. As long as nothing is set there, the site keeps its simple vhost, which can be edited by hand. From the first saved setting, W3Panel writes its vhost from a checked JSON document.
 
@@ -542,7 +542,7 @@ A gRPC rule carries `grpc_next_upstream` and `grpc_next_upstream_tries`. A group
 - **Given name**: `proxy_set_header Host <name>;` and, for an HTTPS group, `proxy_ssl_name <name>;` (`grpc_ssl_name` with gRPC).
 - **Headers**: `proxy_set_header Name "value";`, `proxy_hide_header Name;`, `add_header Name "value" always;` (`grpc_set_header`, `grpc_hide_header` with gRPC). An `add_header` in a location cancels those of the `server` block: the security headers of the site are repeated there.
 
-The same document renders the same text, byte for byte: `internal/proxyconf/testdata` holds twenty-nine vectors (document and expected vhost) for the combinations of domain, path, rewriting, preset, headers, method, weight, role, connection limit and cache; they are read back by `TestRenderVectors` and passed to the check of root by `TestContractAdvancedProxyVectors`. `TestVectorsPassNginxCheck` passes them to the nginx of the machine (`nginx -t`), rendered by the core for a bare site and for a protected site; the CI runs it with the nginx of Debian 13 and with that of Ubuntu 26.04.
+The same document renders the same text, byte for byte: `internal/proxyconf/testdata` holds twenty-nine vectors (document and expected vhost) for the combinations of domain, path, rewriting, preset, headers, method, weight, role, connection limit and cache; they are read back by `TestRenderVectors` and passed to the check of root by `TestContractReverseProxyVectors`. `TestVectorsPassNginxCheck` passes them to the nginx of the machine (`nginx -t`), rendered by the core for a bare site and for a protected site; the CI runs it with the nginx of Debian 13 and with that of Ubuntu 26.04.
 
 ### 11.5 Login limit and rewriting
 
@@ -617,7 +617,7 @@ map $http_cookie $rproxy_7_session {
 proxy_cache_path /var/cache/nginx/w3panel/exwww01 levels=1:2 keys_zone=w3site_exwww01:2m max_size=256m inactive=7d use_temp_path=off;
 ```
 
-The check of the vhosts by root accepts `proxy_cache` only when followed by `off` or by the zone of the site, written literally; it refuses the zone of another site, a variable, `proxy_cache_path` and `proxy_cache_purge` (`TestVhostCacheZone`, `TestContractAdvancedProxyCacheZone`).
+The check of the vhosts by root accepts `proxy_cache` only when followed by `off` or by the zone of the site, written literally; it refuses the zone of another site, a variable, `proxy_cache_path` and `proxy_cache_purge` (`TestVhostCacheZone`, `TestContractReverseProxyCacheZone`).
 
 ## 12. Internals
 
@@ -747,7 +747,7 @@ The cache goes through the root operations of the page cache (`cache zones`, `ca
 | purge of the site and of an address, names of the site only, arguments kept out of the audit log | `TestCachePurge`, `TestPurgeTarget` |
 | failure along the way (nginx, root, database): previous zones and vhost | `TestCacheFailuresRestoreEverything` |
 | the zone leaves with the site given back or deleted; that of another site stays | `TestCacheLeavesWithTheSite`, `TestProxyZones`, `TestProxyZoneNeverDoublesAKey`, `TestRebuildReverseProxyWithCache` |
-| a vhost names only the zone of its site | `TestVhostCacheZone`, `TestContractAdvancedProxyCacheZone`, `TestCacheZonesProxy`, `TestCacheZonesRefused`, `TestProxyCacheZoneToken` |
+| a vhost names only the zone of its site | `TestVhostCacheZone`, `TestContractReverseProxyCacheZone`, `TestCacheZonesProxy`, `TestCacheZonesRefused`, `TestProxyCacheZoneToken` |
 | share of each state: computation, real nginx log, page | `TestCacheStatsOf`, `TestCacheStatsOfRealAccessLog`, `TestCacheStatusInThePage` |
 | tabs of a simple site for the three roles; a Client changes nothing there | `TestReverseProxyTabsOfASimpleSite`, `TestRoutingRights`, `TestCacheRights` |
 | Vhost tab: read-only for everyone once the site is configured, return to the simple vhost | `TestVhostTabOfAReverseProxy`, `TestHeldVhostIsNotEditedByHand` |
@@ -815,7 +815,7 @@ The 71 lines of the access log of this trial are in `testdata/access-cache.log`;
 - **Cache size.** It is a soft limit: nginx exceeds it until its cache manager runs. The memory of the keys is fixed (2 MiB, about 16,000 responses); a response not requested for 7 days is removed. Disabling the cache empties it.
 - **Share of each state.** It covers the last 2000 lines of the log, all rules together, without a duration or a detail per rule.
 - **API, commands and MCP.** The document is replaced as a whole: no route per rule, per group or per backend, and the previous document is not returned: read it first. The observed state of the backends and the cache shares are not read there. A manual vhost is not replaced there. The return to the simple vhost is made in the panel or with `wpanelctl`, not through the API. MCP gives no new backend address and does not empty the cache.
-- **Texts in English.** Nineteen texts added with the three states (notices, buttons, confirmations) are not translated yet and are shown in English (`pendingLabels`, in `siteproxy_labels_test.go`). The messages of the API and of `wpanelctl`, and the reason nginx gives when it refuses a vhost, also stay in English.
+- **Texts in English.** The screens are translated into every language of the panel. The messages of the API and of `wpanelctl`, and the reason nginx gives when it refuses a vhost, stay in English.
 - **Rule of a domain removed from the site.** It blocks every save until it is changed or removed (see 5.5).
 - **Rewritten path.** `%2F` becomes `/` in the path sent by a rule that removes or replaces its prefix. Keep the path if the backend tells the two apart.
 - **Certificate of the backend.** The certificate of an HTTPS backend is not verified, with or without a given name, as for a simple reverse proxy.

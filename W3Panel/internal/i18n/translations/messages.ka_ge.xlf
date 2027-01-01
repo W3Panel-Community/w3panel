@@ -9738,10 +9738,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>თითო სახელი ხაზზე, მაქსიმუმ %limit%. მოთხოვნა, რომელსაც აქვს cookie, რომლის სახელიც ერთ-ერთი ამ სახელით იწყება, ქეშს არ იყენებს: ვიზიტორი სისტემაშია შესული და გვერდი მისია. სხვა cookie-ები (აუდიტორიის გაზომვა) ქეშის გამოყენებას ხელს არ უშლის.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>advanced proxy-ის შეცვლა მხოლოდ ადმინისტრატორებს და საიტის მენეჯერებს შეუძლიათ.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>მხოლოდ მაშინ, როცა წესის გზა ჩანაცვლებულია.</target>
@@ -9921,26 +9917,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>წესით /api: შენარჩუნება აგზავნის /api/users-ს, ამოღება აგზავნის /users-ს, /v2-ით ჩანაცვლება აგზავნის /v2/users-ს.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>Advanced Proxy-ის შექმნა</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>პირველი backend-ის URL</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>ახალი Advanced Proxy</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>reverse proxy-ს აქცევს advanced proxy-დ: მარშრუტიზაცია დომენისა და გზის მიხედვით, დატვირთვის ბალანსირება რამდენიმე backend-ს შორის და ქეში.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10165,10 +10141,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>backend-ის მისამართი არასწორია.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>ამ reverse proxy-ის მისამართი შეიცავს არგუმენტებს, ავტორიზაციის მონაცემებს ან უჩვეულო სიმბოლოებს: ის ვერ გახდება advanced proxy.</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10410,10 +10382,6 @@
                 <source>This rule no longer exists.</source>
                 <target>ეს წესი აღარ არსებობს.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>ამ საიტს advanced proxy-ის კონფიგურაცია არ აქვს.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>გზის გადაწერის ეს ხერხი მიუწვდომელია.</target>
@@ -10446,10 +10414,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>reverse proxy-ის მონიშვნა მას advanced proxy-დ აქცევს: ის უწინდებურად პასუხობს, მის vhost-ს კი ამიერიდან მოდული წერს. მონიშვნის მოხსნა მას ისევ მარტივ reverse proxy-დ აქცევს, პირველი backend-ისკენ; მისი გაფართოებული კონფიგურაცია შენარჩუნდება.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>nginx-მა უარყო კონფიგურაცია. არაფერი შეცვლილა.</target>
@@ -10470,38 +10434,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>ქეშიდან ამოსაღები მისამართი არასწორია.</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>ამ საიტის ქეში გამორთულია.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>მოდულის გამორთვა შეუძლებელია, სანამ ის საიტების vhost-ს ქმნის: ჯერ მოხსენით მონიშვნა მის საიტებს.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>საიტი შეიქმნა როგორც მარტივი reverse proxy: მოდულმა მისი აღება ვერ შეძლო.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>ამ საიტის vhost-ს უკვე მოდული ქმნის.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>ამ საიტის vhost-ს მოდული ქმნის და მისი ხელით რედაქტირება შეუძლებელია.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>ამ საიტის vhost-ს მოდული ქმნის: მისი backend-ები მოდულის ჩანართებში განისაზღვრება.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>ამ საიტის vhost-ს ეს მოდული არ ქმნის.</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>ამ საიტის vhost არ არის reverse proxy-ის ნაგულისხმევი vhost: ის ხელით შეიცვალა ან უფრო ძველი ვერსიიდან მოდის. advanced proxy მას ჩაანაცვლებდა. ჯერ დააბრუნეთ ReverseProxy შაბლონი საიტის Vhost ჩანართში.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>ეს საიტი არ არის reverse proxy.</target>
@@ -10509,6 +10441,82 @@
             <trans-unit id="w3panel-g485-274">
                 <source>Vhost template is too large.</source>
                 <target>Vhost შაბლონი ძალიან დიდია.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>ჯერ შეცვალეთ მისამართი პარამეტრების ჩანართში.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>მარტივ vhost-ზე დაბრუნება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>დავბრუნდეთ მარტივ vhost-ზე? ამ საიტის მარშრუტიზაციის წესები, backend-ების ჯგუფები და ქეში წაიშლება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>აქ ჯერ არაფერია დაყენებული: ყველა მოთხოვნა მიდის პარამეტრების ჩანართში მითითებულ მისამართზე. ამ ჩანართებიდან ერთ-ერთში პირველი პარამეტრის შენახვის შემდეგ საიტის vhost-ს W3Panel წერს და მისი ხელით რედაქტირება აღარ შეიძლება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>ამ reverse proxy-ისთვის ჯერ არაფერია კონფიგურირებული.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>დაკვირვება იწყება მას შემდეგ, რაც სამი ჩანართიდან ერთ-ერთში პარამეტრი შეინახება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>reverse proxy-ის მარშრუტიზაციის, დატვირთვის ბალანსირებისა და ქეშის შეცვლა მხოლოდ ადმინისტრატორებს და საიტის მენეჯერებს შეუძლიათ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>შეიცვალოს ამ საიტის vhost გენერირებულით? ხელით შეტანილი ცვლილებები დაიკარგება. მიმდინარე vhost-ის წაკითხვა კვლავ შესაძლებელი იქნება ადმინისტრატორის ღონისძიებების გვერდზე.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>Reverse Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>მარშრუტიზაციას, დატვირთვის ბალანსირებასა და ქეშს გენერირებული vhost სჭირდება. ის ყველა მოთხოვნას აგზავნის პარამეტრების ჩანართში მითითებულ მისამართზე, შემდეგ კი ყველაფერი ამ სამ ჩანართში განისაზღვრება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>ამ reverse proxy-ის მისამართი შეიცავს არგუმენტებს, ავტორიზაციის მონაცემებს ან უჩვეულო სიმბოლოებს: მარშრუტიზაცია, დატვირთვის ბალანსირება და ქეში მას ვერ გამოიყენებს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>მარტივი vhost ყველა მოთხოვნას აგზავნის მისამართზე %address% და მისი ხელით რედაქტირება შესაძლებელია.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>ამ reverse proxy-ის vhost იქმნება მარშრუტიზაციის, დატვირთვის ბალანსირებისა და ქეშის ჩანართებიდან: მისი ხელით რედაქტირება შეუძლებელია.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>ამ reverse proxy-ის vhost არ არის ის, რომელსაც W3Panel ქმნის: ის ხელით შეიცვალა ან უფრო ძველი ვერსიიდან მოდის.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>ამ reverse proxy-ის vhost-ს ახლა W3Panel ქმნის.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>ამ reverse proxy-ს რამდენიმე backend აქვს: ისინი დატვირთვის ბალანსირების ჩანართში განისაზღვრება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>ეს reverse proxy კვლავ მარტივ vhost-ს იყენებს. მისი კონფიგურაცია წაიშალა.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>გენერირებული vhost-ის გამოყენება</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>vhost არ არის W3Panel-ის მიერ შექმნილი</target>
             </trans-unit>
         </body>
     </file>

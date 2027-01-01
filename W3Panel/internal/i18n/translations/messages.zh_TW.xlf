@@ -9734,10 +9734,6 @@
                 <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
                 <target>每行一個名稱，最多 %limit% 個。若請求帶有的某個 Cookie 名稱以這些名稱之一開頭，該請求就不會使用快取：訪客已登入，頁面是其專屬的。其他 Cookie（流量統計）不影響快取。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-082">
-                <source>Only administrators and site managers can change an advanced proxy.</source>
-                <target>只有管理員和網站管理員可以修改進階代理。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-083">
                 <source>Only when the path of the rule is replaced.</source>
                 <target>僅在規則的路徑被取代時。</target>
@@ -9917,26 +9913,6 @@
             <trans-unit id="w3panel-g485-127">
                 <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
                 <target>以規則 /api 為例：保留則傳送 /api/users，移除則傳送 /users，取代為 /v2 則傳送 /v2/users。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-128">
-                <source>Advanced Proxy</source>
-                <target>進階代理</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-129">
-                <source>Create an Advanced Proxy</source>
-                <target>創建進階代理</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-130">
-                <source>First Backend Url</source>
-                <target>第一個後端的網址</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-131">
-                <source>New Advanced Proxy</source>
-                <target>新的進階代理</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-132">
-                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
-                <target>將反向代理轉換為進階代理：依網域與路徑路由、在多個後端之間進行負載平衡，以及快取。</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-133">
                 <source>%count% d ago</source>
@@ -10161,10 +10137,6 @@
             <trans-unit id="w3panel-g485-188">
                 <source>The address of the backend is not valid.</source>
                 <target>後端的位址無效。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-189">
-                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
-                <target>此反向代理的位址帶有參數、認證資訊或不常見的字元：無法轉換為進階代理。</target>
             </trans-unit>
             <trans-unit id="w3panel-g485-190">
                 <source>The address was removed from the cache.</source>
@@ -10406,10 +10378,6 @@
                 <source>This rule no longer exists.</source>
                 <target>此規則已不存在。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-250">
-                <source>This site has no advanced proxy configuration.</source>
-                <target>此網站沒有進階代理設定。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-251">
                 <source>This way of rewriting the path is not available.</source>
                 <target>此路徑重寫方式無法使用。</target>
@@ -10442,10 +10410,6 @@
                 <source>WebSocket</source>
                 <target>WebSocket</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-259">
-                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
-                <target>勾選某個反向代理會使其成為進階代理：它的回應方式與先前相同，其虛擬主機則改由模組寫入。取消勾選會使其重新成為簡單的反向代理，指向其第一個後端；其進階設定會保留。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-260">
                 <source>nginx refused the configuration. Nothing was changed.</source>
                 <target>nginx 拒絕了此設定。未做任何變更。</target>
@@ -10466,38 +10430,6 @@
                 <source>The address to remove from the cache is not valid.</source>
                 <target>要從快取中移除的位址無效。</target>
             </trans-unit>
-            <trans-unit id="w3panel-g485-265">
-                <source>The cache of this site is disabled.</source>
-                <target>此網站的快取已停用。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-266">
-                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
-                <target>只要模組仍在產生網站的虛擬主機，就無法將其停用：請先取消勾選其網站。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-267">
-                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
-                <target>網站已建立為簡單的反向代理：模組未能接管它。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-268">
-                <source>The vhost of this site is already generated by a module.</source>
-                <target>此網站的虛擬主機已由某個模組產生。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-269">
-                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
-                <target>此網站的虛擬主機由模組產生，無法手動編輯。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-270">
-                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
-                <target>此網站的虛擬主機由模組產生：其後端在該模組的分頁中設定。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-271">
-                <source>The vhost of this site is not generated by this module.</source>
-                <target>此網站的虛擬主機不是由此模組產生的。</target>
-            </trans-unit>
-            <trans-unit id="w3panel-g485-272">
-                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
-                <target>此網站的虛擬主機不是反向代理的預設虛擬主機：它已被手動修改，或來自較舊的版本。進階代理會將其取代。請先在網站的「虛擬主機」分頁中改回 ReverseProxy 範本。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g485-273">
                 <source>This site is not a reverse proxy.</source>
                 <target>此網站不是反向代理。</target>
@@ -10509,6 +10441,82 @@
             <trans-unit id="w3panel-g485-275">
                 <source>Cache duration</source>
                 <target>快取時間</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-001">
+                <source>Change the address in the Settings tab first.</source>
+                <target>請先在「Settings」分頁中變更位址。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-002">
+                <source>Go back to the simple vhost</source>
+                <target>恢復為簡單虛擬主機</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-003">
+                <source>Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.</source>
+                <target>要恢復為簡單虛擬主機嗎？此網站的路由規則、後端群組和快取將被清除。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-004">
+                <source>Nothing has been set here yet: every request goes to the address of the Settings tab. From the first setting saved in one of these tabs, W3Panel writes the vhost of the site, which can then no longer be edited by hand.</source>
+                <target>此處尚未進行任何設定：所有請求都會送往「Settings」分頁中的位址。從在這些分頁之一中儲存第一項設定起，網站的虛擬主機將由 W3Panel 寫入，之後無法再手動編輯。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-005">
+                <source>Nothing is configured for this reverse proxy yet.</source>
+                <target>此反向代理尚未進行任何設定。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-006">
+                <source>Observed once a setting has been saved in one of the three tabs.</source>
+                <target>在三個分頁之一中儲存設定後開始觀測。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-007">
+                <source>Only administrators and site managers can change the routing, the load balancing and the cache of a reverse proxy.</source>
+                <target>只有管理員和網站管理員可以修改反向代理的路由、負載平衡和快取。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-008">
+                <source>Replace the vhost of this site with the generated one? The changes made by hand are lost. The current vhost stays readable in the Events page of the administrator.</source>
+                <target>要用產生的虛擬主機取代此網站的虛擬主機嗎？手動所做的變更將會遺失。目前的虛擬主機仍可在管理員的「Events」頁面中檢視。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-009">
+                <source>Reverse Proxy</source>
+                <target>反向代理</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-010">
+                <source>Routing, load balancing and cache need the generated vhost. It sends every request to the address of the Settings tab, then everything is set in these three tabs.</source>
+                <target>路由、負載平衡和快取需要使用產生的虛擬主機。它會將所有請求送往「Settings」分頁中的位址，之後一切都在這三個分頁中設定。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-011">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: routing, load balancing and cache cannot use it.</source>
+                <target>此反向代理的位址帶有參數、認證資訊或不常見的字元：路由、負載平衡和快取無法使用該位址。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-012">
+                <source>The simple vhost sends every request to %address% and can be edited by hand.</source>
+                <target>簡單虛擬主機將所有請求送往 %address%，並且可以手動編輯。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-013">
+                <source>The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.</source>
+                <target>此反向代理的虛擬主機由「路由」、「負載平衡」和「快取」分頁產生：無法手動編輯。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-014">
+                <source>The vhost of this reverse proxy is not the one W3Panel generates: it was changed by hand, or comes from an older version.</source>
+                <target>此反向代理的虛擬主機不是 W3Panel 產生的：它已被手動修改，或來自較舊的版本。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-015">
+                <source>The vhost of this reverse proxy is now generated by W3Panel.</source>
+                <target>此反向代理的虛擬主機現在由 W3Panel 產生。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-016">
+                <source>This reverse proxy has several backends: they are set in the Load Balancing tab.</source>
+                <target>此反向代理有多個後端：請在「負載平衡」分頁中設定。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-017">
+                <source>This reverse proxy uses the simple vhost again. Its configuration was erased.</source>
+                <target>此反向代理已重新使用簡單虛擬主機。其設定已清除。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-018">
+                <source>Use the generated vhost</source>
+                <target>使用產生的虛擬主機</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g491-019">
+                <source>Vhost not generated by W3Panel</source>
+                <target>非 W3Panel 產生的虛擬主機</target>
             </trans-unit>
         </body>
     </file>

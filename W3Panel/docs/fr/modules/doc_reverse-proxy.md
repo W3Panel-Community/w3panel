@@ -1,6 +1,6 @@
 # Proxy inverse : routage, répartition, cache
 
-[English](../../en/modules/advanced-proxy.md) · **Français**
+[English](../../en/modules/reverse-proxy.md) · **Français**
 
 Tout site de type proxy inverse a trois onglets : **Routing**, **Load Balancing** et **Cache**. Tant que rien n'y est réglé, le site garde son vhost simple, modifiable à la main. Au premier réglage enregistré, W3Panel écrit son vhost à partir d'un document JSON contrôlé.
 
@@ -542,7 +542,7 @@ Une règle gRPC porte `grpc_next_upstream` et `grpc_next_upstream_tries`. Un gro
 - **Nom annoncé** : `proxy_set_header Host <nom>;` et, pour un groupe en HTTPS, `proxy_ssl_name <nom>;` (`grpc_ssl_name` en gRPC).
 - **En-têtes** : `proxy_set_header Nom "valeur";`, `proxy_hide_header Nom;`, `add_header Nom "valeur" always;` (`grpc_set_header`, `grpc_hide_header` en gRPC). Un `add_header` dans une location annule ceux du bloc `server` : les en-têtes de sécurité du site y sont répétés.
 
-Le même document rend le même texte, à l'octet près : `internal/proxyconf/testdata` porte vingt-neuf vecteurs (document et vhost attendu) pour les combinaisons de domaine, de chemin, de réécriture, de préréglage, d'en-têtes, de méthode, de poids, de rôle, de limite de connexions et de cache ; ils sont relus par `TestRenderVectors` et passés au contrôle de root par `TestContractAdvancedProxyVectors`. `TestVectorsPassNginxCheck` les passe au nginx de la machine (`nginx -t`), rendus par le cœur pour un site nu et pour un site protégé ; la CI le lance avec le nginx de Debian 13 et avec celui d'Ubuntu 26.04.
+Le même document rend le même texte, à l'octet près : `internal/proxyconf/testdata` porte vingt-neuf vecteurs (document et vhost attendu) pour les combinaisons de domaine, de chemin, de réécriture, de préréglage, d'en-têtes, de méthode, de poids, de rôle, de limite de connexions et de cache ; ils sont relus par `TestRenderVectors` et passés au contrôle de root par `TestContractReverseProxyVectors`. `TestVectorsPassNginxCheck` les passe au nginx de la machine (`nginx -t`), rendus par le cœur pour un site nu et pour un site protégé ; la CI le lance avec le nginx de Debian 13 et avec celui d'Ubuntu 26.04.
 
 ### 11.5 Limite des connexions et réécriture
 
@@ -617,7 +617,7 @@ map $http_cookie $rproxy_7_session {
 proxy_cache_path /var/cache/nginx/w3panel/exwww01 levels=1:2 keys_zone=w3site_exwww01:2m max_size=256m inactive=7d use_temp_path=off;
 ```
 
-Le contrôle des vhosts par root n'accepte `proxy_cache` que suivi de `off` ou de la zone du site, écrite en toutes lettres ; il refuse la zone d'un autre site, une variable, `proxy_cache_path` et `proxy_cache_purge` (`TestVhostCacheZone`, `TestContractAdvancedProxyCacheZone`).
+Le contrôle des vhosts par root n'accepte `proxy_cache` que suivi de `off` ou de la zone du site, écrite en toutes lettres ; il refuse la zone d'un autre site, une variable, `proxy_cache_path` et `proxy_cache_purge` (`TestVhostCacheZone`, `TestContractReverseProxyCacheZone`).
 
 ## 12. Fonctionnement interne
 
@@ -747,7 +747,7 @@ Le cache passe par les opérations root du cache de pages (`cache zones`, `cache
 | purge du site et d'une adresse, noms du site seulement, arguments hors du journal d'audit | `TestCachePurge`, `TestPurgeTarget` |
 | échec en cours de route (nginx, root, base) : zones et vhost d'avant | `TestCacheFailuresRestoreEverything` |
 | la zone part avec le site rendu ou supprimé ; celle d'un autre site reste | `TestCacheLeavesWithTheSite`, `TestProxyZones`, `TestProxyZoneNeverDoublesAKey`, `TestRebuildReverseProxyWithCache` |
-| un vhost ne cite que la zone de son site | `TestVhostCacheZone`, `TestContractAdvancedProxyCacheZone`, `TestCacheZonesProxy`, `TestCacheZonesRefused`, `TestProxyCacheZoneToken` |
+| un vhost ne cite que la zone de son site | `TestVhostCacheZone`, `TestContractReverseProxyCacheZone`, `TestCacheZonesProxy`, `TestCacheZonesRefused`, `TestProxyCacheZoneToken` |
 | répartition des états : calcul, journal réel de nginx, page | `TestCacheStatsOf`, `TestCacheStatsOfRealAccessLog`, `TestCacheStatusInThePage` |
 | onglets d'un site simple pour les trois rôles ; un Client n'y modifie rien | `TestReverseProxyTabsOfASimpleSite`, `TestRoutingRights`, `TestCacheRights` |
 | onglet Vhost : lecture seule pour tous une fois le site configuré, retour au vhost simple | `TestVhostTabOfAReverseProxy`, `TestHeldVhostIsNotEditedByHand` |
@@ -815,7 +815,7 @@ Les 71 lignes du journal d'accès de cet essai sont dans `testdata/access-cache.
 - **Taille du cache.** C'est une limite souple : nginx la dépasse jusqu'au passage de son gestionnaire de cache. La mémoire des clés est fixe (2 Mio, de l'ordre de 16 000 réponses) ; une réponse non demandée pendant 7 jours est retirée. Couper le cache le vide.
 - **Répartition des états.** Elle porte sur les 2000 dernières lignes du journal, toutes règles confondues, sans durée ni détail par règle.
 - **API, commandes et MCP.** Le document se remplace en entier : pas de route par règle, par groupe ou par backend, et le document d'avant n'est pas rendu : lisez-le d'abord. L'état observé des backends et la répartition du cache ne s'y lisent pas. Un vhost manuel ne s'y remplace pas. Le retour au vhost simple se fait dans le panneau ou par `wpanelctl`, pas par l'API. MCP ne donne aucune adresse de backend nouvelle et ne vide pas le cache.
-- **Textes en anglais.** Dix-neuf textes ajoutés avec les trois états (mentions, boutons, confirmations) ne sont pas encore traduits et s'affichent en anglais (`pendingLabels`, dans `siteproxy_labels_test.go`). Restent aussi en anglais les messages de l'API et de `wpanelctl`, et la raison donnée par nginx quand il refuse un vhost.
+- **Textes en anglais.** Les écrans sont traduits dans toutes les langues du panneau. Restent en anglais les messages de l'API et de `wpanelctl`, et la raison donnée par nginx quand il refuse un vhost.
 - **Règle d'un domaine retiré du site.** Elle bloque tout enregistrement tant qu'elle n'est pas changée ou supprimée (voir 5.5).
 - **Chemin réécrit.** `%2F` devient `/` dans le chemin envoyé par une règle qui retire ou remplace son préfixe. Gardez le chemin si le backend distingue les deux.
 - **Certificat du backend.** Le certificat d'un backend en HTTPS n'est pas vérifié, avec ou sans nom annoncé, comme pour un proxy inverse simple.

@@ -198,8 +198,7 @@ var migration0047 string
 //go:embed sql/0048_database_free_user.sql
 var migration0048 string
 
-// Migration 49 : zone de cache d'un reverse proxy tenu par un module (todo_advanced-proxy.md,
-// lot P3, G-483).
+// Migration 49 : zone de cache d'un reverse proxy configuré (G-483).
 //
 //go:embed sql/0049_site_proxy_cache.sql
 var migration0049 string

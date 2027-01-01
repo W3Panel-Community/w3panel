@@ -32,7 +32,7 @@ func setProxyZone(t *testing.T, f fixture, siteID int64, z *ProxyZone) {
 	}
 }
 
-// G-483 : la zone d'un reverse proxy tenu par un module est déclarée avec celles du cache de
+// G-483 : la zone d'un reverse proxy configuré est déclarée avec celles du cache de
 // pages, par la même commande de root, à la taille par défaut du serveur ou à la sienne. Elle
 // part sans domaine ni jeton ; les lignes du cache de pages ne changent pas.
 func TestProxyZones(t *testing.T) {

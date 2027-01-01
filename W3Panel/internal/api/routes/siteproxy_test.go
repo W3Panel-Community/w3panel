@@ -301,9 +301,6 @@ func TestReverseProxySpecification(t *testing.T) {
 			t.Errorf("spécification : le schéma %s n'est pas celui d'un reverse proxy (champ %s absent)", name, field)
 		}
 	}
-	if strings.Contains(strings.ToLower(raw), "advproxy") {
-		t.Error("ancien nom « advproxy » dans la spécification")
-	}
 	// Chaque refus de la configuration a un code de la table.
 	for refusal, code := range proxyCodes {
 		var ae *api.Error

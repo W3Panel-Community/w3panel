@@ -12,7 +12,7 @@ import (
 
 // G-484 : un module qui déclare des routes d'API est lié à ce programme (un fichier
 // modules_<nom>.go), sans quoi ses routes n'existent pas et ses portées sont refusées à la création
-// d'une clé. Le module Advanced Proxy, lié au panneau depuis le lot P0, ne l'était pas ici.
+// d'une clé. Un module lié au panneau seul est passé inaperçu une fois.
 func TestModulesWithAPIRoutesAreLinked(t *testing.T) {
 	files, err := filepath.Glob("../../internal/modules/*/*.go")
 	if err != nil || len(files) == 0 {

@@ -432,7 +432,7 @@ func TestCreateAReverseProxy(t *testing.T) {
 	b := proxySetup(t)
 	admin := b.login("admin")
 	_, page := b.get(admin, "/site/new")
-	if strings.Count(page, `href="/site/new/reverse-proxy"`) != 1 || strings.Contains(page, "data-proxy-card") || strings.Contains(page, "Advanced Proxy") {
+	if strings.Count(page, `href="/site/new/reverse-proxy"`) != 1 || strings.Contains(page, "data-proxy-card") {
 		t.Error("cartes de « Créer un site »")
 	}
 	tok := b.tokenOf(admin, "/site/new/reverse-proxy", "site_new_reverse_proxy[_token]")
