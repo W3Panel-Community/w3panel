@@ -2,7 +2,7 @@
 
 [English](../../en/api/rest-api.md) · **Français**
 
-Liste des routes comparée à la spécification générée par le code le 1er janv. 2027 (version 0.64.1).
+Liste des routes comparée à la spécification générée par le code le 2 janv. 2027 (version 0.64.2).
 
 Ce document décrit le fonctionnement interne de l'API REST de W3Panel et chacune de ses routes. Le guide d'emploi (mise en service, conseils de sécurité, explications par ressource) reste `doc_api-rest.md` ; la spécification complète (schémas, exemples) est servie par `/api/docs/`. Les commandes `w3panel-api` sont décrites dans `doc_cli.md`.
 

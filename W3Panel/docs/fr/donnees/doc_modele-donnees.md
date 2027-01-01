@@ -2,7 +2,7 @@
 
 [English](../../en/data/data-model.md) · **Français**
 
-État du code au 1er janv. 2027 (version 0.64.1). Ce document décrit les bases SQLite de W3Panel : fichiers, ouverture, schéma, migrations, tables, transactions, accès concurrents, sauvegarde et autres données sur disque. Les réglages rangés dans la table `config` sont décrits dans [../configuration/doc_configuration.md](../configuration/doc_configuration.md).
+État du code au 2 janv. 2027 (version 0.64.2). Ce document décrit les bases SQLite de W3Panel : fichiers, ouverture, schéma, migrations, tables, transactions, accès concurrents, sauvegarde et autres données sur disque. Les réglages rangés dans la table `config` sont décrits dans [../configuration/doc_configuration.md](../configuration/doc_configuration.md).
 
 Sommaire :
 
