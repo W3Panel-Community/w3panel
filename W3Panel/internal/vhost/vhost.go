@@ -252,7 +252,7 @@ func processorsFor(typ string) map[string]processor {
 		p["{{app_socket}}"] = func(s *Site) (string, bool) { return s.AppSocket, true }
 	case TypeReverseProxy:
 		p["{{reverse_proxy_url}}"] = func(s *Site) (string, bool) { return s.ReverseProxyURL, true }
-		// Vhost tenu par un module (module.ProxyModule, G-480).
+		// Vhost tiré de la configuration d'un reverse proxy (internal/siteproxy, G-480).
 		p["{{proxy_access_log}}"] = func(s *Site) (string, bool) {
 			return fmt.Sprintf("access_log %s/access.log %s;", system.SiteNginxLogDir(s.User), ProxyLogFormat), true
 		}

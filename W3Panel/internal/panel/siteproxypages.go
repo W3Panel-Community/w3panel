@@ -49,7 +49,7 @@ const (
 	// données (décision D5).
 	EventSiteProxyGenerate = "SITE_REVERSE_PROXY_GENERATE"
 	// EventSiteProxyReset : retour au vhost simple, configuration effacée (décision D2).
-	EventSiteProxyReset = "SITE_REVERSE_PROXY_RESET"
+	EventSiteProxyReset = siteproxy.EventReset
 )
 
 // Messages (anglais, clés du catalogue de traductions).

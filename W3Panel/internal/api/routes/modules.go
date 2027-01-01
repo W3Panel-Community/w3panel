@@ -12,7 +12,6 @@ import (
 	"w3panel/internal/api/jobs"
 	"w3panel/internal/module"
 	"w3panel/internal/site"
-	"w3panel/internal/siteproxy"
 	"w3panel/internal/system"
 )
 
@@ -35,11 +34,6 @@ func (d *Deps) modules() *module.Registry {
 // portées ou d'un rôle connu est une erreur de programmation (panique au démarrage).
 func registerModules(s *api.Server, d *Deps) {
 	for _, m := range d.modules().All() {
-		// Module des reverse proxys : opérations du cœur prêtées (G-484). Sans services (table des routes lue pour la
-		// documentation), rien n'est prêté et rien n'est appelé.
-		if pm, ok := m.(module.ProxyModule); ok && d.Services != nil && d.Services.Ops != nil {
-			pm.RegisterProxy(&siteproxy.Service{Ops: d.Services.Ops})
-		}
 		am, ok := m.(module.APIModule)
 		if !ok {
 			continue

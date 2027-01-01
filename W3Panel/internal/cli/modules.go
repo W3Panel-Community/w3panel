@@ -9,7 +9,6 @@ import (
 
 	"w3panel/internal/module"
 	"w3panel/internal/site"
-	"w3panel/internal/siteproxy"
 	"w3panel/internal/system"
 )
 
@@ -244,11 +243,6 @@ func moduleRun(m module.Module, mc module.Command) func(ctx context.Context, e *
 			if found && !usable {
 				return e.Error(fmt.Sprintf(siteNotAllowedMsg, name, domain))
 			}
-		}
-		// Module des reverse proxys : opérations du cœur prêtées à ses commandes (G-484), au
-		// module même dont la commande est lancée.
-		if pm, ok := m.(module.ProxyModule); ok && e.Ops != nil {
-			pm.RegisterProxy(&siteproxy.Service{Ops: e.Ops})
 		}
 		now := e.Now
 		if now == nil {

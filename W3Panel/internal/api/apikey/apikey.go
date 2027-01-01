@@ -64,12 +64,17 @@ const (
 	ScopeEventsRead = "events:read"
 	// ScopeSnapshotsWrite : suppression d'un instantané de la machine (irréversible).
 	ScopeSnapshotsWrite = "snapshots:write"
+	// ScopeReverseProxyRead, ScopeReverseProxyWrite : routage, répartition et cache des reverse
+	// proxys (G-490).
+	ScopeReverseProxyRead  = "reverse-proxy:read"
+	ScopeReverseProxyWrite = "reverse-proxy:write"
 )
 
 // Scopes : portées connues (ScopeAdmin compris).
 var Scopes = []string{ScopeAdmin, ScopeSitesRead, ScopeSitesWrite, ScopeUsersRead, ScopeUsersWrite,
 	ScopeDatabasesRead, ScopeDatabasesWrite, ScopeJobsRead, ScopeJobsWrite, ScopeHostRead, ScopeHostWrite,
-	ScopeVhostsWrite, ScopeDatabasesCredentials, ScopeBackupsDownload, ScopeBackupsRestore, ScopeEventsRead, ScopeSnapshotsWrite}
+	ScopeVhostsWrite, ScopeDatabasesCredentials, ScopeBackupsDownload, ScopeBackupsRestore, ScopeEventsRead, ScopeSnapshotsWrite,
+	ScopeReverseProxyRead, ScopeReverseProxyWrite}
 
 // AllScopes : portées du cœur puis celles des modules compilés (lot M0, G-332 ; module.Default).
 // Une portée de module reste valable sur une clé quand son module est désactivé : ses routes

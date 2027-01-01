@@ -49,6 +49,7 @@ func Register(s *api.Server, d *Deps) {
 	registerSiteDomains(s, d) // domaines associés (G-347)
 	registerPHP(s, d)
 	registerVhosts(s, d)
+	registerSiteProxy(s, d) // routage, répartition et cache d'un reverse proxy (G-490)
 	registerSiteActions(s, d)
 	registerAccounts(s, d)
 	registerSiteLogin(s, d)

@@ -34,7 +34,7 @@ var idRe = regexp.MustCompile(`^[a-z][a-z0-9]{1,19}$`)
 // (ValidID).
 var ReservedIDs = []string{"git", "console", "mcp", "staging", "wordpress", "php", "static", "nodejs", "python", "new", "installed", "modules", "external",
 	// Portées du cœur (« sites:read ») : un module de ce nom ouvrirait ses routes à leurs clés.
-	"admin", "sites", "users", "databases", "jobs", "host", "vhosts", "backups", "events", "snapshots"}
+	"admin", "sites", "users", "databases", "jobs", "host", "vhosts", "backups", "events", "snapshots", "reverse-proxy"}
 
 // ValidID : identifiant bien formé, ni réservé, ni pris par un module intégré (builtin).
 func ValidID(id string, builtin ...string) error {

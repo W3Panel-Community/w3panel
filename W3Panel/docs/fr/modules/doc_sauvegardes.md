@@ -242,7 +242,7 @@ fichier `/opt/w3panel/.config/rclone/credentials`, `rclone.conf` (sauf « Custom
 - Archive d'un site (`backupSite` → `system.RcloneSite` → `w3panel-rclone site`) : destination
   `Destination(st, when, compte)` = `<seau>/<dossier>/<AAAA-MM-JJ>/<HH.MM>/home/<compte>/` (sans `/` initial
   pour Dropbox). Avant l'envoi, `siteSettingsJSON` construit `site-settings.json` (type, domaine, racine,
-  compte, réglages PHP, Node.js, Python ou proxy, et réglages du pare-feu applicatif s'il en a) ; il part avec
+  compte, réglages PHP, Node.js, Python ou proxy, dont le document d'un proxy inverse configuré, et réglages du pare-feu applicatif s'il en a) ; il part avec
   le modèle de vhost du site (`site-vhost`) sur l'entrée standard du script, jamais dans le dossier du client.
   Ces deux fichiers ne sont jamais appliqués à la restauration.
 - Rotation (`clean`) : seulement si la passe n'a eu **aucun** échec (archive système, dumps, sites). Elle liste

@@ -78,7 +78,7 @@ wpanelctl [-n|--no-interaction] <commande> [--option=valeur] [--drapeau] [argume
 
 ## wpanelctl : liste des commandes
 
-132 commandes enregistrées par `cli.Registry()` (`internal/cli/commands.go` et les fichiers de `internal/cli/`), dont 12 du module Git et 3 du module Advanced Proxy ajoutées par `moduleCommands(module.Default)`. Notation : `(obl.)` option obligatoire, `[=défaut]` valeur par défaut. Les commandes de `w3panel-setup` sont celles que `doc_cli.md` liste (section « Qui appelle »).
+133 commandes enregistrées par `cli.Registry()` (`internal/cli/commands.go` et les fichiers de `internal/cli/`), dont 12 du module Git ajoutées par `moduleCommands(module.Default)`. Notation : `(obl.)` option obligatoire, `[=défaut]` valeur par défaut. Les commandes de `w3panel-setup` sont celles que `doc_cli.md` liste (section « Qui appelle »).
 
 ### Application, configuration, utilisateurs du panneau
 
@@ -175,6 +175,10 @@ cd /home/exshop && wpanelctl db:export --databaseName=exshopdb --file=backups/ex
 | `nginx:config:check` | root, wpanel | — | `nginx -t` ; refus : notification critique, code 1 |
 | `site:security:apply` | root | — | réécrit le vhost des sites à basic auth qui ont des IP ou robots bloqués |
 | `site:reverse-proxy:sync` | root | — | vhosts des proxys inverses vers un nom d'hôte remis à la forme résolue à chaque requête |
+| `site:reverse-proxy:show` | root | `--domainName` (obl.) | écrit le document d'un proxy inverse (routage, répartition, cache), en JSON indenté ; site jamais réglé : celui que donne son adresse ([doc_advanced-proxy.md](../modules/doc_advanced-proxy.md)) |
+| `site:reverse-proxy:apply` | root | `--domainName` (obl.) | lit un document sur l'entrée standard et l'applique (contrôle, `nginx -t`, rechargement ; code 1 et rien de changé s'il est refusé) |
+| `site:reverse-proxy:reset` | root | `--domainName` (obl.), `--force` | ramène au vhost simple et efface la configuration et le cache ; demande confirmation, ou `--force` |
+| `site:reverse-proxy:cache:purge` | root | `--domainName` (obl.), `--address` | vide le cache, ou en retire une adresse (chemin, ou adresse complète du site) |
 | `site:app:socket:sync` | root | — | sites Node.js et Python basculés vers le socket Unix |
 | `site:redis:sync` | root | — | unité systemd propre à chaque Redis de site |
 | `php:pools:sync` | root | — | pools PHP-FPM des sites réécrits, déplacés, orphelins retirés |
@@ -237,9 +241,6 @@ cd /home/exshop && wpanelctl db:export --databaseName=exshopdb --file=backups/ex
 | `site:git:commands` | root | `--domainName` (obl.), `--set`, `--clear` | commandes après mise à jour (`--set` : lues sur l'entrée standard) |
 | `site:git:log` | root | `--domainName` (obl.) | historique des opérations |
 | `site:git:disconnect` | root | `--domainName` (obl.), `--yes` | déconnecte le dépôt (fichiers gardés) |
-| `site:advproxy:show` | root | `--domainName` (obl.) | écrit le document d'un proxy inverse configuré, en JSON indenté |
-| `site:advproxy:apply` | root | `--domainName` (obl.) | lit un document sur l'entrée standard et l'applique (contrôle, `nginx -t`, rechargement ; code 1 et rien de changé s'il est refusé) |
-| `site:advproxy:cache:purge` | root | `--domainName` (obl.), `--address` | vide le cache d'un proxy inverse configuré, ou en retire une adresse (chemin, ou adresse complète du site) |
 
 Une commande de module répond `Module "git" is disabled.` (code 1) tant que le module est désactivé, et refuse un site auquel il n'est pas permis (`cli.moduleRun`). Fonctionnement : `../modules/doc_modules-optionnels.md`.
 

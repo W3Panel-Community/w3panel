@@ -30,7 +30,7 @@ This document describes the internals of the W3Panel REST API and each of its ro
 | Item | Role |
 |---|---|
 | `cmd/w3panel-api/main.go` | binary: `serve`, `keys …`, `jobs active`, `openapi`, `version` (see `cli.md`) |
-| `cmd/w3panel-api/modules_git.go`, `modules_advproxy.go` | compile the Git and Advanced Proxy modules into the API (the two modules that declare API routes; `TestModulesWithAPIRoutesAreLinked`) |
+| `cmd/w3panel-api/modules_git.go` | compiles the Git module into the API (the only module that declares API routes; `TestModulesWithAPIRoutesAreLinked`) |
 | `internal/app/api.go` | `ServeAPI` (startup), `NewAPIServer` (assembly), `OpenAPIStore` (API database and its schema) |
 | `internal/api/api.go` | HTTP framework: `Route` type, `Server`, `Ctx`, envelope, pagination, filters, sorting, authentication, addresses, audit |
 | `internal/api/errcodes.go` | `errorStatus` table: one HTTP status per error code; `RegisterErrorCode` for modules |
@@ -143,7 +143,7 @@ Scopes (`internal/api/apikey/apikey.go`); `admin` grants all the others:
 | `events:read` | panel audit log and API request log |
 | `snapshots:write` | deleting a snapshot; also required to reduce the retention of automatic snapshots |
 | `git:read`, `git:write` | Git module routes (module scopes, valid even when the module is disabled: the routes then answer 404 `MODULE_DISABLED`) |
-| `advproxy:read`, `advproxy:write` | Advanced Proxy module routes: read the document of a configured reverse proxy; replace it and empty its cache (same rules) |
+| `reverse-proxy:read`, `reverse-proxy:write` | routing, load balancing and cache of the reverse proxies: read the document of a site; replace it and empty its cache |
 | `<module>:read`, `<module>:write` | routes of an installed external module (`Store.ExtraScopes`); kept without effect if the module is removed |
 
 The scopes from before the redesign (`ssl:*`, `php:*`, `cache:write`, `system:*`, `security:*`, `vhosts:read`, `backups:read`, `backups:write`) no longer exist; a key that still carries one keeps it with no effect.
@@ -248,10 +248,10 @@ Each code has a single status (`errorStatus` table in `internal/api/errcodes.go`
 | 403 | `INSUFFICIENT_SCOPE`, `INSUFFICIENT_ROLE`, `IP_NOT_ALLOWED`, `IP_NOT_ALLOWED_FOR_KEY`, `KEY_USER_DISABLED`, `PROXY_REQUIRED` |
 | 404 | `NOT_FOUND`, `ACCOUNT_NOT_FOUND`, `BACKUP_NOT_FOUND`, `CERTIFICATE_NOT_FOUND`, `CRON_JOB_NOT_FOUND`, `DATABASE_NOT_FOUND`, `DATABASE_SERVER_NOT_FOUND`, `DATABASE_USER_NOT_FOUND`, `DOMAIN_NOT_FOUND`, `FINDING_NOT_FOUND`, `FTP_ACCOUNT_NOT_FOUND`, `JOB_NOT_FOUND`, `LOG_FILE_NOT_FOUND`, `MODULE_DISABLED`, `NOTE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`, `PATH_NOT_FOUND`, `SERVICE_NOT_FOUND`, `SITE_NOT_FOUND`, `SITE_TYPE_NOT_FOUND`, `SNAPSHOT_NOT_FOUND`, `USER_NOT_FOUND`, `VHOST_TEMPLATE_NOT_FOUND`, and for Git `GIT_NOT_CONNECTED`, `GIT_KEY_NOT_FOUND` |
 | 405 | `METHOD_NOT_ALLOWED` |
-| 409 | `ACCOUNT_TYPE_DISABLED`, `ANTIVIRUS_DISABLED`, `ANTIVIRUS_FILE_CHANGED`, `ANTIVIRUS_FILE_MISSING`, `ANTIVIRUS_RESTORE_IMPOSSIBLE`, `ANTIVIRUS_RESTORE_TARGET_EXISTS`, `ANTIVIRUS_SCAN_PENDING`, `BACKUP_BUSY`, `BACKUP_DISABLED`, `BACKUP_NOT_CONFIGURED`, `CERTIFICATE_ACTIVE`, `CERTIFICATE_NOT_ACTIVE`, `CLOUDFLARE_IPS_UNAVAILABLE`, `DOMAIN_IN_USE`, `DOMAIN_LIMIT`, `DOMAIN_REDIRECTED`, `DOMAIN_SERVER_NAME_MISSING`, `DOMAIN_SITE_NOT_MIGRATED`, `DOMAIN_WILDCARD_PRIMARY`, `DOMAIN_WILDCARD_UNAVAILABLE`, `FINDING_ALREADY_HANDLED`, `FIREWALL_UNAVAILABLE`, `FTP_ACCOUNT_LIMIT`, `FTP_ACCOUNT_MAIN`, `FTP_CLOSED`, `HTTPS_REQUIRED`, `IDEMPOTENCY_IN_PROGRESS`, `JOB_ALREADY_RUNNING`, `JOB_FINISHED`, `JOB_NOT_CANCELLABLE`, `LAST_ADMIN`, `NGINX_REJECTED`, `NO_ACTIVE_DATABASE_SERVER`, `PROVIDER_CREDENTIAL_INVALID`, `PROVIDER_UNSUPPORTED`, `RESTORE_PENDING`, `SFTP_PASSWORD_DISABLED`, `SITE_BUSY`, `SITE_EXCLUDED`, `SNAPSHOT_PROTECTED`, `SNAPSHOTS_UNAVAILABLE`, `VHOST_NEEDS_SETTINGS`, `VHOST_TEMPLATE_EXISTS`, `VHOST_TEMPLATES_UNAVAILABLE`, and for Git `GIT_ALREADY_CONNECTED`, `GIT_BUSY`, `GIT_HOST_KEY_UNKNOWN`, `GIT_KEY_IN_USE` |
+| 409 | `ACCOUNT_TYPE_DISABLED`, `ANTIVIRUS_DISABLED`, `ANTIVIRUS_FILE_CHANGED`, `ANTIVIRUS_FILE_MISSING`, `ANTIVIRUS_RESTORE_IMPOSSIBLE`, `ANTIVIRUS_RESTORE_TARGET_EXISTS`, `ANTIVIRUS_SCAN_PENDING`, `BACKUP_BUSY`, `BACKUP_DISABLED`, `BACKUP_NOT_CONFIGURED`, `CERTIFICATE_ACTIVE`, `CERTIFICATE_NOT_ACTIVE`, `CLOUDFLARE_IPS_UNAVAILABLE`, `DOMAIN_IN_USE`, `DOMAIN_LIMIT`, `DOMAIN_REDIRECTED`, `DOMAIN_SERVER_NAME_MISSING`, `DOMAIN_SITE_NOT_MIGRATED`, `DOMAIN_WILDCARD_PRIMARY`, `DOMAIN_WILDCARD_UNAVAILABLE`, `FINDING_ALREADY_HANDLED`, `FIREWALL_UNAVAILABLE`, `FTP_ACCOUNT_LIMIT`, `FTP_ACCOUNT_MAIN`, `FTP_CLOSED`, `HTTPS_REQUIRED`, `IDEMPOTENCY_IN_PROGRESS`, `JOB_ALREADY_RUNNING`, `JOB_FINISHED`, `JOB_NOT_CANCELLABLE`, `LAST_ADMIN`, `NGINX_REJECTED`, `NO_ACTIVE_DATABASE_SERVER`, `PROVIDER_CREDENTIAL_INVALID`, `PROVIDER_UNSUPPORTED`, `RESTORE_PENDING`, `REVERSE_PROXY_CACHE_DISABLED`, `REVERSE_PROXY_MANUAL_VHOST`, `SFTP_PASSWORD_DISABLED`, `SITE_BUSY`, `SITE_EXCLUDED`, `SNAPSHOT_PROTECTED`, `SNAPSHOTS_UNAVAILABLE`, `VHOST_NEEDS_SETTINGS`, `VHOST_TEMPLATE_EXISTS`, `VHOST_TEMPLATES_UNAVAILABLE`, and for Git `GIT_ALREADY_CONNECTED`, `GIT_BUSY`, `GIT_HOST_KEY_UNKNOWN`, `GIT_KEY_IN_USE` |
 | 413 | `BODY_TOO_LARGE` |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` |
-| 422 | `ACTION_NOT_SUPPORTED`, `DNS_VALIDATION_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `IDENTITY_INVALID`, `IDENTITY_REQUIRED`, `INVALID_BACKUP`, `INVALID_FILTER`, `INVALID_PAGINATION`, `INVALID_PARAMETER`, `INVALID_SORT`, `INVALID_VHOST`, `NOT_A_PHP_SITE`, `NOT_LETS_ENCRYPT`, `PAGE_CACHE_DISABLED`, `SSH_KEYS_NOT_SUPPORTED`, `UNKNOWN_ACTION`, `UNKNOWN_VHOST_TEMPLATE`, `VALIDATION_FAILED`, `VARNISH_NOT_CONFIGURED`, and for Git `GIT_INVALID`, `GIT_FAILED`, `GIT_REFUSED` |
+| 422 | `ACTION_NOT_SUPPORTED`, `DNS_VALIDATION_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `IDENTITY_INVALID`, `IDENTITY_REQUIRED`, `INVALID_BACKUP`, `INVALID_FILTER`, `INVALID_PAGINATION`, `INVALID_PARAMETER`, `INVALID_SORT`, `INVALID_VHOST`, `NOT_A_PHP_SITE`, `NOT_LETS_ENCRYPT`, `NOT_A_REVERSE_PROXY`, `PAGE_CACHE_DISABLED`, `REVERSE_PROXY_INVALID`, `SSH_KEYS_NOT_SUPPORTED`, `UNKNOWN_ACTION`, `UNKNOWN_VHOST_TEMPLATE`, `VALIDATION_FAILED`, `VARNISH_NOT_CONFIGURED`, and for Git `GIT_INVALID`, `GIT_FAILED`, `GIT_REFUSED` |
 | 428 | `CONFIRMATION_REQUIRED` |
 | 429 | `RATE_LIMITED`, `TOO_MANY_DOWNLOADS`, `TOO_MANY_FAILED_AUTH`, `TOO_MANY_JOBS` |
 | 500 | `INTERNAL_ERROR` (message with the request identifier; details in the log) |
@@ -262,7 +262,7 @@ The codes `NOTE_NOT_FOUND`, `ACCOUNT_TYPE_DISABLED` and `VARNISH_NOT_CONFIGURED`
 
 ## Route summary table
 
-139 routes, read from the specification generated by `w3panel-api openapi` (`NewAPIServer`, `routes.Register`, Git and Advanced Proxy modules compiled in). Paths relative to `/api/v1`. Minimum role: `admin` (`admin`), `site manager` (`site-manager`), `customer` (`user`, restricted to their own sites). In addition: `GET /api/v1/openapi.json` and `GET /api/docs/` (public, no key).
+139 routes, read from the specification generated by `w3panel-api openapi` (`NewAPIServer`, `routes.Register`, Git module compiled in). Paths relative to `/api/v1`. Minimum role: `admin` (`admin`), `site manager` (`site-manager`), `customer` (`user`, restricted to their own sites). In addition: `GET /api/v1/openapi.json` and `GET /api/docs/` (public, no key).
 
 | # | Method | Path (under `/api/v1`) | Scope | Minimum role | Success | Resource |
 |---|---|---|---|---|---|---|
@@ -402,9 +402,9 @@ The codes `NOTE_NOT_FOUND`, `ACCOUNT_TYPE_DISABLED` and `VARNISH_NOT_CONFIGURED`
 | 134 | POST | `/sites/{site}/git/rollback` | `git:write` | customer | 202 | Git |
 | 135 | POST | `/sites/{site}/git/test` | `git:write` | customer | 200 | Git |
 | 136 | POST | `/sites/{site}/git/update` | `git:write` | customer | 202 | Git |
-| 137 | GET | `/sites/{site}/advproxy` | `advproxy:read` | customer | 200 | Advanced Proxy |
-| 138 | PUT | `/sites/{site}/advproxy` | `advproxy:write` | site manager | 200 | Advanced Proxy |
-| 139 | POST | `/sites/{site}/advproxy/cache/purge` | `advproxy:write` | site manager | 200 | Advanced Proxy |
+| 137 | GET | `/sites/{site}/reverse-proxy` | `reverse-proxy:read` | customer | 200 | Reverse proxy |
+| 138 | PUT | `/sites/{site}/reverse-proxy` | `reverse-proxy:write` | site manager | 200 | Reverse proxy |
+| 139 | POST | `/sites/{site}/reverse-proxy/cache/purge` | `reverse-proxy:write` | site manager | 200 | Reverse proxy |
 
 ## Details by resource
 
@@ -842,17 +842,17 @@ The 202 routes return a job (`Job`, kinds `git.connect`, `git.branch`, `git.upda
 - **Inspection**: `ahead`? (integer), `author`?, `behind`? (integer), `body`?, `branch`?, `changes`? (list of strings), `date`?, `deletions`? (integer), `dir`, `dirty` (boolean), `empty` (boolean), `exists` (boolean), `files`? ([CommitFile]), `filesCount`? (integer), `filesMore`? (boolean), `gitFile`? (boolean), `head`?, `insertions`? (integer), `origin`?, `repo` (boolean), `subject`?, `tracking`?.
 - **Result**: `clipped`? (boolean), `code` (integer), `durationMs` (integer), `output`?, `timedOut`? (boolean).
 
-### Advanced Proxy module (`/sites/{site}/advproxy`)
+### Reverse proxies (`/sites/{site}/reverse-proxy`)
 
-Routes declared by `internal/modules/advproxy/api.go`, registered like those of the Git module; `routes.registerModules` first lends the module the operations of the core (`siteproxy.Service`), without which it writes no vhost. They answer 409 `ADVPROXY_NOT_HELD` for a site that is not a configured reverse proxy, and 404 `MODULE_DISABLED` when the module is disabled. The specification descriptions are in English. The document, its fields and examples: `../modules/advanced-proxy.md` (sections 10 and 10.1).
+File: `siteproxy.go`. The document of a reverse proxy is read and replaced as a whole, through the service of the tabs of the panel (`siteproxy.Service`). A site that was never set returns the document given by its address, without writing anything; the first `PUT` moves it to the generated vhost. The refusal messages are in English. The document, its fields and examples: `../modules/advanced-proxy.md` (sections 10 and 10.1).
 
-Module codes (all routes declare them): 422 `ADVPROXY_INVALID` (document or address refused; the message names the value at fault), `ADVPROXY_VHOST_REFUSED` (refused by `nginx -t`, with its message); 409 `ADVPROXY_CACHE_DISABLED`, `ADVPROXY_NOT_HELD`; 404 `MODULE_DISABLED`. The three routes are synchronous.
+Codes: 422 `REVERSE_PROXY_INVALID` (document or address refused; the message names the value at fault), `INVALID_VHOST` (refused by `nginx -t`, with its message), `NOT_A_REVERSE_PROXY` (site of another type); 409 `REVERSE_PROXY_MANUAL_VHOST` (manual vhost: no document), `REVERSE_PROXY_CACHE_DISABLED`. The three routes are synchronous.
 
 | Method and path | Scope | Minimum role | Input | Success (`data`) | Own codes |
 |---|---|---|---|---|---|
-| `GET /sites/{site}/advproxy` | `advproxy:read` | customer | — | 200 `Config` | module codes |
-| `PUT /sites/{site}/advproxy` | `advproxy:write` | site manager | body `Config` | 200 `Config` | module codes |
-| `POST /sites/{site}/advproxy/cache/purge` | `advproxy:write` | site manager | body `APIPurge`, optional | 200 `APIPurged` | module codes |
+| `GET /sites/{site}/reverse-proxy` | `reverse-proxy:read` | customer | — | 200 `Config` | `SITE_NOT_FOUND`, `NOT_A_REVERSE_PROXY`, `REVERSE_PROXY_MANUAL_VHOST` |
+| `PUT /sites/{site}/reverse-proxy` | `reverse-proxy:write` | site manager | body `Config` | 200 `Config` | `SITE_NOT_FOUND`, `NOT_A_REVERSE_PROXY`, `REVERSE_PROXY_INVALID`, `INVALID_VHOST`, `REVERSE_PROXY_MANUAL_VHOST` |
+| `POST /sites/{site}/reverse-proxy/cache/purge` | `reverse-proxy:write` | site manager | body `ReverseProxyPurge`, optional | 200 `ReverseProxyPurged` | `SITE_NOT_FOUND`, `NOT_A_REVERSE_PROXY`, `REVERSE_PROXY_INVALID`, `REVERSE_PROXY_CACHE_DISABLED` |
 
 - **Config**: `version` (integer), `groups` ([Group]), `rules` ([Rule]), `cache`? (Cache).
 - **Group**: `id`, `name`, `scheme`, `method`, `backends` ([Backend]).
@@ -862,8 +862,8 @@ Module codes (all routes declare them): 422 `ADVPROXY_INVALID` (document or addr
 - **Header**: `action`, `name`, `value`?.
 - **Cache**: `enabled` (boolean), `rules` ([CacheRule]), `exclude` (list of strings), `cookies` (list of strings), `stale` (boolean), `size_mib`? (integer).
 - **CacheRule**: `path`, `duration` (integer), `force`? (boolean).
-- **APIPurge**: `address`?.
-- **APIPurged**: `all` (boolean), `hosts`? (list of strings), `path`?.
+- **ReverseProxyPurge**: `address`?.
+- **ReverseProxyPurged**: `all` (boolean), `hosts`? (list of strings), `path`?.
 
 ## curl examples
 

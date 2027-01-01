@@ -31,7 +31,7 @@ func TestModulesWithAPIRoutesAreLinked(t *testing.T) {
 			withAPI[filepath.Base(filepath.Dir(f))] = true
 		}
 	}
-	if !withAPI["git"] || !withAPI["advproxy"] {
+	if !withAPI["git"] {
 		t.Fatalf("modules à routes d'API trouvés : %v", withAPI)
 	}
 	scopes := strings.Join(apikey.AllScopes(), " ")

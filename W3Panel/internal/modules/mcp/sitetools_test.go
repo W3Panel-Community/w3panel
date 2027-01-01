@@ -129,6 +129,7 @@ func siteSetup(t *testing.T) *siteEnv {
 	c, _ := secret.New([]byte("mcp-g425-secret"))
 	e := setupWith(t, func(p *panel.Panel) {
 		p.System = rec
+		p.VhostDir = t.TempDir()
 		p.Databases = &databases.Service{DB: p.DB, Cipher: c, Now: time.Now,
 			Open: func(context.Context, mysqladmin.Server) (databases.Admin, error) { return fakeAdmin{fake}, nil },
 			OpenData: func(_ context.Context, s sqlserver.Server, db string, multi bool) (databases.DataConn, error) {
@@ -182,13 +183,13 @@ func (s *siteEnv) toolNames(tok string) string {
 // l'administrateur. Les consignes disent ce que le jeton permet.
 func TestSiteToolsRights(t *testing.T) {
 	s := siteSetup(t)
-	if got := s.toolNames(s.tok); strings.Contains(got, "vhost") || !strings.Contains(got, "execute_sql") || !strings.Contains(got, "read_logs") {
+	if got := s.toolNames(s.tok); strings.Contains(got, "vhost") || strings.Contains(got, "reverse_proxy") || !strings.Contains(got, "execute_sql") || !strings.Contains(got, "read_logs") {
 		t.Fatalf("outils du client : %s", got)
 	}
-	if got := s.toolNames(s.admin); !strings.Contains(got, "read_logs,read_vhost,update_vhost,get_site_info,set_nodejs_version,set_redis") {
+	if got := s.toolNames(s.admin); !strings.Contains(got, "read_logs,read_vhost,update_vhost,get_site_info,set_nodejs_version,set_redis,read_reverse_proxy,update_reverse_proxy") {
 		t.Fatalf("outils de l'administrateur : %s", got)
 	}
-	for _, name := range []string{"read_vhost", "update_vhost"} {
+	for _, name := range []string{"read_vhost", "update_vhost", "read_reverse_proxy", "update_reverse_proxy"} {
 		if text, isErr, logged := s.toolAs(s.tok, name, map[string]any{"template": "server { }"}); !isErr || logged != "unknown_tool" {
 			t.Errorf("%s par un client : %q %v %q", name, text, isErr, logged)
 		}
@@ -434,7 +435,7 @@ func TestReadOnlyToken(t *testing.T) {
 	if got := s.toolNames(ro); got != reads+",get_site_info" {
 		t.Fatalf("outils du client en lecture seule : %s", got)
 	}
-	if got := s.toolNames(roAdmin); got != reads+",read_vhost,get_site_info" {
+	if got := s.toolNames(roAdmin); got != reads+",read_vhost,get_site_info,read_reverse_proxy" {
 		t.Fatalf("outils de l'administrateur en lecture seule : %s", got)
 	}
 	_, body := s.rpc(ro, "/mcp", `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
@@ -510,7 +511,7 @@ func TestReadWriteToken(t *testing.T) {
 	if got := s.toolNames(rw); got != files+",list_databases,query_database,execute_sql,read_logs,get_site_info" {
 		t.Fatalf("outils du client en lecture et écriture : %s", got)
 	}
-	if got := s.toolNames(rwAdmin); got != files+",list_databases,query_database,execute_sql,read_logs,read_vhost,get_site_info" {
+	if got := s.toolNames(rwAdmin); got != files+",list_databases,query_database,execute_sql,read_logs,read_vhost,get_site_info,read_reverse_proxy" {
 		t.Fatalf("outils de l'administrateur en lecture et écriture : %s", got)
 	}
 	for name, args := range map[string]map[string]any{

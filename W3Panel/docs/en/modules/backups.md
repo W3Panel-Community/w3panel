@@ -241,7 +241,7 @@ file `/opt/w3panel/.config/rclone/credentials`, `rclone.conf` (except "Custom Rc
 - Site archive (`backupSite` → `system.RcloneSite` → `w3panel-rclone site`): destination
   `Destination(st, when, account)` = `<bucket>/<folder>/<YYYY-MM-DD>/<HH.MM>/home/<account>/` (without a leading `/`
   for Dropbox). Before the upload, `siteSettingsJSON` builds `site-settings.json` (type, domain, root,
-  account, PHP, Node.js, Python or proxy settings, and application firewall settings if any); it is sent with
+  account, PHP, Node.js, Python or proxy settings, including the document of a configured reverse proxy, and application firewall settings if any); it is sent with
   the site's vhost template (`site-vhost`) on the script's standard input, never in the customer's folder.
   These two files are never applied on restore.
 - Rotation (`clean`): only if the pass had **no** failure (system archive, dumps, sites). It lists

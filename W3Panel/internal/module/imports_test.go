@@ -20,9 +20,7 @@ import (
 //   - les fichiers d'essai (_test.go) ne sont pas concernés : ils n'entrent dans aucun binaire.
 func TestImportBoundaries(t *testing.T) {
 	root := filepath.Join("..", "..")
-	// proxyconf (G-488) : données d'un reverse proxy, nommées par module.ProxyHost ; retiré avec lui
-	// au lot R3 de todo_reverse-proxy-natif.md.
-	contractAllowed := map[string]bool{"w3panel/internal/store": true, "w3panel/internal/proxyconf": true}
+	contractAllowed := map[string]bool{"w3panel/internal/store": true}
 	moduleAllowed := map[string]bool{
 		"w3panel/internal/module": true, "w3panel/internal/store": true, "w3panel/internal/secret": true,
 		"w3panel/internal/sitelock": true, "w3panel/internal/validate": true, "w3panel/internal/taskstate": true,
@@ -30,8 +28,6 @@ func TestImportBoundaries(t *testing.T) {
 		"w3panel/internal/siteshell": true,
 		// Clé d'un limiteur par adresse : bibliothèque standard seule.
 		"w3panel/internal/addrkey": true,
-		// Document et rendu d'un reverse proxy (G-488) : données et fonctions pures.
-		"w3panel/internal/proxyconf": true,
 	}
 	seen := 0
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {

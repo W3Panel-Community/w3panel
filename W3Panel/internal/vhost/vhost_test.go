@@ -540,7 +540,7 @@ func TestSuspendedRendering(t *testing.T) {
 // G-480 : jetons d'un vhost tenu par un module, sur un reverse proxy seulement. Le journal d'accès
 // est celui du site, au format des proxys avancés ; la directive resolver est celle du reverse
 // proxy simple (G-218), et rien sans serveur DNS connu.
-func TestProxyModuleTokens(t *testing.T) {
+func TestConfiguredProxyTokens(t *testing.T) {
 	const tpl = "server {\n  {{nginx_access_log}}\n  {{proxy_access_log}}\n  location / {\n    {{proxy_resolver}}\n    proxy_pass https://backend.example.com$request_uri;\n  }\n}\n"
 	s := &Site{Type: TypeReverseProxy, RegistrableDomain: "example.com", User: "example", Resolvers: []string{"192.0.2.53", "[2001:db8::53]"}}
 	got := Render(tpl, s)

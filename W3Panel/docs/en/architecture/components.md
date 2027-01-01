@@ -236,7 +236,6 @@ a tool, except for the modules (`TestImportBoundaries`).
 | `sitestaging` | core of Staging: creation of the isolated site, copy of the files and of the database | [staging.md](../modules/staging.md) |
 | `stagingfiles` | copy of the files of a staging site, under the accounts of the sites | [staging.md](../modules/staging.md) |
 | `stagingname` | names of a staging site, reserved prefix | [staging.md](../modules/staging.md) |
-| `modules/advproxy` | Advanced Proxy module: API routes and commands of a configured reverse proxy (the tabs are in `panel`) | [advanced-proxy.md](../modules/advanced-proxy.md) |
 | `proxyconf` | configuration of a reverse proxy: document and checks, rendering of the vhost, state of the backends and of the cache read from the access log | [advanced-proxy.md](../modules/advanced-proxy.md) |
 | `siteproxy` | reverse proxies: the three states, saving of the document, vhost put in service and rollback, cache zone and purge | [advanced-proxy.md](../modules/advanced-proxy.md) |
 | `extmodule` | external modules: manifest, package, signed catalog, versions | [external-modules.md](../modules/external-modules.md) |
@@ -296,9 +295,9 @@ ignored by Git), omitted here.
 | `clamrelay` | — |
 | `cli` | `account`, `acmedns`, `alerts`, `antivirus`, `api/apikey`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `databases`, `diskquota`, `extmanage`, `extmodule`, `hostadmin`, `hostrebuild`, `i18n`, `leftovers`, `logevents`, `loginprotection`, `logview`, `logwatch`, `module`, `monitor`, `notify`, `pagecache`, `remotebackup`, `secret`, `session`, `site`, `sitecreate`, `sitedomain`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `siteredis`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `validate`, `vhosttpl`, `waf`, `webaccess` |
 | `cloud` | `instance`, `notify`, `secret`, `store`, `system`, `taskstate` |
-| `cmd/w3panel` | `app`, `appproxy`, `clamrelay`, `config`, `legacyname`, `modules/advproxy`, `modules/console`, `modules/git`, `modules/mcp`, `modules/staging`, `repos`, `tlsconf` |
+| `cmd/w3panel` | `app`, `appproxy`, `clamrelay`, `config`, `legacyname`, `modules/console`, `modules/git`, `modules/mcp`, `modules/staging`, `repos`, `tlsconf` |
 | `cmd/w3panel-acmedns` | `acmedns` |
-| `cmd/w3panel-api` | `account`, `api/apikey`, `api/jobs`, `app`, `config`, `modules/advproxy`, `modules/git`, `sitesecurity`, `store` |
+| `cmd/w3panel-api` | `account`, `api/apikey`, `api/jobs`, `app`, `config`, `modules/git`, `sitesecurity`, `store` |
 | `cmd/w3panel-chown-tree` | `chowntree`, `rootop` |
 | `cmd/w3panel-logread` | `logread` |
 | `cmd/w3panel-modtool` | `modtool` |
@@ -337,8 +336,7 @@ ignored by Git), omitted here.
 | `loginprotection` | `auth`, `store`, `system` |
 | `metrics` | `store` |
 | `modtool` | `extmodule` |
-| `module` | `proxyconf`, `store` |
-| `modules/advproxy` | `module`, `proxyconf` |
+| `module` | `store` |
 | `modules/console` | `module`, `store` |
 | `modules/git` | `module`, `modules/git/gitexec`, `modules/git/keys`, `modules/git/provider`, `sitelock`, `siteshell`, `store` |
 | `modules/git/gitexec` | `module`, `siteshell` |

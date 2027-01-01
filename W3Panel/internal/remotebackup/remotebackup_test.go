@@ -2,6 +2,7 @@ package remotebackup
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"path/filepath"
 	"strconv"
@@ -9,7 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"w3panel/internal/proxyconf"
 	"w3panel/internal/secret"
+	"w3panel/internal/site"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
 	"w3panel/internal/taskstate"
@@ -650,5 +653,53 @@ func TestNoPurgeRetention(t *testing.T) {
 	f.run.Calls = nil
 	if err := f.svc.clean(ctx, &Settings{Provider: AmazonS3, Bucket: "my-bucket", Retention: 0, StorageDirectory: "backups"}); err != nil || len(f.run.Calls) != 0 {
 		t.Fatalf("rotation lancée : %v %+v", err, f.run.Calls)
+	}
+}
+
+// G-490 : la configuration d'un reverse proxy part dans la description du site, telle qu'elle est
+// enregistrée (« wpanelctl site:reverse-proxy:apply » la relit) ; un site jamais réglé n'a que son
+// adresse.
+func TestSettingsCarryTheReverseProxyConfiguration(t *testing.T) {
+	f := setup(t)
+	if _, err := f.svc.DB.Exec(`UPDATE site SET type = 'reverse-proxy', reverse_proxy_url = 'http://192.0.2.10:8080' WHERE id = 3`); err != nil {
+		t.Fatal(err)
+	}
+	read := func() (out struct {
+		ReverseProxySettings struct {
+			URL           string
+			Configuration json.RawMessage
+		}
+	}) {
+		si, err := site.Repo{DB: f.svc.DB}.ByID(ctx, 3)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text, err := f.svc.siteSettingsJSON(ctx, si)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal([]byte(text), &out); err != nil {
+			t.Fatalf("%v\n%s", err, text)
+		}
+		return out
+	}
+	if got := read().ReverseProxySettings; got.URL != "http://192.0.2.10:8080" || got.Configuration != nil {
+		t.Fatalf("site simple : %+v", got)
+	}
+	c, err := proxyconf.FromSimpleURL("http://192.0.2.10:8080/app/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Rules[0].Headers = []proxyconf.Header{{Action: "add", Name: "X-Note", Value: "a/b <é> \\ &"}}
+	doc, _ := c.Encode()
+	if _, err := f.svc.DB.Exec(`INSERT INTO w3panel_site_proxy (site_id, document, previous, updated_by, created_at, updated_at) VALUES (3, ?, '', 'admin', '2027-01-01 00:00:00', '2027-01-01 00:00:00')`, string(doc)); err != nil {
+		t.Fatal(err)
+	}
+	back, err := proxyconf.Parse(read().ReverseProxySettings.Configuration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := back.Encode(); string(again) != string(doc) {
+		t.Errorf("configuration archivée : %s\nenregistrée : %s", again, doc)
 	}
 }

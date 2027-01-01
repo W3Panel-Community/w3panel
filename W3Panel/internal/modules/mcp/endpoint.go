@@ -32,6 +32,8 @@ type Client struct {
 	Databases func() (module.SiteDatabases, error)
 	Logs      func() (module.SiteLogs, error)
 	Vhost     func() (module.SiteVhost, error)
+	// ReverseProxy : routage, répartition et cache d'un reverse proxy (G-490).
+	ReverseProxy func() (module.SiteReverseProxy, error)
 	// Settings : informations du site, Node.js et Redis (G-426).
 	Settings func() (module.SiteSettings, error)
 	// Extend allonge le délai d'écriture de la réponse (installation de Node.js : jusqu'à
@@ -92,11 +94,12 @@ func (m *Module) Authenticate(ctx context.Context, h module.EndpointHost, r *htt
 	}
 	st.MarkUsed(ctx, t)
 	return &Client{Token: t, Site: s, User: u,
-		Files:     func() (module.SiteFiles, error) { return h.Files(s) },
-		Databases: func() (module.SiteDatabases, error) { return h.Databases(s, u) },
-		Logs:      func() (module.SiteLogs, error) { return h.Logs(s) },
-		Vhost:     func() (module.SiteVhost, error) { return h.Vhost(s, u) },
-		Settings:  func() (module.SiteSettings, error) { return h.Settings(s, u) },
+		Files:        func() (module.SiteFiles, error) { return h.Files(s) },
+		Databases:    func() (module.SiteDatabases, error) { return h.Databases(s, u) },
+		Logs:         func() (module.SiteLogs, error) { return h.Logs(s) },
+		Vhost:        func() (module.SiteVhost, error) { return h.Vhost(s, u) },
+		Settings:     func() (module.SiteSettings, error) { return h.Settings(s, u) },
+		ReverseProxy: func() (module.SiteReverseProxy, error) { return h.ReverseProxy(s, u) },
 		Audit: func(name string, data map[string]any) {
 			data["site"], data["mcp"], data["token"] = s.Domain, true, t.PublicID
 			h.Audit(r, u, name, data)

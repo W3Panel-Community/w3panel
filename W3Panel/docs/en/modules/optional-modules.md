@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-optionnels.md)
 
-A module is a Go package compiled into the W3Panel binaries. It is disabled by default and talks to the core only through a contract (`internal/module`). Five modules exist: Git (`internal/modules/git`), Console (`internal/modules/console`), MCP (`internal/modules/mcp`), Staging (`internal/modules/staging`, described in [staging.md](staging.md)) and Advanced Proxy (`internal/modules/advproxy`, described in [advanced-proxy.md](advanced-proxy.md)).
+A module is a Go package compiled into the W3Panel binaries. It is disabled by default and talks to the core only through a contract (`internal/module`). Four modules exist: Git (`internal/modules/git`), Console (`internal/modules/console`), MCP (`internal/modules/mcp`) and Staging (`internal/modules/staging`, described in [staging.md](staging.md)).
 
 This document describes the contract, how the core implements it, how to write a new module, then the internal architecture of the Git, Console and MCP modules. Usage, screen by screen, is in the user guide ([w3panel.io](https://w3panel.io/guide/en/discover/introduction)).
 
@@ -27,7 +27,6 @@ These rules are written at the top of `internal/module/module.go` and checked by
 - **A compiled module is always registered, but acts only when enabled.** The state is the `module.<name>.enabled` key of the `config` table (`"1"`: enabled; missing: disabled). Every page, API route and command goes through a guard that rereads this state on each call, without a restart. When disabled, the module starts nothing and touches no table; its data stays.
 - **A module with a site tab is allowed site by site.** It can be used on a site only if it is enabled **and** checked for that site (table `w3panel_module_site`). Without the checkbox, it answers as if disabled (404) for everyone, administrators included. No existing site is checked by default.
 - **A module can be allowed automatically on new sites** (G-477, "Enable on new sites" switch, off by default, key `module.<name>.new_sites`). It is then checked when a site is created, by the panel, `wpanelctl`, the API or an external module, if it is enabled and has a tab for that type. Never on a reverse proxy nor on a Staging copy. Existing sites do not change. Best effort: a failure leaves the box empty and is written to the log.
-- **A module of the `proxyModules` list receives the operations of the core on reverse proxies** (G-480, `advproxy` only): read a configuration, replace it, empty the cache. The tabs, the creation and the vhost belong to the core (G-489). See [advanced-proxy.md](advanced-proxy.md).
 
 ## 2. The contract: internal/module
 
@@ -70,7 +69,6 @@ The core detects each capability with a type assertion.
 | `RootModule` | `RootOps() map[string]RootOp` | operations of `w3panel-root module <name> <op>` |
 | `EndpointModule` | `Endpoint(h EndpointHost) http.Handler` | public address `/<name>` outside the session; reserved for names in the closed list `endpointModules` (today `mcp` only) |
 | `StagingModule` | `RegisterStaging(h StagingHost)` | receives the staging operations of the core, before `RegisterPanel`; reserved for names in the closed list `stagingModules` (`staging` only) |
-| `ProxyModule` | `RegisterProxy(h ProxyHost)` | receives the operations of the core on reverse proxies; reserved for names in the closed list `proxyModules` (`advproxy` only) |
 
 ### What the core lends to the module
 
@@ -80,9 +78,8 @@ The core detects each capability with a type assertion.
 | `APIRequest` | API route | `R`, `Actor`, `RequestID`, `Site`, `Decode` (unknown fields rejected), `Audit`, `DB`, `Param`, `Root`, `Encrypt`, `Decrypt`, `Submit` (API job, 202 response) |
 | `CLIRequest` | wpanelctl command | `Out`, `Err`, `In`, `Caller` (SUDO_USER), `DB`, `Now`, `Opt`, `Has`, `IsTTY`, `Site`, `Audit`, `Root`, `Encrypt`, `Decrypt` |
 | `RootHost` | root operation | `SiteAccount(name)`: a site's account reread by root from `/etc/passwd` and `/etc/group` (group `w3panel-sites`, never a system account); implemented by `rootop.Host.SiteAccount` (`internal/rootop/account.go`) |
-| `EndpointHost` | public entry point | `DB`, `Access` (account, site, access, activation reread on each call), `Audit`, `ClientIP`, `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `Settings` |
+| `EndpointHost` | public entry point | `DB`, `Access` (account, site, access, activation reread on each call), `Audit`, `ClientIP`, `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `ReverseProxy`, `Settings` |
 | `StagingHost` | Staging module (`internal/module/staging.go`, implemented by `internal/sitestaging`) | `Plan`, `Create`, `Refresh`, `Interrupted`, `Recover`, `Access`, `Go`, `Connections`, `NewPassword` |
-| `ProxyHost` | Advanced Proxy module (`internal/module/proxy.go`, implemented by `internal/siteproxy`) | `Read` (`proxyconf.Proxy`: state, configuration, served domains), `Save`, `Purge`; the document, its checks, the vhost and the cache zone belong to the core |
 
 Exchange types: `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Typed errors: `Error` (API: `Status`, `Code`, `Message`), `ActionError` and `FileError` (entry point, `Action…` and `File…` codes). The interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` and `SiteSettings` are implemented by the panel in `internal/panel/modulefiles.go`, `modulesite.go` and `modulesettings.go`. Useful constant: `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, the `IPAddressDeny=` value for units started under a site account.
 
@@ -99,7 +96,7 @@ They are applied at startup. A violation is a programming error: the binary pani
 | `CheckScope` | `<name>:…` |
 | `CheckErrorCode` | `<NAME>_…` in uppercase letters, digits and `_` |
 
-`Registry.Add` also rejects a name already taken, a migration without a positive number, without a name or without SQL, and an `EndpointModule`, a `StagingModule` or a `ProxyModule` whose name is not in its closed list (`endpointModules`, `stagingModules`, `proxyModules`).
+`Registry.Add` also rejects a name already taken, a migration without a positive number, without a name or without SQL, and an `EndpointModule` or a `StagingModule` whose name is not in its closed list (`endpointModules`, `stagingModules`).
 
 ### Activation and migrations (`state.go`)
 
@@ -149,8 +146,8 @@ wpanelctl module:site:disable --name=console --domainName=www.example.com
 
 | Binary | Files | Modules |
 |---|---|---|
-| `cmd/w3panel` (panel and wpanelctl) | `modules_git.go`, `modules_console.go`, `modules_mcp.go`, `modules_staging.go`, `modules_advproxy.go` | git, console, mcp, staging, advproxy |
-| `cmd/w3panel-api` | `modules_git.go`, `modules_advproxy.go` | git, advproxy: the modules that declare API routes (`TestModulesWithAPIRoutesAreLinked`) |
+| `cmd/w3panel` (panel and wpanelctl) | `modules_git.go`, `modules_console.go`, `modules_mcp.go`, `modules_staging.go` | git, console, mcp, staging |
+| `cmd/w3panel-api` | `modules_git.go` | git: the only module that declares API routes (`TestModulesWithAPIRoutesAreLinked`) |
 | `cmd/w3panel-root` | `modules_git.go`, `modules_console.go` | git, console |
 
 Each file carries a build tag that allows excluding the module:
@@ -163,7 +160,7 @@ package main
 import _ "w3panel/internal/modules/git"
 ```
 
-Tags: `w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`, `w3panel_nostaging`, `w3panel_noadvproxy`. Example: `go build -tags w3panel_noconsole ./cmd/w3panel`.
+Tags: `w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`, `w3panel_nostaging`. Example: `go build -tags w3panel_noconsole ./cmd/w3panel`.
 
 ## 4. Writing a new module
 
@@ -377,6 +374,7 @@ Give an MCP client (Claude Code, Cursor, VS Code…) access to a single site thr
 | `tools.go` | file tools, through `EndpointHost.Files` |
 | `sitetools.go` | databases, logs, vhost (`Databases`, `Logs`, `Vhost`). `execute_sql`: rows only, all or nothing; `change_tables`: create, alter, empty and drop tables and indexes, a separate tool so that an MCP client can ask for approval for it alone. Both after a copy of the database; `execute_sql` needs `write` access, `change_tables` and the other changes `full` access |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
+| `proxytools.go` | `read_reverse_proxy`, `update_reverse_proxy` (`ReverseProxy`) |
 | `limits.go` | 120 calls per minute per token; 20 refusals from one address (IPv6: its /64) within 10 min block it for 15 min; at most 50,000 tracked addresses; in-memory state |
 | `journal.go` | `Journal`: call history (`w3panel_mcp_log`) |
 | `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke` |
@@ -405,6 +403,7 @@ A token created before migration 4 keeps its access: `read` if it was read-only,
 | `read_logs` | `read` | last lines of the nginx or PHP-FPM logs (100 by default) |
 | `get_site_info` | `read` | type, domains, PHP, Node.js and Python versions, Redis |
 | `read_vhost` | `read` | vhost template; administrator and site manager only |
+| `read_reverse_proxy` | `read` | routing, load balancing and cache of a reverse proxy, as JSON; administrator and site manager only |
 | `write_file`, `upload_file` | `write` | creates or replaces a file, 8 MiB at most, checked by the antivirus when it is enabled |
 | `create_directory`, `rename_file`, `rename_directory`, `delete_file`, `delete_directory` | `write` | never the root of the site, the served directory or its parents; a rename overwrites nothing; a non-empty directory is deleted only with `recursive` |
 | `change_permissions` | `write` | permissions of a single entry, only downward |
@@ -414,6 +413,7 @@ A token created before migration 4 keeps its access: `read` if it was read-only,
 | `delete_database` | `full` | deletes the database; its users are kept, blocked until they have a database |
 | `set_nodejs_version`, `set_redis` | `full` | version offered by `get_site_info`; Redis of the site enabled or disabled |
 | `update_vhost` | `full` | administrator and site manager only; `{{…}}` placeholders unchanged, paths inside the site, no new target |
+| `update_reverse_proxy` | `full` | administrator and site manager only; replaces the document of a reverse proxy, without any new backend address ([advanced-proxy.md](advanced-proxy.md)) |
 
 `execute_sql`, `change_tables` and `delete_database` copy the database first; if the copy fails, nothing runs. `update_vhost` copies the vhost first.
 

@@ -31,9 +31,8 @@ import (
 )
 
 // Module : contrat minimal d'un module. Les capacités (pages, onglets, API, CLI, opérations
-// root, point d'entrée public, Staging, vhost de reverse proxys) sont des interfaces
-// facultatives : PanelModule, SiteTabsModule, APIModule, CLIModule, RootModule, EndpointModule,
-// StagingModule, ProxyModule.
+// root, point d'entrée public, Staging) sont des interfaces facultatives : PanelModule,
+// SiteTabsModule, APIModule, CLIModule, RootModule, EndpointModule, StagingModule.
 type Module interface {
 	// Name : identifiant du module, ^[a-z][a-z0-9]{1,30}$ (« git »). Il préfixe ses adresses,
 	// ses commandes, ses portées d'API et ses réglages.
@@ -355,6 +354,9 @@ type EndpointHost interface {
 	// Vhost : modèle de vhost du site s ; refus (ActionForbidden) si u ne peut pas le modifier
 	// dans le panneau (rôle Client). G-425.
 	Vhost(s SiteRef, u UserRef) (SiteVhost, error)
+	// ReverseProxy : routage, répartition et cache du site s ; refus (ActionForbidden) au rôle
+	// Client, comme Vhost, et (ActionInvalid) si ce n'est pas un reverse proxy. G-490.
+	ReverseProxy(s SiteRef, u UserRef) (SiteReverseProxy, error)
 	// Settings : informations du site s, version de Node.js et Redis du site, avec les droits
 	// de u (ceux de l'onglet Paramètres, ouvert à tous ceux qui ont accès au site). G-426.
 	Settings(s SiteRef, u UserRef) (SiteSettings, error)
@@ -497,6 +499,16 @@ type SiteVhost interface {
 	Update(ctx context.Context, template string) (backup string, err error)
 }
 
+// SiteReverseProxy : configuration d'un reverse proxy (EndpointHost.ReverseProxy, G-490), en JSON
+// (document décrit par la documentation du reverse proxy).
+type SiteReverseProxy interface {
+	// Read : document enregistré, ou celui que donne l'adresse d'un site jamais réglé.
+	Read(ctx context.Context) (string, error)
+	// Update remplace le document, avec les contrôles des onglets (nginx -t, retour arrière) ;
+	// refus (ActionForbidden) à toute adresse de backend qui n'est pas déjà dans la configuration. Rend les données du journal d'audit.
+	Update(ctx context.Context, document []byte) (audit map[string]any, err error)
+}
+
 // FileInfo : entrée des fichiers d'un site. Path : relatif à la racine, « / » suivi des
 // composants. Dir : la cible est un dossier (lien vers un dossier compris) ; Link : l'entrée
 // elle-même est un lien symbolique. Mode : droits en octal (« 0644 »).
@@ -604,9 +616,6 @@ func (r *Registry) Add(m Module) error {
 	}
 	if _, ok := m.(StagingModule); ok && !stagingModules[name] {
 		return fmt.Errorf("module %s : opérations de Staging non permises", name)
-	}
-	if _, ok := m.(ProxyModule); ok && !proxyModules[name] {
-		return fmt.Errorf("module %s : vhosts de reverse proxys non permis", name)
 	}
 	for _, mg := range m.Migrations() {
 		if mg.Version < 1 || mg.Name == "" || strings.TrimSpace(mg.SQL) == "" {

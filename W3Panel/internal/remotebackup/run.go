@@ -2,6 +2,7 @@ package remotebackup
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -354,7 +355,19 @@ func (s *Service) siteSettingsJSON(ctx context.Context, si *site.Site) (string, 
 			})
 		}
 	case site.TypeReverseProxy:
-		err = sub("reverseProxySettings", func(n *phpjson.Object) { n.SetValue("url", si.ReverseProxyURL) })
+		// Routage, répartition et cache (G-490) : document enregistré, seulement si le site en a un.
+		// Comme les autres réglages archivés, il est affiché par la restauration, jamais appliqué ;
+		// « wpanelctl site:reverse-proxy:apply » le remet.
+		var doc string
+		if e := s.DB.QueryRowContext(ctx, `SELECT document FROM w3panel_site_proxy WHERE site_id = ?`, si.ID).Scan(&doc); e != nil && !errors.Is(e, sql.ErrNoRows) {
+			return "", e
+		}
+		err = sub("reverseProxySettings", func(n *phpjson.Object) {
+			n.SetValue("url", si.ReverseProxyURL)
+			if doc != "" {
+				n.Set("configuration", json.RawMessage(doc))
+			}
+		})
 	}
 	if err != nil {
 		return "", err

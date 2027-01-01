@@ -103,7 +103,7 @@ func (m *Module) toolList() []Tool {
 	if m.tools != nil {
 		return m.tools
 	}
-	return slices.Concat(fileTools(), siteTools(), settingsTools())
+	return slices.Concat(fileTools(), siteTools(), settingsTools(), proxyTools())
 }
 
 // clientTools : outils permis au jeton.

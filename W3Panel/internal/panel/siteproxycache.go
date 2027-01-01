@@ -11,6 +11,7 @@ import (
 	"w3panel/internal/proxyconf"
 	"w3panel/internal/session"
 	"w3panel/internal/site"
+	"w3panel/internal/siteproxy"
 	"w3panel/internal/web"
 )
 
@@ -27,7 +28,7 @@ const (
 	EventSiteProxyCacheRuleDelete    = "SITE_REVERSE_PROXY_CACHE_RULE_DELETE"
 	EventSiteProxyCacheExclude       = "SITE_REVERSE_PROXY_CACHE_EXCLUDE"
 	EventSiteProxyCacheExcludeDelete = "SITE_REVERSE_PROXY_CACHE_EXCLUDE_DELETE"
-	EventSiteProxyCachePurge         = "SITE_REVERSE_PROXY_CACHE_PURGE"
+	EventSiteProxyCachePurge         = siteproxy.EventCachePurge
 )
 
 // Messages des formulaires du cache (anglais, clés du catalogue de traductions).
@@ -267,17 +268,6 @@ func (p *Panel) proxySaveCacheSettings(w http.ResponseWriter, r *http.Request) {
 
 // --- Purge --------------------------------------------------------------------------------
 
-// proxyPurgeAudit : données d'une purge pour le journal d'audit. Les arguments d'une adresse n'y vont
-// pas.
-func proxyPurgeAudit(domain string, hosts []string, path string) map[string]any {
-	audit := map[string]any{"site": domain, "all": len(hosts) == 0}
-	if len(hosts) > 0 {
-		audit["path"], _, _ = strings.Cut(path, "?")
-		audit["hosts"] = len(hosts)
-	}
-	return audit
-}
-
 func (p *Panel) proxyPurgeCache(w http.ResponseWriter, r *http.Request) {
 	s, d, ok := p.proxyPosted(w, r, "cache")
 	if !ok {
@@ -300,7 +290,7 @@ func (p *Panel) proxyPurgeCache(w http.ResponseWriter, r *http.Request) {
 	if len(hosts) > 0 {
 		done = msgProxyCacheAddressPurged
 	}
-	p.audit(r, EventSiteProxyCachePurge, proxyPurgeAudit(s.DomainName, hosts, path))
+	p.audit(r, EventSiteProxyCachePurge, siteproxy.PurgeAudit(s.DomainName, hosts, path))
 	session.From(r.Context()).AddFlash("success", p.translator(r)(done))
 	http.Redirect(w, r, proxyTabURL(s.DomainName, "cache"), http.StatusFound)
 }

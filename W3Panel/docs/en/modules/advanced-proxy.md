@@ -6,7 +6,7 @@ Every reverse proxy site has three tabs: **Routing**, **Load Balancing** and **C
 
 These tabs set the **routing** (rules by domain and by path, path rewriting, headers, name given to the backend, HTTP, WebSocket, SSE and gRPC presets), the **load balancing** (several backends per group, method, weights, backup, connection limit, observed state of each backend) and the **cache** (responses of the backends kept by nginx, by path rule; off by default). Their limits are in [section 13](#13-limits).
 
-The [optional module](optional-modules.md) `advproxy` only keeps the API routes and the `wpanelctl` commands (see 10.1). The tabs do not need it.
+Everything is in the core of W3Panel: there is no module to enable. The same document can also be read and replaced through the API, `wpanelctl` and MCP (see 10.1).
 
 ## Contents
 
@@ -303,7 +303,7 @@ In the **Vhost** tab of a configured site, the **Go back to the simple vhost** b
 - its address is that of the first active backend of the group of the default rule, followed by its replacement path; the page shows it before the click. The other rules and the other backends are no longer served;
 - its `www` redirect block is kept;
 - its cache zone is removed, with everything it keeps: a simple vhost has no cache;
-- its document is erased. To keep it, read it first (`wpanelctl site:advproxy:show`).
+- its document is erased. To keep it, read it first (`wpanelctl site:reverse-proxy:show`).
 
 ## 9. Permissions
 
@@ -315,7 +315,7 @@ In the **Vhost** tab of a configured site, the **Go back to the simple vhost** b
 
 Each submission checks the role before reading the form (`Panel.proxyAllowed`): a Client receives no form of the three tabs, and a submission made by hand is refused without changing anything.
 
-Through the API, the same rule holds: reading needs the `advproxy:read` scope and access to the site; writing the document or emptying the cache needs the `advproxy:write` scope and an administrator or a site manager. The `wpanelctl` commands of the module are reserved to root (see 10.1).
+Through the API, the same rule holds: reading needs the `reverse-proxy:read` scope and access to the site; writing the document or emptying the cache needs the `reverse-proxy:write` scope and an administrator or a site manager. Through MCP, reading and writing are reserved to administrators and site managers. The `wpanelctl` commands are reserved to root (see 10.1).
 
 ## 10. The document
 
@@ -381,49 +381,54 @@ Nothing that enters the vhost comes as typed: addresses, ports, paths, header na
 
 `Config.Sort` orders the rules on saving (common rules first, then by domain, then by path): the same set of rules gives the same document. The `host`, `headers` and `max_conns` fields are absent when empty, and `cache` as long as the cache was never set: a document from before these fields keeps its meaning and its vhost, byte for byte. The lists of the cache are ordered too (rules and prefixes by path, cookies by name).
 
-### 10.1 Reading and writing the document: API and `wpanelctl`
+### 10.1 Reading and writing the document: API, `wpanelctl` and MCP
 
-The routes and the commands come from the `advproxy` module, disabled by default (`wpanelctl module:enable --name=advproxy`). Once enabled, it applies to every configured reverse proxy; it has neither a page nor a checkbox per site.
+A site that was never set returns the document given by its address, like its tabs; nothing is written. The first saved document moves it to the generated vhost. A manual vhost has no document: it is neither read nor replaced, its replacement is asked for in the panel (section 3).
 
-The document is read and replaced as a whole, through the API or through `wpanelctl`. It goes through the path of the forms: same checks, same rendering, vhost checked by root and by `nginx -t`, back to the previous state at the slightest refusal. Nothing else writes the vhost.
+The document is read and replaced as a whole. It goes through the path of the forms: same checks, same rendering, vhost checked by root and by `nginx -t`, return to the previous state at the slightest refusal. Nothing else writes the vhost.
 
 | Route (under `/api/v1`) | Scope | Minimum role | Effect |
 |---|---|---|---|
-| `GET /sites/{site}/advproxy` | `advproxy:read` | Client of the site | returns the document, as it is stored |
-| `PUT /sites/{site}/advproxy` | `advproxy:write` | site manager | replaces the document; returns the stored document, rules sorted |
-| `POST /sites/{site}/advproxy/cache/purge` | `advproxy:write` | site manager | no body, or `{"address":""}`: the whole cache of the site; `{"address":"/path"}`: this path for every served domain; `{"address":"https://name/path"}`: this address only |
+| `GET /sites/{site}/reverse-proxy` | `reverse-proxy:read` | Client of the site | returns the document: the stored one, or the one given by the address of a site that was never set |
+| `PUT /sites/{site}/reverse-proxy` | `reverse-proxy:write` | site manager | replaces the document; returns the stored document, rules sorted |
+| `POST /sites/{site}/reverse-proxy/cache/purge` | `reverse-proxy:write` | site manager | no body, or `{"address":""}`: the whole cache of the site; `{"address":"/path"}`: this path for every served domain; `{"address":"https://name/path"}`: this address only |
 
 | Code | Status | Case |
 |---|---|---|
-| `ADVPROXY_INVALID` | 422 | document refused (the message names the value at fault), or address to remove from the cache refused |
-| `ADVPROXY_VHOST_REFUSED` | 422 | nginx refused the configuration: its message is returned, nothing changed |
-| `ADVPROXY_CACHE_DISABLED` | 409 | purge asked while the cache is disabled |
-| `ADVPROXY_NOT_HELD` | 409 | the site has no document: nothing has been set in its tabs yet, or its vhost is manual |
-| `MODULE_DISABLED` | 404 | module disabled |
+| `REVERSE_PROXY_INVALID` | 422 | document refused (the message names the value at fault), or address to remove from the cache refused |
+| `INVALID_VHOST` | 422 | nginx refused the configuration: its message is returned, nothing changed |
+| `REVERSE_PROXY_CACHE_DISABLED` | 409 | purge asked while the cache is disabled |
+| `REVERSE_PROXY_MANUAL_VHOST` | 409 | the vhost is manual: it has no document |
+| `NOT_A_REVERSE_PROXY` | 422 | the site is of another type |
 | `INVALID_JSON` | 400 | unreadable body, or unknown field |
 
-The document returned by `GET` can be sent back as it is with `PUT`: nothing changes (the vhost goes through `nginx -t` again and nginx is reloaded). Enabling the cache with `PUT` declares its zone, disabling it empties it, as the tab does. The answer comes once nginx is reloaded: there is no job to follow.
+The document returned by `GET` can be sent back as is by `PUT`: the stored document and the vhost of a configured site stay the same, byte for byte (the vhost goes through `nginx -t` again and nginx is reloaded); a simple site moves to the generated vhost and serves the same thing. Enabling the cache through `PUT` declares its zone, disabling it empties it, as in the tab. The answer comes once nginx is reloaded: there is no job to follow.
 
 ```bash
-curl -sS "$API/sites/app.example.com/advproxy" -H "$AUTH" | jq .data > proxy.json
+curl -sS "$API/sites/app.example.com/reverse-proxy" -H "$AUTH" | jq .data > proxy.json
 # edit proxy.json, then:
-curl -sS -X PUT "$API/sites/app.example.com/advproxy" -H "$AUTH" -H 'Content-Type: application/json' --data @proxy.json
-curl -sS -X POST "$API/sites/app.example.com/advproxy/cache/purge" -H "$AUTH" -H 'Content-Type: application/json' -d '{"address":"/catalog"}'
+curl -sS -X PUT "$API/sites/app.example.com/reverse-proxy" -H "$AUTH" -H 'Content-Type: application/json' --data @proxy.json
+curl -sS -X POST "$API/sites/app.example.com/reverse-proxy/cache/purge" -H "$AUTH" -H 'Content-Type: application/json' -d '{"address":"/catalog"}'
 ```
 
 Commands, reserved to root:
 
 | Command | Effect |
 |---|---|
-| `wpanelctl site:advproxy:show --domainName=app.example.com` | writes the document, indented |
-| `wpanelctl site:advproxy:apply --domainName=app.example.com < proxy.json` | reads a document on standard input and applies it |
-| `wpanelctl site:advproxy:cache:purge --domainName=app.example.com [--address=/path]` | empties the cache of the site, or removes one address from it |
+| `wpanelctl site:reverse-proxy:show --domainName=app.example.com` | writes the document, indented |
+| `wpanelctl site:reverse-proxy:apply --domainName=app.example.com < proxy.json` | reads a document on standard input and applies it |
+| `wpanelctl site:reverse-proxy:reset --domainName=app.example.com [--force]` | goes back to the simple vhost and erases the configuration, like the button of the Vhost tab (section 8); asks for confirmation, or `--force` |
+| `wpanelctl site:reverse-proxy:cache:purge --domainName=app.example.com [--address=/path]` | empties the cache of the site, or removes one address from it |
 
 A refusal is written and the command returns code 1: nothing changed. The document written by `show` is read back by `apply`.
 
-A replaced document is written to the audit log (`SITE_REVERSE_PROXY_DOCUMENT`), and so is a purge (`SITE_REVERSE_PROXY_CACHE_PURGE`), in the name of the API key or of the caller of `wpanelctl`. The `updated_by` column of the document holds `api:<key>@<user>` or `wpanelctl:<caller>`.
+**Through MCP** ([MCP module](optional-modules.md)), two tools: `read_reverse_proxy` returns the document, `update_reverse_proxy` replaces it (full access). Every backend of the new document (protocol, address and port) must already be in the configuration of the site: a new address can only be given in the panel, as for `update_vhost`. Groups, rules, weights, roles, method and cache can be changed freely.
 
-These routes and commands do not configure a simple or manual site and do not go back to the simple vhost: that is done in the panel.
+**In the remote backup**, the document is kept with the settings of the site (`site-settings.json`, key `reverseProxySettings.configuration`), only for a configured site. A restore shows these settings and does not apply them; to put the configuration back, save the value of this key to a file and give it to `site:reverse-proxy:apply`.
+
+A replaced document is written to the audit log (`SITE_REVERSE_PROXY_DOCUMENT`), and so are a purge (`SITE_REVERSE_PROXY_CACHE_PURGE`) and a return to the simple vhost (`SITE_REVERSE_PROXY_RESET`), in the name of the API key, of the caller of `wpanelctl` or of the owner of the MCP token. The `updated_by` column of the document holds `api:<key>@<user>`, `wpanelctl:<caller>` or `mcp:<user>`.
+
+The API has no route to go back to the simple vhost: panel or `site:reverse-proxy:reset`.
 
 ## 11. The vhost and the access log
 
@@ -551,7 +556,7 @@ The `w3panel_proxy` format (`/etc/nginx/conf.d/w3panel.conf`) is the `w3panel` f
 up="10.0.0.5:8080" ust="200" urt="0.012" cache="-"
 ```
 
-`up`: backend tried; `ust`: its status; `urt`: its response time, up to the header (`$upstream_header_time`), not the duration of the whole response; `cache`: state of the cache. A request replayed to another backend carries several values, separated by commas (`up="10.0.0.5:8080, 10.0.0.6:8080" ust="502, 200"`). A connection refused by the backend is written `ust="502"`. When nginx found no available backend in a group, `up` holds the name of its block (`up="rproxy_7_g1" ust="502"`). A visitor gone before the response leaves `ust="-"`, with the status 499. The start of the line does not change: the Logs page and the Logs tab read it as before. `advproxy.ParseAccessLog` reads these fields (`TestParseRealAccessLog`: lines written by nginx 1.28.3); `advproxy.Observe` takes from them the state of the backends shown in the Load Balancing tab (see 6.4).
+`up`: backend tried; `ust`: its status; `urt`: its response time, up to the header (`$upstream_header_time`), not the duration of the whole response; `cache`: state of the cache. A request replayed to another backend carries several values, separated by commas (`up="10.0.0.5:8080, 10.0.0.6:8080" ust="502, 200"`). A connection refused by the backend is written `ust="502"`. When nginx found no available backend in a group, `up` holds the name of its block (`up="rproxy_7_g1" ust="502"`). A visitor gone before the response leaves `ust="-"`, with the status 499. The start of the line does not change: the Logs page and the Logs tab read it as before. `proxyconf.ParseAccessLog` reads these fields (`TestParseRealAccessLog`: lines written by nginx 1.28.3); `proxyconf.Observe` takes from them the state of the backends shown in the Load Balancing tab (see 6.4).
 
 ### 11.7 Cache
 
@@ -618,16 +623,16 @@ The check of the vhosts by root accepts `proxy_cache` only when followed by `off
 
 | File | Role |
 |---|---|
-| `internal/module/proxy.go` | contract of the `advproxy` module: `ProxyModule` (`RegisterProxy`), `ProxyHost` (`Read`, `Save`, `Purge`); closed list `proxyModules` (`advproxy` only) |
 | `internal/proxyconf/proxy.go` | `Proxy` (site, served domains, state, configuration), the three states (`Mode`), `Error` and its codes, `Marker`, `PurgeTarget` |
-| `internal/siteproxy` | service of the core: `Read`, `Save`, `SetAddress`, `Generate`, `Reset`, `Purge`, `AccessLog`, `CacheDefaultMiB`; lent to the module as `ProxyHost` |
+| `internal/siteproxy` | service of the core, shared by the panel, the API, `wpanelctl` and MCP: `Read`, `Document`, `Save`, `SetAddress`, `Generate`, `Reset`, `Purge`, `AccessLog`, `CacheDefaultMiB`; shared audit events and data (`DocumentAudit`, `PurgeAudit`) |
 | `internal/store/sql/0050_site_proxy.sql` | table `w3panel_site_proxy` |
 | `internal/pagecache/proxyzone.go` | cache zone of a reverse proxy: table `w3panel_site_proxy_cache`, `ProxyZoneOf`, `SetProxyZone`, `ProxyCacheZone`; the zones are written with those of the page cache (`Zones`, `SyncZones`, `SyncZonesWith`, `SyncZonesWithout`) |
 | `internal/rootop/cache.go`, `vhost.go` | `w3panel-root cache zones` (line `<key> - <size> - proxy`), `cache purge`; check of `proxy_cache` in a vhost |
 | `internal/proxyconf/config.go` | document: `Parse`, `Validate`, `CheckDomains`, `Match`, `Sort`, `Encode`, `FromSimpleURL`, `SimpleURL`, `SingleBackend`, `WithAddress` |
 | `internal/proxyconf/render.go` | `Render`: from the document to the text of the vhost; `UpstreamName` |
-| `internal/modules/advproxy/api.go`, `store.go` | API scopes and routes (`Scopes`, `APIRoutes`), `wpanelctl` commands (`Commands`); they go through `ProxyHost` |
-| `cmd/w3panel/modules_advproxy.go`, `cmd/w3panel-api/modules_advproxy.go` | link the module into the panel (and `wpanelctl`) and into the API program |
+| `internal/api/routes/siteproxy.go` | API routes, error codes (`proxyCodes`) |
+| `internal/cli/siteproxy.go` | `site:reverse-proxy:show`, `apply`, `reset`, `cache:purge` commands |
+| `internal/panel/moduleproxy.go`, `internal/modules/mcp/proxytools.go` | configuration lent to MCP (`EndpointHost.ReverseProxy`), without any new backend address; tools |
 | `internal/proxyconf/cache.go` | cache of the document: `Cache`, `CacheRule`, checks, `CacheRuleFor`, `CacheStatsOf` |
 | `internal/panel/siteproxypages.go` | routes of the tabs, permissions, view, "Use the generated vhost", "Go back to the simple vhost" |
 | `internal/panel/siteproxyforms.go`, `siteproxycache.go` | forms of the rules, of the groups and of the backends; of the cache |
@@ -645,7 +650,7 @@ The check of the vhosts by root accepts `proxy_cache` only when followed by `off
 | `simple` | no row; vhost with the same directives as the packaged template (`resources.ReverseProxyVhost`); address that a document can express | taken from the address (`FromSimpleURL`), never stored by reading |
 | `manual` | the rest: vhost changed by hand or from another version, address with arguments or an account | none, with the reason |
 
-`Save` converts a `simple` site; it refuses a `manual` one. The API routes and the commands of the module only read and set `configured` sites.
+`Save` converts a `simple` site; it refuses a `manual` one. The panel, the API, `wpanelctl` and MCP all go through it.
 
 **A change** (`Save`, `Generate`, `Reset`), under the lock of the site:
 
@@ -663,7 +668,7 @@ The check of the vhosts by root accepts `proxy_cache` only when followed by `off
 
 A failure at any step puts back the zones of the database and the previous vhost, in the order nginx accepts. The purge (`siteproxy.Purge`) applies only to a site that has a zone; the requested name must be a domain served by the site (`PurgeTarget`), and the path is checked by the core then by root. A deleted site loses its row through the foreign key, and its zone at the rewriting started by the deletion.
 
-Neither the pages nor the module touch nginx through any other path. The module imports only the contract and `internal/proxyconf`.
+Neither the pages, nor the API, nor the commands, nor MCP touch nginx through any other path.
 
 **A form** changes a copy of the configuration that was read and hands it to `siteproxy.Save`, where it is ordered, checked and rendered. The role and the token are checked before (`proxyPosted`). The browser sends form values only; the page does nothing but harmless formatting (trailing slash, case of a name, canonical writing of an IP address) and leaves every judgement to `Validate`.
 
@@ -713,13 +718,13 @@ Each `POST` carries the `_token` token (identifier `site-reverse-proxy`): withou
 | `SITE_REVERSE_PROXY_CACHE_RULE_DELETE` | `site`, `path` |
 | `SITE_REVERSE_PROXY_CACHE_EXCLUDE`, `SITE_REVERSE_PROXY_CACHE_EXCLUDE_DELETE` | `site`, `path` |
 | `SITE_REVERSE_PROXY_CACHE_PURGE` | `site`, `all`; for an address: `path` (without its arguments) and `hosts` (number of domains) |
-| `SITE_REVERSE_PROXY_DOCUMENT` | document replaced through the API or `wpanelctl`: `site`, `groups` and `rules` (counts), `cache` (enabled or not) |
+| `SITE_REVERSE_PROXY_DOCUMENT` | document replaced through the API, `wpanelctl` or MCP: `site`, `groups` and `rules` (counts), `cache` (enabled or not) |
 
 The value of a header, the names of the session cookies and the arguments of a purged address are never written to the audit log.
 
-The module is in the `w3panel` binary (panel and `wpanelctl`) and in `w3panel-api` (API routes); it has no root operation. Each program lends it the operations of the core (`RegisterProxy`): the API when its routes are registered (`routes.registerModules`), `wpanelctl` before each command of the module (`cli.moduleRun`). Its cache goes through the root operations of the page cache, extended by the core (`cache zones`, `cache purge`). Exclusion tag: `w3panel_noadvproxy`.
+The cache goes through the root operations of the page cache (`cache zones`, `cache purge`).
 
-**Tests.** `internal/panel/siteproxy_test.go`, `siteproxy_routing_test.go`, `siteproxy_balancing_test.go` and `siteproxy_cache_test.go` try the tabs in the real panel, with the real operations of the core; `internal/siteproxy/siteproxy_test.go` tries the service alone, `internal/proxyconf` the document, the rendering and the reading of the log, and `internal/modules/advproxy` the API and the commands. Only the system commands are simulated, and the vhosts are really written to a temporary directory.
+**Tests.** `internal/panel/siteproxy_test.go`, `siteproxy_routing_test.go`, `siteproxy_balancing_test.go` and `siteproxy_cache_test.go` try the tabs in the real panel, with the real operations of the core; `internal/siteproxy/siteproxy_test.go` tries the service alone, `internal/proxyconf` the document, the rendering and the reading of the log; the API, the commands, MCP and the backup have their tests in their packages. Only the system commands are simulated, and the vhosts are really written to a temporary directory.
 
 | Guarantee | Test |
 |---|---|
@@ -751,12 +756,13 @@ The module is in the `w3panel` binary (panel and `wpanelctl`) and in `w3panel-ap
 | simple vhost found again unchanged, even after rules; to the first active backend | `TestVhostTabOfAReverseProxy`, `TestRoutedSiteIsGivenBack`, `TestSimpleURLUsesTheFirstActiveBackend` |
 | creation by the single card, in the simple state | `TestCreateAReverseProxy` |
 | a database breakdown shows no detail | `TestReverseProxyBreakdownHidesDetails` |
-| API: the document read is sent back without changing anything; a document refused, or refused by nginx, changes nothing; purge | `TestAPIReadsAndWritesTheDocument`, `TestAPIRefusalsChangeNothing`, `TestAPICachePurge` |
-| API behind its real framework: key, scope, role, access to the site; a Client reads, a manager writes | `TestAdvancedProxyAPI`, `TestAPIAndCommandsDeclarations` |
+| API: the document read is sent back without changing anything; a document refused, or refused by nginx, changes nothing; a manual vhost is neither read nor replaced; purge | `TestReverseProxyReadThenWrite`, `TestReverseProxyRefusals`, `TestReverseProxyCachePurge` |
+| API: key, scope, role, access to the site; a Client reads, a manager writes; schemas of the specification | `TestReverseProxyRights`, `TestReverseProxySpecification` |
 | every text shown by the tabs is translated into each language, except the `pendingLabels` list | `TestReverseProxyLabelsAreTranslated`, `TestReverseProxyTemplatesTranslateLiteralsOnly`, `TestCacheLabelsAreComplete` |
 | each vector is accepted by `nginx -t` | `TestVectorsPassNginxCheck` |
-| commands: `show` read back by `apply`, refusals without effect, reserved to root | `TestCommandsReadAndWriteTheDocument` |
-| the module is linked into the API program, which lends it the operations of the core | `TestModulesWithAPIRoutesAreLinked`, `TestProxyModuleGetsCoreOperations` |
+| commands: `show` read back by `apply`, confirmed return to the simple vhost, refusals without effect, reserved to root | `TestSiteReverseProxyCommands` |
+| MCP: roles, no new backend address, same document without effect | `TestReverseProxyTools` |
+| the backup keeps the document as it is stored | `TestSettingsCarryTheReverseProxyConfiguration` |
 
 **Trial on a real nginx** (1.28.3, Ubuntu 26.04, started without privilege in a temporary directory, outside any installation of W3Panel).
 
@@ -808,7 +814,7 @@ The 71 lines of the access log of this trial are in `testdata/access-cache.log`;
 - **Session cookies.** The list is that of the site; a session cookie with another name does not bypass the cache. The comparison is made on the start of the name.
 - **Cache size.** It is a soft limit: nginx exceeds it until its cache manager runs. The memory of the keys is fixed (2 MiB, about 16,000 responses); a response not requested for 7 days is removed. Disabling the cache empties it.
 - **Share of each state.** It covers the last 2000 lines of the log, all rules together, without a duration or a detail per rule.
-- **API and commands.** The document is replaced as a whole: no route per rule, per group or per backend. The observed state of the backends and the cache shares are not read through the API. A simple or manual site is not configured through the API, and the return to the simple vhost is not done there.
+- **API, commands and MCP.** The document is replaced as a whole: no route per rule, per group or per backend, and the previous document is not returned: read it first. The observed state of the backends and the cache shares are not read there. A manual vhost is not replaced there. The return to the simple vhost is made in the panel or with `wpanelctl`, not through the API. MCP gives no new backend address and does not empty the cache.
 - **Texts in English.** Nineteen texts added with the three states (notices, buttons, confirmations) are not translated yet and are shown in English (`pendingLabels`, in `siteproxy_labels_test.go`). The messages of the API and of `wpanelctl`, and the reason nginx gives when it refuses a vhost, also stay in English.
 - **Rule of a domain removed from the site.** It blocks every save until it is changed or removed (see 5.5).
 - **Rewritten path.** `%2F` becomes `/` in the path sent by a rule that removes or replaces its prefix. Keep the path if the backend tells the two apart.
