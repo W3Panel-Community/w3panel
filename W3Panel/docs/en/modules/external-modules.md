@@ -272,7 +272,7 @@ A long operation (creating a Dolibarr site takes about 35 s) runs in a **job**:
 - **"Built-in modules"** tab: the current page (Git, Console, MCP, Staging, per-site access);
 - **"External modules"** tab: the signed catalog. For each module: description, available version, installed version, permissions and hosts. Actions: Install (permission approval window), Update, Disable, Enable, Uninstall, Logs.
 
-**Creation card** (`new_site_card`): a card in `/site/new`, for administrators and site managers, that opens `/site/new/<id>`. The Client role is refused, as for the core's creation pages.
+**Creation card** (`new_site_card`): a card in the **Applications** tab of `/site/new` (`/site/new?tab=applications`), next to WordPress, for administrators and site managers, that opens `/site/new/<id>`. The Client role is refused, as for the core's creation pages.
 
 **Configuration page** ("Configuration" button of each installed module, administrators only): `/admin/modules/<id>`, with four tabs:
 

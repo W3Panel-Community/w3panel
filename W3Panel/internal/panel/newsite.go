@@ -36,12 +36,21 @@ func (p *Panel) canCreateSites(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// newSiteIndex affiche le choix du type de site à créer.
+// newSiteApplications : onglet Applications de /site/new (WordPress et les cartes des modules
+// externes), où ramène le bouton « Back » de leurs formulaires.
+const newSiteApplications = "/site/new?tab=applications"
+
+// newSiteIndex affiche le choix du type de site à créer, en deux onglets (G-496). Un onglet inconnu
+// montre les types de site.
 func (p *Panel) newSiteIndex(w http.ResponseWriter, r *http.Request) {
 	if !p.canCreateSites(w, r) {
 		return
 	}
-	p.render(w, r, "Frontend/Site/New/index.html.twig", map[string]any{"user": userView(CurrentUser(r.Context())), "moduleCards": p.extModuleCards(r)})
+	tab, cards := "sites", []any{}
+	if r.URL.Query().Get("tab") == "applications" {
+		tab, cards = "applications", p.extModuleCards(r)
+	}
+	p.render(w, r, "Frontend/Site/New/index.html.twig", map[string]any{"user": userView(CurrentUser(r.Context())), "tab": tab, "moduleCards": cards})
 }
 
 // creator renvoie le service de création de sites.

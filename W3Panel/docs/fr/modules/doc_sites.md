@@ -216,7 +216,7 @@ Essai : `TestDeleteSiteStopsWhenVhostLeftWithoutAccount`. Limite : L396.
 
 | Opération | Panneau | API REST | `wpanelctl` |
 |---|---|---|---|
-| Création | `GET/POST /site/new/{php,static,nodejs,python,reverse-proxy}`, `/site/new/wordpress` (`internal/panel/newsite.go`, `wordpress.go` ; refusé au rôle Client) | `POST /api/v1/sites` (tâche, `internal/api/routes/sites.go`) | `site:add:php`, `site:add:static`, `site:add:nodejs`, `site:add:python`, `site:add:reverse-proxy` |
+| Création | `GET /site/new` (choix en deux onglets : **Sites** et, avec `?tab=applications`, **Applications** : WordPress et les modules externes), `GET/POST /site/new/{php,static,nodejs,python,reverse-proxy}`, `/site/new/wordpress` (`internal/panel/newsite.go`, `wordpress.go` ; refusé au rôle Client) | `POST /api/v1/sites` (tâche, `internal/api/routes/sites.go`) | `site:add:php`, `site:add:static`, `site:add:nodejs`, `site:add:python`, `site:add:reverse-proxy` |
 | Suppression | `internal/panel/sitesettings.go` | `DELETE /api/v1/sites/{site}` (tâche) | `site:delete` |
 | Suspension | `internal/panel/sitesuspend.go` (administrateur) | `POST /api/v1/sites/{site}/suspend`, `/reactivate` | `site:suspend`, `site:reactivate` |
 | Domaines associés | `internal/panel/sitedomains.go` | `/api/v1/sites/{site}/domains` | `site:domain:list|add|update|delete|primary` |

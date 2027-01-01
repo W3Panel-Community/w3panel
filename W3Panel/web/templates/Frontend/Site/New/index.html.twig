@@ -6,16 +6,28 @@
 <div class="space-y-6">
   {% with title=t("What kind of site would you like to create?") %}{% include "UI/page-header.html.twig" %}{% endwith %}
   {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
-  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    {#- Pastilles dessinées pour W3Panel (sigle par type), sans image ; noires, couleur principale au survol. -#}
-    {% for app in [
-      ['wpanel_site_wordpress_new', t("Create a WordPress Site"), 'WP', ''],
+  {#- Deux onglets (G-496) : les types de site, puis les applications que W3Panel installe lui-même : WordPress et
+      les cartes des modules externes (Dolibarr). -#}
+  <div class="border-b border-gray-200 dark:border-gray-800">
+    <nav class="flex gap-6" aria-label="Tabs">
+      <a class="tab" href="{{ path('wpanel_site_new') }}"{% if tab != 'applications' %} aria-current="page"{% endif %}>{{ t("Sites") }}</a>
+      <a class="tab" href="{{ path('wpanel_site_new') }}?tab=applications"{% if tab == 'applications' %} aria-current="page"{% endif %}>{{ t("Applications") }}</a>
+    </nav>
+  </div>
+  {% if tab == 'applications' %}
+    {% set kinds = [['wpanel_site_wordpress_new', t("Create a WordPress Site"), 'WP', '']] %}
+  {% else %}
+    {% set kinds = [
       ['wpanel_site_php_new', t("Create a PHP Site"), 'PHP', ''],
       ['wpanel_site_nodejs_new', t("Create a Node.js Site"), 'JS', ''],
       ['wpanel_site_static_new', t("Create a Static HTML Site"), 'HTML', ''],
       ['wpanel_site_python_new', t("Create a Python Site"), 'PY', ''],
       ['wpanel_site_reverse_proxy_new', t("Proxy Management"), '⇄', t("Reverse proxy, load balancing, cache")]
     ] %}
+  {% endif %}
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {#- Pastilles dessinées pour W3Panel (sigle par type), sans image ; noires, couleur principale au survol. -#}
+    {% for app in kinds %}
       <a href="{{ path(app[0]) }}" class="card group flex items-center gap-4 p-5 transition-colors hover:border-primary-500 hover:bg-primary-50 dark:hover:border-primary-500 dark:hover:bg-primary-500/10">
         <span class="flex size-14 shrink-0 items-center justify-center rounded-none bg-gray-900 text-sm font-bold tracking-tight text-white transition-colors group-hover:bg-primary-500 dark:bg-gray-800" aria-hidden="true">{{ app[2] }}</span>
         <span class="min-w-0">
@@ -24,7 +36,7 @@
         </span>
       </a>
     {% endfor %}
-    {#- Modules externes activés (lot O4) : libellé et sigle tirés du manifeste. -#}
+    {#- Modules externes activés (lot O4), dans l'onglet Applications seulement : libellé et sigle tirés du manifeste. -#}
     {% for card in moduleCards %}
       <a href="/site/new/{{ card.id }}" data-module-card="{{ card.id }}" class="card group flex items-center gap-4 p-5 transition-colors hover:border-primary-500 hover:bg-primary-50 dark:hover:border-primary-500 dark:hover:bg-primary-500/10">
         <span class="flex size-14 shrink-0 items-center justify-center rounded-none bg-gray-900 text-sm font-bold tracking-tight text-white transition-colors group-hover:bg-primary-500 dark:bg-gray-800" aria-hidden="true">{{ card.badge }}</span>

@@ -272,7 +272,7 @@ Une longue opération (la création d'un site Dolibarr prend environ 35 s) se fa
 - onglet **« Modules intégrés »** : la page actuelle (Git, Console, MCP, Staging, accès par site) ;
 - onglet **« Modules externes »** : le catalogue signé. Pour chaque module : description, version disponible, version installée, permissions et hôtes. Actions : Install (fenêtre d'approbation des permissions), Update, Disable, Enable, Uninstall, Logs.
 
-**Carte de création** (`new_site_card`) : une carte dans `/site/new`, pour les administrateurs et les gestionnaires de sites, qui ouvre `/site/new/<id>`. Le rôle Client est refusé, comme pour les pages de création du cœur.
+**Carte de création** (`new_site_card`) : une carte dans l'onglet **Applications** de `/site/new` (`/site/new?tab=applications`), à côté de WordPress, pour les administrateurs et les gestionnaires de sites, qui ouvre `/site/new/<id>`. Le rôle Client est refusé, comme pour les pages de création du cœur.
 
 **Page de configuration** (bouton « Configuration » de chaque module installé, administrateurs seulement) : `/admin/modules/<id>`, avec quatre onglets :
 

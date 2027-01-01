@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -43,6 +44,48 @@ func (e *env) newSiteSetup(t *testing.T) *system.Fake {
 
 // siteUserInput : balise du champ du compte du site d'un formulaire de création.
 var siteUserInput = regexp.MustCompile(`<input[^>]*name="site_new_[a-z_]+\[siteUser\]"[^>]*>`)
+
+// Deux onglets dans « Créer un site » (G-496) : chaque type de site dans un seul, et le retour d'un
+// formulaire d'application ramène à l'onglet Applications.
+func TestNewSiteTabs(t *testing.T) {
+	e := setup(t)
+	e.newSiteSetup(t)
+	e.addUser(t, "admin", "admin123!", account.RoleAdmin, false, "ABCDEFGHIJKLMNOP")
+	e.addUser(t, "manager", "admin123!", account.RoleSiteManager, false, "BBCDEFGHIJKLMNOP")
+	sites := []string{"php", "nodejs", "static", "python", "reverse-proxy"}
+	for _, user := range []string{"admin", "manager"} {
+		e.login(t, user, "admin123!")
+		for _, c := range []struct {
+			url, current string
+			shown, moved []string
+		}{
+			{"/site/new", "/site/new", sites, []string{"wordpress"}},
+			{"/site/new?tab=inconnu", "/site/new", sites, []string{"wordpress"}},
+			{newSiteApplications, newSiteApplications, []string{"wordpress"}, sites},
+		} {
+			resp, body := e.get(t, c.url)
+			if resp.StatusCode != http.StatusOK || strings.Count(body, `<a class="tab"`) != 2 || !strings.Contains(body, `<a class="tab" href="`+c.current+`" aria-current="page">`) {
+				t.Errorf("%s, %s : %d, onglets", user, c.url, resp.StatusCode)
+			}
+			for _, kind := range c.shown {
+				if strings.Count(body, `href="/site/new/`+kind+`"`) != 1 {
+					t.Errorf("%s, %s : carte %s absente", user, c.url, kind)
+				}
+			}
+			for _, kind := range c.moved {
+				if strings.Contains(body, `href="/site/new/`+kind+`"`) {
+					t.Errorf("%s, %s : carte %s de l'autre onglet", user, c.url, kind)
+				}
+			}
+		}
+		if _, body := e.get(t, "/site/new/wordpress"); !strings.Contains(body, `href="`+newSiteApplications+`" class="btn btn-secondary"`) {
+			t.Errorf("%s : retour du formulaire WordPress", user)
+		}
+		if _, body := e.get(t, "/site/new/php"); !strings.Contains(body, `href="/site/new" class="btn btn-secondary"`) {
+			t.Errorf("%s : retour du formulaire PHP", user)
+		}
+	}
+}
 
 func TestNewSitePages(t *testing.T) {
 	e := setup(t)

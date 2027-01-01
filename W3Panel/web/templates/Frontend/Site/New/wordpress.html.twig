@@ -22,7 +22,7 @@
       {% include "Frontend/Site/New/Partial/site-login.html.twig" %}
     </div>
     <div class="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
-      <a href="{{ path('wpanel_site_new') }}" class="btn btn-secondary">{{ t("Back") }}</a>
+      <a href="{{ path('wpanel_site_new') }}?tab=applications" class="btn btn-secondary">{{ t("Back") }}</a>
       {{ form_widget(form.submit) }}
     </div>
   </section>

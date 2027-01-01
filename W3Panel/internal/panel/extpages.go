@@ -59,7 +59,7 @@ type ExtJob struct {
 	Notes []string
 }
 
-// extModuleCards : cartes de /site/new pour ce compte. Une erreur n'empêche pas la page.
+// extModuleCards : cartes de l'onglet Applications de /site/new pour ce compte. Une erreur n'empêche pas la page.
 func (p *Panel) extModuleCards(r *http.Request) []any {
 	out := []any{}
 	if p.ExtModules == nil {
@@ -318,7 +318,7 @@ func (x *extPageRequest) render(w http.ResponseWriter, r *http.Request, page *ex
 		log.Warn("page d'un module externe : éléments ignorés", "module", x.id, "page", x.page, "éléments", warnings)
 	}
 	data := map[string]any{"moduleTitle": page.Title, "moduleId": x.id, "modulePage": x.page, "blocks": blocks, "formAction": x.self(),
-		"csrfId": x.csrfID(), "backUrl": "/site/new"}
+		"csrfId": x.csrfID(), "backUrl": newSiteApplications}
 	template := "Frontend/Site/New/module.html.twig"
 	if x.config != nil {
 		data["backUrl"] = extModulesPage

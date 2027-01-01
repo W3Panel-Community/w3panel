@@ -127,10 +127,16 @@ func (w *extPagesWorld) formValues(t *testing.T, body string) url.Values {
 func TestModulePageRender(t *testing.T) {
 	w := extPagesSetup(t)
 	w.login(t, "admin", "admin123!")
-	if _, body := w.get(t, "/site/new"); !strings.Contains(body, `href="/site/new/demo"`) || !strings.Contains(body, "Create a &lt;i&gt;demo") {
+	if _, body := w.get(t, newSiteApplications); !strings.Contains(body, `href="/site/new/demo"`) || !strings.Contains(body, "Create a &lt;i&gt;demo") {
 		t.Error("carte absente ou non échappée")
 	}
+	if r, body := w.get(t, "/site/new"); r.StatusCode != 200 || strings.Contains(body, "data-module-card") {
+		t.Error("carte d'un module hors de l'onglet Applications")
+	}
 	resp, body := w.get(t, "/site/new/demo")
+	if !strings.Contains(body, `href="`+newSiteApplications+`" class="btn btn-secondary"`) {
+		t.Error("retour à l'onglet Applications")
+	}
 	if resp.StatusCode != 200 || strings.Contains(body, "<script>x") || strings.Contains(body, "<script>y") || strings.Contains(body, "<b>") {
 		t.Fatalf("page %d, texte non échappé : %s", resp.StatusCode, body)
 	}
@@ -247,14 +253,14 @@ func TestModulePageUnavailable(t *testing.T) {
 	w.p.ExtFormKey = key
 	w.srv.Close()
 	down("module arrêté")
-	if r, body := w.get(t, "/site/new"); r.StatusCode != 200 || !strings.Contains(body, `data-module-card="demo"`) {
-		t.Error("/site/new dépend du module")
+	if r, body := w.get(t, newSiteApplications); r.StatusCode != 200 || !strings.Contains(body, `data-module-card="demo"`) {
+		t.Error("l'onglet Applications dépend du module")
 	}
 	w.p.DB.Exec(`UPDATE w3panel_extmodule SET enabled = 0`)
 	if r, _ := w.get(t, "/site/new/demo"); r.StatusCode != http.StatusNotFound {
 		t.Errorf("désactivé : %d", r.StatusCode)
 	}
-	if _, body := w.get(t, "/site/new"); strings.Contains(body, "data-module-card") {
+	if r, body := w.get(t, newSiteApplications); r.StatusCode != 200 || strings.Contains(body, "data-module-card") {
 		t.Error("carte d'un module désactivé")
 	}
 }

@@ -12,7 +12,7 @@
     <p>{{ t("The module does not answer or its answer could not be read. The rest of the panel keeps working.") }}{% if action %} {{ t("Your request may have been processed: check before sending it again.") }}{% endif %}</p>
   </div></div>
   <div class="flex flex-wrap gap-3">
-    <a href="{{ path('wpanel_site_new') }}" class="btn btn-secondary">{{ t("Back") }}</a>
+    <a href="{{ path('wpanel_site_new') }}?tab=applications" class="btn btn-secondary">{{ t("Back") }}</a>
     {% if isAdmin %}<a href="/admin/modules/external" class="btn btn-secondary">{{ t("External modules") }}</a>{% endif %}
   </div>
 </div>

@@ -37,11 +37,11 @@ Administrateurs seulement :
 1. Ouvrir **Modules > Modules externes**, puis **Installer** sur la ligne Dolibarr.
 2. Lire les permissions et les hôtes demandés, puis **Approuver et installer**.
 
-La carte « Créer un site Dolibarr » apparaît alors sur la page **Nouveau site**, pour les administrateurs et les gestionnaires de sites. Ce que permet chaque permission est décrit dans [`doc_modules-externes.md`](doc_modules-externes.md#8-permissions).
+La carte « Créer un site Dolibarr » apparaît alors sur la page **Nouveau site**, onglet **Applications**, pour les administrateurs et les gestionnaires de sites. Ce que permet chaque permission est décrit dans [`doc_modules-externes.md`](doc_modules-externes.md#8-permissions).
 
 ## 3. Créer un site depuis le panneau
 
-**Nouveau site > Créer un site Dolibarr** (`/site/new/dolibarr`).
+**Nouveau site > Applications > Créer un site Dolibarr** (`/site/new/dolibarr`).
 
 | Champ | Règle |
 |---|---|
