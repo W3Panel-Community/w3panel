@@ -1,0 +1,353 @@
+package advproxy
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/netip"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// Document de configuration d'un proxy avancé (todo_advanced-proxy.md, §8.2 et §8.3). Un document
+// par site, en JSON, avec un numéro de format. Il ne contient que des valeurs prises dans des
+// listes fermées ou contrôlées par une expression stricte : aucun texte libre n'entre dans la
+// configuration de nginx. Le même document sert aux pages, et servira à l'API et à la CLI (lot P4).
+
+// FormatVersion : format du document. Un champ ajouté par un lot suivant garde ce numéro tant
+// qu'un document qui ne le porte pas garde son sens.
+const FormatVersion = 1
+
+// Bornes du document.
+const (
+	MaxGroups   = 10
+	MaxBackends = 20
+	MaxRules    = 20
+	// MaxDocument : taille du document enregistré ou reçu.
+	MaxDocument = 64 << 10
+)
+
+// Valeurs des listes fermées.
+const (
+	SchemeHTTP  = "http"
+	SchemeHTTPS = "https"
+
+	MethodRoundRobin = "round_robin"
+
+	RoleActive = "active"
+
+	PresetHTTP      = "http"
+	PresetWebSocket = "websocket"
+
+	RewriteKeep    = "keep"
+	RewriteReplace = "replace"
+
+	// DefaultGroup : identifiant du groupe créé avec le site.
+	DefaultGroup = "g1"
+)
+
+// Config : document d'un site.
+type Config struct {
+	Version int     `json:"version"`
+	Groups  []Group `json:"groups"`
+	Rules   []Rule  `json:"rules"`
+}
+
+// Group : backends qui rendent le même service.
+type Group struct {
+	// ID : identifiant stable, cité par les règles et par le vhost ; jamais saisi.
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Scheme : protocole parlé aux backends du groupe.
+	Scheme   string    `json:"scheme"`
+	Method   string    `json:"method"`
+	Backends []Backend `json:"backends"`
+}
+
+// Backend : serveur d'un groupe.
+type Backend struct {
+	// Host : adresse IP, ou nom d'hôte dans un groupe d'un seul backend (décision D4).
+	Host   string `json:"host"`
+	Port   int    `json:"port"`
+	Weight int    `json:"weight"`
+	Role   string `json:"role"`
+}
+
+// Rule : pour ce domaine et ce préfixe de chemin, envoyer vers ce groupe.
+type Rule struct {
+	// Domain : vide pour tous les domaines du site.
+	Domain  string  `json:"domain"`
+	Path    string  `json:"path"`
+	Group   string  `json:"group"`
+	Preset  string  `json:"preset"`
+	Rewrite Rewrite `json:"rewrite"`
+}
+
+// Rewrite : chemin demandé au backend. RewriteKeep : celui du visiteur ; RewriteReplace : le
+// préfixe de la règle est remplacé par To.
+type Rewrite struct {
+	Mode string `json:"mode"`
+	To   string `json:"to,omitempty"`
+}
+
+// Invalid : document refusé. Field désigne la valeur en cause (« groups[0].backends[0].port ») ;
+// Message est en anglais, clé du catalogue de traductions.
+type Invalid struct{ Field, Message string }
+
+func (e *Invalid) Error() string { return e.Field + ": " + e.Message }
+
+func invalid(field, format string, args ...any) error {
+	return &Invalid{Field: field, Message: fmt.Sprintf(format, args...)}
+}
+
+var (
+	groupIDRe = regexp.MustCompile(`^g[1-9][0-9]{0,2}$`)
+	// nameRe : libellé d'un groupe. Il n'entre jamais dans le vhost.
+	nameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$`)
+	// hostRe : nom d'hôte (étiquettes de lettres, chiffres et tirets).
+	hostRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
+	// pathRe : préfixe de chemin (§8.3).
+	pathRe = regexp.MustCompile(`^/[A-Za-z0-9._~/-]{0,199}$`)
+)
+
+// Parse lit un document : champs inconnus refusés, rien après le document. Le document n'est
+// pas encore contrôlé (Validate).
+func Parse(raw []byte) (*Config, error) {
+	if len(raw) > MaxDocument {
+		return nil, invalid("document", "The configuration is too large.")
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	var c Config
+	if err := dec.Decode(&c); err != nil {
+		return nil, invalid("document", "The configuration is not valid JSON of the expected form.")
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return nil, invalid("document", "The configuration is not valid JSON of the expected form.")
+	}
+	return &c, nil
+}
+
+// Encode rend le document enregistré : même document, même texte.
+func (c *Config) Encode() ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(c); err != nil {
+		return nil, err
+	}
+	return bytes.TrimRight(buf.Bytes(), "\n"), nil
+}
+
+// Validate contrôle le document. checkTarget est le contrôle des adresses du cœur (reverse proxy
+// simple : liens locaux et ports du panneau refusés) ; il rend un message, vide si l'adresse est
+// permise.
+//
+// Lot P0 : un backend par groupe, la règle par défaut seule. Les lots P1 et P2 lèvent ces bornes
+// avec le rendu qui va avec ; une valeur que le rendu ne sait pas écrire n'est jamais acceptée.
+func (c *Config) Validate(checkTarget func(rawURL string) string) error {
+	if c.Version != FormatVersion {
+		return invalid("version", "This configuration format is not supported.")
+	}
+	if len(c.Groups) == 0 || len(c.Groups) > MaxGroups {
+		return invalid("groups", "A proxy has between 1 and %d groups.", MaxGroups)
+	}
+	groups := map[string]bool{}
+	for i, g := range c.Groups {
+		f := "groups[" + strconv.Itoa(i) + "]"
+		switch {
+		case !groupIDRe.MatchString(g.ID):
+			return invalid(f+".id", "The group identifier is not valid.")
+		case groups[g.ID]:
+			return invalid(f+".id", "Two groups have the same identifier.")
+		case !nameRe.MatchString(g.Name):
+			return invalid(f+".name", "The group name takes 1 to 40 letters, digits, spaces, dots, dashes and underscores, and starts with a letter or a digit.")
+		case g.Scheme != SchemeHTTP && g.Scheme != SchemeHTTPS:
+			return invalid(f+".scheme", "The protocol is http or https.")
+		case g.Method != MethodRoundRobin:
+			return invalid(f+".method", "This balancing method is not available.")
+		case len(g.Backends) != 1:
+			return invalid(f+".backends", "A group has exactly one backend.")
+		}
+		groups[g.ID] = true
+		for j, b := range g.Backends {
+			if err := b.validate(f+".backends["+strconv.Itoa(j)+"]", g.Scheme, checkTarget); err != nil {
+				return err
+			}
+		}
+	}
+	if len(c.Rules) == 0 || len(c.Rules) > MaxRules {
+		return invalid("rules", "A proxy has between 1 and %d rules.", MaxRules)
+	}
+	seen := map[[2]string]bool{}
+	for i, r := range c.Rules {
+		f := "rules[" + strconv.Itoa(i) + "]"
+		key := [2]string{r.Domain, r.Path}
+		switch {
+		case r.Domain != "":
+			return invalid(f+".domain", "A rule applies to all the domains of the site.")
+		case !pathRe.MatchString(r.Path) || strings.Contains(r.Path, "//") || strings.Contains(r.Path, ".."):
+			return invalid(f+".path", "The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.")
+		case r.Path != "/":
+			return invalid(f+".path", "Only the default rule, on the path /, is available.")
+		case seen[key]:
+			return invalid(f+".path", "Two rules have the same domain and the same path.")
+		case !groups[r.Group]:
+			return invalid(f+".group", "The rule names a group that does not exist.")
+		case r.Preset != PresetHTTP && r.Preset != PresetWebSocket:
+			return invalid(f+".preset", "This preset is not available.")
+		}
+		seen[key] = true
+		if err := r.Rewrite.validate(f + ".rewrite"); err != nil {
+			return err
+		}
+	}
+	if !seen[[2]string{"", "/"}] {
+		return invalid("rules", "The default rule, on the path / for all the domains, cannot be removed.")
+	}
+	return nil
+}
+
+func (b Backend) validate(f, scheme string, checkTarget func(string) string) error {
+	host := b.Host
+	if a, err := netip.ParseAddr(host); err == nil {
+		if a.Zone() != "" || host != a.String() {
+			return invalid(f+".host", "The address of the backend is not valid.")
+		}
+	} else if len(host) > 253 || !hostRe.MatchString(host) {
+		return invalid(f+".host", "The address of the backend is an IP address or a host name.")
+	}
+	switch {
+	case b.Port < 1 || b.Port > 65535:
+		return invalid(f+".port", "The port is between 1 and 65535.")
+	case b.Weight != 1:
+		return invalid(f+".weight", "The weight of a backend is 1.")
+	case b.Role != RoleActive:
+		return invalid(f+".role", "This role is not available.")
+	}
+	if checkTarget != nil {
+		if msg := checkTarget(b.URL(scheme)); msg != "" {
+			return &Invalid{Field: f + ".host", Message: msg}
+		}
+	}
+	return nil
+}
+
+func (w Rewrite) validate(f string) error {
+	switch w.Mode {
+	case RewriteKeep:
+		if w.To != "" {
+			return invalid(f+".to", "A rule that keeps the path has no replacement.")
+		}
+	case RewriteReplace:
+		if !pathRe.MatchString(w.To) || strings.Contains(w.To, "//") || strings.Contains(w.To, "..") {
+			return invalid(f+".to", "The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.")
+		}
+	default:
+		return invalid(f+".mode", "This way of rewriting the path is not available.")
+	}
+	return nil
+}
+
+// Address : « hôte:port » du backend, adresse IPv6 entre crochets.
+func (b Backend) Address() string { return net.JoinHostPort(b.Host, strconv.Itoa(b.Port)) }
+
+// URL : adresse du backend, avec le protocole de son groupe.
+func (b Backend) URL(scheme string) string { return scheme + "://" + b.Address() }
+
+// IsName : le backend est désigné par un nom d'hôte, que nginx résout à chaque requête. Une
+// adresse IP n'en est pas un, « localhost » non plus (lu dans /etc/hosts au chargement de nginx) :
+// même règle que le reverse proxy simple du cœur (vhost, G-218).
+func (b Backend) IsName() bool {
+	if strings.EqualFold(b.Host, "localhost") {
+		return false
+	}
+	_, err := netip.ParseAddr(b.Host)
+	return err != nil
+}
+
+// Group : groupe de cet identifiant (nil s'il n'existe pas).
+func (c *Config) Group(id string) *Group {
+	for i := range c.Groups {
+		if c.Groups[i].ID == id {
+			return &c.Groups[i]
+		}
+	}
+	return nil
+}
+
+// DefaultRule : règle du chemin / pour tous les domaines (nil dans un document non contrôlé).
+func (c *Config) DefaultRule() *Rule {
+	for i := range c.Rules {
+		if c.Rules[i].Domain == "" && c.Rules[i].Path == "/" {
+			return &c.Rules[i]
+		}
+	}
+	return nil
+}
+
+// SimpleURL : adresse d'un reverse proxy simple qui sert comme la règle par défaut : premier
+// backend de son groupe, suivi du chemin de remplacement. Elle est rendue au cœur quand le site
+// redevient un reverse proxy simple.
+func (c *Config) SimpleURL() string {
+	r := c.DefaultRule()
+	if r == nil {
+		return ""
+	}
+	g := c.Group(r.Group)
+	if g == nil || len(g.Backends) == 0 {
+		return ""
+	}
+	u := g.Backends[0].URL(g.Scheme)
+	if r.Rewrite.Mode == RewriteReplace {
+		u += r.Rewrite.To
+	}
+	return u
+}
+
+// errNotConvertible : adresse d'un reverse proxy simple qu'un document ne sait pas reprendre.
+var errNotConvertible = errors.New("adresse non reprise")
+
+// FromSimpleURL : document d'un reverse proxy simple converti (§8.1) : un groupe d'un backend
+// et la règle par défaut, en préréglage WebSocket (délais du reverse proxy simple, décision D5).
+// Le site répond comme avant. errNotConvertible : adresse avec arguments, fragment ou
+// identifiants, que le document ne porte pas.
+func FromSimpleURL(raw string) (*Config, error) {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != SchemeHTTP && u.Scheme != SchemeHTTPS) || u.Hostname() == "" ||
+		u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.Opaque != "" || strings.Contains(raw, "#") {
+		return nil, errNotConvertible
+	}
+	port := 80
+	if u.Scheme == SchemeHTTPS {
+		port = 443
+	}
+	if p := u.Port(); p != "" {
+		if port, err = strconv.Atoi(p); err != nil {
+			return nil, errNotConvertible
+		}
+	}
+	host := strings.ToLower(u.Hostname())
+	if a, err := netip.ParseAddr(host); err == nil {
+		host = a.String()
+	}
+	rw := Rewrite{Mode: RewriteKeep}
+	if p := u.EscapedPath(); p != "" {
+		rw = Rewrite{Mode: RewriteReplace, To: p}
+	}
+	c := &Config{Version: FormatVersion,
+		Groups: []Group{{ID: DefaultGroup, Name: "Default", Scheme: u.Scheme, Method: MethodRoundRobin,
+			Backends: []Backend{{Host: host, Port: port, Weight: 1, Role: RoleActive}}}},
+		Rules: []Rule{{Path: "/", Group: DefaultGroup, Preset: PresetWebSocket, Rewrite: rw}}}
+	// L'adresse rendue au cœur doit être celle reçue, au port par défaut près : sinon la
+	// conversion changerait ce que le site sert.
+	if err := c.Validate(nil); err != nil {
+		return nil, errNotConvertible
+	}
+	return c, nil
+}

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"w3panel/internal/module"
 	"w3panel/internal/phpfpm"
 	"w3panel/internal/site"
 	"w3panel/internal/store"
@@ -692,5 +693,48 @@ func TestApplyConfigModes(t *testing.T) {
 	}
 	if strings.Join(got, "|") != "file perm "+vhost+"|file perm "+pool {
 		t.Fatalf("appels : %v", got)
+	}
+}
+
+// G-480 : le vhost d'un reverse proxy tenu par un module (site coché pour « advproxy ») ne se
+// modifie plus à la main et son adresse ne se règle plus : refus avant toute commande, base
+// inchangée. Le même site, rendu au cœur, se règle de nouveau.
+func TestHeldVhostIsNotEditedByHand(t *testing.T) {
+	f := setup(t, false)
+	const held = "# tenu\nserver {\n  {{server_name}}\n  location / { proxy_pass http://192.0.2.10:8080; }\n}\n"
+	if _, err := f.ops.DB.Exec(`UPDATE site SET type = 'reverse-proxy', reverse_proxy_url = 'http://192.0.2.10:8080', vhost_template = ? WHERE id = ?`, held, f.site.ID); err != nil {
+		t.Fatal(err)
+	}
+	f.site, _ = site.Repo{DB: f.ops.DB}.ByID(ctx, f.site.ID)
+	if err := module.SetSiteAllowed(ctx, f.ops.DB, "advproxy", f.site.ID, true, f.ops.Now()); err != nil {
+		t.Fatal(err)
+	}
+	var rej ErrVhostRejected
+	if _, err := f.ops.UpdateVhostTemplate(ctx, f.site, "server { listen 80; }"); !errors.As(err, &rej) || rej.Reason != MsgVhostManaged {
+		t.Fatalf("éditeur de vhost sur un vhost tenu : %v", err)
+	}
+	if err := f.ops.UpdateReverseProxyURL(ctx, f.site, "http://192.0.2.77:9000"); !errors.Is(err, ErrProxyManaged) {
+		t.Fatalf("adresse d'un vhost tenu : %v", err)
+	}
+	if len(f.fake.Calls) != 0 {
+		t.Fatalf("commandes lancées : %v", f.fake.Names())
+	}
+	var tplNow, urlNow string
+	f.ops.DB.QueryRow(`SELECT vhost_template, reverse_proxy_url FROM site WHERE id = ?`, f.site.ID).Scan(&tplNow, &urlNow)
+	if tplNow != held || urlNow != "http://192.0.2.10:8080" {
+		t.Fatalf("base modifiée : %q %q", tplNow, urlNow)
+	}
+	// La case d'un autre module ne tient pas le vhost.
+	if err := module.SetSiteAllowed(ctx, f.ops.DB, "advproxy", f.site.ID, false, f.ops.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := module.SetSiteAllowed(ctx, f.ops.DB, "git", f.site.ID, true, f.ops.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ops.UpdateReverseProxyURL(ctx, f.site, "http://192.0.2.77:9000"); err != nil {
+		t.Fatalf("adresse d'un site rendu : %v", err)
+	}
+	if _, err := f.ops.UpdateVhostTemplate(ctx, f.site, "server { listen 80; }"); err != nil {
+		t.Fatalf("éditeur de vhost d'un site rendu : %v", err)
 	}
 }

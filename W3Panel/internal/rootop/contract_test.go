@@ -17,6 +17,7 @@ import (
 	"w3panel/internal/customdomain"
 	"w3panel/internal/htpasswd"
 	"w3panel/internal/loginprotection"
+	"w3panel/internal/module"
 	"w3panel/internal/phpfpm"
 	"w3panel/internal/remotebackup"
 	"w3panel/internal/rootop"
@@ -118,6 +119,46 @@ func TestContractVhostTemplates(t *testing.T) {
 	accepted(t, h, customdomain.DefaultVhost, customdomain.VhostConfig("cp.example.org", customdomain.DefaultChallengeRoot, 8443, "", ""))
 	accepted(t, h, customdomain.DefaultVhost, customdomain.VhostConfig("cp.example.org", customdomain.DefaultChallengeRoot, 8443,
 		"/opt/w3panel/services/nginx/ssl-certificates/custom-domain.crt", "/opt/w3panel/services/nginx/ssl-certificates/custom-domain.key"))
+}
+
+// Vhosts écrits par le module Advanced Proxy (G-480) : chaque vecteur de rendu du module
+// (internal/modules/advproxy/testdata/*.vhost), posé dans le modèle d'un site comme le fait le
+// cœur (bloc de redirection www, ligne du module), passe le contrôle root, avec toutes les
+// options du site. Un rendu du module que root refuserait se voit ici, pas sur un serveur.
+func TestContractAdvancedProxyVectors(t *testing.T) {
+	h := contractHost(t)
+	files, _ := filepath.Glob("../modules/advproxy/testdata/*.vhost")
+	if len(files) < 6 {
+		t.Fatalf("%d vecteurs du module Advanced Proxy trouvés", len(files))
+	}
+	const path = "/etc/nginx/sites-enabled/www.example.com.conf"
+	for _, f := range files {
+		tpl, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, full := range []bool{false, true} {
+			s := &vhost.Site{Type: site.TypeReverseProxy, DomainName: "www.example.com", RegistrableDomain: "example.com", Subdomain: "www", User: "example",
+				RootDirectory: "www.example.com", ReverseProxyURL: "http://127.0.0.1:8000", Resolvers: []string{"192.0.2.53", "[2001:db8::53]"}}
+			if full {
+				s.WAF, s.CloudflareOnly = true, true
+				s.BasicAuth = &vhost.BasicAuth{Active: true, WhitelistedIPs: "192.0.2.1, 2001:db8::/32"}
+				s.BlockedBots, s.BlockedIPs = []string{"AhrefsBot", "Semrush Bot"}, []string{"198.51.100.7", "2001:db8::1"}
+				s.LoginLimit = &vhost.LoginLimit{Path: "/login", Attempts: 5}
+				s.Aliases = []string{"app.example.net"}
+			}
+			text := vhost.RenderNames(redirectTemplate(t), s) + module.ProxyMarker("advproxy") + string(tpl)
+			out := vhost.Render(text, s)
+			if strings.Contains(out, "{{") || !strings.Contains(out, "access.log "+vhost.ProxyLogFormat+";") {
+				t.Errorf("%s : rendu incomplet\n%s", f, out)
+			}
+			accepted(t, h, path, string(system.EchoContent(out)))
+			if full {
+				s.Suspended, s.RedirectAliases, s.RedirectTemplate = true, []string{"example.net"}, redirectTemplate(t)
+				accepted(t, h, path, string(system.EchoContent(vhost.Render(text, s))))
+			}
+		}
+	}
 }
 
 func redirectTemplate(t *testing.T) string {

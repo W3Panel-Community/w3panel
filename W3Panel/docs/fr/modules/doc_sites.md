@@ -391,6 +391,8 @@ refuse les adresses lien-local (169.254.0.0/16, fe80::/10), multidiffusion, non 
 80, 443, 8080, 6081, 8443, 8444 sur l'adresse de bouclage. Pour un Client
 (`ValidateReverseProxyURLForClient`), toute adresse privée, de bouclage, `localhost` et tout nom d'hôte sont refusés.
 
+Un proxy inverse dont le vhost est tenu par un module (G-480, [doc_advanced-proxy.md](doc_advanced-proxy.md)) ne se règle plus ici : sous le verrou du site, `UpdateVhostTemplate` le refuse (`MsgVhostManaged`) et `UpdateReverseProxyURL` rend `ErrProxyManaged`.
+
 Un proxy inverse n'a ni fichiers ni application à lui (G-478). Ses pages sont réduites à ce qui sert :
 
 | Élément | Règle | Code |
@@ -515,6 +517,7 @@ limite de connexion, puis `Suspend` si le site est suspendu. Aucune valeur n'est
 | `{{varnish_proxy_pass}}` | PHP | anciens modèles seulement (sites antérieurs au cache de pages de nginx) |
 | `{{app_socket}}`, `{{app_port}}` | Node.js, Python | porte `/run/w3panel-app/<compte>.sock` ; port |
 | `{{reverse_proxy_url}}` | proxy inverse | URL ; pour un nom d'hôte avec serveurs DNS connus, `proxy_pass` passe en forme résolue à chaque requête (`dynamicProxyPass`) |
+| `{{proxy_access_log}}`, `{{proxy_resolver}}` | proxy inverse tenu par un module | journal d'accès au format `w3panel_proxy` ; directive `resolver` des serveurs DNS connus, vide sinon ([doc_advanced-proxy.md](doc_advanced-proxy.md)) |
 
 **Autres fonctions.** `RenderNames` (rendu partiel enregistré à la création), `ServerNameToken`, `HasServerName`,
 `ValidLoginPath`, `LoginLimitActive`, `LoginLimitZone`, `LockedPHPSetting`, `ValidPHPDirective`,

@@ -1,0 +1,18 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Cache") }}{% endblock %}
+{% block siteTab %}advproxy-cache{% endblock %}
+{% block siteBody %}
+{#- Onglet Cache d'un proxy avancé (module Advanced Proxy, lot P0, G-480). Le cache vient avec le
+    lot P3 : il est coupé, et aucune directive de cache n'est écrite dans le vhost. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6" data-advproxy="cache">
+{% if not canEdit %}<div class="alert alert-info" role="status" data-advproxy-read-only>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Only administrators and site managers can change an advanced proxy.") }}</div></div>{% endif %}
+<section class="card">
+  <div class="card-header"><h2 class="card-title">{{ t("Cache") }}</h2></div>
+  <div class="card-body flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300" data-advproxy-cache="off">
+    <span class="badge badge-gray">{{ t("Disabled") }}</span>
+    <span>{{ t("The cache is disabled: every request goes to the backends.") }}</span>
+  </div>
+</section>
+</div>
+{% endblock %}

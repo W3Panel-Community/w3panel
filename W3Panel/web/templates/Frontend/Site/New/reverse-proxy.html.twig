@@ -1,11 +1,12 @@
 {% extends 'Layout/app.html.twig' %}
 {% block nav %}sites{% endblock %}
-{% block pageTitle %}{{ t("New Reverse Proxy") }}{% endblock %}
+{#- newSiteTitle : titre de la carte d'un module qui crée un reverse proxy (G-480). -#}
+{% block pageTitle %}{{ newSiteTitle|default(t("New Reverse Proxy")) }}{% endblock %}
 {% block breadcrumb %}{% include "Frontend/Site/New/Partial/breadcrumb.html.twig" %}{% endblock %}
 {% block body %}
 {% from 'UI/ui.html.twig' import field, fieldHelp, password %}
 <div class="space-y-6">
-  {% with title=t("New Reverse Proxy") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+  {% with title=newSiteTitle|default(t("New Reverse Proxy")) %}{% include "UI/page-header.html.twig" %}{% endwith %}
   {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
   {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
   <div data-domain-helper data-domain="site_new_reverse_proxy_domainName" data-submit-progress="{{ t("Creating") }}" data-submit-message="{{ t("The site is being created: this can take a minute or more. Do not close or reload this page.") }}">

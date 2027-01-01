@@ -1,0 +1,1 @@
+{"version":1,"groups":[{"id":"g1","name":"Default","scheme":"https","method":"round_robin","backends":[{"host":"backend.example.com","port":8443,"weight":1,"role":"active"}]}],"rules":[{"domain":"","path":"/","group":"g1","preset":"websocket","rewrite":{"mode":"replace","to":"/base/"}}]}

@@ -532,3 +532,29 @@ func TestSuspendedRendering(t *testing.T) {
 		t.Error("bloc 503 incomplet")
 	}
 }
+
+// G-480 : jetons d'un vhost tenu par un module, sur un reverse proxy seulement. Le journal d'accès
+// est celui du site, au format des proxys avancés ; la directive resolver est celle du reverse
+// proxy simple (G-218), et rien sans serveur DNS connu.
+func TestProxyModuleTokens(t *testing.T) {
+	const tpl = "server {\n  {{nginx_access_log}}\n  {{proxy_access_log}}\n  location / {\n    {{proxy_resolver}}\n    proxy_pass https://backend.example.com$request_uri;\n  }\n}\n"
+	s := &Site{Type: TypeReverseProxy, RegistrableDomain: "example.com", User: "example", Resolvers: []string{"192.0.2.53", "[2001:db8::53]"}}
+	got := Render(tpl, s)
+	for _, want := range []string{"  access_log /var/log/w3panel/nginx/example/access.log w3panel;\n", "  access_log /var/log/w3panel/nginx/example/access.log " + ProxyLogFormat + ";\n",
+		"    resolver 192.0.2.53 [2001:db8::53] valid=30s;\n    proxy_pass https://backend.example.com$request_uri;"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("absent %q\n%s", want, got)
+		}
+	}
+	if ProxyLogFormat != "w3panel_proxy" || ProxyResolverToken != "{{proxy_resolver}}" {
+		t.Error("nom du format de journal ou du jeton changé : conf.d/w3panel.conf et le module en dépendent")
+	}
+	s.Resolvers = nil
+	if got = Render(tpl, s); strings.Contains(got, "resolver") || strings.Contains(got, "{{") {
+		t.Errorf("sans serveur DNS :\n%s", got)
+	}
+	// Autre type de site : jetons inconnus, retirés comme tout jeton inconnu.
+	if got = Render(tpl, &Site{Type: TypeStatic, RegistrableDomain: "example.com", User: "example", Resolvers: []string{"192.0.2.53"}}); strings.Contains(got, ProxyLogFormat) || strings.Contains(got, "resolver") || strings.Contains(got, "{{") {
+		t.Errorf("site statique :\n%s", got)
+	}
+}

@@ -236,6 +236,8 @@ un outil, sauf pour les modules (`TestImportBoundaries`).
 | `sitestaging` | cœur du Staging : création du site isolé, copie des fichiers et de la base | [doc_staging.md](../modules/doc_staging.md) |
 | `stagingfiles` | copie des fichiers d'un Staging, sous le compte des sites | [doc_staging.md](../modules/doc_staging.md) |
 | `stagingname` | noms d'un Staging, préfixe réservé | [doc_staging.md](../modules/doc_staging.md) |
+| `modules/advproxy` | module Advanced Proxy : document, rendu du vhost, onglets d'un proxy avancé | [doc_advanced-proxy.md](../modules/doc_advanced-proxy.md) |
+| `siteproxy` | vhost d'un proxy inverse tenu par un module : application, retour arrière, case du site | [doc_advanced-proxy.md](../modules/doc_advanced-proxy.md) |
 | `extmodule` | modules externes : manifeste, paquet, catalogue signé, versions | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
 | `extmanage` | modules externes côté panneau et `wpanelctl` : installation, mise à jour, retrait, état en base | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
 | `extmodule/host` | socket des capacités : permissions, tâches, retour arrière | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
@@ -291,9 +293,9 @@ ignoré par Git), omis ici.
 | `certs` | `notify`, `psl`, `secret`, `site`, `sitedomain`, `sitelock`, `store`, `system` |
 | `chowntree` | — |
 | `clamrelay` | — |
-| `cli` | `account`, `acmedns`, `alerts`, `antivirus`, `api/apikey`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `databases`, `diskquota`, `extmanage`, `extmodule`, `hostadmin`, `hostrebuild`, `i18n`, `leftovers`, `logevents`, `loginprotection`, `logview`, `logwatch`, `module`, `monitor`, `notify`, `pagecache`, `remotebackup`, `secret`, `session`, `site`, `sitecreate`, `sitedomain`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `validate`, `vhosttpl`, `waf`, `webaccess` |
+| `cli` | `account`, `acmedns`, `alerts`, `antivirus`, `api/apikey`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `databases`, `diskquota`, `extmanage`, `extmodule`, `hostadmin`, `hostrebuild`, `i18n`, `leftovers`, `logevents`, `loginprotection`, `logview`, `logwatch`, `module`, `monitor`, `notify`, `pagecache`, `remotebackup`, `secret`, `session`, `site`, `sitecreate`, `sitedomain`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `siteredis`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `validate`, `vhosttpl`, `waf`, `webaccess` |
 | `cloud` | `instance`, `notify`, `secret`, `store`, `system`, `taskstate` |
-| `cmd/w3panel` | `app`, `appproxy`, `clamrelay`, `config`, `legacyname`, `modules/console`, `modules/git`, `modules/mcp`, `modules/staging`, `repos`, `tlsconf` |
+| `cmd/w3panel` | `app`, `appproxy`, `clamrelay`, `config`, `legacyname`, `modules/advproxy`, `modules/console`, `modules/git`, `modules/mcp`, `modules/staging`, `repos`, `tlsconf` |
 | `cmd/w3panel-acmedns` | `acmedns` |
 | `cmd/w3panel-api` | `account`, `api/apikey`, `api/jobs`, `app`, `config`, `modules/git`, `sitesecurity`, `store` |
 | `cmd/w3panel-chown-tree` | `chowntree`, `rootop` |
@@ -335,6 +337,7 @@ ignoré par Git), omis ici.
 | `metrics` | `store` |
 | `modtool` | `extmodule` |
 | `module` | `store` |
+| `modules/advproxy` | `module`, `store` |
 | `modules/console` | `module`, `store` |
 | `modules/git` | `module`, `modules/git/gitexec`, `modules/git/keys`, `modules/git/provider`, `sitelock`, `siteshell`, `store` |
 | `modules/git/gitexec` | `module`, `siteshell` |
@@ -348,7 +351,7 @@ ignoré par Git), omis ici.
 | `packaging` | — (tests seuls) |
 | `packaging/systemd` | — |
 | `pagecache` | `psl`, `rootop`, `site`, `siteops`, `store`, `system`, `validate` |
-| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `logevents`, `loginprotection`, `logview`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqldump`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
+| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `logevents`, `loginprotection`, `logview`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqldump`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
 | `pgadmin` | `sqlserver` |
 | `pginstall` | `phpversions`, `site`, `sqlserver`, `store`, `system` |
 | `phpfpm` | `resources` |
@@ -373,7 +376,8 @@ ignoré par Git), omis ici.
 | `sitelogs` | `system` |
 | `sitemetrics` | `dashboard`, `store`, `system` |
 | `sitenames` | `pagecache`, `rootop`, `site`, `siteops`, `sitesecurity`, `system`, `vhost`, `waf` |
-| `siteops` | `backupexcludes`, `customdomain`, `phpfpm`, `psl`, `resources`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess` |
+| `siteops` | `backupexcludes`, `customdomain`, `module`, `phpfpm`, `psl`, `resources`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess` |
+| `siteproxy` | `module`, `resources`, `site`, `sitecreate`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |
 | `siteredis` | `site`, `store`, `system` |
 | `sitesecurity` | `htpasswd`, `site`, `siteops`, `store`, `system`, `validate`, `vhost` |
 | `siteshell` | `module` |

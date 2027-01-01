@@ -393,6 +393,8 @@ link-local addresses (169.254.0.0/16, fe80::/10), multicast, unspecified, and po
 on the loopback address. For a Customer (`ValidateReverseProxyURLForClient`), any private or loopback address,
 `localhost` and any host name are refused.
 
+A reverse proxy whose vhost is held by a module (G-480, [advanced-proxy.md](advanced-proxy.md)) is no longer set here: under the lock of the site, `UpdateVhostTemplate` refuses it (`MsgVhostManaged`) and `UpdateReverseProxyURL` returns `ErrProxyManaged`.
+
 A reverse proxy has no files and no application of its own (G-478). Its pages are reduced to what is useful:
 
 | Item | Rule | Code |
@@ -514,6 +516,7 @@ collected once, in order of appearance; those without a processor are removed), 
 | `{{varnish_proxy_pass}}` | PHP | old templates only (sites predating the nginx page cache) |
 | `{{app_socket}}`, `{{app_port}}` | Node.js, Python | gate `/run/w3panel-app/<account>.sock`; port |
 | `{{reverse_proxy_url}}` | reverse proxy | URL; for a host name with known DNS servers, `proxy_pass` switches to a form resolved on each request (`dynamicProxyPass`) |
+| `{{proxy_access_log}}`, `{{proxy_resolver}}` | reverse proxy held by a module | access log in the `w3panel_proxy` format; `resolver` directive of the known DNS servers, empty otherwise ([advanced-proxy.md](advanced-proxy.md)) |
 
 **Other functions.** `RenderNames` (partial rendering saved at creation), `ServerNameToken`, `HasServerName`,
 `ValidLoginPath`, `LoginLimitActive`, `LoginLimitZone`, `LockedPHPSetting`, `ValidPHPDirective`,

@@ -266,7 +266,9 @@ func (p *Panel) siteVhost(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	p.render(w, r, "Frontend/Site/vhost.html.twig", map[string]any{"site": siteMap(s, nil), "canEditVhost": canEditVhost(r)})
+	// Vhost tenu par un module (G-480) : lecture seule pour tous.
+	managed := p.vhostOwner(r, s) != ""
+	p.render(w, r, "Frontend/Site/vhost.html.twig", map[string]any{"site": siteMap(s, nil), "canEditVhost": canEditVhost(r) && !managed, "vhostManaged": managed})
 }
 
 // canEditVhost indique si l'utilisateur connecté peut enregistrer des directives nginx :
@@ -301,6 +303,11 @@ func (p *Panel) siteVhostSave(w http.ResponseWriter, r *http.Request) {
 	sess := session.From(r.Context())
 	if !sess.ValidCSRF("vhost-update", r.PostFormValue("token")) {
 		http.Error(w, "The CSRF token is invalid.", http.StatusForbidden)
+		return
+	}
+	if p.vhostOwner(r, s) != "" { // refusé aussi par siteops.UpdateVhostTemplate, sous le verrou
+		sess.AddFlash("danger", p.translator(r)(siteops.MsgVhostManaged))
+		http.Redirect(w, r, "/site/"+s.DomainName+"/vhost", http.StatusFound)
 		return
 	}
 	template := strings.TrimSpace(r.PostFormValue("vhost-template"))

@@ -1271,6 +1271,31 @@ func TestNginxDefaultServerRejectsUnknownHosts(t *testing.T) {
 	}
 }
 
+// G-480 : format de journal des reverse proxys dont le vhost est écrit par un module. C'est le
+// format « w3panel » entier (la page Logs et fail2ban lisent le début de la ligne tel quel), suivi
+// du backend qui a servi, de son code, de son temps de réponse et de l'état du cache, que lit le
+// module Advanced Proxy. Son nom est celui que le panneau écrit dans les vhosts.
+func TestNginxProxyLogFormat(t *testing.T) {
+	conf := read(t, "system/nginx-w3panel.conf")
+	format := func(name string) string {
+		t.Helper()
+		m := regexp.MustCompile(`(?s)\nlog_format ` + name + ` (.*?);\n`).FindStringSubmatch(conf)
+		if m == nil {
+			t.Fatalf("nginx-w3panel.conf : log_format %s absent", name)
+		}
+		var b strings.Builder
+		for _, part := range regexp.MustCompile(`'([^']*)'`).FindAllStringSubmatch(m[1], -1) {
+			b.WriteString(part[1])
+		}
+		return b.String()
+	}
+	plain, proxy := format("w3panel"), format(vhost.ProxyLogFormat)
+	const more = ` up="$upstream_addr" ust="$upstream_status" urt="$upstream_response_time" cache="$upstream_cache_status"`
+	if proxy != plain+more {
+		t.Errorf("format %s :\n%s\nattendu :\n%s", vhost.ProxyLogFormat, proxy, plain+more)
+	}
+}
+
 // Scripts de dump PostgreSQL (G-052) : arguments invalides refusés (code 2) avant toute
 // lecture de l'entrée ou tout lancement de pg_dump ou psql.
 // AE-7, AM-19 : les scripts root de dump et d'import n'agissent que pour un compte géré par

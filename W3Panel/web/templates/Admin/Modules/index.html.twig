@@ -56,7 +56,9 @@
         site. Accordéon natif (details), replié ; rouvert après un enregistrement. -#}
     {% if m.access %}
     {#- Nouveaux sites (G-477) : module permis d'office à la création, quel que soit le chemin
-        (panneau, wpanelctl, API) ; enregistré dès le changement. -#}
+        (panneau, wpanelctl, API) ; enregistré dès le changement. Pas pour un module qui tient le
+        vhost de reverse proxys (G-480) : aucun site ne lui est confié d'office. -#}
+    {% if not m.proxy %}
     <form method="post" action="/admin/modules" class="border-t border-gray-200 px-5 py-4 dark:border-gray-800" data-module-new-sites="{{ m.name }}">
       <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
       <input type="hidden" name="action" value="new-sites">
@@ -67,6 +69,7 @@
       </div>
       <p id="new_sites_help_{{ m.name }}" class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ t("Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.") }}{% if m.newSitesWarning %} <span class="text-amber-700 dark:text-amber-400" data-new-sites-warning>{{ m.newSitesWarning }}</span>{% endif %}</p>
     </form>
+    {% endif %}
     <details class="group border-t border-gray-200 dark:border-gray-800" data-site-access="{{ m.name }}"{% if open == m.name %} open{% endif %}>
       <summary class="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden justify-between gap-2 px-5 py-3 text-sm font-medium text-gray-900 dark:text-gray-100" data-site-access-summary>
         <span>{{ t("Sites: %count% of %total%", {'%count%': m.access.count, '%total%': m.access.total}) }}</span>
@@ -77,7 +80,11 @@
         <input type="hidden" name="action" value="sites">
         <input type="hidden" name="name" value="{{ m.name }}">
         <div class="space-y-4 px-5 pb-4">
+          {% if m.proxy %}
+          <p class="text-sm text-gray-500 dark:text-gray-400" data-site-access-proxy>{{ t("Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.") }}</p>
+          {% else %}
           <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("A module with a site tab is usable only on the sites checked here, by everyone who has access to the site, administrators included. Unchecking a site keeps the data of the module on it.") }}</p>
+          {% endif %}
           {% if m.access.sites %}
           <input type="search" class="form-control max-w-sm" placeholder="{{ t("Search a site") }}" aria-label="{{ t("Search a site") }}" data-rows-filter='[data-site-access-row="{{ m.name }}"]'>
           <div class="max-h-96 overflow-auto">

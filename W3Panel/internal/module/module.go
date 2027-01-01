@@ -31,8 +31,9 @@ import (
 )
 
 // Module : contrat minimal d'un module. Les capacités (pages, onglets, API, CLI, opérations
-// root, point d'entrée public) sont des interfaces facultatives : PanelModule, SiteTabsModule,
-// APIModule, CLIModule, RootModule, EndpointModule.
+// root, point d'entrée public, Staging, vhost de reverse proxys) sont des interfaces
+// facultatives : PanelModule, SiteTabsModule, APIModule, CLIModule, RootModule, EndpointModule,
+// StagingModule, ProxyModule.
 type Module interface {
 	// Name : identifiant du module, ^[a-z][a-z0-9]{1,30}$ (« git »). Il préfixe ses adresses,
 	// ses commandes, ses portées d'API et ses réglages.
@@ -603,6 +604,9 @@ func (r *Registry) Add(m Module) error {
 	}
 	if _, ok := m.(StagingModule); ok && !stagingModules[name] {
 		return fmt.Errorf("module %s : opérations de Staging non permises", name)
+	}
+	if _, ok := m.(ProxyModule); ok && !proxyModules[name] {
+		return fmt.Errorf("module %s : vhosts de reverse proxys non permis", name)
 	}
 	for _, mg := range m.Migrations() {
 		if mg.Version < 1 || mg.Name == "" || strings.TrimSpace(mg.SQL) == "" {

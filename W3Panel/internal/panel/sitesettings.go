@@ -170,6 +170,12 @@ func (p *Panel) settingsForms(r *http.Request, s *site.Site) (map[string]any, er
 		data["pythonSettingsForm"] = f
 		data["appInfo"] = appView(s, py)
 	case site.TypeReverseProxy:
+		// Vhost tenu par un module (G-480) : l'adresse ne se règle plus ici, la carte y renvoie.
+		if owner := p.vhostOwner(r, s); owner != "" {
+			href, label := p.vhostOwnerLink(r, s, owner)
+			data["reverseProxyModule"] = map[string]any{"href": href, "label": label}
+			break
+		}
 		f := form.New("site_reverse_proxy_settings", action)
 		f.Attr = []form.Attr{{Key: "id", Value: "reverse-proxy-settings-form"}}
 		f.Add(&form.Field{Name: "reverseProxyUrl", Kind: form.Text, Required: true, Label: "Reverse Proxy Url",

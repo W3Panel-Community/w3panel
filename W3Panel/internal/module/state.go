@@ -146,9 +146,19 @@ func (m *Manager) Enable(ctx context.Context, name string) ([]Applied, error) {
 }
 
 // Disable : réglage à 0. Rien n'est supprimé : tables, réglages et fichiers du module restent.
+// Un module qui tient encore le vhost de sites n'est pas désactivé (ErrHoldsSites, G-480).
 func (m *Manager) Disable(ctx context.Context, name string) error {
 	if m.registry().Get(name) == nil {
 		return fmt.Errorf("%w : %s", ErrUnknown, name)
+	}
+	if proxyModules[name] {
+		n, err := heldSites(ctx, m.DB, name)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return ErrHoldsSites
+		}
 	}
 	return setConfig(ctx, m.DB, EnabledKey(name), "0")
 }

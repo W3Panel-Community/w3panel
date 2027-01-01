@@ -19,3 +19,10 @@ var RedirectVhost string
 
 //go:embed nginx/vhost_template/redirect-http3
 var RedirectVhostHTTP3 string
+
+// ReverseProxyVhost : modèle de vhost d'un reverse proxy simple, tel que livré. Il dit si le
+// vhost d'un site est resté celui d'un reverse proxy simple, avant de le confier à un module
+// (internal/siteproxy, G-480) ; la création d'un site lit toujours la table vhost_template.
+//
+//go:embed vhost-templates/reverseproxy/ReverseProxy
+var ReverseProxyVhost string

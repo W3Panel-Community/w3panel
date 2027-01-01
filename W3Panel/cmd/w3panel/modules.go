@@ -10,6 +10,6 @@
 //	import _ "w3panel/internal/modules/git"
 //
 // Modules de cette version : git (modules_git.go), console (modules_console.go), mcp
-// (modules_mcp.go), staging (modules_staging.go) ; ces deux derniers : panneau seulement, ni API ni
-// opération root.
+// (modules_mcp.go), staging (modules_staging.go), advproxy (modules_advproxy.go) ; ces trois
+// derniers : panneau seulement, ni API ni opération root.
 package main

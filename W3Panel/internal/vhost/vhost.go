@@ -241,8 +241,32 @@ func processorsFor(typ string) map[string]processor {
 		p["{{app_socket}}"] = func(s *Site) (string, bool) { return s.AppSocket, true }
 	case TypeReverseProxy:
 		p["{{reverse_proxy_url}}"] = func(s *Site) (string, bool) { return s.ReverseProxyURL, true }
+		// Vhost tenu par un module (module.ProxyModule, G-480).
+		p["{{proxy_access_log}}"] = func(s *Site) (string, bool) {
+			return fmt.Sprintf("access_log %s/access.log %s;", system.SiteNginxLogDir(s.User), ProxyLogFormat), true
+		}
+		p[ProxyResolverToken] = proxyResolver
 	}
 	return p
+}
+
+// ProxyLogFormat : format de journal d'accès des reverse proxys tenus par un module
+// (conf.d/w3panel.conf) : le format « w3panel », suivi du backend qui a servi, de son code, de
+// son temps de réponse et de l'état du cache.
+const ProxyLogFormat = "w3panel_proxy"
+
+// ProxyResolverToken : jeton de la directive resolver d'un vhost tenu par un module.
+const ProxyResolverToken = "{{proxy_resolver}}"
+
+// proxyResolver : directive resolver d'un vhost qui désigne un backend par son nom, résolu à
+// chaque requête (même forme que dynamicProxyPass, G-218). Sans serveur DNS connu : rien ; un
+// backend désigné par un nom répondrait alors 502, sans empêcher nginx de charger sa
+// configuration : le cœur refuse donc d'appliquer un tel vhost (internal/siteproxy).
+func proxyResolver(s *Site) (string, bool) {
+	if len(s.Resolvers) == 0 {
+		return "", true
+	}
+	return "resolver " + strings.Join(s.Resolvers, " ") + " valid=30s;", true
 }
 
 // placeholderRe : motif de Template::getPlaceholders (« [{{]{2}([\sa-zA-Z0-9_]+)[}}]{2} »).

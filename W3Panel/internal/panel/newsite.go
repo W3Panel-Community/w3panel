@@ -40,7 +40,7 @@ func (p *Panel) newSiteIndex(w http.ResponseWriter, r *http.Request) {
 	if !p.canCreateSites(w, r) {
 		return
 	}
-	p.render(w, r, "Frontend/Site/New/index.html.twig", map[string]any{"user": userView(CurrentUser(r.Context())), "moduleCards": p.extModuleCards(r)})
+	p.render(w, r, "Frontend/Site/New/index.html.twig", map[string]any{"user": userView(CurrentUser(r.Context())), "moduleCards": p.extModuleCards(r), "proxyCards": p.proxyModuleCards(r)})
 }
 
 // creator renvoie le service de création de sites.
@@ -210,8 +210,21 @@ func submittedValue(f *form.Form, name string) string {
 	return ""
 }
 
+// newSiteVariant : création d'un site par la carte d'un module (G-480) : le formulaire du cœur,
+// à une autre adresse, avec un autre titre ; created est appelée une fois le site créé.
+type newSiteVariant struct {
+	action, title, urlLabel string
+	// created : suite de la création ; ce qu'elle ajoute à data va au journal d'audit.
+	created func(r *http.Request, siteID int64, data map[string]any)
+}
+
 // newSite : NewSiteController::new*Site (formulaire, validation, création, audit).
 func (p *Panel) newSite(w http.ResponseWriter, r *http.Request, kind string) {
+	p.newSiteAs(w, r, kind, nil)
+}
+
+// newSiteAs : newSite, ou sa variante v pour la carte d'un module.
+func (p *Panel) newSiteAs(w http.ResponseWriter, r *http.Request, kind string, v *newSiteVariant) {
 	if !p.canCreateSites(w, r) {
 		return
 	}
@@ -220,6 +233,14 @@ func (p *Panel) newSite(w http.ResponseWriter, r *http.Request, kind string) {
 	if err != nil {
 		p.renderInternalError(w, r, err)
 		return
+	}
+	var after []func(*http.Request, int64, map[string]any)
+	if v != nil {
+		f.Action = v.action
+		if fd := f.Field("reverseProxyUrl"); fd != nil && v.urlLabel != "" {
+			fd.Label = v.urlLabel
+		}
+		after = append(after, v.created)
 	}
 	if r.Method == http.MethodPost && f.Submitted(r) && f.Bind(r, session.From(r.Context()).ValidCSRF) {
 		// Écouteur PRE_SUBMIT : domaine et utilisateur en minuscules.
@@ -242,7 +263,7 @@ func (p *Panel) newSite(w http.ResponseWriter, r *http.Request, kind string) {
 		if kind == "nodejs" || kind == "python" {
 			req.AppSocket = submittedValue(f, "appListen") != sitecreate.ListenPort // socket par défaut (G-214)
 		}
-		if f.Valid() && p.createSite(w, r, f, req, spec.event) {
+		if f.Valid() && p.createSite(w, r, f, req, spec.event, after...) {
 			return
 		}
 	}
@@ -251,11 +272,16 @@ func (p *Panel) newSite(w http.ResponseWriter, r *http.Request, kind string) {
 			pw.Value = "" // jamais renvoyé dans la page
 		}
 	}
-	p.render(w, r, "Frontend/Site/New/"+spec.template+".html.twig", p.siteLoginData(r, f, map[string]any{"user": userView(CurrentUser(r.Context())), "form": f, "formErrors": f.ErrorMessages(p.translator(r))}))
+	data := p.siteLoginData(r, f, map[string]any{"user": userView(CurrentUser(r.Context())), "form": f, "formErrors": f.ErrorMessages(p.translator(r))})
+	if v != nil {
+		data["newSiteTitle"] = p.translator(r)(v.title)
+	}
+	p.render(w, r, "Frontend/Site/New/"+spec.template+".html.twig", data)
 }
 
-// createSite valide et crée ; true si la réponse est écrite (redirection).
-func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form, req *sitecreate.Request, event string) bool {
+// createSite valide et crée ; true si la réponse est écrite (redirection). after : suites de la
+// création, appelées avec l'identifiant du site et les données du journal d'audit.
+func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form, req *sitecreate.Request, event string, after ...func(*http.Request, int64, map[string]any)) bool {
 	c := p.creator()
 	v, err := c.Validate(r.Context(), req)
 	if err != nil {
@@ -275,7 +301,8 @@ func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form,
 		fd.Value = req.Login.SSHKeys
 	}
 	extendForLongOperation(w) // jusqu'à plusieurs minutes (nvm, droits) : AM-6
-	if _, err := c.Create(r.Context(), req); err != nil {
+	siteID, err := c.Create(r.Context(), req)
+	if err != nil {
 		p.actionFailed(r, err)
 		return false
 	}
@@ -296,6 +323,9 @@ func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form,
 	given := req.Login.SSHKeys != "" || req.Login.Password != "" || req.Login.FTPPassword != ""
 	if given {
 		data["sshKeys"], data["passwordSet"], data["ftpPasswordSet"] = req.Login.SSHKeys, req.Login.Password != "", req.Login.FTPPassword != ""
+	}
+	for _, fn := range after {
+		fn(r, siteID, data)
 	}
 	p.audit(r, event, data)
 	session.From(r.Context()).AddFlash("success", p.translator(r)("Site has been created."))

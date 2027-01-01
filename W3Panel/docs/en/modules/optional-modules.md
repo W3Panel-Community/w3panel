@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/modules/doc_modules-optionnels.md)
 
-A module is a Go package compiled into the W3Panel binaries. It is disabled by default and talks to the core only through a contract (`internal/module`). Four modules exist: Git (`internal/modules/git`), Console (`internal/modules/console`), MCP (`internal/modules/mcp`) and Staging (`internal/modules/staging`, described in [staging.md](staging.md)).
+A module is a Go package compiled into the W3Panel binaries. It is disabled by default and talks to the core only through a contract (`internal/module`). Five modules exist: Git (`internal/modules/git`), Console (`internal/modules/console`), MCP (`internal/modules/mcp`), Staging (`internal/modules/staging`, described in [staging.md](staging.md)) and Advanced Proxy (`internal/modules/advproxy`, described in [advanced-proxy.md](advanced-proxy.md)).
 
 This document describes the contract, how the core implements it, how to write a new module, then the internal architecture of the Git, Console and MCP modules. Usage, screen by screen, is in the user guide ([w3panel.io](https://w3panel.io/guide/en/discover/introduction)).
 
@@ -27,6 +27,7 @@ These rules are written at the top of `internal/module/module.go` and checked by
 - **A compiled module is always registered, but acts only when enabled.** The state is the `module.<name>.enabled` key of the `config` table (`"1"`: enabled; missing: disabled). Every page, API route and command goes through a guard that rereads this state on each call, without a restart. When disabled, the module starts nothing and touches no table; its data stays.
 - **A module with a site tab is allowed site by site.** It can be used on a site only if it is enabled **and** checked for that site (table `w3panel_module_site`). Without the checkbox, it answers as if disabled (404) for everyone, administrators included. No existing site is checked by default.
 - **A module can be allowed automatically on new sites** (G-477, "Enable on new sites" switch, off by default, key `module.<name>.new_sites`). It is then checked when a site is created, by the panel, `wpanelctl`, the API or an external module, if it is enabled and has a tab for that type. Never on a reverse proxy nor on a Staging copy. Existing sites do not change. Best effort: a failure leaves the box empty and is written to the log.
+- **A module of the `proxyModules` list holds the vhost of the reverse proxies checked for it** (G-480, `advproxy` only). The checkbox and the vhost change together: checking hands the vhost to the module, unchecking gives it back to the core. Such a module is never allowed automatically on new sites and cannot be disabled while it holds a site. See [advanced-proxy.md](advanced-proxy.md).
 
 ## 2. The contract: internal/module
 
@@ -69,6 +70,7 @@ The core detects each capability with a type assertion.
 | `RootModule` | `RootOps() map[string]RootOp` | operations of `w3panel-root module <name> <op>` |
 | `EndpointModule` | `Endpoint(h EndpointHost) http.Handler` | public address `/<name>` outside the session; reserved for names in the closed list `endpointModules` (today `mcp` only) |
 | `StagingModule` | `RegisterStaging(h StagingHost)` | receives the staging operations of the core, before `RegisterPanel`; reserved for names in the closed list `stagingModules` (`staging` only) |
+| `ProxyModule` | `RegisterProxy(h ProxyHost)`, `NewSiteCard() NewSiteCard`, `TakeSite(ctx, siteID, fresh) error`, `ReleaseSite(ctx, siteID) error` | writes the vhost of the reverse proxies checked for it; card of "Create a site"; reserved for names in the closed list `proxyModules` (`advproxy` only) |
 
 ### What the core lends to the module
 
@@ -80,6 +82,7 @@ The core detects each capability with a type assertion.
 | `RootHost` | root operation | `SiteAccount(name)`: a site's account reread by root from `/etc/passwd` and `/etc/group` (group `w3panel-sites`, never a system account); implemented by `rootop.Host.SiteAccount` (`internal/rootop/account.go`) |
 | `EndpointHost` | public entry point | `DB`, `Access` (account, site, access, activation reread on each call), `Audit`, `ClientIP`, `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `Settings` |
 | `StagingHost` | Staging module (`internal/module/staging.go`, implemented by `internal/sitestaging`) | `Plan`, `Create`, `Refresh`, `Interrupted`, `Recover`, `Access`, `Go`, `Connections`, `NewPassword` |
+| `ProxyHost` | Advanced Proxy module (`internal/module/proxy.go`, implemented by `internal/siteproxy`) | `DB`, `Site`, `Take`, `Update`, `Release`, `CheckTarget`, `AccessLog` |
 
 Exchange types: `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Typed errors: `Error` (API: `Status`, `Code`, `Message`), `ActionError` and `FileError` (entry point, `Action…` and `File…` codes). The interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` and `SiteSettings` are implemented by the panel in `internal/panel/modulefiles.go`, `modulesite.go` and `modulesettings.go`. Useful constant: `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, the `IPAddressDeny=` value for units started under a site account.
 
@@ -96,7 +99,7 @@ They are applied at startup. A violation is a programming error: the binary pani
 | `CheckScope` | `<name>:…` |
 | `CheckErrorCode` | `<NAME>_…` in uppercase letters, digits and `_` |
 
-`Registry.Add` also rejects a name already taken, a migration without a positive number, without a name or without SQL, and an `EndpointModule` outside `endpointModules`.
+`Registry.Add` also rejects a name already taken, a migration without a positive number, without a name or without SQL, and an `EndpointModule`, a `StagingModule` or a `ProxyModule` whose name is not in its closed list (`endpointModules`, `stagingModules`, `proxyModules`).
 
 ### Activation and migrations (`state.go`)
 
@@ -160,7 +163,7 @@ package main
 import _ "w3panel/internal/modules/git"
 ```
 
-Tags: `w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`, `w3panel_nostaging`. Example: `go build -tags w3panel_noconsole ./cmd/w3panel`.
+Tags: `w3panel_nogit`, `w3panel_noconsole`, `w3panel_nomcp`, `w3panel_nostaging`, `w3panel_noadvproxy`. Example: `go build -tags w3panel_noconsole ./cmd/w3panel`.
 
 ## 4. Writing a new module
 

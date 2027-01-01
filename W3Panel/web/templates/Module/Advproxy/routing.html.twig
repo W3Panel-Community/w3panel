@@ -1,0 +1,31 @@
+{% extends 'Layout/site.html.twig' %}
+{% block pageTitle %}{{ t("Routing") }}{% endblock %}
+{% block siteTab %}advproxy-routing{% endblock %}
+{% block siteBody %}
+{#- Onglet Routing d'un proxy avancé (module Advanced Proxy, todo_advanced-proxy.md, lot P0,
+    G-480) : règles en service. Lecture seule dans ce lot. -#}
+{% from 'UI/ui.html.twig' import icon %}
+<div class="space-y-6" data-advproxy="routing">
+{% if not canEdit %}<div class="alert alert-info" role="status" data-advproxy-read-only>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Only administrators and site managers can change an advanced proxy.") }}</div></div>{% endif %}
+<section class="card overflow-hidden">
+  <div class="card-header"><h2 class="card-title">{{ t("Routing rules") }}</h2></div>
+  <p class="border-b border-gray-200 px-5 py-3 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400">{{ t("A rule sends the requests of a domain and a path to a group of backends. When several rules match, the one with the longest path wins.") }}</p>
+  <div class="overflow-x-auto">
+    <table class="table-modern">
+      <thead><tr><th scope="col">{{ t("Domain") }}</th><th scope="col">{{ t("Path") }}</th><th scope="col">{{ t("Group") }}</th><th scope="col">{{ t("Preset") }}</th><th scope="col">{{ t("Path sent to the backend") }}</th></tr></thead>
+      <tbody>
+      {% for rule in rules %}
+        <tr data-advproxy-rule="{{ rule.path }}">
+          <td>{% if rule.domain %}<span dir="ltr">{{ rule.domain }}</span>{% else %}{{ t("All domains") }}{% endif %}</td>
+          <td><code class="font-mono text-xs" dir="ltr">{{ rule.path }}</code></td>
+          <td>{{ rule.group }}</td>
+          <td>{{ rule.preset }} <span class="text-gray-500 dark:text-gray-400">({{ t("response timeout: %seconds% s", {'%seconds%': rule.timeout}) }})</span></td>
+          <td>{% if rule.rewrite == 'replace' %}{{ t("The path of the rule is replaced by") }} <code class="font-mono text-xs" dir="ltr">{{ rule.rewriteTo }}</code>{% else %}{{ t("The path of the visitor, unchanged") }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+{% endblock %}
