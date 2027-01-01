@@ -42,7 +42,7 @@ Le produit s'appelle W3Panel partout depuis la 0.40.0 (G-430) : module Go, paque
 - [Modules optionnels](modules/doc_modules-optionnels.md) — système de modules, Git, Console, MCP (outils, accès des jetons) ; écrire un nouveau module.
 - [Modules externes officiels](modules/doc_modules-externes.md) et leur [protocole](modules/doc_modules-externes-protocole.md) — modules signés, confinés, installés depuis la page Modules (0.60.0).
 - [Module Staging](modules/doc_staging.md) — copie isolée d'un site, actualisée depuis la production ; exclusions, droits, reprise, limites.
-- [Module Advanced Proxy](modules/doc_advanced-proxy.md) — proxy inverse dont le vhost est rendu depuis un document contrôlé ; création, conversion, retour arrière, droits, limites.
+- [Module Advanced Proxy](modules/doc_advanced-proxy.md) — proxy inverse dont le vhost est rendu depuis un document contrôlé ; création, conversion, règles par domaine et par chemin, groupes, retour arrière, droits, limites.
 - [Module Dolibarr](modules/doc_dolibarr.md) — créer des sites Dolibarr depuis le panneau et par l'API, versions épinglées, dépannage, limites.
 - [Utilitaires](modules/doc_utilitaires.md) — dépôts APT, paquets transverses, contrôles de la documentation.
 

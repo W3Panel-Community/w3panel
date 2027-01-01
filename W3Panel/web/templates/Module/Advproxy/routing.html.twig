@@ -2,30 +2,148 @@
 {% block pageTitle %}{{ t("Routing") }}{% endblock %}
 {% block siteTab %}advproxy-routing{% endblock %}
 {% block siteBody %}
-{#- Onglet Routing d'un proxy avancé (module Advanced Proxy, todo_advanced-proxy.md, lot P0,
-    G-480) : règles en service. Lecture seule dans ce lot. -#}
+{#- Onglet Routing d'un proxy avancé (module Advanced Proxy, todo_advanced-proxy.md, lot P1,
+    G-481) : règles en service, puis formulaire d'une règle (ajout, ou modification ouverte par
+    « ?edit= »). Quatre champs visibles : domaine, chemin, groupe, préréglage ; réécriture, nom
+    annoncé au backend et en-têtes sous « Advanced ». Un Client lit. Domaines, chemins et noms en
+    dir="ltr". -#}
 {% from 'UI/ui.html.twig' import icon %}
 <div class="space-y-6" data-advproxy="routing">
 {% if not canEdit %}<div class="alert alert-info" role="status" data-advproxy-read-only>{{ icon('info', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("Only administrators and site managers can change an advanced proxy.") }}</div></div>{% endif %}
+{% if failure %}<div class="alert alert-danger" role="alert" data-advproxy-failure>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div class="break-words">{{ failure }}</div></div>{% endif %}
 <section class="card overflow-hidden">
   <div class="card-header"><h2 class="card-title">{{ t("Routing rules") }}</h2></div>
-  <p class="border-b border-gray-200 px-5 py-3 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400">{{ t("A rule sends the requests of a domain and a path to a group of backends. When several rules match, the one with the longest path wins.") }}</p>
+  <p class="border-b border-gray-200 px-5 py-3 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400">{{ t("A rule sends the requests of a domain and a path to a group of backends. A rule of the requested domain passes before the rules for all domains; among rules of the same kind, the one with the longest path wins. The path /api applies to /api and to what is under /api/, not to /apitest.") }}</p>
   <div class="overflow-x-auto">
     <table class="table-modern">
-      <thead><tr><th scope="col">{{ t("Domain") }}</th><th scope="col">{{ t("Path") }}</th><th scope="col">{{ t("Group") }}</th><th scope="col">{{ t("Preset") }}</th><th scope="col">{{ t("Path sent to the backend") }}</th></tr></thead>
+      <thead><tr><th scope="col">{{ t("Domain") }}</th><th scope="col">{{ t("Path") }}</th><th scope="col">{{ t("Group") }}</th><th scope="col">{{ t("Preset") }}</th><th scope="col">{{ t("Path sent to the backend") }}</th>{% if canEdit %}<th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th>{% endif %}</tr></thead>
       <tbody>
       {% for rule in rules %}
-        <tr data-advproxy-rule="{{ rule.path }}">
-          <td>{% if rule.domain %}<span dir="ltr">{{ rule.domain }}</span>{% else %}{{ t("All domains") }}{% endif %}</td>
-          <td><code class="font-mono text-xs" dir="ltr">{{ rule.path }}</code></td>
+        <tr data-advproxy-rule="{{ rule.key }}">
+          <td>{% if rule.domain %}<span dir="ltr">{{ rule.domain }}</span>{% if rule.stale %} <span class="badge badge-amber" data-advproxy-stale>{{ t("No longer a domain of this site") }}</span>{% endif %}{% else %}{{ t("All domains") }}{% endif %}</td>
+          <td><code class="font-mono text-xs" dir="ltr">{{ rule.path }}</code>{% if rule.isDefault %} <span class="badge badge-gray">{{ t("Default rule") }}</span>{% endif %}</td>
           <td>{{ rule.group }}</td>
           <td>{{ rule.preset }} <span class="text-gray-500 dark:text-gray-400">({{ t("response timeout: %seconds% s", {'%seconds%': rule.timeout}) }})</span></td>
-          <td>{% if rule.rewrite == 'replace' %}{{ t("The path of the rule is replaced by") }} <code class="font-mono text-xs" dir="ltr">{{ rule.rewriteTo }}</code>{% else %}{{ t("The path of the visitor, unchanged") }}{% endif %}</td>
+          <td>
+            {% if rule.rewrite == 'replace' %}{{ t("The path of the rule is replaced by") }} <code class="font-mono text-xs" dir="ltr">{{ rule.rewriteTo }}</code>{% elif rule.rewrite == 'strip' %}{{ t("The path of the rule is removed") }}{% else %}{{ t("The path of the visitor, unchanged") }}{% endif %}
+            {% if rule.host %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("Name given to the backend:") }} <span class="font-mono" dir="ltr">{{ rule.host }}</span></p>{% endif %}
+            {% if rule.hasHeaders %}<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("Header lines: %count%", {'%count%': rule.headers}) }}</p>{% endif %}
+          </td>
+          {% if canEdit %}
+          <td>
+            <span class="flex items-center justify-end gap-1">
+              <a class="icon-btn" href="{{ rule.editUrl }}" title="{{ t("Edit") }}" aria-label="{{ t("Edit") }}" data-advproxy-edit>{{ icon('pencil') }}</a>
+              {% if not rule.isDefault %}
+              <form method="post" action="{{ routingUrl }}/delete" class="contents">
+                <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+                <input type="hidden" name="key" value="{{ rule.key }}">
+                <button type="submit" class="icon-btn hover:text-red-600 dark:hover:text-red-400" title="{{ t("Delete") }}" aria-label="{{ t("Delete") }}"
+                  data-confirm="{{ t("Remove the rule %rule%? Its requests follow the other rules once nginx is reloaded.", {'%rule%': rule.domain ~ rule.path}) }}" data-confirm-label="{{ t("Delete") }}">{{ icon('trash') }}</button>
+              </form>
+              {% endif %}
+            </span>
+          </td>
+          {% endif %}
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
 </section>
+
+{% if canEdit %}
+<section class="card form-modern" id="rule-form" data-advproxy-rule-form="{% if ruleForm.editing %}edit{% else %}add{% endif %}">
+  <div class="card-header"><h2 class="card-title">{% if ruleForm.editing %}{{ t("Change the rule") }}{% else %}{{ t("Add a rule") }}{% endif %}</h2></div>
+  {% if rulesFull and not ruleForm.editing %}
+  <div class="card-body"><p class="text-sm text-gray-500 dark:text-gray-400" data-advproxy-rules-full>{{ t("A proxy has at most %limit% rules.", {'%limit%': maxRules}) }}</p></div>
+  {% else %}
+  <form method="post" action="{{ routingUrl }}" data-submit-progress="{{ t("Saving") }}">
+    <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+    <input type="hidden" name="key" value="{{ ruleForm.key }}">
+    <div class="card-body grid gap-5 sm:grid-cols-2">
+      <div>
+        <label for="advproxy_domain">{{ t("Domain") }}</label>
+        {% if ruleForm.isDefault %}
+        <input type="text" id="advproxy_domain" value="{{ t("All domains") }}" disabled>
+        {% else %}
+        <select id="advproxy_domain" name="domain">
+          {% for d in ruleForm.domains %}<option value="{{ d.value }}"{% if d.selected %} selected{% endif %}>{{ d.label }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("The domains are those of the site: they are added in the Domains card of the Settings tab.") }}</p>
+      </div>
+      <div>
+        <label class="required" for="advproxy_path">{{ t("Path") }}</label>
+        {% if ruleForm.isDefault %}
+        <input type="text" id="advproxy_path" value="/" class="font-mono" dir="ltr" disabled>
+        <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("The default rule answers when no other rule matches: its domain and its path do not change.") }}</p>
+        {% else %}
+        <input type="text" id="advproxy_path" name="path" value="{{ ruleForm.path }}" class="font-mono" dir="ltr" required maxlength="200" placeholder="/api" autocomplete="off" spellcheck="false">
+        <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.") }}</p>
+        {% endif %}
+      </div>
+      <div>
+        <label class="required" for="advproxy_group">{{ t("Group") }}</label>
+        <select id="advproxy_group" name="group">
+          {% for g in ruleForm.groups %}<option value="{{ g.value }}"{% if g.selected %} selected{% endif %}>{{ g.label }}</option>{% endfor %}
+        </select>
+        <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("The groups and their backends are set in the Load Balancing tab.") }} <a class="link" href="{{ balancingUrl }}">{{ t("Load Balancing") }}</a></p>
+      </div>
+      <div>
+        <label class="required" for="advproxy_preset">{{ t("Preset") }}</label>
+        <select id="advproxy_preset" name="preset">
+          {% for p in ruleForm.presets %}<option value="{{ p.value }}"{% if p.selected %} selected{% endif %}>{{ p.label }}</option>{% endfor %}
+        </select>
+        <ul class="mt-1.5 space-y-0.5 text-sm text-gray-500 dark:text-gray-400">
+          {% for p in ruleForm.presets %}<li><span class="font-medium text-gray-700 dark:text-gray-300">{{ p.label }}</span> : {{ p.hint }}</li>{% endfor %}
+        </ul>
+      </div>
+      <details class="sm:col-span-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-advproxy-advanced{% if ruleForm.advanced %} open{% endif %}>
+        <summary class="cursor-pointer text-sm font-medium text-gray-900 dark:text-white">{{ t("Advanced") }}</summary>
+        <div class="mt-4 grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="advproxy_rewrite">{{ t("Path sent to the backend") }}</label>
+            <select id="advproxy_rewrite" name="rewrite">
+              {% for w in ruleForm.rewrites %}<option value="{{ w.value }}"{% if w.selected %} selected{% endif %}>{{ w.label }}</option>{% endfor %}
+            </select>
+            <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.") }}</p>
+          </div>
+          <div>
+            <label for="advproxy_rewrite_to">{{ t("Replacement path") }}</label>
+            <input type="text" id="advproxy_rewrite_to" name="rewrite_to" value="{{ ruleForm.rewriteTo }}" class="font-mono" dir="ltr" maxlength="200" placeholder="/v2" autocomplete="off" spellcheck="false">
+            <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Only when the path of the rule is replaced.") }}</p>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="advproxy_host">{{ t("Name given to the backend") }}</label>
+            <input type="text" id="advproxy_host" name="host" value="{{ ruleForm.host }}" class="font-mono sm:w-96" dir="ltr" maxlength="253" placeholder="backend.example.com" autocomplete="off" spellcheck="false">
+            <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Empty: the backend receives the name asked by the visitor. A backend hosted elsewhere often expects its own name: it is then sent in the Host header, and as the TLS name to an HTTPS backend.") }}</p>
+          </div>
+          <fieldset class="sm:col-span-2" data-advproxy-headers>
+            <legend class="text-sm font-medium text-gray-900 dark:text-white">{{ t("Headers") }}</legend>
+            <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Up to %limit% lines; an empty line is ignored. The headers set by W3Panel (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) cannot be changed here. A value takes printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.", {'%limit%': maxHeaders}) }}</p>
+            <div class="mt-3 space-y-2">
+              {% for row in ruleForm.headers %}
+              <div class="grid gap-2 sm:grid-cols-[14rem_1fr_1fr]">
+                <select name="header_action_{{ row.n }}" aria-label="{{ t("Action of line %number%", {'%number%': row.number}) }}">
+                  {% for a in row.actions %}<option value="{{ a.value }}"{% if a.selected %} selected{% endif %}>{{ a.label }}</option>{% endfor %}
+                </select>
+                <input type="text" name="header_name_{{ row.n }}" value="{{ row.name }}" class="font-mono" dir="ltr" maxlength="64" placeholder="X-Header-Name" aria-label="{{ t("Name of line %number%", {'%number%': row.number}) }}" autocomplete="off" spellcheck="false">
+                <input type="text" name="header_value_{{ row.n }}" value="{{ row.value }}" class="font-mono" dir="ltr" maxlength="256" aria-label="{{ t("Value of line %number%", {'%number%': row.number}) }}" autocomplete="off" spellcheck="false">
+              </div>
+              {% endfor %}
+            </div>
+            <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("A header removed from the response has no value.") }}</p>
+          </fieldset>
+        </div>
+      </details>
+    </div>
+    <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+      {% if ruleForm.editing %}<a class="btn btn-secondary" href="{{ routingUrl }}">{{ t("Cancel") }}</a>{% endif %}
+      <button type="submit" class="btn btn-blue" data-advproxy-save>{% if ruleForm.editing %}{{ t("Save") }}{% else %}{{ icon('plus', 'size-4') }}{{ t("Add the rule") }}{% endif %}</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
 </div>
 {% endblock %}

@@ -329,6 +329,10 @@ func TestPHPSettingsCannotEscape(t *testing.T) {
 // fichier, avant les blocs server ; directive limit_req dans {{settings}}. La clé n'est remplie
 // que pour un envoi (POST) à l'adresse exacte, « / » final toléré ; N tentatives par minute :
 // rate=Nr/m et burst=N-1 nodelay. Sans limite, ou valeurs hors bornes : vhost inchangé.
+//
+// G-481 : la clé est lue par « set » au niveau du bloc server, juste avant limit_req, donc avant
+// le choix de la location et ses réécritures : la limite juge l'adresse demandée par le visiteur,
+// même quand une location la réécrit ensuite.
 func TestLoginLimitRendering(t *testing.T) {
 	const tpl = "server {\n  listen 443;\n{{settings}}\n}\n"
 	plain := Render(tpl, &Site{Type: TypeStatic, DomainName: "www.example.com"})
@@ -340,7 +344,7 @@ func TestLoginLimitRendering(t *testing.T) {
 	want := "# Limite des tentatives de connexion (W3Panel, G-142) : lignes générées.\n" +
 		"map \"$request_method $uri\" $" + zone + " {\n  default \"\";\n  \"~^POST /wp-login\\.php/?$\" $binary_remote_addr;\n}\n" +
 		"limit_req_zone $" + zone + " zone=" + zone + ":1m rate=5r/m;\n\n" +
-		"server {\n  listen 443;\n  limit_req zone=" + zone + " burst=4 nodelay;\n  limit_req_status 429;\n}\n"
+		"server {\n  listen 443;\n  set $wpanel_login_key $" + zone + ";\n  limit_req zone=" + zone + " burst=4 nodelay;\n  limit_req_status 429;\n}\n"
 	if got := Render(tpl, s); got != want {
 		t.Fatalf("rendu :\n%s\nattendu :\n%s", got, want)
 	}

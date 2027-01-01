@@ -4,7 +4,7 @@
 
 The `advproxy` module turns a reverse proxy into an **advanced proxy**: its vhost is no longer written by hand, it is rendered by the module from a checked JSON document. It is an [optional module](optional-modules.md) compiled into W3Panel, disabled by default.
 
-This version lays the base: creation, conversion both ways, document, rendering, rollback, three tabs that show the configuration in service. An advanced proxy has one group of a single backend and one rule, for all paths: it serves exactly what the simple reverse proxy served. The settings forms are not there yet (see [Limits](#10-limits)).
+This version sets the **routing**: rules by domain and by path, path rewriting, headers, name given to the backend, HTTP, WebSocket, SSE and gRPC presets. A group still has a single backend, and the cache is off (see [Limits](#12-limits)).
 
 ## Contents
 
@@ -12,12 +12,14 @@ This version lays the base: creation, conversion both ways, document, rendering,
 2. [Creating an advanced proxy](#2-creating-an-advanced-proxy)
 3. [Converting an existing reverse proxy](#3-converting-an-existing-reverse-proxy)
 4. [What changes on the site](#4-what-changes-on-the-site)
-5. [Giving the site back to the core](#5-giving-the-site-back-to-the-core)
-6. [Permissions](#6-permissions)
-7. [The document](#7-the-document)
-8. [The vhost and the access log](#8-the-vhost-and-the-access-log)
-9. [Internals](#9-internals)
-10. [Limits](#10-limits)
+5. [Rules (Routing tab)](#5-rules-routing-tab)
+6. [Groups (Load Balancing tab)](#6-groups-load-balancing-tab)
+7. [Giving the site back to the core](#7-giving-the-site-back-to-the-core)
+8. [Permissions](#8-permissions)
+9. [The document](#9-the-document)
+10. [The vhost and the access log](#10-the-vhost-and-the-access-log)
+11. [Internals](#11-internals)
+12. [Limits](#12-limits)
 
 ## 1. Enabling the module
 
@@ -73,23 +75,118 @@ A comment or an indentation added by hand does not count: the comparison is made
 |---|---|---|
 | **Vhost** tab | editor | read-only, for everyone; saving is refused by the panel, the API and the MCP entry point |
 | **Settings**, address of the proxy | editable field | a card points to the Routing tab |
-| **Routing**, **Load Balancing**, **Cache** tabs | absent | present; they show the rule, the group and its backend, and the cache, which is off |
+| **Routing** tab | absent | the rules: table and form |
+| **Load Balancing** tab | absent | the groups and their backend: cards and form |
+| **Cache** tab | absent | says that the cache is off |
 | access log | `w3panel` format | `w3panel_proxy` format |
 
-Everything else is unchanged and stays managed by the core: associated domains, certificates, protection (basic auth, blocked addresses and bots, web application firewall, login limit), suspension, logs.
+Everything else is unchanged and stays managed by the core: associated domains, certificates, protection (basic auth, blocked addresses and bots, web application firewall, login limit), suspension, logs. These protections are written at the level of the `server` block: they apply to every rule.
 
-## 5. Giving the site back to the core
+## 5. Rules (Routing tab)
+
+A rule says: for this domain and this path, send the requests to this group. The tab shows the table of the rules (domain, path, group, preset) and, for an administrator or a site manager, the form of a rule.
+
+A proxy has 1 to 20 rules. Two rules never have the same domain and the same path.
+
+### 5.1 The four fields
+
+| Field | Value |
+|---|---|
+| **Domain** | "All domains", or one of the domains served by the site: the primary domain and the associated domains that serve the site. An associated domain that redirects is not offered. Domains are added in the Domains card of the Settings tab |
+| **Path** | path prefix: `/` followed by letters, digits, `.`, `-`, `_`, `~` and `/`, at most 200 characters; neither `//` nor `..`. A typed trailing slash is removed |
+| **Group** | one of the groups of the Load Balancing tab |
+| **Preset** | HTTP, WebSocket, SSE or gRPC (see 5.4) |
+
+The path applies **by segments**: `/api` applies to `/api`, `/api/` and `/api/users`, not to `/apitest`. Case matters.
+
+### 5.2 The rule that serves a request
+
+1. Among the rules **of the requested domain** whose path applies to the request, the one with the longest path.
+2. Otherwise, among the rules **for all domains**, the one with the longest path.
+
+A rule of a domain therefore passes before a common rule, even one with a longer path. The **default rule** (all domains, path `/`) answers when no other rule applies: it cannot be removed, and its domain and its path do not change.
+
+Example, with the rules `/` → Application, `/api` → API and `api.example.com` + `/` → Service:
+
+| Request | Rule |
+|---|---|
+| `www.example.com/page` | `/` |
+| `www.example.com/api/users` | `/api` |
+| `api.example.com/page` | `api.example.com` + `/` |
+| `api.example.com/api/users` | `api.example.com` + `/`: the rule of the domain passes before `/api` |
+
+`Config.Match` is this rule, and the rendered vhost follows it (`TestRenderFollowsMatch`).
+
+### 5.3 Under "Advanced"
+
+**Path sent to the backend.** For the rule `/api` and the request `/api/users?x=1`:
+
+| Choice | The backend receives |
+|---|---|
+| Keep the path | `/api/users?x=1` |
+| Remove the path of the rule | `/users?x=1` |
+| Replace the path of the rule, by `/v2` | `/v2/users?x=1` |
+
+The replacement path of a rule other than `/` does not end with a slash. The rule of the path `/` has no prefix to remove; its replacement takes the place of the leading slash (`/app/`: `/page` becomes `/app/page`), like a simple reverse proxy whose address carries a path; the form adds the missing trailing slash.
+
+**Name given to the backend.** Empty: the backend receives the name asked by the visitor. Filled (a host name): this name is sent in the `Host` header and, to an HTTPS group, as the TLS name. `X-Forwarded-Host` keeps the name asked by the visitor.
+
+**Headers.** At most ten lines; an empty line is ignored.
+
+| Action | Effect |
+|---|---|
+| Send to the backend | the header goes to the backend with this value, in place of that of the visitor |
+| Remove from the response | the header of the backend is not given to the visitor |
+| Add to the response | the header and its value are added to the response, whatever its status |
+
+- Name: 1 to 64 letters, digits and dashes.
+- Value: 1 to 256 printable ASCII characters, without `"`, `\`, `$`, `;`, `{` or `}`.
+- Refused, because W3Panel writes them itself or because they set the framing of the messages: `Host`, `Connection`, `Upgrade`, `X-Real-IP`, `Content-Length`, `Transfer-Encoding` and the whole `X-Forwarded-*` family.
+- Two lines do not do the same thing to the same header.
+- A rule that adds a header to the response keeps the three security headers of the site (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`), except the one it sets itself.
+
+### 5.4 Presets
+
+| Preset | Send and response timeouts | Particularity |
+|---|---|---|
+| HTTP | 60 s | pages and API calls |
+| WebSocket | 3600 s | long connections |
+| SSE | 3600 s | buffering off: each event is sent as soon as it arrives |
+| gRPC | 3600 s | `grpc_pass`, over HTTP/2; the path is never rewritten |
+
+The connection timeout to the backend is 60 s in the four cases. A converted site gets the WebSocket preset: it keeps the 3600 s timeouts of the simple reverse proxy.
+
+### 5.5 Saving
+
+Each submission of the form goes through the same path as the conversion: the whole document is checked, the vhost rendered, passed to the check of root and to `nginx -t`, then nginx is reloaded. A refusal changes nothing: the page comes back with the form as it was sent and the reason (response 422).
+
+**Domain removed from the site.** A rule whose domain is no longer served by the site stays written, without effect; the table flags it ("No longer a domain of this site"). While it is there, every save is refused: change its domain or remove it.
+
+## 6. Groups (Load Balancing tab)
+
+A group gathers the backends that provide the same service; the rules send to a group. A proxy has 1 to 10 groups, and a group has **a single backend** today.
+
+| Field | Value |
+|---|---|
+| **Name** | label shown in the rules: 1 to 40 letters, digits, spaces, `.`, `-` and `_` |
+| **Protocol** | HTTP or HTTPS, spoken to the backend. A gRPC rule speaks gRPC over it, encrypted with HTTPS |
+| **Backend address** | IPv4 or IPv6 address, or host name. A name is resolved at each request: nginx loads even when the name cannot be found |
+| **Port** | 1 to 65535 |
+
+The address passes the same check as that of a simple reverse proxy (`siteops.ValidateReverseProxyURL`: link-local addresses and the ports of the panel are refused). A group named by a rule cannot be removed: change or remove the rule first.
+
+## 7. Giving the site back to the core
 
 Unchecking the site (Modules page, or `wpanelctl module:site:disable`) makes it a simple reverse proxy again:
 
 - its vhost is that of the `ReverseProxy` template of the templates table, as for a site created today;
-- its address is that of the first backend of the group of the rule `/`;
+- its address is that of the backend of the group of the default rule, followed by its replacement path. The other rules are no longer served;
 - its `www` redirect block is kept;
 - the document stays in the database. The Modules page flags the site with the "Data" badge.
 
 Checking the site again starts from its address: the kept document becomes the previous document.
 
-## 6. Permissions
+## 8. Permissions
 
 | Role | Read the tabs | Change |
 |---|---|---|
@@ -97,25 +194,31 @@ Checking the site again starts from its address: the kept document becomes the p
 | Site manager | yes | yes |
 | Client (User role) of the site | yes, with a read-only notice | no |
 
-The rule is enforced in the module (`Module.Save` refuses any other role, code `read_only`), not only in the pages. On an advanced proxy, a Client no longer changes the address of the proxy in Settings.
+The rule is enforced in the module (`Module.Save` refuses any other role, code `read_only`), not only in the pages: a Client receives no form, and a submission made by hand is refused without changing anything. On an advanced proxy, a Client no longer changes the address of the proxy in Settings.
 
 Handing a site to the module or taking it back is reserved to administrators (Modules page) and to root (`wpanelctl`).
 
-## 7. The document
+## 9. The document
 
-One JSON document per site, table `w3panel_advproxy_site` (columns `document`, `previous`, `updated_by`). Example, for the address `http://10.0.0.5:8080/app/`:
+One JSON document per site, table `w3panel_advproxy_site` (columns `document`, `previous`, `updated_by`). Example:
 
 ```json
 {"version":1,
- "groups":[{"id":"g1","name":"Default","scheme":"http","method":"round_robin",
-            "backends":[{"host":"10.0.0.5","port":8080,"weight":1,"role":"active"}]}],
- "rules":[{"domain":"","path":"/","group":"g1","preset":"websocket",
-           "rewrite":{"mode":"replace","to":"/app/"}}]}
+ "groups":[{"id":"g1","name":"Application","scheme":"http","method":"round_robin",
+            "backends":[{"host":"10.0.0.5","port":8080,"weight":1,"role":"active"}]},
+           {"id":"g2","name":"API","scheme":"https","method":"round_robin",
+            "backends":[{"host":"backend.example.com","port":8443,"weight":1,"role":"active"}]}],
+ "rules":[{"domain":"","path":"/","group":"g1","preset":"websocket","rewrite":{"mode":"keep"}},
+          {"domain":"","path":"/api","group":"g2","preset":"http","rewrite":{"mode":"strip"},
+           "host":"backend.example.com",
+           "headers":[{"action":"send","name":"X-Site","value":"main"},
+                      {"action":"remove","name":"Server"}]}]}
 ```
 
-| Field | Values accepted today |
+| Field | Accepted values |
 |---|---|
 | `version` | `1` |
+| `groups` | 1 to 10 groups |
 | `groups[].id` | `g1` to `g999`; never typed |
 | `groups[].name` | label of at most 40 characters; it does not enter the vhost |
 | `groups[].scheme` | `http`, `https` |
@@ -124,17 +227,22 @@ One JSON document per site, table `w3panel_advproxy_site` (columns `document`, `
 | `backends[].host` | IPv4 or IPv6 address, or lowercase host name |
 | `backends[].port` | 1 to 65535 |
 | `backends[].weight`, `role` | `1`, `active` |
-| `rules` | a single rule: empty `domain`, `path` `/` |
-| `rules[].preset` | `http` (60 s to send and to answer) or `websocket` (3600 s) |
-| `rules[].rewrite` | `keep` (path of the visitor), or `replace` with `to` (`/` followed by `[A-Za-z0-9._~/-]`, at most 200 characters) |
+| `rules` | 1 to 20 rules, among them the default rule (empty `domain`, `path` `/`); no two rules with the same domain and the same path |
+| `rules[].domain` | empty, or lowercase domain name, with at least one dot; on saving, one of the domains served by the site |
+| `rules[].path` | `/` followed by `[A-Za-z0-9._~/-]`, at most 200 characters, without `//` or `..`, without trailing slash (except `/`) |
+| `rules[].group` | identifier of a group of the document |
+| `rules[].preset` | `http`, `websocket`, `sse`, `grpc` |
+| `rules[].rewrite` | `keep`; `strip` (not on `/`); `replace` with `to`, a path of the same form, without trailing slash outside the rule `/`. A `grpc` rule keeps `keep` |
+| `rules[].host` | absent, or lowercase host name |
+| `rules[].headers` | at most 10 lines: `action` (`send`, `remove`, `add`), `name`, `value` (absent for `remove`) |
 
-An unknown field, text after the document or a document over 64 KiB are refused. Each refusal names the value at fault (`groups[0].backends[0].port`). The address of a backend passes the same check as that of a simple reverse proxy (`siteops.ValidateReverseProxyURL`: link-local addresses and the ports of the panel are refused).
+An unknown field, text after the document or a document over 64 KiB are refused. Each refusal names the value at fault (`rules[1].headers[0].value`).
 
-Nothing that enters the vhost comes as typed: addresses, ports and paths are checked by a strict expression, the rest is taken from closed lists.
+Nothing that enters the vhost comes as typed: addresses, ports, paths, header names and values are checked by a strict expression, the rest is taken from closed lists. A header value can neither close the string in which it is written, nor name an nginx variable.
 
-A converted site gets the `websocket` preset: it keeps the 3600 s timeouts of the simple reverse proxy.
+`Config.Sort` orders the rules on saving (common rules first, then by domain, then by path): the same set of rules gives the same document. The `host` and `headers` fields are absent when empty: a document from before these fields keeps its meaning and its vhost, byte for byte.
 
-## 8. The vhost and the access log
+## 10. The vhost and the access log
 
 The module renders the `server` blocks of the site with the tokens of the core (`{{server_name}}`, `{{root}}`, certificate, `{{nginx_error_log}}`, `{{settings}}`) and two tokens reserved to reverse proxies:
 
@@ -143,41 +251,104 @@ The module renders the `server` blocks of the site with the tokens of the core (
 | `{{proxy_access_log}}` | `access_log /var/log/w3panel/nginx/<account>/access.log w3panel_proxy;` |
 | `{{proxy_resolver}}` | `resolver <DNS servers> valid=30s;`; empty without a DNS server |
 
-Target of the rule:
-
-| Backend | Form |
-|---|---|
-| IP address, or `localhost` | `proxy_pass http://10.0.0.5:8080;` or, with a replacement, `proxy_pass http://10.0.0.5:8080/app/;` |
-| host name | `{{proxy_resolver}}` then `proxy_pass https://backend.example.com/app$request_uri;`: the name is resolved at each request, never when nginx loads |
-
 In the stored template of the site, the rendering of the module is preceded by the `www` redirect block of the site, if it has one, and by a comment line (`module.ProxyMarker`):
 
 ```nginx
 # W3Panel module advproxy: this vhost is generated. Changes made by hand are not kept.
 ```
 
-The same document renders the same text, byte for byte: `internal/modules/advproxy/testdata` holds vectors (document and expected vhost), read back by `TestRenderVectors` and passed to the check of root by `TestContractAdvancedProxyVectors`.
+### 10.1 Two shapes
 
-**Access log.** The `w3panel_proxy` format (`/etc/nginx/conf.d/w3panel.conf`) is the `w3panel` format followed by four fields:
+**No rule of a domain**: one location per rule. The default rule is `location /`, as in a simple reverse proxy; another rule is a location by anchored expression, written from the longest path to the shortest, the order in which nginx tries them:
+
+```nginx
+  # Rule /api: group g2.
+  location ~ ^/api(/|$) {
+    rewrite ^/api/?(.*)$ /$1 break;
+    proxy_pass http://10.0.0.6:9000;
+    …
+  }
+```
+
+**At least one rule of a domain**: the requested name counts. The site keeps a single `server` block: the protections of the core, written at this level, stay common to all the domains. For each path where the rule depends on the domain, a `map` table at file level gives the rule of each domain; the location of the path sends to it, and each rule is written once, in a named location:
+
+```nginx
+# Advanced Proxy: rule of each domain for the path /.
+map $host $advproxy_7_1 {
+  default r1;
+  api.example.com r2;
+}
+
+server {
+  …
+  # Path /: to the rule of the domain.
+  location / {
+    recursive_error_pages on;
+    error_page 418 = @advproxy_$advproxy_7_1;
+    return 418;
+  }
+
+  # Rule /: group g1.
+  location @advproxy_r1 { proxy_pass http://10.0.0.5:8080; … }
+
+  # Rule api.example.com/: group g2.
+  location @advproxy_r2 { proxy_pass http://10.0.0.6:9000; … }
+}
+```
+
+`return 418` followed by `error_page 418 = @…` is the way nginx jumps to a named location: method, body and URI of the request are kept, and the status 418 never goes out. The name of the variable carries the identifier of the site (`$advproxy_<site>_<n>`): it is unique on the server. `rN` is the rank of the rule in the document.
+
+### 10.2 Target and rewriting
+
+| Rule | Backend | Form |
+|---|---|---|
+| `/`, without replacement | IP address, or `localhost` | `proxy_pass http://10.0.0.5:8080;` |
+| `/`, replacement `/app/` | IP address | `proxy_pass http://10.0.0.5:8080/app/;`; in a named location: `rewrite ^/(.*)$ /app/$1 break;` then `proxy_pass` without a path |
+| `/`, replacement `/base/` | host name | `{{proxy_resolver}}` then `proxy_pass https://backend.example.com:8443/base$request_uri;` |
+| other path, "remove" | IP address | `rewrite ^/api/?(.*)$ /$1 break;` then `proxy_pass http://10.0.0.6:9000;` |
+| other path, "replace" by `/v2` | IP address | `rewrite ^/api(/.*)?$ /v2$1 break;` then `proxy_pass` without a path |
+| other path | host name | `{{proxy_resolver}}`, `set $advproxy_backend "backend.example.com:8443";`, then `proxy_pass https://$advproxy_backend;` |
+
+A host name is always resolved at the request, never when nginx loads, where a name that cannot be found would block every site of the server. The path of a rule is escaped (`regexp.QuoteMeta`) before it enters an expression.
+
+A rule that keeps the path sends it as it was received. A rule that rewrites it sends the path decoded then encoded again by nginx: `%20` stays `%20`, `%2F` becomes `/`.
+
+### 10.3 Presets, name and headers
+
+- **HTTP, WebSocket, SSE**: directives of the simple reverse proxy, with the `proxy_send_timeout` and `proxy_read_timeout` of the preset; SSE adds `proxy_buffering off;`.
+- **gRPC**: `grpc_pass grpc://…` (`grpcs://` for an HTTPS group), `grpc_ssl_server_name on;`, `grpc_set_header` for `Host`, `X-Real-IP` and `X-Forwarded-*`, `grpc_*_timeout` timeouts. No `proxy_*` directive.
+- **Given name**: `proxy_set_header Host <name>;` and, for an HTTPS group, `proxy_ssl_name <name>;` (`grpc_ssl_name` with gRPC).
+- **Headers**: `proxy_set_header Name "value";`, `proxy_hide_header Name;`, `add_header Name "value" always;` (`grpc_set_header`, `grpc_hide_header` with gRPC). An `add_header` in a location cancels those of the `server` block: the security headers of the site are repeated there.
+
+The same document renders the same text, byte for byte: `internal/modules/advproxy/testdata` holds thirteen vectors (document and expected vhost) for the combinations of domain, path, rewriting, preset and headers; they are read back by `TestRenderVectors` and passed to the check of root by `TestContractAdvancedProxyVectors`.
+
+### 10.4 Login limit and rewriting
+
+The login limit of the core counts the `POST` requests to the login URL of the site. Its key is read at the level of the `server` block (`set $wpanel_login_key …`, `vhost.LoginLimitDirective`), before the rewrites of the locations: a submission to a URL that a rule rewrites is counted like the others (`TestLoginLimitRendering`).
+
+### 10.5 Access log
+
+The `w3panel_proxy` format (`/etc/nginx/conf.d/w3panel.conf`) is the `w3panel` format followed by four fields:
 
 ```
 up="10.0.0.5:8080" ust="200" urt="0.012" cache="-"
 ```
 
-`up`: backend that answered; `ust`: its status; `urt`: its response time; `cache`: state of the cache. A request replayed to another backend carries several values, separated by commas. The start of the line does not change: the Logs page and the Logs tab read it as before. `advproxy.ParseAccessLog` reads these fields; nothing displays them yet.
+`up`: backend that answered; `ust`: its status; `urt`: its response time; `cache`: state of the cache. A request replayed to another backend carries several values, separated by commas. A connection refused by the backend is written `ust="502"`. The start of the line does not change: the Logs page and the Logs tab read it as before. `advproxy.ParseAccessLog` reads these fields (`TestParseRealAccessLog`: lines written by nginx 1.28.3); nothing displays them yet.
 
-## 9. Internals
+## 11. Internals
 
 | File | Role |
 |---|---|
-| `internal/module/proxy.go` | contract: `ProxyModule` (`RegisterProxy`, `NewSiteCard`, `TakeSite`, `ReleaseSite`), `ProxyHost`, `ProxyChange`, `ProxyError` and its codes, `VhostOwner`, `ProxyMarker`; closed list `proxyModules` (`advproxy` only) |
-| `internal/siteproxy` | implementation of `ProxyHost` by the core: `Take`, `Update`, `Release` |
-| `internal/modules/advproxy/config.go` | document: `Parse`, `Validate`, `Encode`, `FromSimpleURL`, `SimpleURL` |
+| `internal/module/proxy.go` | contract: `ProxyModule` (`RegisterProxy`, `NewSiteCard`, `TakeSite`, `ReleaseSite`), `ProxyHost`, `ProxySite` (with `Names`, the served domains), `ProxyChange`, `ProxyError` and its codes, `VhostOwner`, `ProxyMarker`; closed list `proxyModules` (`advproxy` only) |
+| `internal/siteproxy` | implementation of `ProxyHost` by the core: `Site`, `Take`, `Update`, `Release` |
+| `internal/modules/advproxy/config.go` | document: `Parse`, `Validate`, `CheckDomains`, `Match`, `Sort`, `Encode`, `FromSimpleURL`, `SimpleURL` |
 | `internal/modules/advproxy/render.go` | `Render`: from the document to the text of the vhost |
-| `internal/modules/advproxy/store.go` | `TakeSite`, `ReleaseSite`, `Save`, `Load` |
-| `internal/modules/advproxy/panel.go` | the three tabs |
+| `internal/modules/advproxy/store.go` | `TakeSite`, `ReleaseSite`, `Save`, `Load`, `CanEdit` |
+| `internal/modules/advproxy/panel.go` | the three tabs and their forms |
 | `internal/modules/advproxy/accesslog.go` | reader of the access log |
 | `internal/panel/proxymodule.go` | card and creation page, checkboxes of the Modules page |
+| `web/templates/Module/Advproxy/` | `routing`, `balancing`, `cache` templates |
 
 **Who holds the vhost.** A site is held by the module when it is checked for it in `w3panel_module_site`. `module.VhostOwner` reads the database only: with the module disabled or absent from the binary, the vhost stays read-only until the site is given back. `siteops.UpdateVhostTemplate` and `siteops.UpdateReverseProxyURL` refuse a held site, under the lock of the site.
 
@@ -191,34 +362,70 @@ up="10.0.0.5:8080" ust="200" urt="0.012" cache="-"
 
 The module touches nginx only through this path. It imports only the contract and `internal/store`.
 
+**A form** (`panel.go`) changes a copy of the stored document and hands it to `Module.Save`, which checks the role (`CanEdit`), orders the rules (`Sort`), checks and renders the document (`Validate`, `Render`), checks the domains (`CheckDomains`, with `ProxySite.Names`), then goes through `ProxyHost.Update`. The browser sends form values only; the module does nothing but harmless formatting (trailing slash, case of a name, canonical writing of an IP address) and leaves every judgement to `Validate`.
+
+| Route | Fields |
+|---|---|
+| `GET /site/<domain>/advproxy/routing` | `?edit=<domain>\|<path>` opens the rule in the form |
+| `POST /site/<domain>/advproxy/routing` | `key` (changed rule, empty for an addition), `domain`, `path`, `group`, `preset`, `rewrite`, `rewrite_to`, `host`, `header_action_N`, `header_name_N`, `header_value_N` (N from 0 to 9) |
+| `POST /site/<domain>/advproxy/routing/delete` | `key` |
+| `GET /site/<domain>/advproxy/balancing` | `?edit=<identifier>` opens the group in the form |
+| `POST /site/<domain>/advproxy/balancing` | `id` (empty for an addition), `name`, `scheme`, `host`, `port` |
+| `POST /site/<domain>/advproxy/balancing/delete` | `id` |
+| `GET /site/<domain>/advproxy/cache` | — |
+
+Each `POST` carries the `_token` token (identifier `advproxy`): without it, response 403. Success: back to the tab (302). Refusal: the tab, with the reason (422).
+
 **Refusal codes** (`module.ProxyError`): `not_reverse_proxy`, `already_held`, `not_held`, `custom_vhost`, `invalid_vhost` (refusal by nginx, with its message), `invalid_configuration`, `read_only`.
 
-**Audit log.** `MODULE_SITE_ACCESS` (sites handed over and taken back), `MODULE_SITE_ACCESS_FAILED` (site and reason), `SITE_REVERSE_PROXY_CREATE` with `module` for a creation by the card.
+**Audit log.**
+
+| Event | Content |
+|---|---|
+| `MODULE_SITE_ACCESS`, `MODULE_SITE_ACCESS_FAILED` | sites handed over and taken back; site and reason of a refusal |
+| `SITE_REVERSE_PROXY_CREATE` with `module` | creation by the card |
+| `ADVPROXY_RULE` | `site`, `domain`, `path`, `group`, `preset`, `rewrite`, `headers` (number of lines), `new` |
+| `ADVPROXY_RULE_DELETE` | `site`, `domain`, `path`, `group` |
+| `ADVPROXY_GROUP` | `site`, `group`, `name`, `backend`, `new` |
+| `ADVPROXY_GROUP_DELETE` | `site`, `group`, `name` |
+
+The value of a header is never written to the audit log.
 
 The module is in the `w3panel` binary only: no API route, no root operation, no `wpanelctl` command of its own. Exclusion tag: `w3panel_noadvproxy`.
 
-**Tests.** `internal/modules/advproxy/module_test.go` mounts the module in the real panel, with the real operations of the core; only the system commands are simulated, and the vhosts are really written to a temporary directory.
+**Tests.** `module_test.go` and `routing_test.go` mount the module in the real panel, with the real operations of the core; only the system commands are simulated, and the vhosts are really written to a temporary directory.
 
 | Guarantee | Test |
 |---|---|
 | a converted site serves the same thing; an unchecked site is never touched | `TestTakeFromModulesPage`, `TestConvertedVhostIsEquivalent` |
 | refusal by nginx, failed reload, failed database: everything goes back to the previous state | `TestRefusalRestoresEverything` |
-| a Client changes nothing | `TestClientOnlyReads` |
+| every forbidden value is refused, including the special characters of a header | `TestValidateRefuses`, `TestValidateAccepts` |
+| the rule served by the vhost is that of `Config.Match`, for each domain and each path | `TestMatch`, `TestRenderFollowsMatch` |
+| rewrites, shape of the vhost, headers, timeouts | `TestRenderRewrites`, `TestRenderShape`, `TestRenderHeaders`, `TestPresetTimeouts` |
+| forms of the rules and of the groups; a refusal changes nothing | `TestRoutingForms`, `TestRoutingFormRefusals`, `TestGroupForms` |
+| domains of the site; rule of a removed domain | `TestCheckDomains`, `TestRuleOfARemovedDomain` |
+| a Client changes nothing | `TestClientOnlyReads`, `TestRoutingRights` |
 | held vhost read-only for everyone | `TestHeldVhostIsReadOnlyForAdmins`, `TestHeldVhostIsNotEditedByHand` |
 | vhost changed by hand not converted | `TestCustomVhostIsNotConverted` |
-| site given back identical to the simple reverse proxy of before | `TestReleaseGivesTheSiteBack` |
+| site given back identical to the simple reverse proxy of before, even after rules | `TestReleaseGivesTheSiteBack`, `TestRoutedSiteIsGivenBack` |
 | module not disabled while it holds a site | `TestModuleStaysEnabledWhileItHoldsSites`, `TestProxyModuleKeepsRunningWhileItHoldsSites` |
 | creation by the card, and site left simple if the module fails | `TestCreateByTheCard` |
 | `wpanelctl` | `TestCommandLine` |
 
-## 10. Limits
+**Trial on a real nginx** (1.28.3, Ubuntu 26.04, started without privilege in a temporary directory, outside any installation of W3Panel). The vhosts rendered by W3Panel for the thirteen vectors and for a trial document, each in service and suspended, with redirect block, login limit, blocked bots and addresses: all 28 are accepted by `nginx -t`. On the trial document, served: routing by domain and by path, rule of the domain before the common rule, removal and replacement of the prefix, backend given by a name, WebSocket (101 then echo) through a location by expression and through a named location, SSE events received one by one, gRPC rule up to `grpc_pass`, headers added, removed and replaced, body of a `POST` kept, `/.env` refused, suspended site, login limit holding on a rule that rewrites. With the web application firewall (ModSecurity-nginx 1.0.3) at the level of the `server` block: an attack in the arguments, the body, the URI or a header is refused (403) and logged once, with the jump by domain as without it, on a rule that rewrites as on another.
 
-- **No form.** The tabs show the configuration; they do not change it. Rules by domain and by path, several backends per group and the cache cannot be set. `Module.Save` exists and is called by no page.
+## 12. Limits
+
+- **One backend per group.** Balancing, weights, backup and failover cannot be set.
+- **No cache.** The Cache tab only says that it is off.
 - **No API and no command of its own.** The document is neither read nor written through the API or `wpanelctl`.
 - **Labels in English.** The texts of the module are not translated.
+- **Rule of a domain removed from the site.** It blocks every save until it is changed or removed (see 5.5).
+- **Rewritten path.** `%2F` becomes `/` in the path sent by a rule that removes or replaces its prefix. Keep the path if the backend tells the two apart.
+- **Certificate of the backend.** The certificate of an HTTPS backend is not verified, with or without a given name, as for a simple reverse proxy.
 - **Vhost changed by hand.** It is not converted. Put the `ReverseProxy` template back in the Vhost tab of the site, or create the site with the card.
 - **Backend given by a name.** A DNS server is needed in `/etc/resolv.conf`. If these servers disappear after the conversion, the next vhost is written without `resolver` and the backend answers 502: give an IP address.
 - **Going back to a version without the module.** Give the sites back to the core first: an older version knows neither the tokens nor the `w3panel_proxy` log format of the held vhosts. Not tried.
-- **Tests.** Rendering and conversion are proven by the tests, with simulated commands. The module has not been tried on a server, nor under Debian 13.
+- **Tests.** The rendering was tried on a real nginx, outside the panel (see 11). Not tried: the module installed on a server, the forms in a browser, a WebSocket or an SSE stream held for more than 60 s, a real gRPC backend, Debian 13.
 
-These limits are also in [limits-and-findings.md](../development/limits-and-findings.md) (L407 to L410).
+These limits are also in [limits-and-findings.md](../development/limits-and-findings.md) (L407 to L412).

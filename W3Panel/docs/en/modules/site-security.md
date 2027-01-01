@@ -372,7 +372,7 @@ All operations follow the same order: input check, vhost application by `siteops
 - **Basic auth list of allowed addresses**: addresses or networks (`NormalizeAllowList`), written as `allow` directives.
 - **Bot name**: `^[A-Za-z0-9][A-Za-z0-9 ._-]*$`, because it is inserted into the `$http_user_agent ~* (…)` expression of the vhost.
 - **Basic auth**: name without `:` or space, 125 characters at most; password without control characters. The password is hashed (`htpasswd.Hash`) in `/etc/nginx/basic-auth/<site key>` and in the `basic_auth` table. An empty password keeps the old one; an old plain-text password is hashed along the way.
-- **Login limit**: nginx counts, per address, the POST requests to the login URL and answers 429 beyond the number allowed per minute (bounds `vhost.MinLoginAttempts` and `vhost.MaxLoginAttempts`). Table `w3panel_site_login_limit` (migration `0015_site_login_limit.sql`). This limit does not take the Login Protection exceptions into account.
+- **Login limit**: nginx counts, per address, the POST requests to the login URL and answers 429 beyond the number allowed per minute (bounds `vhost.MinLoginAttempts` and `vhost.MaxLoginAttempts`). Table `w3panel_site_login_limit` (migration `0015_site_login_limit.sql`). The key is read in the `server` block (`set $wpanel_login_key …`, `vhost.LoginLimitDirective`), before the rewrites of the locations: a submission to a URL that a location rewrites is counted like the others (G-481, `TestLoginLimitRendering`). This limit does not take the Login Protection exceptions into account.
 
 ### Cloudflare ranges (`cloudflare.go`)
 

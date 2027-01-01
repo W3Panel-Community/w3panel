@@ -1,0 +1,1 @@
+{"version":1,"groups":[{"id":"g5","name":"gRPC","scheme":"http","method":"round_robin","backends":[{"host":"10.0.0.8","port":50051,"weight":1,"role":"active"}]}],"rules":[{"domain":"","path":"/","group":"g5","preset":"grpc","rewrite":{"mode":"keep"}}]}

@@ -236,7 +236,7 @@ a tool, except for the modules (`TestImportBoundaries`).
 | `sitestaging` | core of Staging: creation of the isolated site, copy of the files and of the database | [staging.md](../modules/staging.md) |
 | `stagingfiles` | copy of the files of a staging site, under the accounts of the sites | [staging.md](../modules/staging.md) |
 | `stagingname` | names of a staging site, reserved prefix | [staging.md](../modules/staging.md) |
-| `modules/advproxy` | Advanced Proxy module: document, rendering of the vhost, tabs of an advanced proxy | [advanced-proxy.md](../modules/advanced-proxy.md) |
+| `modules/advproxy` | Advanced Proxy module: document, rendering of the vhost, tabs and forms of an advanced proxy (rules, groups) | [advanced-proxy.md](../modules/advanced-proxy.md) |
 | `siteproxy` | vhost of a reverse proxy held by a module: application, rollback, checkbox of the site | [advanced-proxy.md](../modules/advanced-proxy.md) |
 | `extmodule` | external modules: manifest, package, signed catalog, versions | [external-modules.md](../modules/external-modules.md) |
 | `extmanage` | external modules on the panel and `wpanelctl` side: installation, update, removal, state in the database | [external-modules.md](../modules/external-modules.md) |
@@ -377,7 +377,7 @@ ignored by Git), omitted here.
 | `sitemetrics` | `dashboard`, `store`, `system` |
 | `sitenames` | `pagecache`, `rootop`, `site`, `siteops`, `sitesecurity`, `system`, `vhost`, `waf` |
 | `siteops` | `backupexcludes`, `customdomain`, `module`, `phpfpm`, `psl`, `resources`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess` |
-| `siteproxy` | `module`, `resources`, `site`, `sitecreate`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |
+| `siteproxy` | `module`, `resources`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |
 | `siteredis` | `site`, `store`, `system` |
 | `sitesecurity` | `htpasswd`, `site`, `siteops`, `store`, `system`, `validate`, `vhost` |
 | `siteshell` | `module` |

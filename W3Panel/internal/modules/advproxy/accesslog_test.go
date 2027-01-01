@@ -1,6 +1,8 @@
 package advproxy
 
 import (
+	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -41,5 +43,46 @@ ligne illisible
 	}
 	if ParseAccessLog("") != nil {
 		t.Error("journal vide")
+	}
+}
+
+// G-481 : lignes réelles, écrites par nginx 1.28.3 pendant l'essai du routage (testdata/
+// access-real.log : requête servie, WebSocket, backend gRPC éteint, flux de trois secondes, requête
+// rejouée d'une adresse IPv6 vers une adresse IPv4, refus du cœur sans backend). Toutes se
+// lisent. Une connexion refusée par le backend porte le code 502, que nginx écrit lui-même.
+func TestParseRealAccessLog(t *testing.T) {
+	raw, err := os.ReadFile("testdata/access-real.log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ParseAccessLog(string(raw))
+	if want := strings.Count(string(raw), "\n"); len(got) != want || want != 9 {
+		t.Fatalf("%d lignes lues sur %d", len(got), want)
+	}
+	one := func(i int, status int, backend string, upstream int) {
+		t.Helper()
+		e := got[i]
+		if e.Status != status || len(e.Attempts) != 1 || e.Attempts[0].Backend != backend || e.Attempts[0].Status != upstream || e.Attempts[0].Duration < 0 || e.Cache != "" {
+			t.Errorf("ligne %d : %+v", i+1, e)
+		}
+	}
+	one(0, 200, "127.0.0.1:19001", 200)
+	one(1, 101, "127.0.0.1:19004", 101)
+	one(3, 502, "127.0.0.1:19050", 502) // backend éteint : connexion refusée
+	one(4, 200, "127.0.0.1:19002", 200)
+	if d := got[4].Attempts[0].Duration; d != 3003*time.Millisecond {
+		t.Errorf("flux : durée %v", d)
+	}
+	if a := got[5].Attempts; got[5].Status != 200 || len(a) != 2 || a[0] != (Attempt{Backend: "[::1]:19003", Status: 502, Duration: 0}) ||
+		a[1] != (Attempt{Backend: "127.0.0.1:19003", Status: 200, Duration: time.Millisecond}) {
+		t.Errorf("requête rejouée : %+v", got[5])
+	}
+	for i, status := range map[int]int{6: 403, 7: 444, 8: 429} {
+		if got[i].Status != status || len(got[i].Attempts) != 0 {
+			t.Errorf("ligne %d, refus sans backend : %+v", i+1, got[i])
+		}
+	}
+	if !got[0].Time.Equal(time.Date(2027, 1, 1, 5, 34, 12, 0, time.UTC)) {
+		t.Errorf("date : %v", got[0].Time)
 	}
 }

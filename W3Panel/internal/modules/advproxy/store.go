@@ -80,7 +80,7 @@ func (m *Module) TakeSite(ctx context.Context, siteID int64, fresh bool) error {
 	if err != nil {
 		return refusal(module.ProxyInvalid, MsgNotConvertible)
 	}
-	tpl, doc, err := m.build(c)
+	tpl, doc, err := m.build(siteID, c)
 	if err != nil {
 		return err
 	}
@@ -106,25 +106,39 @@ func (m *Module) ReleaseSite(ctx context.Context, siteID int64) error {
 // vhost écrit par le cœur, puis document enregistré avec lui. Un refus de nginx remet le vhost et
 // le document d'avant. Administrateurs et gestionnaires de sites seulement (décision D1) : un
 // Client lit. Les pages des lots P1 à P3 passent toutes par ici.
+//
+// Les règles sont rangées (Config.Sort) : deux documents qui disent la même chose donnent le même
+// texte. Une règle propre à un domaine doit nommer un domaine servi par le site.
 func (m *Module) Save(ctx context.Context, u module.UserRef, siteID int64, c *Config) error {
-	if u.Role != "ROLE_ADMIN" && u.Role != "ROLE_SITE_MANAGER" {
+	if !CanEdit(u) {
 		return refusal(module.ProxyReadOnly, MsgReadOnly)
 	}
-	tpl, doc, err := m.build(c)
+	c.Sort()
+	tpl, doc, err := m.build(siteID, c)
 	if err != nil {
 		return err
+	}
+	s, err := m.host.Site(ctx, siteID)
+	if err != nil {
+		return err
+	}
+	if err := c.CheckDomains(s.Names); err != nil {
+		return refuseInvalid(err)
 	}
 	return m.host.Update(ctx, siteID, module.ProxyChange{Template: tpl, URL: c.SimpleURL(), Save: func(tx *sql.Tx) error {
 		return write(ctx, tx, siteID, doc, u.Name, now())
 	}})
 }
 
+// CanEdit : l'utilisateur peut changer un proxy avancé (décision D1).
+func CanEdit(u module.UserRef) bool { return u.Role == "ROLE_ADMIN" || u.Role == "ROLE_SITE_MANAGER" }
+
 // build contrôle le document (adresses comprises) et rend son vhost et son texte enregistré.
-func (m *Module) build(c *Config) (tpl string, doc []byte, err error) {
+func (m *Module) build(siteID int64, c *Config) (tpl string, doc []byte, err error) {
 	if err := c.Validate(m.host.CheckTarget); err != nil {
 		return "", nil, refuseInvalid(err)
 	}
-	if tpl, err = Render(c); err != nil {
+	if tpl, err = Render(c, siteID); err != nil {
 		return "", nil, refuseInvalid(err)
 	}
 	doc, err = c.Encode()

@@ -162,11 +162,22 @@ func LoginLimitZone(domain string) string {
 	return "wpanel_login_" + hex.EncodeToString(sum[:8])
 }
 
-// LoginLimitDirective : ligne de {{settings}} qui applique la limite (bloc server). La zone
+// LoginLimitKeyVar : variable de nginx où la clé de la limite est lue dès l'arrivée de la requête.
+const LoginLimitKeyVar = "$wpanel_login_key"
+
+// LoginLimitDirective : lignes de {{settings}} qui appliquent la limite (bloc server). La zone
 // compte N envois par minute ; « burst » laisse passer les N premiers d'un coup, sans les
 // retarder, au lieu d'un envoi toutes les 60/N secondes.
+//
+// « set » lit la clé de la zone dans la phase de réécriture du bloc server, avant le choix de la
+// location : nginx garde cette valeur pour toute la requête, et la limite juge donc l'adresse
+// demandée par le visiteur. Sans cette ligne, la clé n'était lue qu'au moment de compter, après
+// les réécritures de la location : un envoi vers une adresse réécrite par « rewrite … break »
+// (règle d'un proxy avancé, G-481, ou vhost modifié à la main) n'était pas compté (essayé sur
+// nginx 1.28).
 func LoginLimitDirective(domain string, attempts int) string {
-	line := "  limit_req zone=" + LoginLimitZone(domain)
+	zone := LoginLimitZone(domain)
+	line := "  set " + LoginLimitKeyVar + " $" + zone + ";\n  limit_req zone=" + zone
 	if attempts > 1 {
 		line += fmt.Sprintf(" burst=%d nodelay", attempts-1)
 	}

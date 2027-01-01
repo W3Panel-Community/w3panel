@@ -372,7 +372,7 @@ Toutes les opérations suivent le même ordre : contrôle de la saisie, applicat
 - **Liste d'adresses permises de la basic auth** : adresses ou réseaux (`NormalizeAllowList`), écrits en directives `allow`.
 - **Nom de robot** : `^[A-Za-z0-9][A-Za-z0-9 ._-]*$`, car il est inséré dans l'expression `$http_user_agent ~* (…)` du vhost.
 - **Basic auth** : nom sans `:` ni espace, 125 caractères au plus ; mot de passe sans caractère de contrôle. Le mot de passe est haché (`htpasswd.Hash`) dans `/etc/nginx/basic-auth/<clé du site>` et dans la table `basic_auth`. Un mot de passe vide garde l'ancien ; un ancien mot de passe en clair est haché au passage.
-- **Limite de connexion** : nginx compte par adresse les POST vers l'adresse de connexion et répond 429 au-delà du nombre permis par minute (bornes `vhost.MinLoginAttempts` et `vhost.MaxLoginAttempts`). Table `w3panel_site_login_limit` (migration `0015_site_login_limit.sql`). Cette limite ne tient pas compte des exceptions de Login Protection.
+- **Limite de connexion** : nginx compte par adresse les POST vers l'adresse de connexion et répond 429 au-delà du nombre permis par minute (bornes `vhost.MinLoginAttempts` et `vhost.MaxLoginAttempts`). Table `w3panel_site_login_limit` (migration `0015_site_login_limit.sql`). La clé est lue dès le bloc `server` (`set $wpanel_login_key …`, `vhost.LoginLimitDirective`), avant les réécritures des locations : un envoi vers une adresse qu'une location réécrit est compté comme les autres (G-481, `TestLoginLimitRendering`). Cette limite ne tient pas compte des exceptions de Login Protection.
 
 ### Plages Cloudflare (`cloudflare.go`)
 

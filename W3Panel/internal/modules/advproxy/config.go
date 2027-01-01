@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -28,6 +29,10 @@ const (
 	MaxGroups   = 10
 	MaxBackends = 20
 	MaxRules    = 20
+	// MaxHeaders : lignes d'en-têtes d'une règle.
+	MaxHeaders = 10
+	// MaxHeaderValue : longueur de la valeur d'un en-tête.
+	MaxHeaderValue = 256
 	// MaxDocument : taille du document enregistré ou reçu.
 	MaxDocument = 64 << 10
 )
@@ -43,9 +48,18 @@ const (
 
 	PresetHTTP      = "http"
 	PresetWebSocket = "websocket"
+	PresetSSE       = "sse"
+	PresetGRPC      = "grpc"
 
 	RewriteKeep    = "keep"
+	RewriteStrip   = "strip"
 	RewriteReplace = "replace"
+
+	// Actions d'une ligne d'en-tête : envoyer au backend, retirer de la réponse, ajouter à la
+	// réponse.
+	HeaderSend   = "send"
+	HeaderRemove = "remove"
+	HeaderAdd    = "add"
 
 	// DefaultGroup : identifiant du groupe créé avec le site.
 	DefaultGroup = "g1"
@@ -79,20 +93,42 @@ type Backend struct {
 }
 
 // Rule : pour ce domaine et ce préfixe de chemin, envoyer vers ce groupe.
+//
+// Le chemin est un préfixe par segments : « /api » vaut pour « /api » et « /api/… », pas pour
+// « /apitest ». Quand plusieurs règles valent pour une requête, une règle propre au domaine
+// demandé passe avant les règles de tous les domaines ; entre règles de même sorte, celle au
+// chemin le plus long l'emporte (Config.Match).
 type Rule struct {
-	// Domain : vide pour tous les domaines du site.
+	// Domain : vide pour tous les domaines du site, sinon un des domaines servis par le site.
 	Domain  string  `json:"domain"`
 	Path    string  `json:"path"`
 	Group   string  `json:"group"`
 	Preset  string  `json:"preset"`
 	Rewrite Rewrite `json:"rewrite"`
+	// Host : nom annoncé au backend (en-tête Host, et nom TLS vers un backend en https). Vide :
+	// le nom demandé par le visiteur.
+	Host string `json:"host,omitempty"`
+	// Headers : en-têtes ajoutés ou retirés, MaxHeaders lignes au plus.
+	Headers []Header `json:"headers,omitempty"`
 }
 
-// Rewrite : chemin demandé au backend. RewriteKeep : celui du visiteur ; RewriteReplace : le
-// préfixe de la règle est remplacé par To.
+// Rewrite : chemin demandé au backend. RewriteKeep : celui du visiteur ; RewriteStrip : le
+// préfixe de la règle est retiré ; RewriteReplace : il est remplacé par To.
+//
+// Règle d'un chemin autre que / : To ne finit pas par « / », et la suite du chemin le suit
+// (« /api » remplacé par « /v2 » : « /api/users » devient « /v2/users »). Règle du chemin / : le
+// « / » de tête est remplacé par To tel quel, comme le fait un reverse proxy simple dont
+// l'adresse porte un chemin (« /app/ » : « /page » devient « /app/page »).
 type Rewrite struct {
 	Mode string `json:"mode"`
 	To   string `json:"to,omitempty"`
+}
+
+// Header : ligne d'en-tête d'une règle. Value est vide pour HeaderRemove.
+type Header struct {
+	Action string `json:"action"`
+	Name   string `json:"name"`
+	Value  string `json:"value,omitempty"`
 }
 
 // Invalid : document refusé. Field désigne la valeur en cause (« groups[0].backends[0].port ») ;
@@ -113,7 +149,38 @@ var (
 	hostRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
 	// pathRe : préfixe de chemin (§8.3).
 	pathRe = regexp.MustCompile(`^/[A-Za-z0-9._~/-]{0,199}$`)
+	// headerNameRe : nom d'un en-tête (§8.3) : lettres, chiffres et tirets.
+	headerNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,63}$`)
 )
+
+// managedHeaders : en-têtes écrits par W3Panel dans chaque règle, ou qui fixent le découpage de
+// la requête et de la réponse. Une ligne d'en-tête ne peut pas les nommer (« x-forwarded- » :
+// toute la famille).
+var managedHeaders = map[string]bool{"host": true, "connection": true, "upgrade": true, "x-real-ip": true,
+	"content-length": true, "transfer-encoding": true}
+
+const managedHeaderPrefix = "x-forwarded-"
+
+// validPath : préfixe de chemin d'une règle ou chemin de remplacement, sans « // » ni « .. ».
+func validPath(p string) bool {
+	return pathRe.MatchString(p) && !strings.Contains(p, "//") && !strings.Contains(p, "..")
+}
+
+// validHeaderValue : caractères imprimables de l'ASCII, sans guillemet, antislash, « $ », « ; »
+// ni accolade (§8.3, règle de la configuration PHP additionnelle, AE-8) : rien qui ferme la
+// chaîne où la valeur est écrite dans le vhost, ni qui y nomme une variable de nginx. Pas
+// d'espace en tête ni en fin.
+func validHeaderValue(v string) bool {
+	if v == "" || len(v) > MaxHeaderValue || v != strings.TrimSpace(v) {
+		return false
+	}
+	for i := 0; i < len(v); i++ {
+		if c := v[i]; c < 0x20 || c > 0x7e || strings.IndexByte("\"\\$;{}", c) >= 0 {
+			return false
+		}
+	}
+	return true
+}
 
 // Parse lit un document : champs inconnus refusés, rien après le document. Le document n'est
 // pas encore contrôlé (Validate).
@@ -148,8 +215,9 @@ func (c *Config) Encode() ([]byte, error) {
 // simple : liens locaux et ports du panneau refusés) ; il rend un message, vide si l'adresse est
 // permise.
 //
-// Lot P0 : un backend par groupe, la règle par défaut seule. Les lots P1 et P2 lèvent ces bornes
-// avec le rendu qui va avec ; une valeur que le rendu ne sait pas écrire n'est jamais acceptée.
+// Un backend par groupe jusqu'au lot P2, qui lève cette borne avec le rendu qui va avec : une
+// valeur que le rendu ne sait pas écrire n'est jamais acceptée. Les domaines des règles sont
+// contrôlés ici dans leur forme ; CheckDomains dit s'ils sont ceux du site.
 func (c *Config) Validate(checkTarget func(rawURL string) string) error {
 	if c.Version != FormatVersion {
 		return invalid("version", "This configuration format is not supported.")
@@ -189,26 +257,93 @@ func (c *Config) Validate(checkTarget func(rawURL string) string) error {
 		f := "rules[" + strconv.Itoa(i) + "]"
 		key := [2]string{r.Domain, r.Path}
 		switch {
-		case r.Domain != "":
-			return invalid(f+".domain", "A rule applies to all the domains of the site.")
-		case !pathRe.MatchString(r.Path) || strings.Contains(r.Path, "//") || strings.Contains(r.Path, ".."):
+		case r.Domain != "" && !validDomain(r.Domain):
+			return invalid(f+".domain", "The domain of the rule is not valid.")
+		case !validPath(r.Path):
 			return invalid(f+".path", "The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.")
-		case r.Path != "/":
-			return invalid(f+".path", "Only the default rule, on the path /, is available.")
+		case r.Path != "/" && strings.HasSuffix(r.Path, "/"):
+			return invalid(f+".path", "The path does not end with /.")
 		case seen[key]:
 			return invalid(f+".path", "Two rules have the same domain and the same path.")
 		case !groups[r.Group]:
 			return invalid(f+".group", "The rule names a group that does not exist.")
-		case r.Preset != PresetHTTP && r.Preset != PresetWebSocket:
+		case !presets[r.Preset]:
 			return invalid(f+".preset", "This preset is not available.")
+		case r.Host != "" && !validHost(r.Host):
+			return invalid(f+".host", "The name given to the backend is a host name.")
 		}
 		seen[key] = true
-		if err := r.Rewrite.validate(f + ".rewrite"); err != nil {
+		if err := r.Rewrite.validate(f+".rewrite", r.Path); err != nil {
+			return err
+		}
+		if r.Preset == PresetGRPC && r.Rewrite.Mode != RewriteKeep {
+			return invalid(f+".rewrite.mode", "A gRPC rule keeps the path of the visitor.")
+		}
+		if err := validateHeaders(f+".headers", r.Headers); err != nil {
 			return err
 		}
 	}
 	if !seen[[2]string{"", "/"}] {
 		return invalid("rules", "The default rule, on the path / for all the domains, cannot be removed.")
+	}
+	return nil
+}
+
+// presets : préréglages d'une règle.
+var presets = map[string]bool{PresetHTTP: true, PresetWebSocket: true, PresetSSE: true, PresetGRPC: true}
+
+// validHost : nom d'hôte en minuscules.
+func validHost(h string) bool { return len(h) <= 253 && hostRe.MatchString(h) }
+
+// validDomain : domaine d'une règle. Comme tout domaine d'un site, il porte un point : un nom
+// d'une seule étiquette n'est jamais servi, et « default », « include », « hostnames » ou
+// « volatile » sont des mots réservés de la table « map » où le rendu écrit les domaines.
+func validDomain(d string) bool { return validHost(d) && strings.Contains(d, ".") }
+
+// MsgDomainNotServed : règle d'un domaine que le site ne sert pas (ou plus).
+const MsgDomainNotServed = "This domain is not served by the site. Choose one of its domains, or remove the rule."
+
+// CheckDomains : chaque règle propre à un domaine nomme un des domaines servis par le site
+// (§8.3). Contrôle à part de Validate : un domaine retiré du site laisse une règle sans effet,
+// et le document enregistré doit rester lisible et rendu.
+func (c *Config) CheckDomains(served []string) error {
+	ok := map[string]bool{}
+	for _, d := range served {
+		ok[d] = true
+	}
+	for i, r := range c.Rules {
+		if r.Domain != "" && !ok[r.Domain] {
+			return invalid("rules["+strconv.Itoa(i)+"].domain", MsgDomainNotServed)
+		}
+	}
+	return nil
+}
+
+// validateHeaders contrôle les lignes d'en-têtes d'une règle.
+func validateHeaders(f string, headers []Header) error {
+	if len(headers) > MaxHeaders {
+		return invalid(f, "A rule has at most %d header lines.", MaxHeaders)
+	}
+	seen := map[[2]string]bool{}
+	for i, h := range headers {
+		hf := f + "[" + strconv.Itoa(i) + "]"
+		lower := strings.ToLower(h.Name)
+		key := [2]string{h.Action, lower}
+		switch {
+		case h.Action != HeaderSend && h.Action != HeaderRemove && h.Action != HeaderAdd:
+			return invalid(hf+".action", "This header action is not available.")
+		case !headerNameRe.MatchString(h.Name):
+			return invalid(hf+".name", "The name of a header takes 1 to 64 letters, digits and dashes.")
+		case managedHeaders[lower] || strings.HasPrefix(lower, managedHeaderPrefix):
+			return invalid(hf+".name", "This header is managed by W3Panel.")
+		case seen[key]:
+			return invalid(hf+".name", "Two header lines do the same thing to the same header.")
+		case h.Action == HeaderRemove && h.Value != "":
+			return invalid(hf+".value", "A header removed from the response has no value.")
+		case h.Action != HeaderRemove && !validHeaderValue(h.Value):
+			return invalid(hf+".value", "The value of a header takes 1 to %d printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.", MaxHeaderValue)
+		}
+		seen[key] = true
 	}
 	return nil
 }
@@ -238,15 +373,22 @@ func (b Backend) validate(f, scheme string, checkTarget func(string) string) err
 	return nil
 }
 
-func (w Rewrite) validate(f string) error {
+// validate contrôle la réécriture d'une règle du chemin path.
+func (w Rewrite) validate(f, path string) error {
 	switch w.Mode {
-	case RewriteKeep:
+	case RewriteKeep, RewriteStrip:
 		if w.To != "" {
-			return invalid(f+".to", "A rule that keeps the path has no replacement.")
+			return invalid(f+".to", "Only a rule that replaces the path has a replacement.")
+		}
+		if w.Mode == RewriteStrip && path == "/" {
+			return invalid(f+".mode", "The path / has no prefix to remove.")
 		}
 	case RewriteReplace:
-		if !pathRe.MatchString(w.To) || strings.Contains(w.To, "//") || strings.Contains(w.To, "..") {
+		if !validPath(w.To) {
 			return invalid(f+".to", "The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.")
+		}
+		if path != "/" && strings.HasSuffix(w.To, "/") {
+			return invalid(f+".to", "The replacement path does not end with /. To send only the rest of the path, remove the prefix instead.")
 		}
 	default:
 		return invalid(f+".mode", "This way of rewriting the path is not available.")
@@ -289,6 +431,80 @@ func (c *Config) DefaultRule() *Rule {
 		}
 	}
 	return nil
+}
+
+// covers : une règle du chemin rule vaut pour le chemin path (préfixe par segments).
+func covers(rule, path string) bool {
+	return rule == "/" || path == rule || strings.HasPrefix(path, rule+"/")
+}
+
+// Match : indice de la règle qui sert une requête du domaine domain pour le chemin path, -1 sans
+// règle (document non contrôlé). Une règle propre au domaine passe avant les règles de tous les
+// domaines ; entre règles de même sorte, celle au chemin le plus long l'emporte. C'est la règle
+// que le rendu écrit dans le vhost (TestRenderFollowsMatch).
+func (c *Config) Match(domain, path string) int {
+	best := func(d string) int {
+		at := -1
+		for i, r := range c.Rules {
+			if r.Domain == d && covers(r.Path, path) && (at < 0 || len(r.Path) > len(c.Rules[at].Path)) {
+				at = i
+			}
+		}
+		return at
+	}
+	if domain != "" {
+		if at := best(domain); at >= 0 {
+			return at
+		}
+	}
+	return best("")
+}
+
+// Rule : indice de la règle de ce domaine et de ce chemin, -1 si elle n'existe pas.
+func (c *Config) Rule(domain, path string) int {
+	for i, r := range c.Rules {
+		if r.Domain == domain && r.Path == path {
+			return i
+		}
+	}
+	return -1
+}
+
+// Sort range les règles : celles de tous les domaines d'abord, puis domaine par domaine ; pour
+// un domaine, par chemin. La règle par défaut est donc la première. L'ordre ne change rien à ce
+// qui est servi (Match) : il rend le document et le vhost stables d'un enregistrement à l'autre.
+func (c *Config) Sort() {
+	sort.SliceStable(c.Rules, func(i, j int) bool {
+		a, b := c.Rules[i], c.Rules[j]
+		if a.Domain != b.Domain {
+			return a.Domain < b.Domain
+		}
+		return a.Path < b.Path
+	})
+}
+
+// Clone : copie du document, que l'on peut modifier sans toucher à l'original.
+func (c *Config) Clone() *Config {
+	out := &Config{Version: c.Version, Groups: make([]Group, len(c.Groups)), Rules: make([]Rule, len(c.Rules))}
+	for i, g := range c.Groups {
+		g.Backends = append([]Backend(nil), g.Backends...)
+		out.Groups[i] = g
+	}
+	for i, r := range c.Rules {
+		r.Headers = append([]Header(nil), r.Headers...)
+		out.Rules[i] = r
+	}
+	return out
+}
+
+// NextGroupID : premier identifiant de groupe libre (vide quand MaxGroups est atteint).
+func (c *Config) NextGroupID() string {
+	for n := 1; n <= MaxGroups; n++ {
+		if id := "g" + strconv.Itoa(n); c.Group(id) == nil {
+			return id
+		}
+	}
+	return ""
 }
 
 // SimpleURL : adresse d'un reverse proxy simple qui sert comme la règle par défaut : premier

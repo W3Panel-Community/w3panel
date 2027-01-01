@@ -58,6 +58,10 @@ type ProxySite struct {
 	URL string
 	// Held : le vhost du site est tenu par ce module.
 	Held bool
+	// Names : noms servis par le vhost du site, le domaine principal en premier, puis les
+	// domaines associés servis directement. Les noms redirigés (forme www, domaines associés en
+	// redirection) n'y sont pas : leurs requêtes n'arrivent jamais au proxy.
+	Names []string
 }
 
 // ProxyChange : nouveau vhost d'un site, demandé par le module.

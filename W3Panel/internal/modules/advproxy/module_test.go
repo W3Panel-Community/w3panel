@@ -38,7 +38,8 @@ import (
 	"w3panel/resources"
 )
 
-// Banc du lot P0 (G-480) : le module dans le vrai panneau, avec les vraies opérations du cœur
+// Banc du module (lot P0, G-480 ; les formulaires du lot P1 sont dans routing_test.go) : le module
+// dans le vrai panneau, avec les vraies opérations du cœur
 // (internal/siteproxy, siteops.ApplyVhost). Seules les commandes du système sont simulées.
 
 // runner : exécuteur du banc. Les commandes sont enregistrées (system.Fake) ; les écritures et les
@@ -467,7 +468,7 @@ func TestTakeFromModulesPage(t *testing.T) {
 	}
 	// Modèle : bloc de redirection www gardé, puis la ligne du module, puis son rendu.
 	redirect := vhost.RenderNames(resources.RedirectVhost, b.vhostSite(www))
-	tpl, err := Render(mustLoad(t, b, www).Config)
+	tpl, err := Render(mustLoad(t, b, www).Config, www)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -635,8 +636,10 @@ func TestClientOnlyReads(t *testing.T) {
 			if got := strings.Contains(body, "data-advproxy-read-only"); got != (who == "client") {
 				t.Errorf("%s, onglet %s : mention de lecture seule %v", who, tab, got)
 			}
-			if regexp.MustCompile(`<form[^>]*action="[^"]*/` + Name).MatchString(body) {
-				t.Errorf("%s, onglet %s : formulaire dans un onglet du lot P0", who, tab)
+			// Formulaires (lot P1) : dans Routing et Load Balancing, jamais pour un Client, et
+			// pas encore dans Cache.
+			if got, want := regexp.MustCompile(`<form[^>]*action="[^"]*/`+Name).MatchString(body), who != "client" && tab != "cache"; got != want {
+				t.Errorf("%s, onglet %s : formulaire présent = %v", who, tab, got)
 			}
 		}
 		// Le premier onglet est celui de /site/<domaine>/advproxy, et les trois sont dans le menu du site.
@@ -654,7 +657,7 @@ func TestClientOnlyReads(t *testing.T) {
 		t.Errorf("/site/<domaine>/advproxy : %d %s", code, loc)
 	}
 	// Ce qui est en service : la règle par défaut, son préréglage, le backend du groupe, le cache coupé.
-	if _, body := b.get(client, base+Name+"/routing"); !strings.Contains(body, `data-advproxy-rule="/"`) || !strings.Contains(body, "WebSocket") || !strings.Contains(body, "3600") {
+	if _, body := b.get(client, base+Name+"/routing"); !strings.Contains(body, `data-advproxy-rule="|/"`) || !strings.Contains(body, "WebSocket") || !strings.Contains(body, "3600") {
 		t.Error("l'onglet Routing ne montre pas la règle en service")
 	}
 	if _, body := b.get(client, base+Name+"/balancing"); !strings.Contains(body, "data-advproxy-group") || !strings.Contains(body, "192.0.2.20:3000") {

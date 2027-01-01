@@ -16,7 +16,8 @@ import (
 type Attempt struct {
 	// Backend : « adresse:port » ; vide quand aucun backend n'a été joint.
 	Backend string
-	// Status : code rendu par le backend ; 0 sans réponse (connexion refusée, délai dépassé).
+	// Status : code du backend, tel que nginx l'écrit : celui de sa réponse, ou 502 (connexion
+	// refusée ou coupée) et 504 (délai dépassé) quand il n'a pas répondu ; 0 si nginx n'a rien écrit.
 	Status int
 	// Duration : temps de réponse ; négatif s'il manque.
 	Duration time.Duration

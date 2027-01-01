@@ -18,6 +18,7 @@ import (
 	"w3panel/internal/module"
 	"w3panel/internal/site"
 	"w3panel/internal/sitecreate"
+	"w3panel/internal/sitedomain"
 	"w3panel/internal/sitelogs"
 	"w3panel/internal/siteops"
 	"w3panel/internal/store"
@@ -72,7 +73,17 @@ func (s *Service) Site(ctx context.Context, siteID int64) (module.ProxySite, err
 	if err != nil {
 		return module.ProxySite{}, err
 	}
-	return module.ProxySite{ID: st.ID, Domain: st.DomainName, User: st.User, URL: st.ReverseProxyURL, Held: owner == s.Module}, nil
+	aliases, err := sitedomain.Aliases(ctx, s.Ops.DB, st.ID)
+	if err != nil {
+		return module.ProxySite{}, err
+	}
+	names := []string{st.DomainName}
+	for _, a := range aliases {
+		if !a.Redirect {
+			names = append(names, a.Name)
+		}
+	}
+	return module.ProxySite{ID: st.ID, Domain: st.DomainName, User: st.User, URL: st.ReverseProxyURL, Held: owner == s.Module, Names: names}, nil
 }
 
 // CheckTarget : règle des adresses d'un reverse proxy simple.
