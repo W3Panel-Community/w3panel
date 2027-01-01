@@ -65,24 +65,30 @@ const (
 
 // Error : refus ou échec à montrer à l'utilisateur. Message : en anglais, clé du catalogue de
 // traductions ; Detail : texte technique ajouté tel quel (message de nginx, champ en cause), sans
-// secret.
-type Error struct{ Code, Message, Detail string }
+// secret. Field : valeur en cause dans le document (« groups[0].backends[0].host »), pour qui envoie
+// un document entier (API, wpanelctl, MCP) ; le panneau, qui envoie des formulaires, ne la montre
+// pas (Plain).
+type Error struct{ Code, Message, Detail, Field string }
 
-func (e *Error) Error() string {
-	if e.Detail != "" {
-		return e.Message + " " + e.Detail
+func (e *Error) Error() string { return e.Text(nil) }
+
+// Text : message traduit par tr (nil : en anglais), suivi du détail et du champ en cause.
+func (e *Error) Text(tr func(string) string) string {
+	msg := e.Plain(tr)
+	if e.Field != "" {
+		msg += " (" + e.Field + ")"
 	}
-	return e.Message
+	return msg
 }
 
-// Text : message traduit par tr (nil : en anglais), suivi du détail.
-func (e *Error) Text(tr func(string) string) string {
+// Plain : comme Text, sans le champ en cause.
+func (e *Error) Plain(tr func(string) string) string {
 	msg := e.Message
 	if tr != nil {
 		msg = tr(msg)
 	}
 	if e.Detail != "" {
-		return msg + " " + e.Detail
+		msg += " " + e.Detail
 	}
 	return msg
 }
@@ -92,7 +98,11 @@ func (e *Error) Text(tr func(string) string) string {
 func Refused(err error) error {
 	var inv *Invalid
 	if errors.As(err, &inv) {
-		return &Error{Code: CodeInvalid, Message: inv.Message, Detail: "(" + inv.Field + ")"}
+		out := &Error{Code: CodeInvalid, Message: inv.Message, Field: inv.Field}
+		if inv.Value != "" {
+			out.Detail = "(" + inv.Value + ")"
+		}
+		return out
 	}
 	return err
 }

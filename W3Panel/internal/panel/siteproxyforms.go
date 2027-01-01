@@ -32,6 +32,8 @@ const (
 	msgProxyBackendsFull      = "A group has at most 20 backends."
 	msgProxyWeightNotNumber   = "The weight of a backend is between 1 and 100."
 	msgProxyMaxConnsNotNumber = "The connection limit is between 1 and 100000, or empty for no limit."
+	// msgProxyBackendByName : second backend d'un groupe dont le premier est donné par un nom.
+	msgProxyBackendByName = "The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first."
 )
 
 // --- Règles -------------------------------------------------------------------------------
@@ -64,6 +66,11 @@ func proxyRuleFormOf(r *proxyconf.Rule) *proxyRuleForm {
 		}
 	}
 	return f
+}
+
+// proxyNewRuleForm : formulaire d'une règle à ajouter.
+func proxyNewRuleForm(c *proxyconf.Config) *proxyRuleForm {
+	return &proxyRuleForm{Group: c.Groups[0].ID, Preset: proxyconf.PresetHTTP, RewriteMode: proxyconf.RewriteKeep}
 }
 
 // proxyReadRuleForm lit le formulaire envoyé, sans rien juger : espaces retirés autour des valeurs.
@@ -185,6 +192,11 @@ func proxyGroupFormOf(g *proxyconf.Group) *proxyGroupForm {
 	return &proxyGroupForm{ID: g.ID, Name: g.Name, Scheme: g.Scheme, Method: g.Method}
 }
 
+// proxyNewGroupForm : formulaire d'un groupe à ajouter.
+func proxyNewGroupForm() *proxyGroupForm {
+	return &proxyGroupForm{Scheme: proxyconf.SchemeHTTP, Method: proxyconf.MethodRoundRobin}
+}
+
 func proxyReadGroupForm(r *http.Request) *proxyGroupForm {
 	v := func(name string) string { return strings.TrimSpace(r.PostFormValue(name)) }
 	return &proxyGroupForm{ID: r.PostFormValue("id"), Name: v("name"), Scheme: v("scheme"), Method: v("method"), Host: v("host"), Port: v("port")}
@@ -288,6 +300,11 @@ func proxyBackendFormOf(g *proxyconf.Group, b *proxyconf.Backend) *proxyBackendF
 	return f
 }
 
+// proxyNewBackendForm : formulaire d'un backend à ajouter à un groupe.
+func proxyNewBackendForm(group string) *proxyBackendForm {
+	return &proxyBackendForm{Group: group, Weight: "1", Role: proxyconf.RoleActive}
+}
+
 func proxyReadBackendForm(r *http.Request) *proxyBackendForm {
 	v := func(name string) string { return strings.TrimSpace(r.PostFormValue(name)) }
 	return &proxyBackendForm{Group: r.PostFormValue("group"), Key: r.PostFormValue("key"), Host: v("host"), Port: v("port"), Weight: v("weight"), Role: v("role"), MaxConns: v("max_conns")}
@@ -348,6 +365,12 @@ func (p *Panel) proxySaveBackend(w http.ResponseWriter, r *http.Request) {
 	if f.Key == "" {
 		if len(g.Backends) >= proxyconf.MaxBackends {
 			p.proxyRefused(w, r, s, d, "balancing", proxyInvalidForm(msgProxyBackendsFull))
+			return
+		}
+		if proxyHeldByName(g) {
+			// Sans ce refus, Config.Validate demanderait « une adresse IP » à qui vient d'en donner une :
+			// c'est l'autre backend qui est en cause (G-494).
+			p.proxyRefused(w, r, s, d, "balancing", &proxyconf.Error{Code: proxyconf.CodeInvalid, Message: msgProxyBackendByName, Detail: "(" + g.Backends[0].Address() + ")"})
 			return
 		}
 		g.Backends = append(g.Backends, b)

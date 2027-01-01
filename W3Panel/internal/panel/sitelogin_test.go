@@ -93,11 +93,21 @@ func TestNewSiteFormsHaveLoginFields(t *testing.T) {
 			if got := strings.Contains(body, `name="`+prefix+`[ftpPassword]"`); got != (ftp && kind != "reverse-proxy") {
 				t.Errorf("%s, %s : champ du mot de passe FTP %v", step, kind, got)
 			}
-			if got := strings.Contains(body, "data-site-login-ssh-closed"); got != closed {
+			// Reverse proxy (G-494) : ses champs sont repliés ; sans aucun champ, la partie repliée part, et
+			// la mention de SSH/SFTP fermé avec elle. Il n'a pas de fichiers : son aide n'en parle pas.
+			proxy := kind == "reverse-proxy"
+			if got := strings.Contains(body, "data-proxy-login>"); got != (proxy && (keys || password)) {
+				t.Errorf("%s, %s : champs repliés %v", step, kind, got)
+			}
+			if got := strings.Contains(body, "data-site-login-ssh-closed"); got != (closed && !proxy) {
 				t.Errorf("%s, %s : mention de SSH/SFTP fermé %v", step, kind, got)
 			}
 			// L'ancienne aide annonçait un compte sans connexion et des comptes SSH, SFTP, FTP.
-			if strings.Contains(body, "no SSH login") || !strings.Contains(body, "the only account that connects to the site over SSH or SFTP") {
+			help := "the only account that connects to the site over SSH or SFTP"
+			if proxy {
+				help = "The site and its logs belong to it."
+			}
+			if strings.Contains(body, "no SSH login") || !strings.Contains(body, help) {
 				t.Errorf("%s, %s : aide du compte du site", step, kind)
 			}
 		}

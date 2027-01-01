@@ -54,12 +54,18 @@ const (
 func (p *Panel) registerSiteProxyCache(mux *http.ServeMux, prefix string) {
 	mux.HandleFunc("GET "+prefix+"/cache", func(w http.ResponseWriter, r *http.Request) {
 		p.proxyTab(w, r, "cache", func(d *proxyPage) {
-			// « ?rule=<chemin> » ouvre une règle de cache.
-			if path := r.URL.Query().Get("rule"); path != "" && d.canEdit {
-				k := d.config.CacheSettings()
+			// « ?rule=<chemin> » ouvre une règle de cache ; « ?add=rule » prépare un ajout.
+			if !d.canEdit {
+				return
+			}
+			q := r.URL.Query()
+			k := d.config.CacheSettings()
+			if path := q.Get("rule"); path != "" {
 				if i := proxyCacheRuleByPath(k, path); i >= 0 {
 					d.cacheRule = proxyCacheRuleFormOf(&k.Rules[i])
 				}
+			} else if q.Get("add") != "" && len(k.Rules) < proxyconf.MaxCacheRules {
+				d.cacheRule = proxyNewCacheRuleForm()
 			}
 		})
 	})
@@ -87,6 +93,9 @@ func (p *Panel) proxyObserveCache(r *http.Request, d *proxyPage) {
 
 // --- Interrupteur -------------------------------------------------------------------------
 
+// proxyToggleCache active ou coupe le cache. Un cache qui n'a pas encore de règle s'active avec la
+// première (champ « path ») et, au besoin, des chemins exclus : activé seul, il ne garderait rien
+// (G-494).
 func (p *Panel) proxyToggleCache(w http.ResponseWriter, r *http.Request) {
 	s, d, ok := p.proxyPosted(w, r, "cache")
 	if !ok {
@@ -97,10 +106,24 @@ func (p *Panel) proxyToggleCache(w http.ResponseWriter, r *http.Request) {
 	k.Enabled = r.PostFormValue("enabled") == "1"
 	next.Cache = k
 	done := msgProxyCacheDisabled
+	audit := map[string]any{"enabled": k.Enabled}
 	if k.Enabled {
 		done = msgProxyCacheEnabled
+		if r.PostForm.Has("path") {
+			f := proxyReadCacheRuleForm(r)
+			d.cacheRule, d.cacheExclude = f, r.PostFormValue("exclude")
+			for _, path := range proxyWords(d.cacheExclude) {
+				k.Exclude = append(k.Exclude, proxyTrimSlashes(path))
+			}
+			rule := f.rule()
+			if err := proxyAddCacheRule(k, rule); err != nil {
+				p.proxyRefused(w, r, s, d, "cache", err)
+				return
+			}
+			audit["path"], audit["duration"], audit["force"], audit["exclude"] = rule.Path, rule.Duration, rule.Force, len(k.Exclude)
+		}
 	}
-	p.proxyApply(w, r, s, d, "cache", next, done, EventSiteProxyCache, map[string]any{"enabled": k.Enabled})
+	p.proxyApply(w, r, s, d, "cache", next, done, EventSiteProxyCache, audit)
 }
 
 // --- Règles de cache ----------------------------------------------------------------------
@@ -125,32 +148,66 @@ func proxyCacheRuleFormOf(r *proxyconf.CacheRule) *proxyCacheRuleForm {
 	return &proxyCacheRuleForm{Key: r.Path, Path: r.Path, Duration: strconv.Itoa(r.Duration), Force: r.Force}
 }
 
+// proxyNewCacheRuleForm : formulaire d'une règle de cache à ajouter.
+func proxyNewCacheRuleForm() *proxyCacheRuleForm {
+	return &proxyCacheRuleForm{Duration: strconv.Itoa(proxyconf.DefaultCacheDuration)}
+}
+
+func proxyReadCacheRuleForm(r *http.Request) *proxyCacheRuleForm {
+	return &proxyCacheRuleForm{Key: r.PostFormValue("key"), Path: strings.TrimSpace(r.PostFormValue("path")), Duration: r.PostFormValue("duration"), Force: r.PostFormValue("force") == "1"}
+}
+
+// rule : règle du formulaire. Une durée qui n'est pas un nombre vaut 0 : hors de la liste, refusée
+// par Config.Validate.
+func (f *proxyCacheRuleForm) rule() proxyconf.CacheRule {
+	duration, _ := strconv.Atoi(f.Duration)
+	return proxyconf.CacheRule{Path: proxyTrimSlashes(f.Path), Duration: duration, Force: f.Force}
+}
+
+// proxyCacheRuleExcluded : refus d'une règle dont le chemin est sous un chemin exclu : elle ne
+// garderait rien.
+func proxyCacheRuleExcluded(k *proxyconf.Cache, rule proxyconf.CacheRule) error {
+	for _, ex := range k.Exclude {
+		if proxyconf.ValidPath(ex) && proxyconf.ValidPath(rule.Path) && proxyconf.Covers(ex, rule.Path) {
+			return proxyInvalidForm(proxyconf.MsgCacheRuleExcluded)
+		}
+	}
+	return nil
+}
+
+// proxyAddCacheRule ajoute une règle aux réglages.
+func proxyAddCacheRule(k *proxyconf.Cache, rule proxyconf.CacheRule) error {
+	if err := proxyCacheRuleExcluded(k, rule); err != nil {
+		return err
+	}
+	if len(k.Rules) >= proxyconf.MaxCacheRules {
+		return proxyInvalidForm(msgProxyCacheRulesFull)
+	}
+	k.Rules = append(k.Rules, rule)
+	return nil
+}
+
 func (p *Panel) proxySaveCacheRule(w http.ResponseWriter, r *http.Request) {
 	s, d, ok := p.proxyPosted(w, r, "cache")
 	if !ok {
 		return
 	}
-	f := &proxyCacheRuleForm{Key: r.PostFormValue("key"), Path: strings.TrimSpace(r.PostFormValue("path")), Duration: r.PostFormValue("duration"), Force: r.PostFormValue("force") == "1"}
+	f := proxyReadCacheRuleForm(r)
 	d.cacheRule = f
 	next := d.config.Clone()
 	k := next.CacheSettings()
 	next.Cache = k
-	// Une durée qui n'est pas un nombre vaut 0 : hors de la liste, refusée par Config.Validate.
-	duration, _ := strconv.Atoi(f.Duration)
-	rule := proxyconf.CacheRule{Path: proxyTrimSlashes(f.Path), Duration: duration, Force: f.Force}
-	for _, ex := range k.Exclude {
-		if proxyconf.ValidPath(rule.Path) && proxyconf.Covers(ex, rule.Path) {
-			p.proxyRefused(w, r, s, d, "cache", proxyInvalidForm(proxyconf.MsgCacheRuleExcluded))
-			return
-		}
-	}
+	rule := f.rule()
 	if f.Key == "" {
-		if len(k.Rules) >= proxyconf.MaxCacheRules {
-			p.proxyRefused(w, r, s, d, "cache", proxyInvalidForm(msgProxyCacheRulesFull))
+		if err := proxyAddCacheRule(k, rule); err != nil {
+			p.proxyRefused(w, r, s, d, "cache", err)
 			return
 		}
-		k.Rules = append(k.Rules, rule)
 	} else {
+		if err := proxyCacheRuleExcluded(k, rule); err != nil {
+			p.proxyRefused(w, r, s, d, "cache", err)
+			return
+		}
 		i := proxyCacheRuleByPath(k, f.Key)
 		if i < 0 {
 			d.cacheRule = nil
@@ -231,8 +288,9 @@ type proxyCacheSettingsForm struct {
 	Stale         bool
 }
 
-// proxyCookieList : noms saisis, un par ligne (virgules et espaces acceptés), sans doublon exact.
-func proxyCookieList(raw string) []string {
+// proxyWords : valeurs saisies, une par ligne (virgules et espaces acceptés), sans doublon exact :
+// noms de cookies, chemins exclus.
+func proxyWords(raw string) []string {
 	out := []string{}
 	seen := map[string]bool{}
 	for _, n := range strings.FieldsFunc(raw, func(r rune) bool { return r == '\n' || r == '\r' || r == ',' || r == ' ' || r == '\t' }) {
@@ -254,7 +312,7 @@ func (p *Panel) proxySaveCacheSettings(w http.ResponseWriter, r *http.Request) {
 	next := d.config.Clone()
 	k := next.CacheSettings()
 	next.Cache = k
-	k.Cookies, k.Stale, k.SizeMiB = proxyCookieList(f.Cookies), f.Stale, 0
+	k.Cookies, k.Stale, k.SizeMiB = proxyWords(f.Cookies), f.Stale, 0
 	if f.Size != "" {
 		n, err := strconv.Atoi(f.Size)
 		if err != nil || n < proxyconf.MinCacheMiB || n > proxyconf.MaxCacheMiB {
@@ -316,8 +374,8 @@ func proxyCacheView(tr func(string) string, s *site.Site, d *proxyPage, data map
 	k := d.config.CacheSettings()
 	base := proxyTabURL(s.DomainName, "cache")
 	// Règle sans effet : tout ce qu'elle désigne est servi par une règle de routage qui ne se
-	// garde pas (un site converti a sa règle par défaut en préréglage WebSocket). Dit aussi cache
-	// coupé, pour que l'activation ne surprenne pas : la question est posée au document activé.
+	// garde pas (flux SSE, appels gRPC). Dit aussi cache coupé, pour que l'activation ne surprenne
+	// pas : la question est posée au document activé.
 	probe := d.config.Clone()
 	pk := probe.CacheSettings()
 	pk.Enabled = true
@@ -336,10 +394,10 @@ func proxyCacheView(tr func(string) string, s *site.Site, d *proxyPage, data map
 	for _, ex := range k.Exclude {
 		exclude = append(exclude, ex)
 	}
-	// Règles de routage que le cache ne traite jamais : connexions et flux.
+	// Règles de routage que le cache ne traite jamais : flux.
 	var streams []string
 	for i := range d.config.Rules {
-		if ru := &d.config.Rules[i]; ru.Preset != proxyconf.PresetHTTP {
+		if ru := &d.config.Rules[i]; !proxyconf.Cacheable(ru.Preset) {
 			streams = append(streams, proxyconf.RuleName(ru)+" ("+tr(proxyPresetLabels[ru.Preset])+")")
 		}
 	}
@@ -360,8 +418,10 @@ func proxyCacheView(tr func(string) string, s *site.Site, d *proxyPage, data map
 		shares = append(shares, map[string]any{"state": sh.State, "count": strconv.Itoa(sh.Count), "percent": strconv.Itoa(sh.Percent),
 			"badge": proxyCacheStateBadges[sh.State], "hint": tr(proxyCacheStateHints[sh.State])})
 	}
-	data["cacheUrl"] = base
-	data["cache"] = map[string]any{"enabled": k.Enabled, "rules": rules, "hasRules": len(k.Rules) > 0, "rulesFull": len(k.Rules) >= proxyconf.MaxCacheRules, "hasInactive": inactive,
+	data["cacheUrl"], data["addCacheRuleUrl"] = base, base+"?add=rule#cache-rule-form"
+	// setup : cache coupé qui n'a pas encore de règle. L'onglet ne montre que le formulaire qui l'active
+	// avec sa première règle ; purge, état et exclusions viennent avec elle.
+	data["cache"] = map[string]any{"enabled": k.Enabled, "setup": !k.Enabled && len(k.Rules) == 0, "rules": rules, "hasRules": len(k.Rules) > 0, "rulesFull": len(k.Rules) >= proxyconf.MaxCacheRules, "hasInactive": inactive,
 		"exclude": exclude, "hasExclude": len(k.Exclude) > 0, "excludeFull": len(k.Exclude) >= proxyconf.MaxCacheExclude, "excludePath": d.cacheExclude,
 		"cookies": settings.Cookies, "stale": settings.Stale, "size": settings.Size, "defaultSize": defaultSize,
 		"minSize": strconv.Itoa(proxyconf.MinCacheMiB), "maxSize": strconv.Itoa(proxyconf.MaxCacheMiB), "maxRules": strconv.Itoa(proxyconf.MaxCacheRules),
@@ -372,11 +432,11 @@ func proxyCacheView(tr func(string) string, s *site.Site, d *proxyPage, data map
 
 	rf := d.cacheRule
 	if rf == nil {
-		rf = &proxyCacheRuleForm{Duration: strconv.Itoa(proxyconf.DefaultCacheDuration)}
+		rf = proxyNewCacheRuleForm()
 	}
 	durations := []any{}
 	for _, d := range proxyconf.CacheDurationOrder {
 		durations = append(durations, map[string]any{"value": strconv.Itoa(d), "label": tr(proxyCacheDurationLabels[d]), "selected": strconv.Itoa(d) == rf.Duration})
 	}
-	data["cacheRuleForm"] = map[string]any{"key": rf.Key, "editing": rf.Key != "", "path": rf.Path, "durations": durations, "force": rf.Force, "advanced": rf.Force}
+	data["cacheRuleForm"] = map[string]any{"open": d.cacheRule != nil, "key": rf.Key, "editing": rf.Key != "", "path": rf.Path, "durations": durations, "force": rf.Force, "advanced": rf.Force}
 }

@@ -284,7 +284,7 @@ func TestRenderCacheFollowsCacheRuleFor(t *testing.T) {
 					t.Errorf("%s, %s%s : règle %d dans le vhost, %d attendue", name, host, path, rule, want)
 				}
 				want, forced := "", false
-				if k := c.CacheRuleFor(path); k >= 0 && c.Rules[rule].Preset == PresetHTTP {
+				if k := c.CacheRuleFor(path); k >= 0 && Cacheable(c.Rules[rule].Preset) {
 					want, forced = cacheDurations[c.Cache.Rules[k].Duration], c.Cache.Rules[k].Force
 				}
 				if got := loc.cached(); got != want {
@@ -377,7 +377,7 @@ func TestRenderCacheShape(t *testing.T) {
 					t.Errorf("%s, règle %q : en-tête %s écrit %d fois\n%s", name, l.rule, h, n, body)
 				}
 			}
-			for _, forbidden := range []string{"proxy_buffering off", "grpc_pass", "3600s"} {
+			for _, forbidden := range []string{"proxy_buffering off", "grpc_pass"} {
 				if strings.Contains(body, forbidden) {
 					t.Errorf("%s, règle %q : %q dans une location qui garde des réponses", name, l.rule, forbidden)
 				}
@@ -402,8 +402,33 @@ func TestRenderCacheShape(t *testing.T) {
 	}
 }
 
+// G-494 : le cache vaut pour HTTP et WebSocket, jamais pour un flux SSE ni un appel gRPC.
+func TestCacheablePresets(t *testing.T) {
+	want := map[string]bool{PresetHTTP: true, PresetWebSocket: true, PresetSSE: false, PresetGRPC: false}
+	for p := range presets {
+		if w, known := want[p]; !known || Cacheable(p) != w {
+			t.Errorf("préréglage %s : gardé = %v", p, Cacheable(p))
+		}
+	}
+	// Une règle WebSocket gardée laisse passer les connexions : les en-têtes de la connexion et son
+	// délai restent, et une demande de WebSocket ne lit ni n'écrit le cache.
+	c := cached(&Cache{Enabled: true, Rules: []CacheRule{{Path: "/", Duration: 3600}}, Cookies: DefaultSessionCookies, Stale: true})
+	c.Rules[0].Preset = PresetWebSocket
+	text, err := Render(c, vectorSite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{"proxy_set_header Upgrade $http_upgrade;", "proxy_set_header Connection $wpanel_connection;", "proxy_read_timeout 3600s;",
+		"proxy_cache {{proxy_cache_zone}};", "proxy_cache_bypass $wpanel_cache_skip_request $http_upgrade ", "proxy_no_cache $wpanel_cache_skip_request $http_upgrade "} {
+		if !strings.Contains(text, line) {
+			t.Errorf("règle WebSocket gardée : %q absent\n%s", line, text)
+		}
+	}
+}
+
 // Une règle de cache garde quelque chose quand, à un chemin au moins où elle vaut, un domaine est
-// servi par une règle de routage en préréglage HTTP. L'onglet signale les autres « sans effet ».
+// servi par une règle de routage que le cache traite (Cacheable). L'onglet signale les autres
+// « sans effet ».
 func TestCacheRuleKeeps(t *testing.T) {
 	keep := Rewrite{Mode: RewriteKeep}
 	k := func() *Cache {
@@ -419,26 +444,36 @@ func TestCacheRuleKeeps(t *testing.T) {
 		t.Fatalf("règle de cache %s absente", path)
 		return -1
 	}
-	// Tout en HTTP, sauf « /ws » : seule sa règle de cache est sans effet.
-	c := cached(k(), Rule{Path: "/ws", Group: "g1", Preset: PresetWebSocket, Rewrite: keep})
-	for path, want := range map[string]bool{"/": true, "/static": true, "/ws": false} {
-		if got := c.CacheRuleKeeps(at(c, path)); got != want {
-			t.Errorf("tout en HTTP sauf /ws, règle %s : garde = %v", path, got)
+	// Règle par défaut en WebSocket (site à son premier réglage) : tout est gardé (G-494).
+	c := cached(k())
+	c.Rules[0].Preset = PresetWebSocket
+	for _, path := range []string{"/", "/static", "/ws"} {
+		if !c.CacheRuleKeeps(at(c, path)) {
+			t.Errorf("règle par défaut en WebSocket, règle %s : annoncée sans effet", path)
 		}
 	}
-	// Règle par défaut en WebSocket (site converti) : rien n'est gardé, sauf sous une règle HTTP.
-	c = cached(k())
-	c.Rules[0].Preset = PresetWebSocket
-	for path := range map[string]bool{"/": false, "/static": false, "/ws": false} {
-		if c.CacheRuleKeeps(at(c, path)) {
-			t.Errorf("règle par défaut en WebSocket, règle %s : annoncée gardée", path)
+	for _, stream := range []string{PresetSSE, PresetGRPC} {
+		// Tout en HTTP, sauf « /ws » : seule sa règle de cache est sans effet.
+		c = cached(k(), Rule{Path: "/ws", Group: "g1", Preset: stream, Rewrite: keep})
+		for path, want := range map[string]bool{"/": true, "/static": true, "/ws": false} {
+			if got := c.CacheRuleKeeps(at(c, path)); got != want {
+				t.Errorf("tout en HTTP sauf /ws en %s, règle %s : garde = %v", stream, path, got)
+			}
 		}
-	}
-	c = cached(k(), Rule{Path: "/api", Group: "g1", Preset: PresetHTTP, Rewrite: keep}, Rule{Path: "/static/img", Group: "g1", Preset: PresetHTTP, Rewrite: keep})
-	c.Rules[0].Preset = PresetWebSocket
-	for path, want := range map[string]bool{"/": true, "/static": true, "/ws": false} {
-		if got := c.CacheRuleKeeps(at(c, path)); got != want {
-			t.Errorf("règles HTTP sous une règle par défaut en WebSocket, règle %s : garde = %v", path, got)
+		// Règle par défaut en flux : rien n'est gardé, sauf sous une règle HTTP.
+		c = cached(k())
+		c.Rules[0].Preset = stream
+		for _, path := range []string{"/", "/static", "/ws"} {
+			if c.CacheRuleKeeps(at(c, path)) {
+				t.Errorf("règle par défaut en %s, règle %s : annoncée gardée", stream, path)
+			}
+		}
+		c = cached(k(), Rule{Path: "/api", Group: "g1", Preset: PresetHTTP, Rewrite: keep}, Rule{Path: "/static/img", Group: "g1", Preset: PresetHTTP, Rewrite: keep})
+		c.Rules[0].Preset = stream
+		for path, want := range map[string]bool{"/": true, "/static": true, "/ws": false} {
+			if got := c.CacheRuleKeeps(at(c, path)); got != want {
+				t.Errorf("règles HTTP sous une règle par défaut en %s, règle %s : garde = %v", stream, path, got)
+			}
 		}
 	}
 	// Un domaine servi en HTTP suffit : la règle garde ses réponses, pas celles des autres.
@@ -512,7 +547,7 @@ func TestRenderedVariablesAreDeclared(t *testing.T) {
 // Activé sans règle, le cache ne garde rien : le vhost est celui du même document sans cache, et
 // la zone du site est pourtant demandée au cœur (siteproxy.Service), prête pour la première règle.
 func TestRenderCacheWithoutRuleKeepsNothing(t *testing.T) {
-	ws := Rule{Path: "/ws", Group: "g1", Preset: PresetWebSocket, Rewrite: Rewrite{Mode: RewriteKeep}}
+	sse := Rule{Path: "/events", Group: "g1", Preset: PresetSSE, Rewrite: Rewrite{Mode: RewriteKeep}}
 	for _, tc := range []struct {
 		name  string
 		cache *Cache
@@ -520,7 +555,7 @@ func TestRenderCacheWithoutRuleKeepsNothing(t *testing.T) {
 	}{
 		{"activé sans règle", &Cache{Enabled: true, Exclude: []string{"/admin"}, Cookies: DefaultSessionCookies, Stale: true}, nil},
 		{"coupé avec des règles", &Cache{Rules: []CacheRule{{Path: "/", Duration: 60}}, Cookies: DefaultSessionCookies, Stale: true}, nil},
-		{"règle servie par un WebSocket", &Cache{Enabled: true, Rules: []CacheRule{{Path: "/ws", Duration: 60}}, Cookies: DefaultSessionCookies, Stale: true}, []Rule{ws}},
+		{"règle servie par un flux SSE", &Cache{Enabled: true, Rules: []CacheRule{{Path: "/events", Duration: 60}}, Cookies: DefaultSessionCookies, Stale: true}, []Rule{sse}},
 	} {
 		plain, err := Render(cached(nil, tc.rules...), vectorSite)
 		if err != nil {

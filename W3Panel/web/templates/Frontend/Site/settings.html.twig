@@ -203,7 +203,7 @@ define('WP_REDIS_PATH', '{{ redis.socket }}');</pre>
 {{ form_start(reverseProxySettingsForm) }}
 <section class="card form-modern">
   <div class="card-header"><h2 class="card-title">{{ t("Reverse Proxy Settings") }}</h2></div>
-  <div class="card-body">{{ field(reverseProxySettingsForm.reverseProxyUrl) }}</div>
+  <div class="card-body">{{ fieldHelp(reverseProxySettingsForm.reverseProxyUrl, t("Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.")) }}</div>
   <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(reverseProxySettingsForm.submit) }}</div>
 </section>
 {{ form_end(reverseProxySettingsForm) }}
@@ -217,6 +217,10 @@ define('WP_REDIS_PATH', '{{ redis.socket }}');</pre>
     <div><a class="btn btn-secondary" href="{{ proxyBalancingUrl }}">{{ t("Load Balancing") }}</a></div>
   </div>
 </section>
+{% endif %}
+{#- Onglet SSH / FTP caché tant que le compte n'a ni clé ni mot de passe (G-478) : la page reste à portée (G-494). -#}
+{% if site.type == 'reverse-proxy' and 'users' in hiddenSiteTabs(site.domainName, site.type) %}
+<p class="text-sm text-gray-500 dark:text-gray-400" data-proxy-login-link>{{ t("The account of this site has no key and no password: nobody connects to it over SSH, SFTP or FTP.") }} <a class="link" href="{{ path('wpanel_site_users', {'domainName': site.domainName}) }}">{{ t("SSH / FTP") }}</a></p>
 {% endif %}
 
 {#- Actions personnalisées (G-404) : administrateur et gestionnaire de sites seulement. -#}

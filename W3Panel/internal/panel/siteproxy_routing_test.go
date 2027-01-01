@@ -28,8 +28,17 @@ func TestRoutingForms(t *testing.T) {
 	const domain = "www.example.test"
 	admin := b.login("admin")
 
+	// L'onglet s'ouvre sans formulaire : un bouton mène à l'ajout (G-494).
+	const routing = "/site/" + domain + "/reverse-proxy/routing"
+	_, page := b.get(admin, routing)
+	if strings.Contains(page, "data-rproxy-rule-form") || !strings.Contains(page, `href="`+routing+`?add=rule#rule-form" data-rproxy-add-rule`) {
+		t.Error("onglet au départ : formulaire d'ajout ouvert, ou bouton d'ajout absent")
+	}
+	if _, page = b.get(admin, routing+"?edit=%7C/nope"); strings.Contains(page, "data-rproxy-rule-form") {
+		t.Error("règle inconnue : formulaire ouvert")
+	}
 	// Le formulaire propose tous les domaines servis, jamais un domaine redirigé.
-	_, page := b.get(admin, "/site/"+domain+"/reverse-proxy/routing")
+	_, page = b.get(admin, routing+"?add=rule")
 	for want, ok := range map[string]bool{`<option value="www.example.test"`: true, `<option value="api.example.test"`: true, `<option value="old.example.test"`: false,
 		`data-rproxy-rule-form="add"`: true, `<option value="sse"`: true, `<option value="grpc"`: true, `name="header_name_9"`: true, `name="header_name_10"`: false} {
 		if strings.Contains(page, want) != ok {
@@ -265,8 +274,10 @@ func TestRoutingFormRefusals(t *testing.T) {
 	if code, body := b.send(admin, domain, "routing", "", rule("", "/one-too-many", "g1", proxyconf.PresetHTTP)); code != http.StatusUnprocessableEntity || !strings.Contains(body, "between 1 and 20 rules") {
 		t.Errorf("vingt et unième règle : %d", code)
 	}
-	if _, page := b.get(admin, "/site/"+domain+"/reverse-proxy/routing"); !strings.Contains(page, "data-rproxy-rules-full") || strings.Contains(page, `name="path"`) {
-		t.Error("vingt règles : le formulaire d'ajout est encore proposé")
+	for _, q := range []string{"", "?add=rule"} {
+		if _, page := b.get(admin, "/site/"+domain+"/reverse-proxy/routing"+q); !strings.Contains(page, "data-rproxy-rules-full") || strings.Contains(page, `name="path"`) || strings.Contains(page, "data-rproxy-add-rule") {
+			t.Errorf("vingt règles%s : le formulaire d'ajout est encore proposé", q)
+		}
 	}
 	b.unchanged("vingt et unième règle", id, held)
 
@@ -379,8 +390,11 @@ func TestGroupForms(t *testing.T) {
 	}
 
 	_, page := b.get(admin, "/site/"+domain+"/reverse-proxy/balancing")
-	if !strings.Contains(page, `data-rproxy-group="g2"`) || !strings.Contains(page, "backend.example.com:8443") || !strings.Contains(page, `data-rproxy-group-form="add"`) {
-		t.Error("onglet Load Balancing : groupe ou formulaire absent")
+	if !strings.Contains(page, `data-rproxy-group="g2"`) || !strings.Contains(page, "backend.example.com:8443") || strings.Contains(page, "data-rproxy-group-form") {
+		t.Error("onglet Load Balancing : groupe absent, ou formulaire ouvert")
+	}
+	if _, add := b.get(admin, "/site/"+domain+"/reverse-proxy/balancing?add=group"); !strings.Contains(add, `data-rproxy-group-form="add"`) || strings.Contains(add, "data-rproxy-add-group") {
+		t.Error("ajout d'un groupe : formulaire absent")
 	}
 	// Un groupe cité par une règle n'a pas de bouton de retrait, et son retrait est refusé.
 	if g1 := page[strings.Index(page, `data-rproxy-group="g1"`):strings.Index(page, `data-rproxy-group="g2"`)]; strings.Contains(g1, "/balancing/delete") {
@@ -463,8 +477,10 @@ func TestGroupForms(t *testing.T) {
 	if code, body = b.send(admin, domain, "balancing", "", group("Too many", "http", "192.0.2.61", 80)); code != http.StatusUnprocessableEntity || !strings.Contains(body, msgProxyGroupsFull) {
 		t.Errorf("onzième groupe : %d", code)
 	}
-	if _, page = b.get(admin, "/site/"+domain+"/reverse-proxy/balancing"); !strings.Contains(page, "data-rproxy-groups-full") {
-		t.Error("dix groupes : le formulaire d'ajout est encore proposé")
+	for _, q := range []string{"", "?add=group"} {
+		if _, page = b.get(admin, "/site/"+domain+"/reverse-proxy/balancing"+q); !strings.Contains(page, "data-rproxy-groups-full") || strings.Contains(page, "data-rproxy-add-group") || strings.Contains(page, "data-rproxy-group-form") {
+			t.Errorf("dix groupes%s : le formulaire d'ajout est encore proposé", q)
+		}
 	}
 	b.unchanged("onzième groupe", id, held)
 	if ev := b.events(); !strings.Contains(ev, EventSiteProxyGroupDelete+` {"group":"g3","name":"Six","site":"www.example.test"}`) {

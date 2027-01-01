@@ -76,7 +76,16 @@ func TestReverseProxyTabsOfASimpleSite(t *testing.T) {
 			if strings.Contains(page, "data-rproxy-read-only") != client || strings.Contains(page, "data-rproxy-simple") == client {
 				t.Errorf("%s, onglet %s : mention de lecture seule ou de l'état simple", who, tab)
 			}
-			if got := regexp.MustCompile(`<form[^>]*action="[^"]*/reverse-proxy`).MatchString(page); got == client {
+			// Routing et Load Balancing : formulaires fermés, un bouton les ouvre (G-494). Un Client n'a
+			// ni le bouton ni le formulaire, même en écrivant l'adresse lui-même.
+			form := regexp.MustCompile(`<form[^>]*action="[^"]*/reverse-proxy`)
+			if open := map[string]string{"routing": "?add=rule", "balancing": "?add=group"}[tab]; open != "" {
+				if form.MatchString(page) || strings.Contains(page, open) == client {
+					t.Errorf("%s, onglet %s : formulaire ouvert, ou bouton d'ajout", who, tab)
+				}
+				_, page = b.get(c, base+"reverse-proxy/"+tab+open)
+			}
+			if got := form.MatchString(page); got == client {
 				t.Errorf("%s, onglet %s : formulaire présent = %v", who, tab, got)
 			}
 			if !strings.Contains(settings, `href="`+base+"reverse-proxy/"+tab+`"`) {
@@ -175,7 +184,7 @@ func TestManualVhostTabs(t *testing.T) {
 	for _, who := range proxyRoles { // jetons pris tant que les formulaires existent
 		session[who] = b.login(who)
 		if who != "client" {
-			token[who] = b.tokenOf(session[who], base+"routing", "_token")
+			token[who] = b.tokenOf(session[who], base+"cache", "_token")
 		}
 	}
 	b.makeManual(id)
@@ -267,7 +276,7 @@ func TestAddressThatCannotBeConfigured(t *testing.T) {
 	}
 }
 
-// setAddress envoie le champ « Reverse Proxy Url » des Paramètres.
+// setAddress envoie le champ « Application address » des Paramètres.
 func (b *proxyBench) setAddress(c *http.Client, domain, address string) (int, string) {
 	b.t.Helper()
 	page := "/site/" + domain + "/settings"
@@ -371,7 +380,7 @@ func TestVhostTabOfAReverseProxy(t *testing.T) {
 	}
 	admin := sessions["admin"]
 	editor := b.tokenOf(admin, tab, "token")
-	form := b.tokenOf(admin, "/site/"+domain+"/reverse-proxy/routing", "_token")
+	form := b.tokenOf(admin, "/site/"+domain+"/reverse-proxy/cache", "_token")
 
 	// Revenir au vhost simple d'un site simple n'a pas de sens : dit, sans commande.
 	b.run.Reset()
@@ -404,7 +413,7 @@ func TestVhostTabOfAReverseProxy(t *testing.T) {
 	}
 	// Un jeton valable ne suffit pas à un Client.
 	manager := sessions["manager"]
-	token := b.tokenOf(manager, "/site/"+domain+"/reverse-proxy/routing", "_token")
+	token := b.tokenOf(manager, "/site/"+domain+"/reverse-proxy/cache", "_token")
 	b.exec(`UPDATE user SET role = 'ROLE_USER' WHERE user_name = 'manager'`)
 	b.exec(`INSERT INTO user_sites (user_id, site_id) SELECT id, ? FROM user WHERE user_name = 'manager'`, id)
 	if code, loc := b.post(manager, reset, url.Values{"_token": {token}}); code != http.StatusFound || loc != tab {
@@ -446,6 +455,16 @@ func TestCreateAReverseProxy(t *testing.T) {
 			t.Errorf("carte du reverse proxy (%s)", lang)
 		}
 	}
+	// La carte dit les trois usages, et la page porte le même nom qu'elle (G-494).
+	if _, page := b.get(admin, "/site/new"); strings.Count(page, "Reverse proxy, load balancing, cache") != 1 {
+		t.Error("la carte ne dit pas à quoi elle sert")
+	}
+	_, page = b.get(admin, "/site/new/reverse-proxy")
+	for _, want := range []string{"Proxy Management", "data-proxy-intro", "Application address", "data-proxy-login>"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page de création sans %q", want)
+		}
+	}
 	tok := b.tokenOf(admin, "/site/new/reverse-proxy", "site_new_reverse_proxy[_token]")
 	code, loc := b.post(admin, "/site/new/reverse-proxy", url.Values{"site_new_reverse_proxy[domainName]": {"www.example.test"}, "site_new_reverse_proxy[siteUser]": {"exwww01"},
 		"site_new_reverse_proxy[reverseProxyUrl]": {"http://192.0.2.10:8080"}, "site_new_reverse_proxy[_token]": {tok}})
@@ -485,4 +504,38 @@ func TestReverseProxyBreakdownHidesDetails(t *testing.T) {
 	}
 	b.run.refuse = nil
 	b.unchanged("panne", id, simple)
+}
+
+// G-494 : une adresse sans http:// est refusée avec la forme attendue, à la création comme dans les
+// Paramètres ; les clés SSH ne sont dépliées que si elles sont en cause.
+func TestReverseProxyAddressWithoutProtocol(t *testing.T) {
+	b := proxySetup(t)
+	id := b.addProxy("app.example.test", "exapp01", "http://192.0.2.20:3000")
+	admin := b.login("admin")
+	tok := b.tokenOf(admin, "/site/new/reverse-proxy", "site_new_reverse_proxy[_token]")
+	create := func(address, keys string) string {
+		t.Helper()
+		code, page := b.post(admin, "/site/new/reverse-proxy", url.Values{"site_new_reverse_proxy[domainName]": {"www.example.test"}, "site_new_reverse_proxy[siteUser]": {"exwww01"},
+			"site_new_reverse_proxy[reverseProxyUrl]": {address}, "site_new_reverse_proxy[sshKeys]": {keys}, "site_new_reverse_proxy[_token]": {tok}})
+		if code == http.StatusFound {
+			t.Fatalf("création acceptée avec %q", address)
+		}
+		return page
+	}
+	page := create("10.0.0.5:3000", "")
+	if !strings.Contains(page, siteops.MsgProxyAddressForm) || !strings.Contains(page, "data-proxy-login>") {
+		t.Error("création : message ou champs SSH")
+	}
+	if page := create("http://192.0.2.10:8080", "pas une clé"); !strings.Contains(page, "data-proxy-login open>") {
+		t.Error("création : une clé refusée laisse ses champs repliés")
+	}
+	settings := "/site/app.example.test/settings"
+	if _, page := b.get(admin, settings); !strings.Contains(page, "data-proxy-login-link") || !strings.Contains(page, `href="/site/app.example.test/users"`) {
+		t.Error("Paramètres : la page SSH / FTP n'est plus à portée")
+	}
+	held := b.state(id)
+	if _, page := b.setAddress(admin, "app.example.test", "10.0.0.5:3000"); !strings.Contains(page, siteops.MsgProxyAddressForm) {
+		t.Error("Paramètres : message")
+	}
+	b.unchanged("adresse sans protocole", id, held)
 }

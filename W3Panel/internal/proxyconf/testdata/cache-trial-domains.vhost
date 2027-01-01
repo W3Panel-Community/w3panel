@@ -13,7 +13,7 @@ map $host $rproxy_7_2 {
 # Reverse proxy: rule of each domain for the path /ws.
 map $host $rproxy_7_3 {
   default r1c1;
-  api.example.com r4;
+  api.example.com r4c1;
 }
 
 # Reverse proxy: rule of each domain for the path /.
@@ -232,8 +232,8 @@ server {
     proxy_cache_lock on;
   }
 
-  # Rule api.example.com/ws: group g3.
-  location @rproxy_r4 {
+  # Rule api.example.com/ws: group g3, cached 1m.
+  location @rproxy_r4c1 {
     proxy_pass http://127.0.0.1:19103;
     proxy_http_version 1.1;
     proxy_ssl_server_name on;
@@ -244,11 +244,22 @@ server {
     proxy_set_header X-Forwarded-Host $host;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $wpanel_connection;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Cache-Status $upstream_cache_status always;
     proxy_connect_timeout 60s;
     proxy_send_timeout 3600s;
     proxy_read_timeout 3600s;
     proxy_buffer_size 128k;
     proxy_buffers 4 256k;
     proxy_busy_buffers_size 256k;
+    proxy_cache {{proxy_cache_zone}};
+    proxy_cache_key "$scheme$host$request_uri";
+    proxy_cache_valid 200 301 308 1m;
+    proxy_cache_bypass $wpanel_cache_skip_request $http_upgrade $rproxy_7_session;
+    proxy_no_cache $wpanel_cache_skip_request $http_upgrade $rproxy_7_session $wpanel_proxy_cache_bad_status;
+    proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+    proxy_cache_lock on;
   }
 }

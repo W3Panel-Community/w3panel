@@ -31,8 +31,8 @@ const (
 )
 
 // cacheBench : reverse proxy configuré « www.example.test » (compte exwww01), avec un domaine associé servi.
-// Sa règle par défaut passe en préréglage HTTP : celle d'un site converti est en WebSocket, que
-// le cache ne traite jamais (TestCacheOnAConvertedSite).
+// Sa règle par défaut passe en préréglage HTTP ; celle d'un site à son premier réglage est en
+// WebSocket (TestCacheOnANewSite).
 func cacheBench(t *testing.T) (*proxyBench, int64, *http.Client) {
 	t.Helper()
 	b := proxySetup(t)
@@ -102,12 +102,14 @@ func TestCacheForms(t *testing.T) {
 	zone := vhost.CacheZoneName("exwww01")
 	session := fmt.Sprintf("$rproxy_%d_session", id)
 
-	// Au départ : coupé, pas de règle, ni état ni purge à montrer, réglages par défaut.
+	// Au départ : coupé, pas de règle. L'onglet ne montre que le formulaire qui active le cache avec sa
+	// première règle, et les réglages par défaut : ni liste vide, ni état, ni purge, ni exclusions (G-494).
 	_, page := b.get(admin, cacheTab)
-	for want, ok := range map[string]bool{`data-rproxy-cache="off"`: true, `data-rproxy-cache-toggle="on"`: true, "data-rproxy-cache-empty": true,
-		`data-rproxy-cache-rule-form="add"`: true, `<option value="3600" selected`: true, "data-rproxy-cache-status": false, "data-rproxy-cache-purge": false,
+	for want, ok := range map[string]bool{`data-rproxy-cache="off"`: true, `data-rproxy-cache-toggle="on"`: true, "data-rproxy-cache-setup": true, `name="exclude"`: true,
+		"data-rproxy-cache-rules>": false, "data-rproxy-cache-rule-form": false, "data-rproxy-cache-exclude>": false,
+		`<option value="3600" selected`: true, "data-rproxy-cache-status": false, "data-rproxy-cache-purge": false,
 		"data-rproxy-cache-settings": true, ">JSESSIONID\nPHPSESSID\nconnect.sid\nlaravel_session\nsessionid\nwordpress_logged_in_</textarea>": true,
-		`placeholder="256"`: true, `name="stale" value="1" checked`: true, "data-rproxy-cache-never": true, "data-rproxy-cache-no-exclude": true} {
+		`placeholder="256"`: true, `name="stale" value="1" checked`: true, "data-rproxy-cache-never": true} {
 		if strings.Contains(page, want) != ok {
 			t.Errorf("onglet au départ : %q présent = %v", want, !ok)
 		}
@@ -168,6 +170,7 @@ func TestCacheForms(t *testing.T) {
 	_, page = b.get(admin, cacheTab)
 	for want, ok := range map[string]bool{`data-rproxy-cache="on"`: true, `data-rproxy-cache-toggle="off"`: true, `data-rproxy-cache-rule="/static"`: true,
 		"data-rproxy-cache-status": true, "data-rproxy-log-unread": true, "data-rproxy-cache-purge": true, "data-rproxy-purge-all": true,
+		"data-rproxy-cache-setup": false, "data-rproxy-cache-no-exclude": true, "data-rproxy-cache-rule-form": false, `href="` + cacheTab + `?add=rule#cache-rule-form" data-rproxy-add-cache-rule`: true,
 		"data-rproxy-cache-no-rule": false, "data-rproxy-cache-forced": false, `href="` + cacheTab + `?rule=%2Fstatic#cache-rule-form" `: true} {
 		if strings.Contains(page, want) != ok {
 			t.Errorf("onglet, cache activé : %q présent = %v", want, !ok)
@@ -182,8 +185,11 @@ func TestCacheForms(t *testing.T) {
 			t.Errorf("formulaire de modification d'une règle : %q absent", want)
 		}
 	}
-	if _, page = b.get(admin, cacheTab+"?rule=%2Fnope"); !strings.Contains(page, `data-rproxy-cache-rule-form="add"`) {
-		t.Error("règle inconnue : formulaire d'ajout attendu")
+	if _, page = b.get(admin, cacheTab+"?rule=%2Fnope"); strings.Contains(page, "data-rproxy-cache-rule-form") {
+		t.Error("règle inconnue : formulaire ouvert")
+	}
+	if _, page = b.get(admin, cacheTab+"?add=rule"); !strings.Contains(page, `data-rproxy-cache-rule-form="add"`) || !strings.Contains(page, `<option value="3600" selected`) {
+		t.Error("ajout d'une règle : formulaire absent")
 	}
 	b.run.Reset()
 	code, body = b.send(admin, cacheSite, "cache", "/rule", with(cacheRule("/static", "/assets", 86400), "force", "1"))
@@ -983,63 +989,115 @@ func TestCacheStatusInThePage(t *testing.T) {
 	}
 }
 
-// « Le cache est toujours coupé sur une règle de routage en préréglage WebSocket, SSE ou gRPC »
-// (§5.3). La règle par défaut d'un site converti est en WebSocket (décision D5) : le cache activé
-// et sa règle n'écrivent rien dans le vhost, et l'onglet dit que la règle est sans effet. La
-// règle de routage passée en HTTP, le cache s'écrit.
-func TestCacheOnAConvertedSite(t *testing.T) {
+// G-494, parcours « un simple cache » : sur un site qui n'a rien réglé, un seul formulaire active le
+// cache avec sa première règle et ses exclusions, et la règle garde des réponses tout de suite, sans
+// passer par l'onglet Routing. La règle par défaut, en préréglage WebSocket, garde ses délais et
+// laisse passer les connexions.
+func TestCacheOnANewSite(t *testing.T) {
 	b := proxySetup(t)
 	id := b.taken(cacheSite, "exwww01", "http://192.0.2.10:8080")
 	admin := b.login("admin")
 	if r := mustLoad(t, b, id).Config.Rules[0]; r.Preset != proxyconf.PresetWebSocket {
-		t.Fatalf("règle par défaut d'un site converti : %+v", r)
+		t.Fatalf("règle par défaut d'un site à son premier réglage : %+v", r)
+	}
+	setup := func(path, exclude string) url.Values {
+		return url.Values{"enabled": {"1"}, "path": {path}, "duration": {"3600"}, "exclude": {exclude}}
 	}
 
-	// Cache coupé : la règle est déjà signalée, avant l'activation.
-	code, body := b.send(admin, cacheSite, "cache", "/rule", cacheRule("", "/static", 3600))
-	b.saved("règle", code, body, cacheSite, "cache")
-	if _, page := b.get(admin, cacheTab); !strings.Contains(page, "data-rproxy-cache-inactive>") || !strings.Contains(page, "data-rproxy-cache-inactive-note") {
-		t.Error("cache coupé : règle sans effet non signalée")
+	// Refus : le cache reste coupé, rien n'est écrit, et le formulaire garde la saisie.
+	held := b.state(id)
+	for name, tc := range map[string]struct{ path, exclude, want string }{
+		"chemin vide":             {"", "", proxyconf.MsgCachePath},
+		"chemin sans barre":       {"static", "", proxyconf.MsgCachePath},
+		"exclusion mal écrite":    {"/", "/admin\nshop;", proxyconf.MsgCachePath},
+		"règle sous l'exclusion":  {"/admin/x", "/admin", proxyconf.MsgCacheRuleExcluded},
+		"tout le site exclu":      {"/static", "/", proxyconf.MsgCacheRuleExcluded},
+		"onze exclusions":         {"/", "/a /b /c /d /e /f /g /h /i /j /k", "A cache has at most 10 excluded paths."},
+		"point-virgule au chemin": {"/a; proxy_cache_valid any 1y", "", proxyconf.MsgCachePath},
+	} {
+		code, body := b.send(admin, cacheSite, "cache", "", setup(tc.path, tc.exclude))
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, tc.want) || !strings.Contains(body, "data-rproxy-cache-setup") || !strings.Contains(body, `name="path" value="`+tc.path+`"`) ||
+			!strings.Contains(body, ">"+strings.ReplaceAll(tc.exclude, "\r", "")+"</textarea>") {
+			t.Errorf("%s : %d, message %q ou saisie absents", name, code, tc.want)
+		}
+		b.unchanged(name, id, held)
 	}
-	b.enableCache(admin)
+
+	code, body := b.send(admin, cacheSite, "cache", "", setup("/", "/admin/\r\n/cart\r\n"))
+	b.saved("activation", code, body, cacheSite, "cache")
+	k := mustLoad(t, b, id).Config.Cache
+	if !k.Enabled || len(k.Rules) != 1 || k.Rules[0] != (proxyconf.CacheRule{Path: "/", Duration: 3600}) || strings.Join(k.Exclude, " ") != "/admin /cart" {
+		t.Fatalf("activation : %+v", k)
+	}
 	st := b.state(id)
-	if strings.Contains(st.file, "proxy_cache") || strings.Contains(st.file, "X-Cache-Status") || strings.Contains(st.file, "map $http_cookie") {
-		t.Errorf("règle par défaut en WebSocket : cache écrit dans le vhost\n%s", st.file)
+	zone := "proxy_cache " + vhost.CacheZoneName("exwww01") + ";"
+	if strings.Count(st.file, zone) != 1 || !strings.Contains(st.file, "# Rule /: group g1, cached 1h.") || !strings.Contains(st.file, "proxy_read_timeout 3600s;") ||
+		!strings.Contains(st.file, "proxy_set_header Upgrade $http_upgrade;") || !strings.Contains(st.file, "proxy_cache_bypass $wpanel_cache_skip_request $http_upgrade ") {
+		t.Errorf("activation : une location gardée, qui laisse passer les WebSocket, attendue\n%s", st.file)
 	}
-	// La location de la règle de cache est écrite, sans cache : elle sert la règle WebSocket.
-	if !strings.Contains(st.file, "# Path /static: rule /, group g1, not cached.") || !strings.Contains(st.file, "location ~ ^/static(/|$) {") {
-		t.Errorf("règle par défaut en WebSocket : location attendue sans cache\n%s", st.file)
-	}
-	// La zone est déclarée quand même : elle attend la première location qui la cite.
 	if found, _ := b.zone(id); !found {
-		t.Error("cache activé : zone absente")
+		t.Error("activation : zone absente")
 	}
 	_, page := b.get(admin, cacheTab)
-	for _, want := range []string{`data-rproxy-cache="on"`, "data-rproxy-cache-inactive>", "data-rproxy-cache-inactive-note", "data-rproxy-cache-streams", "/ (WebSocket)"} {
-		if !strings.Contains(page, want) {
-			t.Errorf("onglet, règle par défaut en WebSocket : %q absent", want)
+	for want, ok := range map[string]bool{`data-rproxy-cache="on"`: true, `data-rproxy-cache-rule="/"`: true, `data-rproxy-cache-excluded="/admin"`: true, "data-rproxy-cache-purge": true,
+		"data-rproxy-cache-status": true, "data-rproxy-cache-setup": false, "data-rproxy-cache-inactive": false, "data-rproxy-cache-streams": false} {
+		if strings.Contains(page, want) != ok {
+			t.Errorf("onglet après l'activation : %q présent = %v", want, !ok)
 		}
 	}
-
-	// Une règle de routage HTTP sous la règle de cache : celle-ci garde quelque chose.
-	code, body = b.send(admin, cacheSite, "routing", "", rule("", "/static/img", "g1", proxyconf.PresetHTTP))
-	b.saved("règle de routage HTTP", code, body, cacheSite, "routing")
-	st = b.state(id)
-	if strings.Count(st.file, "proxy_cache "+vhost.CacheZoneName("exwww01")+";") != 1 || !strings.Contains(st.file, "# Rule /static/img: group g1, cached 1h.") {
-		t.Errorf("règle de routage HTTP sous la règle de cache : une location gardée attendue\n%s", st.file)
-	}
-	if _, page = b.get(admin, cacheTab); strings.Contains(page, "data-rproxy-cache-inactive") || !strings.Contains(page, "data-rproxy-cache-streams") {
-		t.Error("règle de cache qui garde quelque chose : encore signalée sans effet")
+	if ev := b.events(); !strings.Contains(ev, EventSiteProxyCache+` {"duration":3600,"enabled":true,"exclude":2,"force":false,"path":"/","site":"www.example.test"}`) {
+		t.Errorf("audit de l'activation absent de\n%s", ev)
 	}
 
-	// La règle par défaut en HTTP : tout ce que la règle de cache désigne est gardé.
-	code, body = b.send(admin, cacheSite, "routing", "", with(rule("", "/", "g1", proxyconf.PresetHTTP), "key", "|/"))
-	b.saved("règle par défaut en HTTP", code, body, cacheSite, "routing")
-	st = b.state(id)
-	if strings.Count(st.file, "proxy_cache "+vhost.CacheZoneName("exwww01")+";") != 2 || strings.Contains(st.file, "not cached") {
-		t.Errorf("règle par défaut en HTTP : deux locations gardées attendues\n%s", st.file)
+	// Coupé puis réactivé : les règles restent, un simple bouton suffit.
+	code, body = b.send(admin, cacheSite, "cache", "", url.Values{"enabled": {"0"}})
+	b.saved("coupé", code, body, cacheSite, "cache")
+	if _, page = b.get(admin, cacheTab); strings.Contains(page, "data-rproxy-cache-setup") || !strings.Contains(page, `data-rproxy-cache-toggle="on"`) || !strings.Contains(page, `data-rproxy-cache-rule="/"`) {
+		t.Error("coupé avec une règle : bouton d'activation et règle attendus")
 	}
-	if _, page = b.get(admin, cacheTab); strings.Contains(page, "data-rproxy-cache-inactive") || strings.Contains(page, "data-rproxy-cache-streams") {
-		t.Error("règle par défaut en HTTP : mention d'une règle sans effet ou jamais gardée")
+	b.enableCache(admin)
+	// Dernière règle retirée, cache activé : plus d'état ni de purge, et l'onglet dit que rien n'est gardé.
+	code, body = b.send(admin, cacheSite, "cache", "/rule/delete", url.Values{"key": {"/"}})
+	b.saved("retrait de la règle", code, body, cacheSite, "cache")
+	_, page = b.get(admin, cacheTab)
+	for want, ok := range map[string]bool{"data-rproxy-cache-no-rule": true, "data-rproxy-cache-empty": true, "data-rproxy-add-cache-rule": true, "data-rproxy-cache-status": false, "data-rproxy-cache-purge": false} {
+		if strings.Contains(page, want) != ok {
+			t.Errorf("activé sans règle : %q présent = %v", want, !ok)
+		}
+	}
+}
+
+// Le cache ne traite pas ce que sert une règle de routage en préréglage SSE ou gRPC
+// (proxyconf.Cacheable) : sa règle n'écrit rien, et l'onglet la dit sans effet, même cache coupé, en
+// nommant la règle de routage en cause.
+func TestCacheRuleOnAStream(t *testing.T) {
+	b, id, admin := cacheBench(t)
+	code, body := b.send(admin, cacheSite, "routing", "", rule("", "/events", "g1", proxyconf.PresetSSE))
+	b.saved("règle SSE", code, body, cacheSite, "routing")
+	code, body = b.send(admin, cacheSite, "cache", "/rule", cacheRule("", "/events", 3600))
+	b.saved("règle de cache", code, body, cacheSite, "cache")
+	signaled := func(step string) {
+		t.Helper()
+		_, page := b.get(admin, cacheTab)
+		for _, want := range []string{"data-rproxy-cache-inactive>", "data-rproxy-cache-inactive-note", "data-rproxy-cache-streams", "/events (SSE)"} {
+			if !strings.Contains(page, want) {
+				t.Errorf("%s : %q absent", step, want)
+			}
+		}
+	}
+	signaled("cache coupé")
+	b.enableCache(admin)
+	signaled("cache activé")
+	if st := b.state(id); strings.Contains(st.file, "proxy_cache") || strings.Contains(st.file, "X-Cache-Status") || strings.Contains(st.file, "map $http_cookie") || !strings.Contains(st.file, "# Rule /events: group g1.\n") {
+		t.Errorf("règle SSE : cache écrit dans le vhost\n%s", st.file)
+	}
+	// La règle de routage passée en WebSocket : gardée.
+	code, body = b.send(admin, cacheSite, "routing", "", with(rule("", "/events", "g1", proxyconf.PresetWebSocket), "key", "|/events"))
+	b.saved("règle en WebSocket", code, body, cacheSite, "routing")
+	if st := b.state(id); !strings.Contains(st.file, "# Rule /events: group g1, cached 1h.") {
+		t.Errorf("règle WebSocket : non gardée\n%s", st.file)
+	}
+	if _, page := b.get(admin, cacheTab); strings.Contains(page, "data-rproxy-cache-inactive") || strings.Contains(page, "data-rproxy-cache-streams") {
+		t.Error("règle WebSocket : encore signalée sans effet")
 	}
 }

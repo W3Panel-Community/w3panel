@@ -31,6 +31,9 @@ var reverseProxyURLRe = regexp.MustCompile(`^https?://[A-Za-z0-9.\-]+(:[0-9]{1,5
 // MsgProxyTargetRefused : cible du proxy inverse refusée (LP-AUDIT-200).
 const MsgProxyTargetRefused = "This address cannot be the target of a reverse proxy."
 
+// MsgProxyAddressForm : adresse incomplète ou mal écrite. Le protocole oublié est l'erreur courante.
+const MsgProxyAddressForm = "Give the full address, starting with http:// or https://, for example http://10.0.0.5:3000."
+
 // MsgProxyHostnameRefused : nom d'hôte refusé comme cible du proxy inverse d'un Client (SEC-01).
 const MsgProxyHostnameRefused = "Enter a public IP address: a host name cannot be the target of a reverse proxy."
 
@@ -60,11 +63,11 @@ func validateReverseProxyURL(raw string, client bool) string {
 		return validate.MsgNotBlank
 	}
 	if !reverseProxyURLRe.MatchString(raw) {
-		return validate.MsgNotValid
+		return MsgProxyAddressForm
 	}
 	u, err := url.Parse(raw)
 	if err != nil {
-		return validate.MsgNotValid
+		return MsgProxyAddressForm
 	}
 	host, port := strings.ToLower(u.Hostname()), u.Port()
 	if port == "" {

@@ -44,13 +44,22 @@ func TestBackendForms(t *testing.T) {
 	admin := b.login("admin")
 	up := proxyconf.UpstreamName(id, "g1")
 
-	// Un backend seul : écrit en direct, pas de bouton de retrait, un lien d'ajout.
+	// Un backend seul : écrit en direct, pas de bouton de retrait, un lien d'ajout. Aucun formulaire
+	// ouvert (G-494) : le bouton d'ajout est le seul, et la méthode ne se propose qu'à plusieurs.
 	_, page := b.get(admin, tab)
-	for want, ok := range map[string]bool{`data-rproxy-backend-form="add"`: true, `data-rproxy-backend="192.0.2.10:8080"`: true, `/balancing/backend/delete"`: false,
-		`href="` + tab + `?group=g1#backend-form" data-rproxy-add-backend`: true, `name="max_conns"`: true, `<option value="backup"`: true, `<option value="disabled"`: true,
-		`href="` + tab + `?backend=g1%7C192.0.2.10%3A8080#backend-form"`: true} {
+	for want, ok := range map[string]bool{"data-rproxy-backend-form": false, "data-rproxy-group-form": false, `data-rproxy-backend="192.0.2.10:8080"`: true, `/balancing/backend/delete"`: false,
+		`href="` + tab + `?group=g1#backend-form" data-rproxy-add-backend`: true, `href="` + tab + `?add=group#group-form" data-rproxy-add-group`: true,
+		"data-rproxy-change-method": false, "data-rproxy-held-by-name": false, `href="` + tab + `?backend=g1%7C192.0.2.10%3A8080#backend-form"`: true} {
 		if strings.Contains(page, want) != ok {
 			t.Errorf("onglet, un backend : %q présent = %v", want, !ok)
+		}
+	}
+	// Le bouton ouvre l'ajout dans son groupe. Un seul groupe : il n'est pas nommé.
+	_, page = b.get(admin, tab+"?group=g1")
+	for want, ok := range map[string]bool{`data-rproxy-backend-form="add"`: true, `name="group" value="g1"`: true, `name="max_conns"`: true, `<option value="backup"`: true,
+		`<option value="disabled"`: true, "rproxy_backend_group": false, "data-rproxy-group-form": false} {
+		if strings.Contains(page, want) != ok {
+			t.Errorf("formulaire d'ajout d'un backend : %q présent = %v", want, !ok)
 		}
 	}
 	if st := b.state(id); strings.Contains(st.file, "upstream") || !strings.Contains(st.file, "proxy_pass http://192.0.2.10:8080;") {
@@ -98,7 +107,7 @@ func TestBackendForms(t *testing.T) {
 	// La carte montre chaque backend, sa limite, ses boutons ; le formulaire s'ouvre sur un backend.
 	_, page = b.get(admin, tab)
 	card := groupCard(t, page, "g1")
-	for _, want := range []string{`data-rproxy-backend="192.0.2.12:8080"`, "data-rproxy-max-conns", `/balancing/backend/delete"`, `name="key" value="192.0.2.12:8080"`,
+	for _, want := range []string{`href="` + tab + `?edit=g1#group-form" data-rproxy-change-method`, `data-rproxy-backend="192.0.2.12:8080"`, "data-rproxy-max-conns", `/balancing/backend/delete"`, `name="key" value="192.0.2.12:8080"`,
 		`data-rproxy-backend="[2001:db8::12]:8080"`, `?backend=g1%7C%5B2001%3Adb8%3A%3A12%5D%3A8080#backend-form"`, `data-rproxy-state="idle"`} {
 		if !strings.Contains(card, want) {
 			t.Errorf("carte du groupe : %q absent", want)
@@ -115,9 +124,11 @@ func TestBackendForms(t *testing.T) {
 	if _, page = b.get(admin, tab+"?backend="+url.QueryEscape("g1|[2001:db8::12]:8080")); !strings.Contains(page, `name="host" value="2001:db8::12"`) {
 		t.Error("formulaire de modification d'un backend IPv6 : adresse absente")
 	}
-	// « ?group= » prépare un ajout dans le groupe choisi ; un backend inconnu laisse le formulaire d'ajout.
-	if _, page = b.get(admin, tab+"?backend=g1%7C192.0.2.99%3A1"); !strings.Contains(page, `data-rproxy-backend-form="add"`) {
-		t.Error("backend inconnu : formulaire d'ajout attendu")
+	// Un backend ou un groupe inconnu n'ouvre rien.
+	for _, q := range []string{"?backend=g1%7C192.0.2.99%3A1", "?group=g9", "?edit=g9"} {
+		if _, page = b.get(admin, tab+q); strings.Contains(page, "data-rproxy-backend-form") || strings.Contains(page, "data-rproxy-group-form") {
+			t.Errorf("%s : formulaire ouvert sur un élément inconnu", q)
+		}
 	}
 
 	// Modification : désactivé (« down », sans perdre sa ligne), puis autre adresse à la même place.
@@ -145,7 +156,7 @@ func TestBackendForms(t *testing.T) {
 	}{
 		"nom d'hôte parmi plusieurs backends": {"/backend", backend("g1", "", "backend.example.com", 443), proxyconf.MsgNameInBalancedGroup},
 		"localhost parmi plusieurs backends":  {"/backend", backend("g1", "", "localhost", 3000), proxyconf.MsgNameInBalancedGroup},
-		"adresse IP ajoutée à côté d'un nom":  {"/backend", backend("g2", "", "192.0.2.30", 443), proxyconf.MsgNameInBalancedGroup},
+		"adresse IP ajoutée à côté d'un nom":  {"/backend", backend("g2", "", "192.0.2.30", 443), msgProxyBackendByName},
 		"limite sur un nom d'hôte":            {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "max_conns", "5"), proxyconf.MsgNameInBalancedGroup},
 		"adresse déjà dans le groupe":         {"/backend", backend("g1", "", "192.0.2.10", 8080), proxyconf.MsgDuplicateBackend},
 		"modification vers une adresse prise": {"/backend", backend("g1", "192.0.2.21:9090", "192.0.2.10", 8080), proxyconf.MsgDuplicateBackend},
@@ -411,5 +422,53 @@ func TestObservedStateInThePage(t *testing.T) {
 		if cmd.Name == "lecture du journal" {
 			t.Error("l'onglet Routing lit le journal d'accès")
 		}
+	}
+}
+
+// G-494, parcours « un simple répartiteur » d'un site créé vers un nom d'hôte : nginx ne répartit
+// qu'entre des adresses IP. L'onglet le dit à la place du bouton d'ajout et mène au backend en cause ;
+// un envoi quand même est refusé en nommant ce backend, pas celui qui vient d'être saisi, et sans
+// chemin du document (« groups[0]… »).
+func TestBackendHeldByName(t *testing.T) {
+	b := proxySetup(t)
+	const domain = "www.example.test"
+	const tab = "/site/" + domain + "/reverse-proxy/balancing"
+	id := b.taken(domain, "exwww01", "http://app1.example.net:3000")
+	admin := b.login("admin")
+	open := tab + "?backend=g1%7Capp1.example.net%3A3000"
+	_, page := b.get(admin, tab)
+	for want, ok := range map[string]bool{"data-rproxy-held-by-name": true, `href="` + open + `#backend-form"`: true, "data-rproxy-add-backend": false} {
+		if strings.Contains(page, want) != ok {
+			t.Errorf("backend donné par un nom : %q présent = %v", want, !ok)
+		}
+	}
+	if _, page = b.get(admin, tab+"?group=g1"); strings.Contains(page, "data-rproxy-backend-form") {
+		t.Error("backend donné par un nom : formulaire d'ajout ouvert")
+	}
+	held := b.state(id)
+	for _, host := range []string{"192.0.2.11", "app2.example.net"} {
+		code, body := b.send(admin, domain, "balancing", "/backend", backend("g1", "", host, 3000))
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, msgProxyBackendByName+" (app1.example.net:3000)") || strings.Contains(body, "groups[") || !strings.Contains(body, `name="host" value="`+host+`"`) {
+			t.Errorf("ajout de %s : %d, refus attendu sur app1.example.net:3000", host, code)
+		}
+		b.unchanged("ajout de "+host, id, held)
+	}
+	// Le nom remplacé par une adresse, le second backend passe ; un nom est alors refusé, et nommé.
+	code, body := b.send(admin, domain, "balancing", "/backend", backend("g1", "app1.example.net:3000", "192.0.2.10", 3000))
+	b.saved("nom remplacé", code, body, domain, "balancing")
+	code, body = b.send(admin, domain, "balancing", "/backend", backend("g1", "", "192.0.2.11", 3000))
+	b.saved("second backend", code, body, domain, "balancing")
+	code, body = b.send(admin, domain, "balancing", "/backend", backend("g1", "", "app3.example.net", 3000))
+	if code != http.StatusUnprocessableEntity || !strings.Contains(body, proxyconf.MsgNameInBalancedGroup+" (app3.example.net:3000)") || strings.Contains(body, "groups[") {
+		t.Errorf("nom ajouté à deux adresses : %d", code)
+	}
+	// Le nom du premier groupe est traduit ; celui que l'utilisateur choisit est montré tel quel.
+	fr := func(s string) string { return "«" + s + "»" }
+	g := *mustLoad(t, b, id).Config.Group("g1")
+	if got := proxyGroupName(fr, &g); got != "«Default»" {
+		t.Errorf("groupe par défaut : %q", got)
+	}
+	if g.Name = "Shop"; proxyGroupName(fr, &g) != "Shop" {
+		t.Errorf("groupe nommé par l'utilisateur : %q", proxyGroupName(fr, &g))
 	}
 }

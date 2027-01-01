@@ -166,12 +166,18 @@ type place struct {
 // avec la règle de cache qui vaut pour ce chemin.
 type variant struct{ rule, cache int }
 
-// variantOf : règle de routage rule, écrite pour le chemin de pl. Le cache ne vaut que pour une
-// règle en préréglage HTTP : une connexion WebSocket, un flux SSE et un appel gRPC ne se gardent
-// pas (§5.3).
+// Cacheable : le cache vaut pour une règle de routage de ce préréglage. HTTP et WebSocket ne
+// diffèrent que par leurs délais, et une demande de WebSocket ne lit ni n'écrit le cache
+// (writeCache) : les pages d'une règle WebSocket se gardent donc comme les autres (G-494 ; la règle
+// par défaut d'un site à son premier réglage est en WebSocket). Un flux SSE, sans tampon, et un
+// appel gRPC ne se gardent pas.
+func Cacheable(preset string) bool { return preset == PresetHTTP || preset == PresetWebSocket }
+
+// variantOf : règle de routage rule, écrite pour le chemin de pl, avec le cache si son préréglage
+// le permet (Cacheable).
 func variantOf(c *Config, rule int, pl place) variant {
 	v := variant{rule, -1}
-	if pl.cache >= 0 && c.Rules[rule].Preset == PresetHTTP {
+	if pl.cache >= 0 && Cacheable(c.Rules[rule].Preset) {
 		v.cache = pl.cache
 	}
 	return v

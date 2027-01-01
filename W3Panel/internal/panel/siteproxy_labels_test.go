@@ -82,10 +82,23 @@ func TestReverseProxyLabelsAreTranslated(t *testing.T) {
 		"The simple vhost sends every request to %address% and can be edited by hand.",
 		"Go back to the simple vhost? The routing rules, the groups of backends and the cache of this site are erased.",
 		"Go back to the simple vhost",
+		"The account of this site has no key and no password: nobody connects to it over SSH, SFTP or FTP.",
 	} {
 		add(s, "pages du site")
 		if !strings.Contains(coreSources, `"`+s+`"`) {
 			t.Errorf("%q n'est plus dans les pages du site", s)
+		}
+	}
+	// Création et adresse de l'application (G-494).
+	newSources := readAll(t, "../../web/templates/Frontend/Site/New/index.html.twig", "../../web/templates/Frontend/Site/New/reverse-proxy.html.twig", "newsite.go", "../siteops/more.go")
+	for _, s := range []string{"Reverse proxy, load balancing, cache", "Application address", siteops.MsgProxyAddressForm,
+		"Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.",
+		"Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.",
+		"Linux account of the site, chosen freely: 6 to 12 characters (lowercase letters, digits, - and _), starting with a letter. The site and its logs belong to it.",
+	} {
+		add(s, "création d'un reverse proxy")
+		if !strings.Contains(newSources, `"`+s+`"`) {
+			t.Errorf("%q n'est plus dans la création d'un reverse proxy", s)
 		}
 	}
 
@@ -104,7 +117,7 @@ func TestReverseProxyLabelsAreTranslated(t *testing.T) {
 			}
 		}
 		// G-491 : un texte récrit laisse derrière lui sa traduction, que plus rien ne montre.
-		for s := range catalogUnits(t, l.Code, "w3panel-g485-", "w3panel-g491-") {
+		for s := range catalogUnits(t, l.Code, "w3panel-g485-", "w3panel-g491-", "w3panel-g494-") {
 			if labels[s] == "" && !strings.Contains(modulesPage, `"`+s+`"`) {
 				t.Errorf("%s : traduction d'un texte qui n'est plus montré : %q", l.Code, s)
 			}

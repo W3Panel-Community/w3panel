@@ -36,7 +36,19 @@ L'état n'est enregistré nulle part : il est lu à chaque affichage (voir la se
 
 ## 2. Créer un proxy inverse
 
-La page **Créer un site** a une seule carte pour ce type, **Proxy Management**. Le site créé est à l'état simple, vers l'adresse donnée. Le reste se règle ensuite dans ses trois onglets.
+La page **Créer un site** a une seule carte pour ce type, **Proxy Management**. Une phrase sous ce nom dit ses trois usages : proxy inverse, répartition de charge, cache. Le formulaire demande le nom de domaine, l'adresse de l'application et le compte du site ; les clés SSH et les mots de passe sont repliés sous « Advanced », parce qu'un proxy inverse n'a pas de fichiers à déposer.
+
+Le site créé est à l'état simple, vers l'adresse donnée. Le reste se règle ensuite dans ses trois onglets :
+
+| Besoin | Ce qu'il faut faire |
+|---|---|
+| un proxy inverse simple | rien de plus |
+| un répartiteur de charge | onglet Load Balancing, **Add a backend**, pour chaque autre adresse de l'application. Un seul groupe suffit |
+| un cache | onglet Cache : un chemin, une durée, les chemins à exclure, **Enable the cache** |
+
+**Application address** commence par `http://` ou `https://`. Une adresse écrite sans protocole (`10.0.0.5:3000`) est refusée, ici comme dans Paramètres, par l'API et par `wpanelctl` : « Give the full address, starting with http:// or https://, for example http://10.0.0.5:3000. »
+
+L'onglet SSH / FTP du site reste caché tant que son compte n'a ni clé ni mot de passe ; l'onglet Paramètres donne alors un lien vers cette page.
 
 ## 3. Passer au vhost généré
 
@@ -58,7 +70,7 @@ Refus :
 | Élément | Simple ou manuel | Configuré |
 |---|---|---|
 | onglet **Vhost** | éditeur (administrateur et gestionnaire de sites) | lecture seule, pour tous ; l'enregistrement est refusé par le panneau, l'API et le point d'entrée MCP ; un bouton ramène au vhost simple (section 8) |
-| **Paramètres**, « Reverse Proxy Url » | champ modifiable | champ modifiable tant que le site a un seul backend : seuls l'adresse du backend, son protocole et le chemin changent, le reste de la configuration est gardé. Plusieurs backends : un lien vers Load Balancing |
+| **Paramètres**, « Application address » | champ modifiable | champ modifiable tant que le site a un seul backend : seuls l'adresse du backend, son protocole et le chemin changent, le reste de la configuration est gardé. Plusieurs backends : un lien vers Load Balancing |
 | journal d'accès | format `w3panel` | format `w3panel_proxy` |
 
 Le reste est inchangé : domaines associés, certificats, protection (basic auth, adresses et robots bloqués, pare-feu applicatif, limite des connexions), suspension, journaux. Ces protections sont écrites au niveau du bloc `server` : elles valent pour toutes les règles.
@@ -131,7 +143,7 @@ Le chemin de remplacement d'une règle autre que `/` ne finit pas par une barre.
 | Préréglage | Délais d'envoi et de réponse | Particularité |
 |---|---|---|
 | HTTP | 60 s | pages et appels d'API |
-| WebSocket | 3600 s | connexions longues |
+| WebSocket | 3600 s | pages et connexions longues ; ses pages peuvent être gardées en cache (voir 7.2) |
 | SSE | 3600 s | mise en tampon coupée : chaque événement part dès qu'il arrive |
 | gRPC | 3600 s | `grpc_pass`, sur HTTP/2 ; le chemin n'est jamais réécrit |
 
@@ -147,7 +159,7 @@ Chaque envoi du formulaire passe par le même chemin que la conversion : le docu
 
 Un groupe rassemble les backends qui rendent le même service ; les règles envoient vers un groupe. Un proxy a de 1 à 10 groupes, un groupe de 1 à 20 backends.
 
-L'onglet montre une carte par groupe : protocole, méthode, nombre de règles, puis le tableau de ses backends (adresse, poids, rôle, état observé). Un administrateur ou un gestionnaire de sites y trouve aussi le formulaire d'un backend et celui d'un groupe.
+L'onglet montre une carte par groupe : protocole, méthode, nombre de règles, puis le tableau de ses backends (adresse, poids, rôle, état observé). Un administrateur ou un gestionnaire de sites y trouve aussi les boutons **Add a backend**, un par groupe, et **Add a group** : chacun ouvre son formulaire. Le groupe d'un site converti s'appelle `Default` dans le document ; l'onglet montre ce nom traduit.
 
 ### 6.1 Le groupe
 
@@ -183,6 +195,7 @@ Sont refusés, sans rien changer :
 | Cas | Message |
 |---|---|
 | un nom d'hôte, ou `localhost`, dans un groupe de plusieurs backends ou avec une limite de connexions | « A host name is allowed only in a group of a single backend without connection limit: give an IP address. » |
+| une adresse IP ajoutée à côté d'un backend donné par un nom d'hôte | « The backend already in this group is given by a host name… Change that backend first. » Sur la carte d'un tel groupe, un bouton ouvre ce backend à la place de l'ajout |
 | deux backends de même adresse et de même port dans un groupe | « Two backends of the group have the same address. » |
 | un groupe sans backend actif | « A group has at least one active backend. » |
 | un secours dans un groupe en IP hash (nginx refuse cette configuration) | « IP hash has no backup backend: choose another method, or another role for this backend. » |
@@ -228,6 +241,8 @@ nginx garde des réponses des backends et les sert de nouveau sans joindre un ba
 
 ### 7.1 Activer, couper
 
+Le premier enregistrement crée aussi la première règle : le chemin à garder, sa durée et, si besoin, les chemins à exclure sont demandés avec l'activation. Le chemin n'est pas proposé d'avance : garder tout le site (`/`) sans rien exclure peut servir la page d'un visiteur à un autre, quand l'application ne la dit pas privée et que son cookie de session n'est pas connu (voir 7.7). L'état du cache, sa purge et les préfixes exclus ne s'affichent qu'une fois une règle en place.
+
 **Enable the cache** déclare la zone de cache du site (un dossier de `/var/cache/nginx/w3panel/`, voir 12), puis écrit les règles dans le vhost. **Disable the cache** retire les directives du vhost, puis la zone **et tout ce qu'elle garde**. Les règles, les préfixes exclus et les réglages restent dans le document : ils attendent la prochaine activation.
 
 ### 7.2 Règles de cache
@@ -244,7 +259,9 @@ Quand deux règles valent pour une adresse, celle au chemin le plus long l'empor
 
 **Durée imposée.** Les en-têtes `Cache-Control`, `Expires` et `X-Accel-Expires` du backend sont ignorés : une réponse 200, 301 ou 308 est gardée pour la durée de la règle, même si le backend la dit privée. À réserver à un backend dont les en-têtes ne peuvent pas être changés, sur des adresses identiques pour tous les visiteurs.
 
-**Règle sans effet.** Le cache ne traite jamais ce que sert une règle de routage en préréglage WebSocket, SSE ou gRPC. La règle par défaut d'un site converti est en WebSocket (voir 3) : tant qu'elle l'est, une règle de cache n'y garde rien. L'onglet marque « No effect » une règle de cache dont toutes les adresses sont servies ainsi, et nomme les règles de routage en cause. Passez-les au préréglage HTTP dans l'onglet Routing.
+**Préréglage WebSocket.** La règle par défaut d'un site converti est en WebSocket (voir 3) : ses pages sont gardées comme celles d'une règle en HTTP. L'ouverture d'un WebSocket, elle, ne passe jamais par le cache (voir 7.3), même à une adresse dont la page est gardée.
+
+**Règle sans effet.** Le cache ne traite jamais ce que sert une règle de routage en préréglage SSE ou gRPC. L'onglet marque « No effect » une règle de cache dont toutes les adresses sont servies ainsi, et nomme les règles de routage en cause. Changez leur préréglage dans l'onglet Routing.
 
 ### 7.3 Ce qui n'est jamais gardé
 
@@ -256,7 +273,7 @@ D'office, sans réglage :
 - une demande de WebSocket (en-tête `Upgrade`) ;
 - une réponse qui pose un cookie (`Set-Cookie`), même avec une durée imposée ;
 - une erreur du backend (codes 500 à 599), même s'il la dit gardable par ses en-têtes ;
-- ce que sert une règle de routage en préréglage WebSocket, SSE ou gRPC.
+- ce que sert une règle de routage en préréglage SSE ou gRPC.
 
 Une requête qui porte `Authorization`, un cookie de session ou `Upgrade` ne lit pas non plus le cache : elle va toujours au backend.
 
@@ -276,7 +293,7 @@ Chaque réponse traitée par le cache porte l'en-tête `X-Cache-Status` :
 | `EXPIRED` | réponse gardée trop ancienne : redemandée à un backend |
 | `STALE` | réponse périmée servie parce que le backend était en erreur |
 
-Une adresse sans cet en-tête est hors du cache : aucune règle, préfixe exclu, `POST`, règle de routage en WebSocket, SSE ou gRPC. Une règle de routage qui ajoute elle-même un en-tête `X-Cache-Status` garde le sien.
+Une adresse sans cet en-tête est hors du cache : aucune règle, préfixe exclu, `POST`, règle de routage en SSE ou gRPC. Une règle de routage qui ajoute elle-même un en-tête `X-Cache-Status` garde le sien.
 
 L'onglet montre la part de chaque état sur les 2000 dernières lignes du journal d'accès du site, lues à l'ouverture sous le compte du site, comme l'état des backends (voir 6.4). Les requêtes hors du cache ne comptent pas dans les parts. Si le journal ne peut pas être lu, la page s'affiche sans répartition et le dit.
 
@@ -737,13 +754,14 @@ Le cache passe par les opérations root du cache de pages (`cache zones`, `cache
 | domaines du site ; règle d'un domaine retiré | `TestCheckDomains`, `TestRuleOfARemovedDomain` |
 | blocs `upstream` : méthode, poids, rôles, limite ; un backend seul reste écrit en direct | `TestRenderUpstreams`, `TestBalanced`, `TestRenderSingleBackendsStayDirect` |
 | requête rejouée et nom TLS d'un groupe réparti | `TestRenderRetry`, `TestRenderTLSNameOfBalancedGroups` |
-| formulaires des backends ; vingt backends au plus | `TestBackendForms`, `TestBackendLimit` |
+| formulaires des backends ; vingt backends au plus | `TestBackendForms`, `TestBackendLimit`, `TestBackendHeldByName` |
 | état observé : chaque état, journal réel de nginx, page | `TestObserve`, `TestObserveWithoutRecentTraffic`, `TestObserveRealAccessLog`, `TestObservedStateInThePage` |
 | cache : valeurs refusées, bornes de root, règle qui vaut pour un chemin | `TestCacheDefaults`, `TestCacheValidateRefuses`, `TestCacheBoundsAreThoseOfRoot`, `TestCacheRuleFor` |
 | les trois états ; premier enregistrement d'un site simple ; vhost manuel jamais remplacé sans demande ; échec sans trace | `TestThreeModes`, `TestFirstSaveConverts`, `TestManualVhostNeedsAnExplicitRequest`, `TestFailureKeepsEverything` |
 | le cache écrit dans le vhost est celui de `Config.CacheRuleFor` ; sans règle qui garde, le vhost est celui du document sans cache | `TestRenderCacheFollowsCacheRuleFor`, `TestRenderCacheShape`, `TestRenderCacheWithoutRuleKeepsNothing`, `TestCacheRuleKeeps` |
 | cookies de session ; variables de nginx déclarées par le paquet ; une erreur du backend jamais gardée | `TestSessionPattern`, `TestRenderedVariablesAreDeclared`, `TestNginxProxyCacheBadStatusMap` |
-| formulaires du cache : la zone avant le vhost à l'activation, après lui à la coupure ; un refus ne change rien | `TestCacheForms`, `TestCacheFormRefusals`, `TestCacheOnAConvertedSite` |
+| formulaires du cache : la zone avant le vhost à l'activation, après lui à la coupure ; un refus ne change rien | `TestCacheForms`, `TestCacheFormRefusals`, `TestCacheOnANewSite` |
+| préréglages que le cache peut servir ; règle sans effet signalée | `TestCacheablePresets`, `TestCacheRuleOnAStream` |
 | purge du site et d'une adresse, noms du site seulement, arguments hors du journal d'audit | `TestCachePurge`, `TestPurgeTarget` |
 | échec en cours de route (nginx, root, base) : zones et vhost d'avant | `TestCacheFailuresRestoreEverything` |
 | la zone part avec le site rendu ou supprimé ; celle d'un autre site reste | `TestCacheLeavesWithTheSite`, `TestProxyZones`, `TestProxyZoneNeverDoublesAKey`, `TestRebuildReverseProxyWithCache` |
@@ -754,7 +772,7 @@ Le cache passe par les opérations root du cache de pages (`cache zones`, `cache
 | adresse dans Paramètres : un seul backend, droits d'un Client, lien quand il y en a plusieurs | `TestAddressInSettings` |
 | vhost manuel jamais remplacé sans le bouton, ancien vhost au journal d'audit ; adresse non reprenable | `TestManualVhostTabs`, `TestAddressThatCannotBeConfigured` |
 | vhost simple retrouvé à l'identique, même après des règles ; vers le premier backend actif | `TestVhostTabOfAReverseProxy`, `TestRoutedSiteIsGivenBack`, `TestSimpleURLUsesTheFirstActiveBackend` |
-| création par l'unique carte, à l'état simple | `TestCreateAReverseProxy` |
+| création par l'unique carte, à l'état simple ; adresse sans protocole refusée avec la forme attendue | `TestCreateAReverseProxy`, `TestReverseProxyAddressWithoutProtocol` |
 | une panne de la base ne montre aucun détail | `TestReverseProxyBreakdownHidesDetails` |
 | API : le document lu se renvoie sans rien changer ; un document refusé, ou refusé par nginx, ne change rien ; un vhost manuel n'est ni lu ni remplacé ; purge | `TestReverseProxyReadThenWrite`, `TestReverseProxyRefusals`, `TestReverseProxyCachePurge` |
 | API : clé, portée, rôle, accès au site ; un Client lit, un gestionnaire écrit ; schémas de la spécification | `TestReverseProxyRights`, `TestReverseProxySpecification` |
@@ -784,7 +802,8 @@ Les 64 lignes du journal d'accès de cet essai sont dans `testdata/access-balanc
 *Cache.* Les vhosts rendus pour les vingt-neuf vecteurs, chacun en service et suspendu, avec la zone déclarée telle que root l'écrit : les 58 sont acceptés par `nginx -t`. Sans la zone, un vhost du cache est refusé (`zone "w3site_example" is unknown`) et un vhost au cache coupé est accepté. Sur les vecteurs `cache-trial` et `cache-trial-domains`, servis en HTTPS avec de vrais backends :
 
 - `MISS` puis `HIT` sans joindre le backend ; `HEAD` servi du cache ; un `POST` va toujours au backend ;
-- adresse sans règle, préfixe exclu, préfixe voisin (`/staticfoo`), règle de routage en WebSocket malgré sa règle de cache : aucun en-tête `X-Cache-Status`, toujours le backend ;
+- adresse sans règle, préfixe exclu, préfixe voisin (`/staticfoo`), règle de routage en SSE malgré sa règle de cache : aucun en-tête `X-Cache-Status`, toujours le backend ;
+- règle de routage en WebSocket : ses pages donnent `MISS` puis `HIT` ; à la même adresse, un WebSocket s'ouvre (101, `BYPASS`), avant comme après la mise en cache, pendant une page lente, et tient 66 secondes sans échange, avec un ou deux backends ;
 - cookie de session (par début de nom, sans égard à la casse), `Authorization`, demande de WebSocket : `BYPASS`, et rien n'est gardé de la réponse ; un autre cookie, ou un nom qui contient celui d'un cookie de session sans commencer par lui : `HIT` ;
 - `max-age` du backend suivi ; `no-store`, `private` et `Set-Cookie` jamais gardés ; durée imposée : `no-store` gardé, `Set-Cookie` toujours pas ;
 - 301 gardé, 404 non gardé ; une erreur 500 que le backend dit gardable dix minutes n'est pas gardée, et la réponse 200 suivante l'est ;
@@ -807,7 +826,8 @@ Les 71 lignes du journal d'accès de cet essai sont dans `testdata/access-cache.
 - **IP hash.** Pas de secours. Les visiteurs d'un même /24 IPv4 vont au même backend. La répartition change quand un backend est ajouté ou retiré ; un backend désactivé garde sa place.
 - **Nom d'hôte.** Seulement dans un groupe d'un backend sans limite de connexions.
 - **Nom TLS d'un groupe réparti en HTTPS.** Aucun nom n'est envoyé sans nom annoncé dans la règle ; le nom annoncé vaut pour tous les backends du groupe.
-- **Cache d'un site à son premier réglage.** Sa règle par défaut est en préréglage WebSocket : une règle de cache n'y garde rien tant qu'elle n'est pas passée en HTTP. L'onglet le signale (« No effect »).
+- **Cache et préréglage WebSocket.** En 0.64.0, une règle de cache ne gardait rien de ce que sert une règle de routage en WebSocket, dont la règle par défaut d'un site converti. Un site configuré avec cette version garde son vhost pendant la mise à jour : sa règle ne prend effet qu'au prochain réglage enregistré. Si une partie de ces adresses ne doit pas être gardée, excluez-la d'abord.
+- **Cache essayé avec WebSocket.** Sur nginx 1.28.3 (Ubuntu 26.04) seulement : l'ouverture d'un WebSocket à une adresse gardée en cache n'a pas été essayée sur la version de Debian 13.
 - **Une réponse par domaine.** La clé du cache porte le nom demandé : deux domaines du site ne partagent pas leurs réponses, même servis par la même règle.
 - **Purge d'une adresse.** Elle retire l'adresse exacte, arguments compris, dans leur ordre. Une réponse gardée en plusieurs variantes (en-tête `Vary`) n'en perd qu'une : videz tout le cache. Pas de purge par préfixe ni par motif.
 - **Durée imposée.** Elle garde une réponse que le backend dit privée ou à ne pas garder. Seuls `Set-Cookie`, les cookies de session, `Authorization` et les préfixes exclus protègent alors une page propre à un visiteur.

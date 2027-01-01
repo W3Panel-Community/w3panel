@@ -12,7 +12,7 @@ import (
 // Le cache est coupé par défaut. Activé, il ne garde que ce qu'une règle de cache désigne : un
 // préfixe de chemin et une durée. Rien n'est gardé pour une requête qui porte un en-tête
 // Authorization ou un cookie de session, ni pour une réponse qui pose un cookie, ni sous un
-// préfixe exclu, ni par une règle de routage en préréglage WebSocket, SSE ou gRPC.
+// préfixe exclu, ni par une règle de routage en préréglage SSE ou gRPC (Cacheable).
 //
 // La zone de nginx, son dossier et sa purge sont tenus par internal/siteproxy : le rendu ne nomme
 // jamais la zone, il écrit le jeton {{proxy_cache_zone}}.

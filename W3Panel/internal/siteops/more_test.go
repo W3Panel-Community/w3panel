@@ -16,9 +16,13 @@ func TestValidators(t *testing.T) {
 		"http://[::1]:8081/":             "",
 		"http://[::1]:8080/":             MsgProxyTargetRefused, // relais interne (LP-AUDIT-200)
 		"":                               "This value should not be blank.",
-		"http://x; alias /etc/":          "This value is not valid.",
-		"http://x}":                      "This value is not valid.",
-		"ftp://x":                        "This value is not valid.",
+		// Une adresse incomplète ou mal écrite dit la forme attendue (G-494) : « 10.0.0.5:3000 », sans
+		// protocole, est la saisie courante.
+		"10.0.0.5:3000":         MsgProxyAddressForm,
+		"backend.local":         MsgProxyAddressForm,
+		"http://x; alias /etc/": MsgProxyAddressForm,
+		"http://x}":             MsgProxyAddressForm,
+		"ftp://x":               MsgProxyAddressForm,
 	} {
 		if got := ValidateReverseProxyURL(in); got != want {
 			t.Errorf("URL %q : %q", in, got)

@@ -73,8 +73,10 @@ const (
 	HeaderRemove = "remove"
 	HeaderAdd    = "add"
 
-	// DefaultGroup : identifiant du groupe créé avec le site.
-	DefaultGroup = "g1"
+	// DefaultGroup, DefaultGroupName : identifiant et nom du groupe créé avec le site. Le panneau
+	// traduit ce nom ; un nom choisi par l'utilisateur est montré tel quel.
+	DefaultGroup     = "g1"
+	DefaultGroupName = "Default"
 )
 
 // Config : document d'un site.
@@ -121,7 +123,7 @@ type Rule struct {
 	Domain  string  `json:"domain" doc:"empty: all the domains of the site; otherwise one of the domains served by the site"`
 	Path    string  `json:"path" doc:"path prefix, by segments: /api matches /api and /api/…, not /apitest"`
 	Group   string  `json:"group" doc:"identifier of the group that receives the requests"`
-	Preset  string  `json:"preset" enum:"http,websocket,sse,grpc" doc:"http: 60 seconds to answer; websocket, sse, grpc: long connections, never cached"`
+	Preset  string  `json:"preset" enum:"http,websocket,sse,grpc" doc:"http: 60 seconds to answer; websocket: one hour without traffic; sse, grpc: streams, never cached"`
 	Rewrite Rewrite `json:"rewrite" doc:"path asked to the backend"`
 	// Host : nom annoncé au backend (en-tête Host, et nom TLS vers un backend en https). Vide :
 	// le nom demandé par le visiteur.
@@ -150,13 +152,25 @@ type Header struct {
 }
 
 // Invalid : document refusé. Field désigne la valeur en cause (« groups[0].backends[0].port ») ;
-// Message est en anglais, clé du catalogue de traductions.
-type Invalid struct{ Field, Message string }
+// Message est en anglais, clé du catalogue de traductions. Value : élément en cause tel que
+// l'utilisateur le connaît (adresse d'un backend, domaine d'une règle), quand ce peut être un autre
+// que celui qu'il vient d'envoyer ; vide sinon.
+type Invalid struct{ Field, Message, Value string }
 
-func (e *Invalid) Error() string { return e.Field + ": " + e.Message }
+func (e *Invalid) Error() string {
+	if e.Value != "" {
+		return e.Field + ": " + e.Message + " (" + e.Value + ")"
+	}
+	return e.Field + ": " + e.Message
+}
 
 func invalid(field, format string, args ...any) error {
 	return &Invalid{Field: field, Message: fmt.Sprintf(format, args...)}
+}
+
+// invalidItem : refus qui nomme l'élément en cause (Invalid.Value).
+func invalidItem(field, value, message string) error {
+	return &Invalid{Field: field, Message: message, Value: value}
 }
 
 var (
@@ -370,11 +384,11 @@ func (g *Group) validateBackends(f string, checkTarget func(string) string) erro
 		}
 		switch {
 		case g.Balanced() && !b.isIP():
-			return invalid(bf+".host", MsgNameInBalancedGroup)
+			return invalidItem(bf+".host", b.Address(), MsgNameInBalancedGroup)
 		case seen[b.Address()]:
-			return invalid(bf+".host", MsgDuplicateBackend)
+			return invalidItem(bf+".host", b.Address(), MsgDuplicateBackend)
 		case g.Method == MethodIPHash && b.Role == RoleBackup:
-			return invalid(bf+".role", MsgIPHashBackup)
+			return invalidItem(bf+".role", b.Address(), MsgIPHashBackup)
 		}
 		seen[b.Address()] = true
 		active = active || b.Role == RoleActive
@@ -406,7 +420,7 @@ func (c *Config) CheckDomains(served []string) error {
 	}
 	for i, r := range c.Rules {
 		if r.Domain != "" && !ok[r.Domain] {
-			return invalid("rules["+strconv.Itoa(i)+"].domain", MsgDomainNotServed)
+			return invalidItem("rules["+strconv.Itoa(i)+"].domain", r.Domain, MsgDomainNotServed)
 		}
 	}
 	return nil
@@ -687,7 +701,7 @@ func FromSimpleURL(raw string) (*Config, error) {
 		rw = Rewrite{Mode: RewriteReplace, To: p}
 	}
 	c := &Config{Version: FormatVersion,
-		Groups: []Group{{ID: DefaultGroup, Name: "Default", Scheme: u.Scheme, Method: MethodRoundRobin,
+		Groups: []Group{{ID: DefaultGroup, Name: DefaultGroupName, Scheme: u.Scheme, Method: MethodRoundRobin,
 			Backends: []Backend{{Host: host, Port: port, Weight: 1, Role: RoleActive}}}},
 		Rules: []Rule{{Path: "/", Group: DefaultGroup, Preset: PresetWebSocket, Rewrite: rw}}}
 	// L'adresse rendue au cœur doit être celle reçue, au port par défaut près : sinon la

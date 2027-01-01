@@ -134,7 +134,7 @@ func (p *Panel) newSiteForm(r *http.Request, kind string) (*form.Form, error) {
 		f.Add(selectField("pythonVersion", "Python Version", "", versions))
 		appListenFields(f, sitecreate.ListenSocket, strconv.Itoa(sitecreate.DefaultPythonPort))
 	case "reverse-proxy":
-		u := textField("reverseProxyUrl", "Reverse Proxy Url", "http://127.0.0.1:8000")
+		u := textField("reverseProxyUrl", "Application address", "http://127.0.0.1:8000")
 		u.Value = "http://127.0.0.1:8000"
 		f.Add(u)
 	}
@@ -199,6 +199,15 @@ func (p *Panel) siteLoginData(r *http.Request, f *form.Form, data map[string]any
 	data["siteLoginFTPPasswordId"] = f.Name + "_ftpPassword"
 	data["minPasswordLength"] = p.accountSettings(r).MinPasswordLength
 	data["siteLoginSSHClosed"] = p.newSiteSSHClosed(r)
+	// Reverse proxy : ces champs sont repliés (G-494), sauf s'ils ont quelque chose à montrer.
+	open, has := false, false
+	for _, name := range []string{"sshKeys", "password", "ftpPassword"} {
+		if fd := f.Field(name); fd != nil {
+			has = true
+			open = open || len(fd.Errors) > 0 || name == "sshKeys" && fd.Value != ""
+		}
+	}
+	data["siteLoginFields"], data["siteLoginOpen"] = has, open
 	return data
 }
 

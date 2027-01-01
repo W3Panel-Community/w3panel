@@ -376,7 +376,9 @@ func (b *proxyBench) alias(id int64, name string, redirect bool) {
 func (b *proxyBench) send(c *http.Client, domain, tab, action string, form url.Values) (int, string) {
 	b.t.Helper()
 	page := "/site/" + domain + "/reverse-proxy/" + tab
-	form.Set("_token", b.tokenOf(c, page, "_token"))
+	// Un onglet dont les formulaires sont fermés n'a pas de jeton (G-494) ; celui des trois onglets est
+	// le même.
+	form.Set("_token", b.tokenOf(c, "/site/"+domain+"/reverse-proxy/cache", "_token"))
 	return b.post(c, page+action, form)
 }
 

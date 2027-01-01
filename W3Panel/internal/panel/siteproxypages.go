@@ -78,10 +78,16 @@ func (p *Panel) registerSiteProxyPages(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("GET "+prefix+"/routing", func(w http.ResponseWriter, r *http.Request) {
 		p.proxyTab(w, r, "routing", func(d *proxyPage) {
-			if key := r.URL.Query().Get("edit"); key != "" && d.canEdit {
+			if !d.canEdit {
+				return
+			}
+			q := r.URL.Query()
+			if key := q.Get("edit"); key != "" {
 				if i := proxyRuleByKey(d.config, key); i >= 0 {
 					d.rule = proxyRuleFormOf(&d.config.Rules[i])
 				}
+			} else if q.Get("add") != "" && len(d.config.Rules) < proxyconf.MaxRules {
+				d.rule = proxyNewRuleForm(d.config)
 			}
 		})
 	})
@@ -93,16 +99,19 @@ func (p *Panel) registerSiteProxyPages(mux *http.ServeMux) {
 			q := r.URL.Query()
 			if g := d.config.Group(q.Get("edit")); g != nil {
 				d.group = proxyGroupFormOf(g)
+			} else if q.Get("add") != "" && len(d.config.Groups) < proxyconf.MaxGroups {
+				d.group = proxyNewGroupForm()
 			}
-			// « ?backend=<groupe>|<adresse> » ouvre un backend ; « ?group=<groupe> » prépare un ajout.
+			// « ?backend=<groupe>|<adresse> » ouvre un backend ; « ?group=<groupe> » prépare un ajout,
+			// sauf dans un groupe qui n'en accepte pas d'autre (plein, ou backend donné par un nom).
 			if id, key, ok := strings.Cut(q.Get("backend"), "|"); ok {
 				if g := d.config.Group(id); g != nil {
 					if i := proxyBackendByKey(g, key); i >= 0 {
 						d.backend = proxyBackendFormOf(g, &g.Backends[i])
 					}
 				}
-			} else if g := d.config.Group(q.Get("group")); g != nil {
-				d.backend = &proxyBackendForm{Group: g.ID, Weight: "1", Role: proxyconf.RoleActive}
+			} else if g := d.config.Group(q.Get("group")); g != nil && len(g.Backends) < proxyconf.MaxBackends && !proxyHeldByName(g) {
+				d.backend = proxyNewBackendForm(g.ID)
 			}
 		})
 	})
@@ -126,7 +135,8 @@ type proxyPage struct {
 	reason  string
 	names   []string // domaines servis par le site
 	canEdit bool
-	// rule, group, backend : formulaire ouvert (nil : formulaire d'ajout vide).
+	// rule, group, backend : formulaire ouvert, sur un élément ou pour un ajout (nil : fermé ; un
+	// bouton l'ouvre, G-494).
 	rule    *proxyRuleForm
 	group   *proxyGroupForm
 	backend *proxyBackendForm
@@ -137,8 +147,9 @@ type proxyPage struct {
 	siteID    int64
 	// observedAt : instant de la lecture du journal, d'où partent les anciennetés montrées.
 	observedAt time.Time
-	// Onglet Cache : règle de cache ouverte, réglages avancés et champs tels qu'ils ont été
-	// envoyés, répartition des états lue dans le journal, taille par défaut d'une zone.
+	// Onglet Cache : formulaire d'une règle ouvert (ou celui de l'activation, avec sa première
+	// règle), réglages avancés et champs tels qu'ils ont été envoyés, répartition des états lue dans
+	// le journal, taille par défaut d'une zone.
 	cacheRule     *proxyCacheRuleForm
 	cacheSettings *proxyCacheSettingsForm
 	cacheExclude  string
@@ -294,13 +305,14 @@ func (p *Panel) proxyRefused(w http.ResponseWriter, r *http.Request, s *site.Sit
 	p.proxyRender(w, r, s, d, tab, http.StatusUnprocessableEntity)
 }
 
-// proxyErrorText : refus à montrer, traduit. Une panne (base, commande de root) va au journal, sans
-// détail technique dans la page.
+// proxyErrorText : refus à montrer, traduit, sans le champ en cause dans le document : le panneau
+// envoie des formulaires. Une panne (base, commande de root) va au journal, sans détail technique
+// dans la page.
 func (p *Panel) proxyErrorText(r *http.Request, err error) string {
 	tr := p.translator(r)
 	var pe *proxyconf.Error
 	if errors.As(err, &pe) {
-		return pe.Text(tr)
+		return pe.Plain(tr)
 	}
 	web.LoggerFrom(r.Context()).Error("reverse proxy", "chemin", r.URL.Path, "erreur", err)
 	return tr(msgProxyFailed)
@@ -419,6 +431,22 @@ func proxyChoices(tr func(string) string, order []string, labels map[string]stri
 	return out
 }
 
+// proxyGroupName : nom d'un groupe tel qu'il est montré. Le nom que W3Panel donne au premier groupe
+// est traduit ; un nom choisi par l'utilisateur est montré tel quel.
+func proxyGroupName(tr func(string) string, g *proxyconf.Group) string {
+	if g.ID == proxyconf.DefaultGroup && g.Name == proxyconf.DefaultGroupName {
+		return tr("Default")
+	}
+	return g.Name
+}
+
+// proxyHeldByName : le seul backend du groupe est donné par un nom d'hôte. Le groupe n'en accepte
+// pas un second tant que ce nom n'est pas remplacé par une adresse IP
+// (proxyconf.MsgNameInBalancedGroup).
+func proxyHeldByName(g *proxyconf.Group) bool {
+	return len(g.Backends) == 1 && g.Backends[0].IsName()
+}
+
 // proxyView : données des gabarits des trois onglets.
 func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]any {
 	c := d.config
@@ -431,7 +459,8 @@ func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]an
 		used[ru.Group]++
 	}
 	groups := []any{}
-	for _, g := range c.Groups {
+	for i := range c.Groups {
+		g := &c.Groups[i]
 		gs := d.status[g.ID]
 		backends := []any{}
 		for i, b := range g.Backends {
@@ -453,9 +482,10 @@ func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]an
 			}
 			backends = append(backends, row)
 		}
-		groups = append(groups, map[string]any{"id": g.ID, "name": g.Name, "scheme": g.Scheme, "method": tr(proxyMethodLabels[g.Method]), "backends": backends,
+		groups = append(groups, map[string]any{"id": g.ID, "name": proxyGroupName(tr, g), "scheme": g.Scheme, "method": tr(proxyMethodLabels[g.Method]), "backends": backends,
 			"rules": strconv.Itoa(used[g.ID]), "used": used[g.ID] > 0, "balanced": g.Balanced(), "single": len(g.Backends) == 1,
-			"full": len(g.Backends) >= proxyconf.MaxBackends, "count": strconv.Itoa(len(g.Backends)),
+			"full": len(g.Backends) >= proxyconf.MaxBackends, "heldByName": proxyHeldByName(g), "count": strconv.Itoa(len(g.Backends)),
+			"heldUrl":     proxyTabURL(s.DomainName, "balancing") + "?backend=" + url.QueryEscape(g.ID+"|"+g.Backends[0].Address()) + "#backend-form",
 			"unavailable": strconv.Itoa(gs.Unavailable), "unavailableRecent": gs.UnavailableRecent, "lastUnavailable": proxyAge(tr, d.observedAt.Sub(gs.LastUnavailable)),
 			"editUrl": proxyTabURL(s.DomainName, "balancing") + "?edit=" + g.ID + "#group-form",
 			"addUrl":  proxyTabURL(s.DomainName, "balancing") + "?group=" + g.ID + "#backend-form"})
@@ -465,7 +495,7 @@ func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]an
 		ru := &c.Rules[i]
 		name := ru.Group
 		if g := c.Group(ru.Group); g != nil {
-			name = g.Name
+			name = proxyGroupName(tr, g)
 		}
 		rules = append(rules, map[string]any{"key": proxyRuleKey(ru), "domain": ru.Domain, "path": ru.Path, "group": name, "preset": tr(proxyPresetLabels[ru.Preset]),
 			"timeout": strconv.Itoa(proxyconf.PresetTimeout[ru.Preset]), "rewrite": ru.Rewrite.Mode, "rewriteTo": ru.Rewrite.To, "host": ru.Host,
@@ -475,16 +505,17 @@ func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]an
 	}
 	data := map[string]any{"simple": d.mode == proxyconf.ModeSimple, "groups": groups, "rules": rules, "canEdit": d.canEdit, "csrfId": siteProxyToken, "failure": d.failure,
 		"routingUrl": proxyTabURL(s.DomainName, "routing"), "balancingUrl": proxyTabURL(s.DomainName, "balancing"),
+		"addRuleUrl": proxyTabURL(s.DomainName, "routing") + "?add=rule#rule-form", "addGroupUrl": proxyTabURL(s.DomainName, "balancing") + "?add=group#group-form",
 		"rulesFull": len(c.Rules) >= proxyconf.MaxRules, "groupsFull": len(c.Groups) >= proxyconf.MaxGroups,
 		"maxRules": strconv.Itoa(proxyconf.MaxRules), "maxGroups": strconv.Itoa(proxyconf.MaxGroups), "maxHeaders": strconv.Itoa(proxyconf.MaxHeaders),
 		"maxBackends": strconv.Itoa(proxyconf.MaxBackends), "maxWeight": strconv.Itoa(proxyconf.MaxWeight), "maxConnections": strconv.Itoa(proxyconf.MaxConnections),
 		"logUnread": d.logUnread, "maxFails": strconv.Itoa(proxyconf.MaxFails), "failTimeout": strconv.Itoa(proxyconf.FailTimeout),
 		"statusLines": strconv.Itoa(proxyconf.StatusLines), "statusMinutes": strconv.Itoa(int(proxyconf.StatusRecent.Minutes()))}
 
-	// Formulaire d'une règle : celui envoyé ou ouvert, sinon un ajout vide.
+	// Formulaire d'une règle : celui envoyé ou ouvert, sinon fermé.
 	rf := d.rule
 	if rf == nil {
-		rf = &proxyRuleForm{Group: c.Groups[0].ID, Preset: proxyconf.PresetHTTP, RewriteMode: proxyconf.RewriteKeep}
+		rf = proxyNewRuleForm(c)
 	}
 	isDefault := rf.Key == "|/"
 	domains := []any{map[string]any{"value": "", "label": tr("All domains"), "selected": rf.Domain == ""}}
@@ -498,8 +529,9 @@ func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]an
 		domains = append(domains, map[string]any{"value": rf.Domain, "label": rf.Domain, "selected": true})
 	}
 	groupChoices := []any{}
-	for _, g := range c.Groups {
-		groupChoices = append(groupChoices, map[string]any{"value": g.ID, "label": g.Name, "selected": g.ID == rf.Group})
+	for i := range c.Groups {
+		g := &c.Groups[i]
+		groupChoices = append(groupChoices, map[string]any{"value": g.ID, "label": proxyGroupName(tr, g), "selected": g.ID == rf.Group})
 	}
 	presetChoices := []any{}
 	for _, k := range proxyPresetOrder {
@@ -516,36 +548,33 @@ func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]an
 		rows = append(rows, map[string]any{"n": strconv.Itoa(i), "number": strconv.Itoa(i + 1), "actions": proxyChoices(tr, proxyHeaderOrder, proxyHeaderLabels, action),
 			"name": rf.HeaderName[i], "value": rf.HeaderVal[i]})
 	}
-	data["ruleForm"] = map[string]any{"key": rf.Key, "editing": rf.Key != "", "isDefault": isDefault, "domains": domains, "path": rf.Path, "groups": groupChoices,
+	data["ruleForm"] = map[string]any{"open": d.rule != nil, "key": rf.Key, "editing": rf.Key != "", "isDefault": isDefault, "domains": domains, "path": rf.Path, "groups": groupChoices,
 		"presets": presetChoices, "rewrites": proxyChoices(tr, proxyRewriteOrder, proxyRewriteLabels, rf.RewriteMode), "rewriteTo": rf.RewriteTo, "host": rf.Host,
 		"headers": rows, "advanced": advanced}
 
 	gf := d.group
 	if gf == nil {
-		gf = &proxyGroupForm{Scheme: proxyconf.SchemeHTTP, Method: proxyconf.MethodRoundRobin}
+		gf = proxyNewGroupForm()
 	}
 	methodChoices := []any{}
 	for _, k := range proxyMethodOrder {
 		methodChoices = append(methodChoices, map[string]any{"value": k, "label": tr(proxyMethodLabels[k]), "hint": tr(proxyMethodHints[k]), "selected": k == gf.Method})
 	}
-	data["groupForm"] = map[string]any{"id": gf.ID, "editing": gf.ID != "", "name": gf.Name, "host": gf.Host, "port": gf.Port, "methods": methodChoices,
+	data["groupForm"] = map[string]any{"open": d.group != nil, "id": gf.ID, "editing": gf.ID != "", "name": gf.Name, "host": gf.Host, "port": gf.Port, "methods": methodChoices,
 		"schemes": []any{map[string]any{"value": proxyconf.SchemeHTTP, "label": "HTTP", "selected": gf.Scheme != proxyconf.SchemeHTTPS},
 			map[string]any{"value": proxyconf.SchemeHTTPS, "label": "HTTPS", "selected": gf.Scheme == proxyconf.SchemeHTTPS}}}
 
-	// Formulaire d'un backend : celui envoyé ou ouvert, sinon un ajout vide au premier groupe.
+	// Formulaire d'un backend : celui envoyé ou ouvert, sinon fermé. Il s'ouvre depuis la carte de son
+	// groupe : le groupe est nommé quand il y en a plusieurs, et ne se choisit pas.
 	bf := d.backend
 	if bf == nil {
-		bf = &proxyBackendForm{Group: c.Groups[0].ID, Weight: "1", Role: proxyconf.RoleActive}
+		bf = proxyNewBackendForm(c.Groups[0].ID)
 	}
-	backendGroups := []any{}
 	groupName := bf.Group
-	for _, g := range c.Groups {
-		backendGroups = append(backendGroups, map[string]any{"value": g.ID, "label": g.Name, "selected": g.ID == bf.Group})
-		if g.ID == bf.Group {
-			groupName = g.Name
-		}
+	if g := c.Group(bf.Group); g != nil {
+		groupName = proxyGroupName(tr, g)
 	}
-	data["backendForm"] = map[string]any{"group": bf.Group, "groupName": groupName, "key": bf.Key, "editing": bf.Key != "", "groups": backendGroups,
+	data["backendForm"] = map[string]any{"open": d.backend != nil, "group": bf.Group, "groupName": groupName, "key": bf.Key, "editing": bf.Key != "", "several": len(c.Groups) > 1,
 		"host": bf.Host, "port": bf.Port, "weight": bf.Weight, "maxConns": bf.MaxConns, "roles": proxyChoices(tr, proxyRoleOrder, proxyRoleLabels, bf.Role),
 		"advanced": bf.MaxConns != ""}
 	proxyCacheView(tr, s, d, data)

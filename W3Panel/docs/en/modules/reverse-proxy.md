@@ -36,7 +36,19 @@ The state is stored nowhere: it is read each time a page is shown (see section 1
 
 ## 2. Creating a reverse proxy
 
-The **Create a site** page has a single card for this type, **Proxy Management**. The created site is in the simple state, to the given address. Everything else is then set in its three tabs.
+The **Create a site** page has a single card for this type, **Proxy Management**. A line under this name gives its three uses: reverse proxy, load balancing, cache. The form asks for the domain name, the address of the application and the account of the site; the SSH keys and the passwords are folded under "Advanced", because a reverse proxy has no files to upload.
+
+The created site is in the simple state, to the given address. Everything else is then set in its three tabs:
+
+| Need | What to do |
+|---|---|
+| a simple reverse proxy | nothing more |
+| a load balancer | Load Balancing tab, **Add a backend**, for each other address of the application. One group is enough |
+| a cache | Cache tab: a path, a duration, the paths to exclude, **Enable the cache** |
+
+**Application address** starts with `http://` or `https://`. An address written without a protocol (`10.0.0.5:3000`) is refused, here as in Settings, through the API and with `wpanelctl`: "Give the full address, starting with http:// or https://, for example http://10.0.0.5:3000."
+
+The SSH / FTP tab of the site stays hidden as long as its account has no key and no password; the Settings tab then gives a link to this page.
 
 ## 3. Moving to the generated vhost
 
@@ -58,7 +70,7 @@ Refusals:
 | Item | Simple or manual | Configured |
 |---|---|---|
 | **Vhost** tab | editor (administrator and site manager) | read-only, for everyone; saving is refused by the panel, the API and the MCP entry point; a button goes back to the simple vhost (section 8) |
-| **Settings**, "Reverse Proxy Url" | editable field | editable field while the site has a single backend: only the address of the backend, its protocol and the path change, the rest of the configuration is kept. Several backends: a link to Load Balancing |
+| **Settings**, "Application address" | editable field | editable field while the site has a single backend: only the address of the backend, its protocol and the path change, the rest of the configuration is kept. Several backends: a link to Load Balancing |
 | access log | `w3panel` format | `w3panel_proxy` format |
 
 Everything else is unchanged: associated domains, certificates, protection (basic auth, blocked addresses and bots, web application firewall, login limit), suspension, logs. These protections are written at the level of the `server` block: they apply to every rule.
@@ -131,7 +143,7 @@ The replacement path of a rule other than `/` does not end with a slash. The rul
 | Preset | Send and response timeouts | Particularity |
 |---|---|---|
 | HTTP | 60 s | pages and API calls |
-| WebSocket | 3600 s | long connections |
+| WebSocket | 3600 s | pages and long connections; its pages can be kept in the cache (see 7.2) |
 | SSE | 3600 s | buffering off: each event is sent as soon as it arrives |
 | gRPC | 3600 s | `grpc_pass`, over HTTP/2; the path is never rewritten |
 
@@ -147,7 +159,7 @@ Each submission of the form goes through the same path as the conversion: the wh
 
 A group gathers the backends that provide the same service; the rules send to a group. A proxy has 1 to 10 groups, a group 1 to 20 backends.
 
-The tab shows one card per group: protocol, method, number of rules, then the table of its backends (address, weight, role, observed state). An administrator or a site manager also finds there the form of a backend and the form of a group.
+The tab shows one card per group: protocol, method, number of rules, then the table of its backends (address, weight, role, observed state). An administrator or a site manager also finds there the buttons **Add a backend**, one per group, and **Add a group**: each opens its form. The group of a converted site is named `Default` in the document; the tab shows this name translated.
 
 ### 6.1 The group
 
@@ -183,6 +195,7 @@ Refused, with nothing changed:
 | Case | Message |
 |---|---|
 | a host name, or `localhost`, in a group of several backends or with a connection limit | "A host name is allowed only in a group of a single backend without connection limit: give an IP address." |
+| an IP address added next to a backend given by a host name | "The backend already in this group is given by a host name… Change that backend first." On the card of such a group, a button opens this backend instead of the addition |
 | two backends with the same address and the same port in a group | "Two backends of the group have the same address." |
 | a group without an active backend | "A group has at least one active backend." |
 | a backup in a group with IP hash (nginx refuses this configuration) | "IP hash has no backup backend: choose another method, or another role for this backend." |
@@ -228,6 +241,8 @@ nginx keeps responses of the backends and serves them again without reaching a b
 
 ### 7.1 Enabling, disabling
 
+The first save also creates the first rule: the path to keep, its duration and, if needed, the paths to exclude are asked for when the cache is enabled. The path is not filled in beforehand: keeping the whole site (`/`) without excluding anything can serve the page of one visitor to another, when the application does not mark it as private and its session cookie is not known (see 7.7). The state of the cache, its purge and the excluded prefixes are shown only once a rule exists.
+
 **Enable the cache** declares the cache zone of the site (a directory of `/var/cache/nginx/w3panel/`, see 12), then writes the rules in the vhost. **Disable the cache** removes the directives from the vhost, then the zone **and everything it keeps**. The rules, the excluded prefixes and the settings stay in the document: they wait for the next time the cache is enabled.
 
 ### 7.2 Cache rules
@@ -244,7 +259,9 @@ When two rules apply to an address, the one with the longest path wins.
 
 **Imposed duration.** The `Cache-Control`, `Expires` and `X-Accel-Expires` headers of the backend are ignored: a 200, 301 or 308 response is kept for the duration of the rule, even when the backend marks it as private. Reserve it for a backend whose headers cannot be changed, on addresses that are the same for every visitor.
 
-**Rule without effect.** The cache never handles what a routing rule in WebSocket, SSE or gRPC preset serves. The default rule of a converted site is in WebSocket (see 3): as long as it is, a cache rule keeps nothing there. The tab marks "No effect" a cache rule whose addresses are all served that way, and names the routing rules involved. Give them the HTTP preset in the Routing tab.
+**WebSocket preset.** The default rule of a converted site is in WebSocket (see 3): its pages are kept like those of a rule in HTTP. The opening of a WebSocket, on the other hand, never goes through the cache (see 7.3), even at an address whose page is kept.
+
+**Rule without effect.** The cache never handles what a routing rule in SSE or gRPC preset serves. The tab marks "No effect" a cache rule whose addresses are all served that way, and names the routing rules involved. Change their preset in the Routing tab.
 
 ### 7.3 What is never kept
 
@@ -256,7 +273,7 @@ Always, without any setting:
 - a WebSocket request (`Upgrade` header);
 - a response that sets a cookie (`Set-Cookie`), even with an imposed duration;
 - an error of the backend (codes 500 to 599), even when its headers mark it as cacheable;
-- what a routing rule in WebSocket, SSE or gRPC preset serves.
+- what a routing rule in SSE or gRPC preset serves.
 
 A request that carries `Authorization`, a session cookie or `Upgrade` does not read the cache either: it always goes to the backend.
 
@@ -276,7 +293,7 @@ Each response handled by the cache carries the `X-Cache-Status` header:
 | `EXPIRED` | kept response too old: asked again to a backend |
 | `STALE` | expired response served because the backend was failing |
 
-An address without this header is outside the cache: no rule, excluded prefix, `POST`, routing rule in WebSocket, SSE or gRPC. A routing rule that adds an `X-Cache-Status` header itself keeps its own.
+An address without this header is outside the cache: no rule, excluded prefix, `POST`, routing rule in SSE or gRPC. A routing rule that adds an `X-Cache-Status` header itself keeps its own.
 
 The tab shows the share of each state over the last 2000 lines of the access log of the site, read on opening under the account of the site, like the state of the backends (see 6.4). The requests outside the cache do not count in the shares. If the log cannot be read, the page is shown without shares and says so.
 
@@ -737,13 +754,14 @@ The cache goes through the root operations of the page cache (`cache zones`, `ca
 | domains of the site; rule of a removed domain | `TestCheckDomains`, `TestRuleOfARemovedDomain` |
 | `upstream` blocks: method, weights, roles, limit; a single backend stays written directly | `TestRenderUpstreams`, `TestBalanced`, `TestRenderSingleBackendsStayDirect` |
 | replayed request and TLS name of a balanced group | `TestRenderRetry`, `TestRenderTLSNameOfBalancedGroups` |
-| forms of the backends; twenty backends at most | `TestBackendForms`, `TestBackendLimit` |
+| forms of the backends; twenty backends at most | `TestBackendForms`, `TestBackendLimit`, `TestBackendHeldByName` |
 | observed state: each state, real nginx log, page | `TestObserve`, `TestObserveWithoutRecentTraffic`, `TestObserveRealAccessLog`, `TestObservedStateInThePage` |
 | cache: refused values, bounds of root, rule that applies to a path | `TestCacheDefaults`, `TestCacheValidateRefuses`, `TestCacheBoundsAreThoseOfRoot`, `TestCacheRuleFor` |
 | the three states; first saving of a simple site; manual vhost never replaced without a request; failure without a trace | `TestThreeModes`, `TestFirstSaveConverts`, `TestManualVhostNeedsAnExplicitRequest`, `TestFailureKeepsEverything` |
 | the cache written in the vhost is that of `Config.CacheRuleFor`; without a rule that keeps, the vhost is that of the document without cache | `TestRenderCacheFollowsCacheRuleFor`, `TestRenderCacheShape`, `TestRenderCacheWithoutRuleKeepsNothing`, `TestCacheRuleKeeps` |
 | session cookies; nginx variables declared by the package; an error of the backend never kept | `TestSessionPattern`, `TestRenderedVariablesAreDeclared`, `TestNginxProxyCacheBadStatusMap` |
-| forms of the cache: the zone before the vhost on enabling, after it on disabling; a refusal changes nothing | `TestCacheForms`, `TestCacheFormRefusals`, `TestCacheOnAConvertedSite` |
+| forms of the cache: the zone before the vhost on enabling, after it on disabling; a refusal changes nothing | `TestCacheForms`, `TestCacheFormRefusals`, `TestCacheOnANewSite` |
+| presets the cache can serve; rule without effect flagged | `TestCacheablePresets`, `TestCacheRuleOnAStream` |
 | purge of the site and of an address, names of the site only, arguments kept out of the audit log | `TestCachePurge`, `TestPurgeTarget` |
 | failure along the way (nginx, root, database): previous zones and vhost | `TestCacheFailuresRestoreEverything` |
 | the zone leaves with the site given back or deleted; that of another site stays | `TestCacheLeavesWithTheSite`, `TestProxyZones`, `TestProxyZoneNeverDoublesAKey`, `TestRebuildReverseProxyWithCache` |
@@ -754,7 +772,7 @@ The cache goes through the root operations of the page cache (`cache zones`, `ca
 | address in Settings: a single backend, rights of a Client, link when there are several | `TestAddressInSettings` |
 | manual vhost never replaced without the button, old vhost in the audit log; address that cannot be taken over | `TestManualVhostTabs`, `TestAddressThatCannotBeConfigured` |
 | simple vhost found again unchanged, even after rules; to the first active backend | `TestVhostTabOfAReverseProxy`, `TestRoutedSiteIsGivenBack`, `TestSimpleURLUsesTheFirstActiveBackend` |
-| creation by the single card, in the simple state | `TestCreateAReverseProxy` |
+| creation by the single card, in the simple state; address without a protocol refused with the expected form | `TestCreateAReverseProxy`, `TestReverseProxyAddressWithoutProtocol` |
 | a database breakdown shows no detail | `TestReverseProxyBreakdownHidesDetails` |
 | API: the document read is sent back without changing anything; a document refused, or refused by nginx, changes nothing; a manual vhost is neither read nor replaced; purge | `TestReverseProxyReadThenWrite`, `TestReverseProxyRefusals`, `TestReverseProxyCachePurge` |
 | API: key, scope, role, access to the site; a Client reads, a manager writes; schemas of the specification | `TestReverseProxyRights`, `TestReverseProxySpecification` |
@@ -784,7 +802,8 @@ The 64 lines of the access log of this trial are in `testdata/access-balancing.l
 *Cache.* The vhosts rendered for the twenty-nine vectors, each in service and suspended, with the zone declared as root writes it: all 58 are accepted by `nginx -t`. Without the zone, a vhost of the cache is refused (`zone "w3site_example" is unknown`) and a vhost with the cache off is accepted. On the `cache-trial` and `cache-trial-domains` vectors, served over HTTPS with real backends:
 
 - `MISS` then `HIT` without reaching the backend; `HEAD` served from the cache; a `POST` always goes to the backend;
-- address without a rule, excluded prefix, neighbouring prefix (`/staticfoo`), routing rule in WebSocket despite its cache rule: no `X-Cache-Status` header, always the backend;
+- address without a rule, excluded prefix, neighbouring prefix (`/staticfoo`), routing rule in SSE despite its cache rule: no `X-Cache-Status` header, always the backend;
+- routing rule in WebSocket: its pages give `MISS` then `HIT`; at the same address, a WebSocket opens (101, `BYPASS`), before and after the page is cached, during a slow page, and holds 66 seconds without any exchange, with one or two backends;
 - session cookie (by start of name, whatever the case), `Authorization`, WebSocket request: `BYPASS`, and nothing is kept of the response; another cookie, or a name that contains that of a session cookie without starting with it: `HIT`;
 - `max-age` of the backend followed; `no-store`, `private` and `Set-Cookie` never kept; imposed duration: `no-store` kept, `Set-Cookie` still not;
 - 301 kept, 404 not kept; a 500 error that the backend marks as cacheable for ten minutes is not kept, and the 200 response that follows is;
@@ -807,7 +826,8 @@ The 71 lines of the access log of this trial are in `testdata/access-cache.log`;
 - **IP hash.** No backup. The visitors of one IPv4 /24 go to the same backend. The balancing changes when a backend is added or removed; a disabled backend keeps its place.
 - **Host name.** Only in a group of a single backend without connection limit.
 - **TLS name of a balanced HTTPS group.** No name is sent without a name given in the rule; the given name applies to every backend of the group.
-- **Cache of a site at its first setting.** Its default rule is in WebSocket preset: a cache rule keeps nothing there until it is given the HTTP preset. The tab flags it ("No effect").
+- **Cache and WebSocket preset.** In 0.64.0, a cache rule kept nothing of what a routing rule in WebSocket serves, including the default rule of a converted site. A site configured with that version keeps its vhost during the update: its rule takes effect only at the next saved setting. If some of these addresses must not be kept, exclude them first.
+- **Cache tried with WebSocket.** On nginx 1.28.3 (Ubuntu 26.04) only: opening a WebSocket at a cached address was not tried on the version of Debian 13.
 - **One response per domain.** The key of the cache holds the requested name: two domains of the site do not share their responses, even when served by the same rule.
 - **Purge of an address.** It removes the exact address, arguments included, in their order. A response kept in several variants (`Vary` header) loses only one of them: empty the whole cache. No purge by prefix or by pattern.
 - **Imposed duration.** It keeps a response that the backend marks as private or not to be kept. Only `Set-Cookie`, the session cookies, `Authorization` and the excluded prefixes then protect a page that belongs to one visitor.

@@ -179,7 +179,7 @@ func (p *Panel) settingsForms(r *http.Request, s *site.Site) (map[string]any, er
 		}
 		f := form.New("site_reverse_proxy_settings", action)
 		f.Attr = []form.Attr{{Key: "id", Value: "reverse-proxy-settings-form"}}
-		f.Add(&form.Field{Name: "reverseProxyUrl", Kind: form.Text, Required: true, Label: "Reverse Proxy Url",
+		f.Add(&form.Field{Name: "reverseProxyUrl", Kind: form.Text, Required: true, Label: "Application address",
 			Attr: []form.Attr{{Key: "class", Value: "form-control form-control-lg"}, {Key: "placeholder", Value: "http://127.0.0.1:8000"}}, Value: s.ReverseProxyURL})
 		f.Add(saveButton())
 		data["reverseProxySettingsForm"] = f
@@ -393,7 +393,7 @@ func (p *Panel) saveReverseProxy(w http.ResponseWriter, r *http.Request, s *site
 	err := p.siteProxyService().SetAddress(context.WithoutCancel(r.Context()), s.ID, CurrentUser(r.Context()).UserName, fd.Value)
 	var refused *proxyconf.Error
 	if errors.As(err, &refused) {
-		fd.Errors = append(fd.Errors, refused.Text(p.translator(r)))
+		fd.Errors = append(fd.Errors, refused.Plain(p.translator(r)))
 		return false
 	}
 	if err != nil {
