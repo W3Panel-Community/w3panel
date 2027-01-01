@@ -346,7 +346,10 @@ func TestAdminLogsStreamAccess(t *testing.T) {
 	resp.Body.Close()
 	waitNoReader(t, f)
 	// Lecture en échec : le navigateur n'insiste pas.
+	// Sous le verrou : un lecteur tardif de la partie précédente peut encore lire ce champ.
+	f.mu.Lock()
 	f.err = errors.New("refus")
+	f.mu.Unlock()
 	_, next = e.stream(t, "", nil)
 	next()
 	if got := next(); got != "event: end\ndata: failed\n" {
