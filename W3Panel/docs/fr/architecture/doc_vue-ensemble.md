@@ -6,7 +6,7 @@ Sommaire : [Objectifs](#objectifs) · [Fonctionnalités](#fonctionnalités-princ
 [Architecture en une page](#architecture-en-une-page) · [Technologies](#technologies) ·
 [Prérequis](#prérequis) · [Environnement d'exécution](#environnement-dexécution) · [Pour aller plus loin](#pour-aller-plus-loin)
 
-État décrit : version 0.62.0 (`packaging/VERSION`), 31 déc. 2026.
+État décrit : version 0.62.1 (`packaging/VERSION`), 1er janv. 2027.
 
 ## Objectifs
 
