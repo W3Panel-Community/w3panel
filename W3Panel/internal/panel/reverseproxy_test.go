@@ -70,6 +70,16 @@ func TestReverseProxyPages(t *testing.T) {
 		t.Error("services de la vue Errors")
 	}
 
+	// G-479 : pas de rubrique Antivirus dans l'onglet Protection, sauf sur sa propre page. (La
+	// rubrique Bots sert de page témoin : le résumé demande le pare-feu applicatif, absent du banc.)
+	const avLink = `href="` + base + `protection/antivirus"`
+	if _, body = e.get(t, base+"protection/bots"); strings.Contains(body, avLink) || !strings.Contains(body, `href="`+base+`protection/ip-addresses"`) {
+		t.Error("rubrique Antivirus d'un reverse proxy")
+	}
+	if resp, body := e.get(t, base+"protection/antivirus"); resp.StatusCode != 200 || !strings.Contains(body, avLink) {
+		t.Errorf("page Antivirus ouverte par son adresse : %d", resp.StatusCode)
+	}
+
 	// Ce qui sert reste affiché.
 	now := "2027-01-01 00:00:00"
 	exec(`INSERT INTO w3panel_site_login (site_id, ssh_keys, password_set, updated_at) VALUES (?, '', 0, ?)`, id, now)
@@ -88,6 +98,16 @@ func TestReverseProxyPages(t *testing.T) {
 	}
 	if _, body = e.get(t, base+"settings"); !strings.Contains(body, `id="redis"`) {
 		t.Error("Redis en service caché")
+	}
+	exec(`INSERT INTO antivirus_finding (site_id, path, signature, status, first_seen_at, last_seen_at, updated_at) VALUES (?, 'htdocs/x.php', 'Php.Webshell-1', 'detected', ?, ?, ?)`, id, now, now, now)
+	if _, body = e.get(t, base+"protection/bots"); !strings.Contains(body, avLink) {
+		t.Error("détection de l'antivirus cachée")
+	}
+	// Un site d'un autre type garde la rubrique.
+	exec(`DELETE FROM antivirus_finding`)
+	exec(`UPDATE site SET type = 'static' WHERE id = ?`, id)
+	if _, body = e.get(t, base+"protection/bots"); !strings.Contains(body, avLink) {
+		t.Error("rubrique Antivirus absente d'un site statique")
 	}
 }
 

@@ -404,11 +404,13 @@ A reverse proxy has no files and no application of its own (G-478). Its pages ar
 | Redis card | hidden, unless Redis is enabled | `settingsForms`, `internal/panel/sitesettings.go` |
 | Custom actions card | hidden, unless it has an action | same |
 | logs | nginx only, in "Log files" and "Errors" | `sitelogs.ServicesOf`, `logview.readers` |
+| Antivirus section of the Protection tab (G-479) | hidden, unless it has a detection or an exclusion | `antivirusUnused`, `internal/panel/reverseproxy.go` |
 | Git, Console and Staging modules | no tab for this type | `Tab.Types` |
 
 Only the display changes. The pages still answer at their address, and their tab is then shown; the API and
 `wpanelctl` refuse neither a database nor a cron job, as for a static site. The SSH / FTP page of a proxy without a
-login opens from Settings > SSH / FTP (link on the domain).
+login opens from Settings > SSH / FTP (link on the domain). The scheduled scans of the antivirus still go through
+the directory of the proxy: a detection brings the section back.
 
 At creation, FTP is closed whatever the default access of new sites (`siteusers.NewSiteAccess`): the form has no
 FTPS password, and the API refuses `ftpPassword` (422). SSH and SFTP are a single access (G-245) and follow the

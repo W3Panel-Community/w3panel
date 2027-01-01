@@ -402,11 +402,13 @@ Un proxy inverse n'a ni fichiers ni application à lui (G-478). Ses pages sont r
 | carte Redis | cachée, sauf si Redis est activé | `settingsForms`, `internal/panel/sitesettings.go` |
 | carte Custom actions | cachée, sauf s'il a une action | idem |
 | journaux | nginx seulement, dans « Log files » et « Errors » | `sitelogs.ServicesOf`, `logview.readers` |
+| rubrique Antivirus de l'onglet Protection (G-479) | cachée, sauf s'il a une détection ou une exclusion | `antivirusUnused`, `internal/panel/reverseproxy.go` |
 | modules Git, Console et Staging | pas d'onglet pour ce type | `Tab.Types` |
 
 Seul l'affichage change. Les pages répondent toujours à leur adresse, et leur onglet est alors affiché ; l'API et
 `wpanelctl` ne refusent ni base ni tâche cron, comme pour un site statique. La page SSH / FTP d'un proxy sans
-connexion s'ouvre depuis Paramètres > SSH / FTP (lien sur le domaine).
+connexion s'ouvre depuis Paramètres > SSH / FTP (lien sur le domaine). Les analyses planifiées de l'antivirus passent
+toujours sur le dossier du proxy : une détection fait revenir la rubrique.
 
 À sa création, le FTP est fermé quel que soit l'accès par défaut des nouveaux sites (`siteusers.NewSiteAccess`) :
 le formulaire n'a pas de mot de passe FTPS, et l'API refuse `ftpPassword` (422). SSH et SFTP ne font qu'un accès

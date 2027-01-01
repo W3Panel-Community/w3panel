@@ -3,6 +3,7 @@ package panel
 import (
 	"net/http"
 	"net/netip"
+	"slices"
 
 	"w3panel/internal/firewall"
 	"w3panel/internal/form"
@@ -68,8 +69,11 @@ func protectionNav(s *site.Site, wafAllowed bool) [][4]string {
 }
 
 // protectionData : données communes des rubriques (sous-navigation, rubrique active).
-func protectionData(s *site.Site, wafAllowed bool, section string) map[string]any {
+func (p *Panel) protectionData(r *http.Request, s *site.Site, wafAllowed bool, section string) map[string]any {
 	nav := protectionNav(s, wafAllowed)
+	if section != "antivirus" && p.antivirusUnused(r, s) {
+		nav = slices.DeleteFunc(nav, func(n [4]string) bool { return n[0] == "antivirus" })
+	}
 	current := nav[0]
 	for _, item := range nav {
 		if item[0] == section {
@@ -112,7 +116,7 @@ func (p *Panel) siteProtectionGeneral(w http.ResponseWriter, r *http.Request) {
 		p.renderInternalError(w, r, err)
 		return
 	}
-	data := protectionData(s, wafAllowed, "general")
+	data := p.protectionData(r, s, wafAllowed, "general")
 	for k, v := range map[string]any{
 		"canManageWAF": wafAllowed, "blockedIPs": len(ips), "blockedBots": len(bots),
 		"cloudflareOnly": s.CloudflareOnly, "basicAuthActive": ba.Active,
@@ -215,7 +219,7 @@ func (p *Panel) renderProtectionBots(w http.ResponseWriter, r *http.Request, s *
 	if f == nil {
 		f = blockedForm(sitesecurity.BlockedBots, s)
 	}
-	data := protectionData(s, p.canManageWAF(r), "bots")
+	data := p.protectionData(r, s, p.canManageWAF(r), "bots")
 	for k, v := range map[string]any{"form": f, "formErrors": nonNil(formErrors), "bots": bots,
 		"deleteURL": securityURL(s) + "/blocked/bot/delete/", "deleteToken": blockedSpecs[sitesecurity.BlockedBots].token} {
 		data[k] = v
@@ -250,7 +254,7 @@ func (p *Panel) renderProtectionIPs(w http.ResponseWriter, r *http.Request, s *s
 	if cfForm == nil {
 		cfForm = cloudflareForm(s)
 	}
-	data := protectionData(s, p.canManageWAF(r), "ip-addresses")
+	data := p.protectionData(r, s, p.canManageWAF(r), "ip-addresses")
 	for k, v := range map[string]any{"form": ipForm, "cloudflareForm": cfForm, "formErrors": nonNil(formErrors), "ips": ips,
 		"networkCloudflareOnly": networkCF,
 		"deleteURL":             securityURL(s) + "/blocked/ip/delete/", "deleteToken": blockedSpecs[sitesecurity.BlockedIPs].token} {
@@ -274,7 +278,7 @@ func (p *Panel) siteProtectionAccess(w http.ResponseWriter, r *http.Request) {
 
 // renderProtectionAccess : rubrique Protected Access (authentification HTTP du site).
 func (p *Panel) renderProtectionAccess(w http.ResponseWriter, r *http.Request, s *site.Site, f *form.Form, formErrors []string) {
-	data := protectionData(s, p.canManageWAF(r), "access")
+	data := p.protectionData(r, s, p.canManageWAF(r), "access")
 	for k, v := range map[string]any{"basicAuthForm": f, "formErrors": nonNil(formErrors), "clientIP": requestClient(r).IP} {
 		data[k] = v
 	}
@@ -320,7 +324,7 @@ func (p *Panel) siteProtectionModSecurity(w http.ResponseWriter, r *http.Request
 func (p *Panel) renderProtectionModSecurity(w http.ResponseWriter, r *http.Request, s *site.Site, svc *waf.Service, cur waf.Settings, settingsForm, exclusionForm *form.Form, formErrors []string) {
 	loaded, line := wafStatusLine(r.Context(), svc)
 	exclusions, _ := wafExclusionRows(cur)
-	data := protectionData(s, true, "modsecurity")
+	data := p.protectionData(r, s, true, "modsecurity")
 	exclusionErrors := false
 	for _, f := range exclusionForm.Fields {
 		exclusionErrors = exclusionErrors || len(f.Errors) > 0
@@ -341,7 +345,7 @@ func (p *Panel) siteProtectionEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	loaded, line := wafStatusLine(r.Context(), svc)
 	events, skipped, eerr := p.wafEventRows(r.Context(), svc, s, cur)
-	data := protectionData(s, true, "events")
+	data := p.protectionData(r, s, true, "events")
 	for k, v := range map[string]any{"events": events, "eventsSkipped": skipped, "eventsError": eerr, "maxEvents": waf.MaxEvents,
 		"moduleLoaded": loaded, "statusLine": line, "pageURL": wafURL(s), "blockURL": wafURL(s) + "/block-ip", "blockToken": wafBlockIPToken} {
 		data[k] = v

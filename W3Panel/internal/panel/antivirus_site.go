@@ -115,7 +115,7 @@ func (p *Panel) renderSiteAntivirus(w http.ResponseWriter, r *http.Request, s *s
 			"firstSeen": fmtTime(f.FirstSeen), "lastSeen": fmtTime(f.LastSeen), "sha256": f.SHA256})
 	}
 	u := CurrentUser(ctx)
-	data := protectionData(s, p.canManageWAF(r), "antivirus")
+	data := p.protectionData(r, s, p.canManageWAF(r), "antivirus")
 	for k, v := range map[string]any{
 		"antivirusEnabled": info.Enabled(), "isAdmin": u != nil && u.IsAdmin(), "scans": scanList, "findings": findingList,
 		"openFindings": open, "scanPending": pending, "exclusions": exclusionsText, "canEditExclusions": canEditAntivirusExclusions(r),

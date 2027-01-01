@@ -75,7 +75,7 @@ func (p *Panel) siteProtectionLogin(w http.ResponseWriter, r *http.Request) {
 		}
 		formErrors = f.ErrorMessages(p.translator(r))
 	}
-	data := protectionData(s, p.canManageWAF(r), "login")
+	data := p.protectionData(r, s, p.canManageWAF(r), "login")
 	for k, v := range map[string]any{"form": f, "formErrors": nonNil(formErrors), "settingsToken": "{{settings}}"} {
 		data[k] = v
 	}

@@ -8,7 +8,8 @@ import (
 )
 
 // Pages d'un reverse proxy (G-478, demande de l'utilisateur du 1er janv. 2027) : il n'a ni fichiers
-// ni application à lui. Ses onglets SSH / FTP, File Manager, Databases et Cron Jobs sont cachés.
+// ni application à lui. Ses onglets SSH / FTP, File Manager, Databases et Cron Jobs sont cachés,
+// ainsi que la rubrique Antivirus de son onglet Protection (G-479).
 // Rien n'est bloqué : les pages, l'API et wpanelctl répondent toujours, et un onglet reste affiché
 // tant qu'il sert, pour que rien ne soit oublié derrière un onglet absent.
 
@@ -46,4 +47,22 @@ func (p *Panel) hiddenSiteTabs(r *http.Request) func(domain, typ string) []strin
 		}
 		return out
 	}
+}
+
+// antivirusUnused : reverse proxy sans détection ni exclusion de l'antivirus (G-479). Sa rubrique
+// Protection > Antivirus est alors cachée ; la page répond toujours, et les analyses planifiées
+// du serveur ne changent pas : une détection fait revenir la rubrique. Base illisible : rien
+// n'est caché.
+func (p *Panel) antivirusUnused(r *http.Request, s *site.Site) bool {
+	if s.Type != site.TypeReverseProxy {
+		return false
+	}
+	var used bool
+	err := p.DB.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM antivirus_finding WHERE site_id = ?)
+		OR EXISTS (SELECT 1 FROM antivirus_site WHERE site_id = ? AND TRIM(exclusions) <> '')`, s.ID, s.ID).Scan(&used)
+	if err != nil {
+		web.LoggerFrom(r.Context()).Error("rubrique Antivirus d'un reverse proxy", "erreur", err)
+		return false
+	}
+	return !used
 }
