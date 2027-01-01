@@ -1878,10 +1878,6 @@
                 <source>Varnish Cache has been purged.</source>
                 <target>A Varnish gyorsítótár kiürült.</target>
             </trans-unit>
-            <trans-unit id="create-a-reverse-proxy">
-                <source>Create a Reverse Proxy</source>
-                <target>Fordított proxyt létrehozása</target>
-            </trans-unit>
             <trans-unit id="new-reverse-proxy">
                 <source>New Reverse Proxy</source>
                 <target>Új fordított proxy</target>

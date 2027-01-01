@@ -1894,10 +1894,6 @@
                 <source>Varnish Cache has been purged.</source>
                 <target>Varnish Cache를 삭제했습니다.</target>
             </trans-unit>
-            <trans-unit id="create-a-reverse-proxy">
-                <source>Create a Reverse Proxy</source>
-                <target>리버스 프록시 만들기</target>
-            </trans-unit>
             <trans-unit id="new-reverse-proxy">
                 <source>New Reverse Proxy</source>
                 <target>새 리버스 프록시</target>

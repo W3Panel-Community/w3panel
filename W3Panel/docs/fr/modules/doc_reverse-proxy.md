@@ -36,7 +36,7 @@ L'état n'est enregistré nulle part : il est lu à chaque affichage (voir la se
 
 ## 2. Créer un proxy inverse
 
-La page **Créer un site** a une seule carte pour ce type, **Create a Reverse Proxy**. Le site créé est à l'état simple, vers l'adresse donnée. Le reste se règle ensuite dans ses trois onglets.
+La page **Créer un site** a une seule carte pour ce type, **Proxy Management**. Le site créé est à l'état simple, vers l'adresse donnée. Le reste se règle ensuite dans ses trois onglets.
 
 ## 3. Passer au vhost généré
 

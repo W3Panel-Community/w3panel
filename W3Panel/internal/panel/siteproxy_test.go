@@ -435,6 +435,17 @@ func TestCreateAReverseProxy(t *testing.T) {
 	if strings.Count(page, `href="/site/new/reverse-proxy"`) != 1 || strings.Contains(page, "data-proxy-card") {
 		t.Error("cartes de « Créer un site »")
 	}
+	// Nom de la carte : « Proxy Management », le même dans toutes les langues (G-493).
+	home, err := url.Parse(b.srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range []string{"fr", "en"} {
+		admin.Jar.SetCookies(home, []*http.Cookie{{Name: "locale", Value: lang, Path: "/"}})
+		if _, page := b.get(admin, "/site/new"); !strings.Contains(page, `<html lang="`+lang) || !strings.Contains(page, ">Proxy Management<") {
+			t.Errorf("carte du reverse proxy (%s)", lang)
+		}
+	}
 	tok := b.tokenOf(admin, "/site/new/reverse-proxy", "site_new_reverse_proxy[_token]")
 	code, loc := b.post(admin, "/site/new/reverse-proxy", url.Values{"site_new_reverse_proxy[domainName]": {"www.example.test"}, "site_new_reverse_proxy[siteUser]": {"exwww01"},
 		"site_new_reverse_proxy[reverseProxyUrl]": {"http://192.0.2.10:8080"}, "site_new_reverse_proxy[_token]": {tok}})

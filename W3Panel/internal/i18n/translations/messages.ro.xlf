@@ -1894,10 +1894,6 @@
                 <source>Varnish Cache has been purged.</source>
                 <target>Memoria Varnish Cache a fost golită.</target>
             </trans-unit>
-            <trans-unit id="create-a-reverse-proxy">
-                <source>Create a Reverse Proxy</source>
-                <target>Crează un nou Reverse Proxy</target>
-            </trans-unit>
             <trans-unit id="new-reverse-proxy">
                 <source>New Reverse Proxy</source>
                 <target>Reverse Proxy Nou</target>

@@ -1894,10 +1894,6 @@
                 <source>Varnish Cache has been purged.</source>
                 <target>La caché Varnish ha sido purgada</target>
             </trans-unit>
-            <trans-unit id="create-a-reverse-proxy">
-                <source>Create a Reverse Proxy</source>
-                <target>Crear un proxy inverso</target>
-            </trans-unit>
                 <trans-unit id="new-reverse-proxy">
                 <source>New Reverse Proxy</source>
             <target>Nuevo proxy inverso</target>

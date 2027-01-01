@@ -36,7 +36,7 @@ The state is stored nowhere: it is read each time a page is shown (see section 1
 
 ## 2. Creating a reverse proxy
 
-The **Create a site** page has a single card for this type, **Create a Reverse Proxy**. The created site is in the simple state, to the given address. Everything else is then set in its three tabs.
+The **Create a site** page has a single card for this type, **Proxy Management**. The created site is in the simple state, to the given address. Everything else is then set in its three tabs.
 
 ## 3. Moving to the generated vhost
 
