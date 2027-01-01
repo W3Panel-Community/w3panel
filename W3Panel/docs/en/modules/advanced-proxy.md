@@ -236,7 +236,7 @@ nginx sets failing backends aside, but does not say which ones. W3Panel therefor
 | **Disabled** | Disabled role |
 | **Not observed** | backend given by a name: the log holds the address reached, not the name |
 
-Under the state: the age of the last response, the average response time of the successful attempts, and the number of failures out of the number of attempts read. An attempt without a status (visitor gone before the response) counts neither as a response nor as a failure.
+Under the state: the age of the last response, the average response time of the successful attempts (the time the backend took to start answering: the duration of a WebSocket, of an SSE stream or of a long download is not counted), and the number of failures out of the number of attempts read. An attempt without a status (visitor gone before the response) counts neither as a response nor as a failure.
 
 The card of a group flags the recent requests for which nginx found **no available backend** (all set aside, or all at their connection limit): these visitors received an error 502.
 
@@ -255,7 +255,7 @@ nginx keeps responses of the backends and serves them again without reaching a b
 | Field | Content |
 |---|---|
 | **Path** | path prefix: `/static` applies to `/static` and `/static/…`, not to `/statics`; `/` applies to the whole site. Ten rules at most |
-| **Duration** | 1 minute, 5 minutes, 1 hour (proposed), 1 day or 7 days |
+| **Cache duration** | 1 minute, 5 minutes, 1 hour (proposed), 1 day or 7 days |
 | **Impose this duration**, under "Advanced" | see below |
 
 When two rules apply to an address, the one with the longest path wins.
@@ -559,7 +559,7 @@ A gRPC rule carries `grpc_next_upstream` and `grpc_next_upstream_tries`. A group
 - **Given name**: `proxy_set_header Host <name>;` and, for an HTTPS group, `proxy_ssl_name <name>;` (`grpc_ssl_name` with gRPC).
 - **Headers**: `proxy_set_header Name "value";`, `proxy_hide_header Name;`, `add_header Name "value" always;` (`grpc_set_header`, `grpc_hide_header` with gRPC). An `add_header` in a location cancels those of the `server` block: the security headers of the site are repeated there.
 
-The same document renders the same text, byte for byte: `internal/modules/advproxy/testdata` holds twenty-nine vectors (document and expected vhost) for the combinations of domain, path, rewriting, preset, headers, method, weight, role, connection limit and cache; they are read back by `TestRenderVectors` and passed to the check of root by `TestContractAdvancedProxyVectors`.
+The same document renders the same text, byte for byte: `internal/modules/advproxy/testdata` holds twenty-nine vectors (document and expected vhost) for the combinations of domain, path, rewriting, preset, headers, method, weight, role, connection limit and cache; they are read back by `TestRenderVectors` and passed to the check of root by `TestContractAdvancedProxyVectors`. `TestVectorsPassNginxCheck` passes them to the nginx of the machine (`nginx -t`), rendered by the core for a bare site and for a protected site; the CI runs it with the nginx of Debian 13 and with that of Ubuntu 26.04.
 
 ### 11.5 Login limit and rewriting
 
@@ -573,7 +573,7 @@ The `w3panel_proxy` format (`/etc/nginx/conf.d/w3panel.conf`) is the `w3panel` f
 up="10.0.0.5:8080" ust="200" urt="0.012" cache="-"
 ```
 
-`up`: backend tried; `ust`: its status; `urt`: its response time; `cache`: state of the cache. A request replayed to another backend carries several values, separated by commas (`up="10.0.0.5:8080, 10.0.0.6:8080" ust="502, 200"`). A connection refused by the backend is written `ust="502"`. When nginx found no available backend in a group, `up` holds the name of its block (`up="advproxy_7_g1" ust="502"`). A visitor gone before the response leaves `ust="-"`, with the status 499. The start of the line does not change: the Logs page and the Logs tab read it as before. `advproxy.ParseAccessLog` reads these fields (`TestParseRealAccessLog`: lines written by nginx 1.28.3); `advproxy.Observe` takes from them the state of the backends shown in the Load Balancing tab (see 6.4).
+`up`: backend tried; `ust`: its status; `urt`: its response time, up to the header (`$upstream_header_time`), not the duration of the whole response; `cache`: state of the cache. A request replayed to another backend carries several values, separated by commas (`up="10.0.0.5:8080, 10.0.0.6:8080" ust="502, 200"`). A connection refused by the backend is written `ust="502"`. When nginx found no available backend in a group, `up` holds the name of its block (`up="advproxy_7_g1" ust="502"`). A visitor gone before the response leaves `ust="-"`, with the status 499. The start of the line does not change: the Logs page and the Logs tab read it as before. `advproxy.ParseAccessLog` reads these fields (`TestParseRealAccessLog`: lines written by nginx 1.28.3); `advproxy.Observe` takes from them the state of the backends shown in the Load Balancing tab (see 6.4).
 
 ### 11.7 Cache
 
@@ -759,6 +759,8 @@ The module is in the `w3panel` binary (panel and `wpanelctl`) and in `w3panel-ap
 | conversion through `wpanelctl` | `TestCommandLine` |
 | API: the document read is sent back without changing anything; a document refused, or refused by nginx, changes nothing; purge | `TestAPIReadsAndWritesTheDocument`, `TestAPIRefusalsChangeNothing`, `TestAPICachePurge` |
 | API behind its real framework: key, scope, role, site handed to the module; a Client reads, a manager writes | `TestAdvancedProxyAPI`, `TestAPIAndCommandsDeclarations` |
+| every text shown by the module is translated into each language (list drawn from the templates and the code) | `TestEveryLabelIsTranslated`, `TestTemplatesTranslateLiteralsOnly` |
+| each vector is accepted by `nginx -t` | `TestVectorsPassNginxCheck` |
 | commands: `show` read back by `apply`, refusals without effect, reserved to root | `TestCommandsReadAndWriteTheDocument` |
 | the module is linked into the API program, which lends it the operations of the core | `TestModulesWithAPIRoutesAreLinked`, `TestProxyModuleGetsCoreOperations` |
 
@@ -813,13 +815,15 @@ The 71 lines of the access log of this trial are in `testdata/access-cache.log`;
 - **Cache size.** It is a soft limit: nginx exceeds it until its cache manager runs. The memory of the keys is fixed (2 MiB, about 16,000 responses); a response not requested for 7 days is removed. Disabling the cache empties it.
 - **Share of each state.** It covers the last 2000 lines of the log, all rules together, without a duration or a detail per rule.
 - **API and commands.** The document is replaced as a whole: no route per rule, per group or per backend. The observed state of the backends and the cache shares are not read through the API. Handing a site to the module or taking it back is not done through the API.
-- **Labels in English.** The texts of the module are not translated.
+- **Texts in English.** The pages of the module are translated into the languages of the panel. The messages of the API and of `wpanelctl`, and the reason nginx gives when it refuses a vhost, stay in English.
 - **Rule of a domain removed from the site.** It blocks every save until it is changed or removed (see 5.5).
 - **Rewritten path.** `%2F` becomes `/` in the path sent by a rule that removes or replaces its prefix. Keep the path if the backend tells the two apart.
 - **Certificate of the backend.** The certificate of an HTTPS backend is not verified, with or without a given name, as for a simple reverse proxy.
 - **Vhost changed by hand.** It is not converted. Put the `ReverseProxy` template back in the Vhost tab of the site, or create the site with the card.
 - **Backend given by a name.** A DNS server is needed in `/etc/resolv.conf`. If these servers disappear after the conversion, the next vhost is written without `resolver` and the backend answers 502: give an IP address.
 - **Going back to a version without the module.** Give the sites back to the core first: an older version knows neither the tokens nor the `w3panel_proxy` log format of the held vhosts. Not tried.
-- **Tests.** The rendering was tried on a real nginx, outside the panel (see 12). Not tried: the module installed on a server (including `w3panel-root cache zones` with a proxy zone, and the directory of the zone owned by `www-data`), the forms in a browser, the observed state and the shares of the cache on the log of a site in service, a partial request (`Range`) on a kept response, a full cache, the effect of an nginx reload on the count of failures, a WebSocket or an SSE stream held for more than 60 s, a real gRPC backend, Debian 13.
+- **Partial request (`Range`).** A kept response is served in parts (206) only when the backend announces it with `Accept-Ranges`. Without that header, the whole response is returned (200), as nginx does by itself.
+- **New configuration.** nginx takes it within the second that follows the save: requests received at that moment may still follow the old one. A connection already open (WebSocket, SSE) keeps the old one until it ends.
+- **Tests.** The module was tried on an Ubuntu 26.04 server (nginx 1.28.3): forms in a browser, routing, load balancing, cache, observed state, API, commands, conversion both ways. On Debian 13, only the rendered vhosts are checked, by `nginx -t` in the continuous integration. Not tried: a full cache, the effect of an nginx reload on the count of failures, a real gRPC application (a gRPC echo was).
 
 These limits are also in [limits-and-findings.md](../development/limits-and-findings.md) (L407 to L416).

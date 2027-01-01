@@ -9410,6 +9410,1106 @@
                 <source>The module will not be enabled on new sites.</source>
                 <target>המודול לא יופעל באתרים חדשים.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g485-275">
+                <source>Cache duration</source>
+                <target>משך השמירה במטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-001">
+                <source>A backend given by a name is not observed: the access log holds the address reached, not the name.</source>
+                <target>שרת backend שצוין בשם אינו נצפה: יומן הגישה מכיל את הכתובת שאליה הגיעה הבקשה, לא את השם.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-002">
+                <source>A cache has at most %limit% excluded paths.</source>
+                <target>למטמון יש %limit% נתיבים מוחרגים לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-003">
+                <source>A cache has at most %limit% rules.</source>
+                <target>למטמון יש %limit% כללים לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-004">
+                <source>A group gathers the backends that provide the same service. The routing rules send the requests to a group.</source>
+                <target>קבוצה מאגדת את שרתי ה-backend שמספקים אותו שירות. כללי הניתוב שולחים את הבקשות לקבוצה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-005">
+                <source>A group has at most %limit% backends.</source>
+                <target>לקבוצה יש %limit% שרתי backend לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-006">
+                <source>A header removed from the response has no value.</source>
+                <target>לכותרת שמוסרת מהתגובה אין ערך.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-007">
+                <source>A path (/static/app.css) is removed for every domain of the site; a full address (https://%domain%/static/app.css) for its domain only. The address is the exact one requested, arguments included. A response kept in several variants (Vary header) loses only one of them: empty the whole cache instead.</source>
+                <target>נתיב (/static/app.css) מוסר עבור כל הדומיינים של האתר; כתובת מלאה (https://%domain%/static/app.css) מוסרת עבור הדומיין שלה בלבד. הכתובת היא בדיוק זו שהתבקשה, כולל הארגומנטים. תגובה שנשמרה בכמה גרסאות (כותרת Vary) מאבדת רק אחת מהן: במקרה כזה יש לרוקן את כל המטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-008">
+                <source>A proxy has at most %limit% groups.</source>
+                <target>למתווך יש %limit% קבוצות לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-009">
+                <source>A proxy has at most %limit% rules.</source>
+                <target>למתווך יש %limit% כללים לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-010">
+                <source>A response handled by the cache carries the header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED or STALE. An address without this header is outside the cache.</source>
+                <target>תגובה שטופלה על ידי המטמון נושאת את הכותרת X-Cache-Status: HIT, MISS, BYPASS, EXPIRED או STALE. כתובת ללא כותרת זו נמצאת מחוץ למטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-011">
+                <source>A rule keeps the responses to the addresses under a path: /static applies to /static and /static/…, not to /statics; / applies to the whole site. When two rules apply, the longest path wins.</source>
+                <target>כלל שומר את התגובות לכתובות שתחת נתיב: /static חל על /static ועל /static/…, לא על /statics; / חל על כל האתר. כאשר שני כללים חלים, הנתיב הארוך ביותר גובר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-012">
+                <source>A rule marked “No effect” keeps nothing: every address it names is served by a routing rule in WebSocket, SSE or gRPC preset. Choose the HTTP preset for these addresses in the Routing tab.</source>
+                <target>כלל שמסומן "ללא השפעה" אינו שומר דבר: כל כתובת שהוא מציין מוגשת על ידי כלל ניתוב בהגדרה הקבועה מראש WebSocket, SSE או gRPC. יש לבחור בהגדרה הקבועה מראש HTTP עבור כתובות אלה בלשונית "ניתוב".</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-013">
+                <source>A rule sends the requests of a domain and a path to a group of backends. A rule of the requested domain passes before the rules for all domains; among rules of the same kind, the one with the longest path wins. The path /api applies to /api and to what is under /api/, not to /apitest.</source>
+                <target>כלל שולח את הבקשות של דומיין ונתיב לקבוצה של שרתי backend. כלל של הדומיין המבוקש קודם לכללים של כל הדומיינים; בין כללים מאותו סוג, גובר הכלל בעל הנתיב הארוך ביותר. הנתיב /api חל על /api ועל מה שנמצא תחת /api/, לא על /apitest.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-014">
+                <source>Action of line %number%</source>
+                <target>פעולה של שורה %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-015">
+                <source>Active: receives requests. Backup: receives requests only when no active backend answers. Disabled: receives nothing, for a maintenance, and keeps its line.</source>
+                <target>פעיל: מקבל בקשות. רזרבי: מקבל בקשות רק כאשר אף שרת backend פעיל אינו מגיב. מושבת: אינו מקבל דבר, לצורך תחזוקה, ושומר על השורה שלו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-016">
+                <source>Add a backend</source>
+                <target>הוספת שרת backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-017">
+                <source>Add a cache rule</source>
+                <target>הוספת כלל מטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-018">
+                <source>Add a group</source>
+                <target>הוספת קבוצה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-019">
+                <source>Add a rule</source>
+                <target>הוספת כלל</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-020">
+                <source>Add the backend</source>
+                <target>הוספת שרת ה-backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-021">
+                <source>Add the group</source>
+                <target>הוספת הקבוצה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-022">
+                <source>Add the rule</source>
+                <target>הוספת הכלל</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-023">
+                <source>Address of the first backend</source>
+                <target>כתובת שרת ה-backend הראשון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-024">
+                <source>Address to remove</source>
+                <target>כתובת להסרה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-025">
+                <source>Advanced</source>
+                <target>מתקדם</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-026">
+                <source>All domains</source>
+                <target>כל הדומיינים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-027">
+                <source>An IP address, or a host name. A host name is resolved at each request: the site keeps loading when the name cannot be found. The other backends are added once the group exists.</source>
+                <target>כתובת IP, או שם מארח. שם מארח נפתר בכל בקשה: nginx ממשיך לטעון את האתר גם כאשר השם אינו נמצא. שאר שרתי ה-backend נוספים לאחר שהקבוצה נוצרה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-028">
+                <source>An IP address. A host name is allowed only in a group of a single backend without connection limit: it is then resolved at each request.</source>
+                <target>כתובת IP. שם מארח מותר רק בקבוצה של שרת backend יחיד ללא מגבלת חיבורים: במקרה כזה הוא נפתר בכל בקשה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-029">
+                <source>average response time: %ms% ms</source>
+                <target>זמן תגובה ממוצע: %ms% מ״ש</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-030">
+                <source>Backend</source>
+                <target>שרת backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-031">
+                <source>Backend address</source>
+                <target>כתובת שרת ה-backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-032">
+                <source>Cache</source>
+                <target>מטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-033">
+                <source>Cache rules</source>
+                <target>כללי מטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-034">
+                <source>Cache size (MiB)</source>
+                <target>גודל המטמון (MiB)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-035">
+                <source>Cache status</source>
+                <target>מצב המטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-036">
+                <source>Change the backend</source>
+                <target>שינוי שרת ה-backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-037">
+                <source>Change the cache rule</source>
+                <target>שינוי כלל המטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-038">
+                <source>Change the group</source>
+                <target>שינוי הקבוצה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-039">
+                <source>Change the rule</source>
+                <target>שינוי הכלל</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-040">
+                <source>Connection limit</source>
+                <target>מגבלת חיבורים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-041">
+                <source>Connection limit: %count%</source>
+                <target>מגבלת חיבורים: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-042">
+                <source>Default rule</source>
+                <target>כלל ברירת המחדל</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-043">
+                <source>Default size: %size% MiB.</source>
+                <target>גודל ברירת המחדל: %size% MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-044">
+                <source>Disable the cache</source>
+                <target>השבתת המטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-045">
+                <source>Disable the cache? Everything it keeps is removed.</source>
+                <target>להשבית את המטמון? כל מה שהוא שומר יוסר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-046">
+                <source>Disk space of the cache of this site, from %min% to %max% MiB. Empty: the default size of the server.</source>
+                <target>שטח הדיסק של מטמון אתר זה, מ-%min% עד %max% MiB. ריק: גודל ברירת המחדל של השרת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-047">
+                <source>Empty</source>
+                <target>ריקון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-048">
+                <source>Empty the cache</source>
+                <target>ריקון המטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-049">
+                <source>Empty the whole cache</source>
+                <target>ריקון כלל המטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-050">
+                <source>Empty the whole cache of the site?</source>
+                <target>לרוקן את כל המטמון של האתר?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-051">
+                <source>Empty: the backend receives the name asked by the visitor. A backend hosted elsewhere often expects its own name: it is then sent in the Host header, and as the TLS name to an HTTPS backend.</source>
+                <target>ריק: שרת ה-backend מקבל את השם שביקש המבקר. שרת backend שמתארח במקום אחר מצפה לעיתים קרובות לשם משלו: השם נשלח אז בכותרת Host, וכשם ה-TLS לשרת backend ב-HTTPS.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-052">
+                <source>Enable the cache</source>
+                <target>הפעלת המטמון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-053">
+                <source>Exclude</source>
+                <target>החרגה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-054">
+                <source>Excluded paths</source>
+                <target>נתיבים מוחרגים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-055">
+                <source>Failures: %failures% of %attempts% attempts (last attempt: %age%)</source>
+                <target>כישלונות: %failures% מתוך %attempts% ניסיונות (ניסיון אחרון: %age%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-056">
+                <source>From 1 to %limit%. A backend of weight 3 receives three times the requests of a backend of weight 1.</source>
+                <target>מ-1 עד %limit%. שרת backend במשקל 3 מקבל פי שלושה בקשות משרת backend במשקל 1.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-057">
+                <source>Group</source>
+                <target>קבוצה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-058">
+                <source>Header lines: %count%</source>
+                <target>שורות כותרת: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-059">
+                <source>Headers</source>
+                <target>כותרות</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-060">
+                <source>Impose this duration</source>
+                <target>כפיית משך זה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-061">
+                <source>Imposed</source>
+                <target>כפוי</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-062">
+                <source>Last answer: %age%</source>
+                <target>תגובה אחרונה: %age%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-063">
+                <source>Load Balancing</source>
+                <target>איזון עומסים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-064">
+                <source>Meaning</source>
+                <target>משמעות</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-065">
+                <source>Method</source>
+                <target>שיטה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-066">
+                <source>Name given to the backend</source>
+                <target>השם שנמסר לשרת ה-backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-067">
+                <source>Name given to the backend:</source>
+                <target>השם שנמסר לשרת ה-backend:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-068">
+                <source>Name of line %number%</source>
+                <target>שם של שורה %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-069">
+                <source>name resolved at each request</source>
+                <target>שם שנפתר בכל בקשה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-070">
+                <source>Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in WebSocket, SSE or gRPC preset serves.</source>
+                <target>לעולם אינם נשמרים: בקשה שאינה GET או HEAD, בקשה שנושאת כותרת Authorization או עוגיית הפעלה, תגובה שמגדירה עוגייה, ומה שמגיש כלל ניתוב בהגדרה הקבועה מראש WebSocket, SSE או gRPC.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-071">
+                <source>nginx found no available backend in this group for %count% recent requests (last one: %age%): every backend was set aside or at its connection limit. The visitors received an error 502.</source>
+                <target>nginx לא מצא שרת backend זמין בקבוצה זו עבור %count% בקשות מהזמן האחרון (האחרונה: %age%): כל שרתי ה-backend הוצאו מהסבב או הגיעו למגבלת החיבורים שלהם. המבקרים קיבלו שגיאה 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-072">
+                <source>nginx sets a backend aside for %seconds% seconds after %failures% failed requests within %seconds% seconds, then tries it again. A failed request goes once to another backend of the group; a request that changes data (POST) is not replayed once it has been sent to a backend.</source>
+                <target>nginx מוציא שרת backend מהסבב למשך %seconds% שניות לאחר %failures% בקשות שנכשלו בתוך %seconds% שניות, ולאחר מכן מנסה אותו שוב. בקשה שנכשלה עוברת פעם אחת לשרת backend אחר בקבוצה; בקשה שמשנה נתונים (POST) אינה נשלחת שוב לאחר שנשלחה לשרת backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-073">
+                <source>No cache rule yet: nothing is kept. Add a rule below.</source>
+                <target>אין עדיין כלל מטמון: דבר אינו נשמר. יש להוסיף כלל למטה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-074">
+                <source>No cache rule.</source>
+                <target>אין כלל מטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-075">
+                <source>No effect</source>
+                <target>ללא השפעה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-076">
+                <source>No excluded path.</source>
+                <target>אין נתיב מוחרג.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-077">
+                <source>No longer a domain of this site</source>
+                <target>אינו עוד דומיין של אתר זה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-078">
+                <source>No request handled by the cache in these lines.</source>
+                <target>בשורות אלה אין בקשה שטופלה על ידי המטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-079">
+                <source>Nothing is kept under an excluded path, even inside a cache rule: an administration area, a cart, an account page.</source>
+                <target>דבר אינו נשמר תחת נתיב מוחרג, גם בתוך כלל מטמון: אזור ניהול, עגלת קניות, דף חשבון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-080">
+                <source>Observed state</source>
+                <target>מצב נצפה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-081">
+                <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
+                <target>שם אחד בכל שורה, %limit% לכל היותר. בקשה שנושאת עוגייה ששמה מתחיל באחד מהשמות האלה אינה משתמשת במטמון: המבקר מחובר, והדף הוא שלו. שאר העוגיות (מדידת קהל) אינן מונעות את השימוש במטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-082">
+                <source>Only administrators and site managers can change an advanced proxy.</source>
+                <target>רק מנהלים ומנהלי אתרים יכולים לשנות מתווך מתקדם.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-083">
+                <source>Only when the path of the rule is replaced.</source>
+                <target>רק כאשר הנתיב של הכלל מוחלף.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-084">
+                <source>Path sent to the backend</source>
+                <target>הנתיב שנשלח לשרת ה-backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-085">
+                <source>Path to exclude</source>
+                <target>נתיב להחרגה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-086">
+                <source>Preset</source>
+                <target>הגדרה קבועה מראש</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-087">
+                <source>Protocol spoken to the backends. A gRPC rule uses gRPC over it, encrypted with HTTPS.</source>
+                <target>הפרוטוקול שבו פונים לשרתי ה-backend. כלל gRPC משתמש ב-gRPC מעליו, מוצפן ב-HTTPS.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-088">
+                <source>Read in the last %lines% lines of the access log of the site: %handled% requests handled by the cache out of %read%.</source>
+                <target>נקרא מתוך %lines% השורות האחרונות של יומן הגישה של האתר: %handled% בקשות טופלו על ידי המטמון מתוך %read%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-089">
+                <source>Remove the backend %backend% from the group %group%?</source>
+                <target>להסיר את שרת ה-backend %backend% מהקבוצה %group%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-090">
+                <source>Remove the cache rule %path%?</source>
+                <target>להסיר את כלל המטמון %path%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-091">
+                <source>Remove the group %group%?</source>
+                <target>להסיר את הקבוצה %group%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-092">
+                <source>Remove the rule %rule%? Its requests follow the other rules once nginx is reloaded.</source>
+                <target>להסיר את הכלל %rule%? הבקשות שלו יפעלו לפי הכללים האחרים לאחר טעינה מחדש של nginx.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-093">
+                <source>Remove this address</source>
+                <target>הסרת כתובת זו</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-094">
+                <source>Removing</source>
+                <target>מסיר</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-095">
+                <source>Replacement path</source>
+                <target>נתיב חלופי</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-096">
+                <source>Requests</source>
+                <target>בקשות</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-097">
+                <source>response timeout: %seconds% s</source>
+                <target>זמן קצוב לתגובה: %seconds% שנ׳</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-098">
+                <source>Routing</source>
+                <target>ניתוב</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-099">
+                <source>Routing rules</source>
+                <target>כללי ניתוב</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-100">
+                <source>Routing rules never cached, whatever the cache rules:</source>
+                <target>כללי ניתוב שלעולם אינם נשמרים במטמון, יהיו כללי המטמון אשר יהיו:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-101">
+                <source>Serve an expired response when the backend fails</source>
+                <target>הגשת תגובה שפג תוקפה כאשר שרת ה-backend בתקלה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-102">
+                <source>Session cookies</source>
+                <target>עוגיות הפעלה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-103">
+                <source>Share</source>
+                <target>חלק</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-104">
+                <source>Shown in the rules. Letters, digits, spaces, dots, dashes and underscores.</source>
+                <target>מוצג בכללים. אותיות, ספרות, רווחים, נקודות, מקפים וקווים תחתונים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-105">
+                <source>Simultaneous connections allowed to this backend, to protect a fragile server. Empty: no limit. When every backend of the group is at its limit, the visitor receives an error 502.</source>
+                <target>חיבורים בו-זמניים המותרים לשרת backend זה, כדי להגן על שרת רגיש. ריק: ללא הגבלה. כאשר כל שרתי ה-backend בקבוצה הגיעו למגבלה שלהם, המבקר מקבל שגיאה 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-106">
+                <source>Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>מתחיל ב-/. אותיות, ספרות, נקודות, מקפים, קווים תחתונים, טילדות ולוכסנים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-107">
+                <source>State</source>
+                <target>מצב</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-108">
+                <source>Stop excluding %path% from the cache?</source>
+                <target>להפסיק להחריג את %path% מהמטמון?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-109">
+                <source>The access log of the site could not be read: the state of the backends is not known.</source>
+                <target>לא ניתן היה לקרוא את יומן הגישה של האתר: מצב שרתי ה-backend אינו ידוע.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-110">
+                <source>The access log of the site could not be read: the state of the cache is not known.</source>
+                <target>לא ניתן היה לקרוא את יומן הגישה של האתר: מצב המטמון אינו ידוע.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-111">
+                <source>The cache is disabled: every request goes to the backends.</source>
+                <target>המטמון מושבת: כל בקשה עוברת לשרתי ה-backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-112">
+                <source>The cache is enabled. Disabling it empties it.</source>
+                <target>המטמון מופעל. השבתתו מרוקנת אותו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-113">
+                <source>The cache keeps responses of the backends and serves them again without reaching a backend. It is disabled by default. Enabled, it keeps only what a cache rule names.</source>
+                <target>המטמון שומר תגובות של שרתי ה-backend ומגיש אותן שוב בלי לפנות לשרת backend. הוא מושבת כברירת מחדל. כשהוא מופעל, הוא שומר רק את מה שכלל מטמון מציין.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-114">
+                <source>The Cache-Control and Expires headers of the backend are ignored: a response that the backend marks as private or not to be kept is kept anyway. For a backend whose headers cannot be changed, on addresses that are the same for every visitor. A response that sets a cookie is still never kept.</source>
+                <target>הכותרות Cache-Control ו-Expires של שרת ה-backend אינן נלקחות בחשבון: תגובה ששרת ה-backend מסמן כפרטית או כאסורה לשמירה נשמרת בכל זאת. מיועד לשרת backend שלא ניתן לשנות את הכותרות שלו, בכתובות שזהות לכל המבקרים. תגובה שמגדירה עוגייה עדיין אינה נשמרת לעולם.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-115">
+                <source>The default rule answers when no other rule matches: its domain and its path do not change.</source>
+                <target>כלל ברירת המחדל עונה כאשר אף כלל אחר אינו מתאים: הדומיין והנתיב שלו אינם משתנים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-116">
+                <source>The domains are those of the site: they are added in the Domains card of the Settings tab.</source>
+                <target>הדומיינים הם אלה של האתר: מוסיפים אותם בכרטיס "כתובות" שבלשונית "הגדרות".</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-117">
+                <source>The groups and their backends are set in the Load Balancing tab.</source>
+                <target>הקבוצות ושרתי ה-backend שלהן מוגדרים בלשונית "איזון עומסים".</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-118">
+                <source>The path of the rule is removed</source>
+                <target>הנתיב של הכלל מוסר</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-119">
+                <source>The path of the rule is replaced by</source>
+                <target>הנתיב של הכלל מוחלף בנתיב</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-120">
+                <source>The path of the visitor, unchanged</source>
+                <target>הנתיב של המבקר, ללא שינוי</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-121">
+                <source>The state of a backend is observed by W3Panel on the real requests of the access log (last %lines% lines, last %minutes% minutes): no request is sent to the backends, and nginx is the one that sets a backend aside. A backend without recent request shows No traffic.</source>
+                <target>W3Panel צופה במצב של שרת backend לפי הבקשות האמיתיות שביומן הגישה (%lines% השורות האחרונות, %minutes% הדקות האחרונות): אף בקשה אינה נשלחת לשרתי ה-backend, ו-nginx הוא זה שמוציא שרת backend מהסבב. שרת backend ללא בקשות מהזמן האחרון מציג "אין תעבורה".</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-122">
+                <source>Up to %limit% lines; an empty line is ignored. The headers set by W3Panel (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) cannot be changed here. A value takes printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>עד %limit% שורות; שורה ריקה אינה נלקחת בחשבון. לא ניתן לשנות כאן את הכותרות ש-W3Panel מגדיר (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length). ערך מכיל תווים הניתנים להדפסה, ללא מירכאות, לוכסן הפוך, סימן דולר, נקודה-פסיק או סוגר מסולסל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-123">
+                <source>Used when the backend says nothing. When the backend sends Cache-Control or Expires, its headers are followed.</source>
+                <target>בשימוש כאשר שרת ה-backend אינו מציין דבר. כאשר שרת ה-backend שולח Cache-Control או Expires, פועלים לפי הכותרות שלו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-124">
+                <source>Value of line %number%</source>
+                <target>ערך של שורה %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-125">
+                <source>Weight</source>
+                <target>משקל</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-126">
+                <source>When the backend does not answer, or answers an error 500, 502, 503 or 504, the visitor receives the last response kept, even expired, instead of the error.</source>
+                <target>כאשר שרת ה-backend אינו מגיב, או מחזיר שגיאה 500, 502, 503 או 504, המבקר מקבל את התגובה האחרונה שנשמרה, גם אם פג תוקפה, במקום השגיאה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-127">
+                <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
+                <target>עם הכלל /api: שמירת הנתיב שולחת /api/users, הסרה שולחת /users, והחלפה ב-/v2 שולחת /v2/users.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-128">
+                <source>Advanced Proxy</source>
+                <target>מתווך מתקדם</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-129">
+                <source>Create an Advanced Proxy</source>
+                <target>יצירת מתווך מתקדם (Advanced Proxy)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-130">
+                <source>First Backend Url</source>
+                <target>כתובת URL של שרת ה-backend הראשון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-131">
+                <source>New Advanced Proxy</source>
+                <target>מתווך מתקדם חדש</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-132">
+                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
+                <target>הופך מתווך הפוך למתווך מתקדם: ניתוב לפי דומיין ולפי נתיב, איזון עומסים בין כמה שרתי backend, ומטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-133">
+                <source>%count% d ago</source>
+                <target>לפני %count% ימים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-134">
+                <source>%count% h ago</source>
+                <target>לפני %count% שע׳</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-135">
+                <source>%count% min ago</source>
+                <target>לפני %count% דק׳</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-136">
+                <source>%count% s ago</source>
+                <target>לפני %count% שנ׳</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-137">
+                <source>1 day</source>
+                <target>יום אחד</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-138">
+                <source>1 hour</source>
+                <target>שעה אחת</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-139">
+                <source>1 minute</source>
+                <target>דקה אחת</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-140">
+                <source>5 minutes</source>
+                <target>5 דקות</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-141">
+                <source>7 days</source>
+                <target>7 ימים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-142">
+                <source>A cache has at most 10 excluded paths.</source>
+                <target>למטמון יש 10 נתיבים מוחרגים לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-143">
+                <source>A cache has at most 10 rules.</source>
+                <target>למטמון יש 10 כללים לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-144">
+                <source>A cache has at most 20 session cookies.</source>
+                <target>למטמון יש 20 עוגיות הפעלה לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-145">
+                <source>A cache rule is under this path: remove the rule first.</source>
+                <target>יש כלל מטמון תחת נתיב זה: יש להסיר תחילה את הכלל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-146">
+                <source>A cookie name takes 1 to 64 letters, digits, dots, dashes and underscores.</source>
+                <target>שם של עוגייה מכיל 1 עד 64 אותיות, ספרות, נקודות, מקפים וקווים תחתונים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-147">
+                <source>A group has at least one active backend.</source>
+                <target>לקבוצה יש לפחות שרת backend פעיל אחד.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-148">
+                <source>A group has at most 20 backends.</source>
+                <target>לקבוצה יש 20 שרתי backend לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-149">
+                <source>A group has between 1 and 20 backends.</source>
+                <target>לקבוצה יש בין 1 ל-20 שרתי backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-150">
+                <source>A group keeps at least one backend: remove the group instead.</source>
+                <target>בקבוצה נשאר לפחות שרת backend אחד: יש להסיר את הקבוצה במקום זאת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-151">
+                <source>A gRPC rule keeps the path of the visitor.</source>
+                <target>כלל gRPC שומר על הנתיב של המבקר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-152">
+                <source>A host name is allowed only in a group of a single backend without connection limit: give an IP address.</source>
+                <target>שם מארח מותר רק בקבוצה של שרת backend יחיד ללא מגבלת חיבורים: יש לציין כתובת IP.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-153">
+                <source>A proxy has at most 10 groups.</source>
+                <target>למתווך יש 10 קבוצות לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-154">
+                <source>A proxy has between 1 and 10 groups.</source>
+                <target>למתווך יש בין 1 ל-10 קבוצות.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-155">
+                <source>A proxy has between 1 and 20 rules.</source>
+                <target>למתווך יש בין 1 ל-20 כללים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-156">
+                <source>A rule has at most 10 header lines.</source>
+                <target>לכלל יש 10 שורות כותרת לכל היותר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-157">
+                <source>A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.</source>
+                <target>מבקר מגיע תמיד לאותו שרת backend כל עוד הוא מגיב: מתאים ליישום ששומר את ההפעלות שלו בזיכרון. אין שרת backend רזרבי בשיטה זו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-158">
+                <source>Add to the response</source>
+                <target>הוספה לתגובה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-159">
+                <source>An expired response was served because the backend was failing.</source>
+                <target>הוגשה תגובה שפג תוקפה מפני ששרת ה-backend היה בתקלה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-160">
+                <source>Backup</source>
+                <target>רזרבי</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-161">
+                <source>Each backend in turn, according to its weight.</source>
+                <target>כל שרת backend בתורו, לפי המשקל שלו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-162">
+                <source>Event stream: each event is sent as soon as it arrives, up to one hour without traffic.</source>
+                <target>זרם אירועים: כל אירוע נשלח מיד עם הגעתו, עד שעה ללא תעבורה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-163">
+                <source>Failing</source>
+                <target>בתקלה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-164">
+                <source>Give a path starting with /, or a full address of the site (https://…).</source>
+                <target>יש לציין נתיב שמתחיל ב-/, או כתובת מלאה של האתר (https://…).</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-165">
+                <source>gRPC</source>
+                <target>gRPC</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-166">
+                <source>gRPC calls and streams, over HTTP/2. The path is never rewritten.</source>
+                <target>קריאות וזרמים של gRPC, מעל HTTP/2. הנתיב לעולם אינו נכתב מחדש.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-167">
+                <source>HTTP</source>
+                <target>HTTP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-168">
+                <source>IP hash</source>
+                <target>גיבוב IP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-169">
+                <source>IP hash has no backup backend: choose another method, or another role for this backend.</source>
+                <target>בגיבוב IP אין שרת backend רזרבי: יש לבחור שיטה אחרת, או תפקיד אחר לשרת backend זה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-170">
+                <source>Keep the path</source>
+                <target>שמירת הנתיב</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-171">
+                <source>Least connections</source>
+                <target>הכי פחות חיבורים</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-172">
+                <source>Long connections: up to one hour without traffic.</source>
+                <target>חיבורים ארוכים: עד שעה ללא תעבורה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-173">
+                <source>No traffic</source>
+                <target>אין תעבורה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-174">
+                <source>Not in the cache yet: asked to a backend, then kept if the response allows it.</source>
+                <target>עדיין לא במטמון: התבקשה משרת backend, ואז נשמרת אם התגובה מאפשרת זאת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-175">
+                <source>Not observed</source>
+                <target>לא נצפה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-176">
+                <source>Online</source>
+                <target>מקוון</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-177">
+                <source>Only a rule that replaces the path has a replacement.</source>
+                <target>רק לכלל שמחליף את הנתיב יש נתיב חלופי.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-178">
+                <source>Other states written by nginx.</source>
+                <target>מצבים אחרים ש-nginx כתב.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-179">
+                <source>Pages and API calls: the backend has 60 seconds to answer.</source>
+                <target>דפים וקריאות API: לשרת ה-backend יש 60 שניות להגיב.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-180">
+                <source>Remove from the response</source>
+                <target>הסרה מהתגובה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-181">
+                <source>Remove the path of the rule</source>
+                <target>הסרת הנתיב של הכלל</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-182">
+                <source>Replace the path of the rule</source>
+                <target>החלפת הנתיב של הכלל</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-183">
+                <source>Round robin</source>
+                <target>סבב מחזורי</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-184">
+                <source>Send to the backend</source>
+                <target>שליחה לשרת ה-backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-185">
+                <source>Served from the cache, without reaching a backend.</source>
+                <target>הוגשה מהמטמון, בלי לפנות לשרת backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-186">
+                <source>SSE</source>
+                <target>SSE</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-187">
+                <source>The address of the backend is an IP address or a host name.</source>
+                <target>כתובת שרת ה-backend היא כתובת IP או שם מארח.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-188">
+                <source>The address of the backend is not valid.</source>
+                <target>כתובת שרת ה-backend אינה תקינה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-189">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
+                <target>הכתובת של מתווך הפוך זה מכילה ארגומנטים, פרטי התחברות או תווים חריגים: הוא אינו יכול להפוך למתווך מתקדם.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-190">
+                <source>The address was removed from the cache.</source>
+                <target>הכתובת הוסרה מהמטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-191">
+                <source>The backend was removed.</source>
+                <target>שרת ה-backend הוסר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-192">
+                <source>The backend was saved.</source>
+                <target>שרת ה-backend נשמר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-193">
+                <source>The backend with the fewest requests in progress: for requests of unequal length.</source>
+                <target>שרת ה-backend שבו הכי פחות בקשות בטיפול: מתאים לבקשות שמשכן אינו אחיד.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-194">
+                <source>The cache could not be emptied.</source>
+                <target>לא ניתן היה לרוקן את המטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-195">
+                <source>The cache is disabled: there is nothing to remove.</source>
+                <target>המטמון מושבת: אין מה להסיר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-196">
+                <source>The cache of the site was emptied.</source>
+                <target>המטמון של האתר רוקן.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-197">
+                <source>The cache rule was removed.</source>
+                <target>כלל המטמון הוסר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-198">
+                <source>The cache rule was saved.</source>
+                <target>כלל המטמון נשמר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-199">
+                <source>The cache settings were saved.</source>
+                <target>הגדרות המטמון נשמרו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-200">
+                <source>The cache size is a number of MiB between 16 and 102400, or empty for the default size.</source>
+                <target>גודל המטמון הוא מספר ב-MiB בין 16 ל-102400, או ריק עבור גודל ברירת המחדל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-201">
+                <source>The cache size is between 16 and 102400 MiB.</source>
+                <target>גודל המטמון הוא בין 16 ל-102400 MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-202">
+                <source>The cache was disabled and emptied.</source>
+                <target>המטמון הושבת ורוקן.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-203">
+                <source>The cache was enabled.</source>
+                <target>המטמון הופעל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-204">
+                <source>The cache was not used: session cookie, Authorization header or WebSocket request.</source>
+                <target>לא נעשה שימוש במטמון: עוגיית הפעלה, כותרת Authorization או בקשת WebSocket.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-205">
+                <source>The change could not be applied.</source>
+                <target>לא ניתן היה להחיל את השינוי.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-206">
+                <source>The configuration is not valid JSON of the expected form.</source>
+                <target>התצורה אינה JSON תקין במבנה הצפוי.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-207">
+                <source>The configuration is too large.</source>
+                <target>התצורה גדולה מדי.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-208">
+                <source>The connection limit is between 1 and 100000, or empty for no limit.</source>
+                <target>מגבלת החיבורים היא בין 1 ל-100000, או ריקה כדי לא להגביל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-209">
+                <source>The default rule cannot be removed.</source>
+                <target>לא ניתן להסיר את כלל ברירת המחדל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-210">
+                <source>The default rule, on the path / for all the domains, cannot be removed.</source>
+                <target>לא ניתן להסיר את כלל ברירת המחדל, בנתיב / עבור כל הדומיינים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-211">
+                <source>The domain of the rule is not valid.</source>
+                <target>הדומיין של הכלל אינו תקין.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-212">
+                <source>The group identifier is not valid.</source>
+                <target>מזהה הקבוצה אינו תקין.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-213">
+                <source>The group name takes 1 to 40 letters, digits, spaces, dots, dashes and underscores, and starts with a letter or a digit.</source>
+                <target>שם הקבוצה מכיל 1 עד 40 אותיות, ספרות, רווחים, נקודות, מקפים וקווים תחתונים, ומתחיל באות או בספרה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-214">
+                <source>The group was removed.</source>
+                <target>הקבוצה הוסרה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-215">
+                <source>The group was saved.</source>
+                <target>הקבוצה נשמרה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-216">
+                <source>The kept response was too old: asked again to a backend.</source>
+                <target>התגובה שנשמרה הייתה ישנה מדי: התבקשה שוב משרת backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-217">
+                <source>The name given to the backend is a host name.</source>
+                <target>השם שנמסר לשרת ה-backend הוא שם מארח.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-218">
+                <source>The name of a header takes 1 to 64 letters, digits and dashes.</source>
+                <target>שם של כותרת מכיל 1 עד 64 אותיות, ספרות ומקפים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-219">
+                <source>The path / cannot be excluded: disable the cache, or remove its rules.</source>
+                <target>לא ניתן להחריג את הנתיב /: יש להשבית את המטמון, או להסיר את הכללים שלו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-220">
+                <source>The path / has no prefix to remove.</source>
+                <target>לנתיב / אין קידומת להסרה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-221">
+                <source>The path does not end with /.</source>
+                <target>הנתיב אינו מסתיים ב-/.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-222">
+                <source>The path is no longer excluded from the cache.</source>
+                <target>הנתיב אינו מוחרג עוד מהמטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-223">
+                <source>The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>הנתיב מתחיל ב-/ ומכיל אותיות, ספרות, נקודות, מקפים, קווים תחתונים, טילדות ולוכסנים.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-224">
+                <source>The path was excluded from the cache.</source>
+                <target>הנתיב הוחרג מהמטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-225">
+                <source>The port is between 1 and 65535.</source>
+                <target>הפורט הוא בין 1 ל-65535.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-226">
+                <source>The protocol is http or https.</source>
+                <target>הפרוטוקול הוא http או https.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-227">
+                <source>The replacement path does not end with /. To send only the rest of the path, remove the prefix instead.</source>
+                <target>הנתיב החלופי אינו מסתיים ב-/. כדי לשלוח רק את המשך הנתיב, יש להסיר את הקידומת במקום זאת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-228">
+                <source>The rule names a group that does not exist.</source>
+                <target>הכלל מציין קבוצה שאינה קיימת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-229">
+                <source>The rule was removed.</source>
+                <target>הכלל הוסר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-230">
+                <source>The rule was saved.</source>
+                <target>הכלל נשמר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-231">
+                <source>The value of a header takes 1 to 256 printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>ערך של כותרת מכיל 1 עד 256 תווים הניתנים להדפסה, ללא מירכאות, לוכסן הפוך, סימן דולר, נקודה-פסיק או סוגר מסולסל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-232">
+                <source>The weight of a backend is between 1 and 100.</source>
+                <target>המשקל של שרת backend הוא בין 1 ל-100.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-233">
+                <source>This address is not an address of the site.</source>
+                <target>כתובת זו אינה כתובת של האתר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-234">
+                <source>This backend no longer exists.</source>
+                <target>שרת backend זה אינו קיים עוד.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-235">
+                <source>This balancing method is not available.</source>
+                <target>שיטת איזון זו אינה זמינה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-236">
+                <source>This cache duration is not available.</source>
+                <target>משך מטמון זה אינו זמין.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-237">
+                <source>This cache rule no longer exists.</source>
+                <target>כלל מטמון זה אינו קיים עוד.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-238">
+                <source>This configuration format is not supported.</source>
+                <target>פורמט תצורה זה אינו נתמך.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-239">
+                <source>This domain is not served by the site. Choose one of its domains, or remove the rule.</source>
+                <target>דומיין זה אינו מוגש על ידי האתר. יש לבחור באחד הדומיינים שלו, או להסיר את הכלל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-240">
+                <source>This group is used by a routing rule: change or remove the rule first.</source>
+                <target>קבוצה זו בשימוש של כלל ניתוב: יש לשנות או להסיר תחילה את הכלל.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-241">
+                <source>This group no longer exists.</source>
+                <target>קבוצה זו אינה קיימת עוד.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-242">
+                <source>This header action is not available.</source>
+                <target>פעולה זו על כותרת אינה זמינה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-243">
+                <source>This header is managed by W3Panel.</source>
+                <target>כותרת זו מנוהלת על ידי W3Panel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-244">
+                <source>This path is already excluded.</source>
+                <target>נתיב זה כבר מוחרג.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-245">
+                <source>This path is not excluded.</source>
+                <target>נתיב זה אינו מוחרג.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-246">
+                <source>This path is under an excluded path: nothing would be kept. Remove the exclusion first.</source>
+                <target>נתיב זה נמצא תחת נתיב מוחרג: דבר לא היה נשמר. יש להסיר תחילה את ההחרגה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-247">
+                <source>This preset is not available.</source>
+                <target>הגדרה קבועה מראש זו אינה זמינה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-248">
+                <source>This role is not available.</source>
+                <target>תפקיד זה אינו זמין.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-249">
+                <source>This rule no longer exists.</source>
+                <target>כלל זה אינו קיים עוד.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-250">
+                <source>This site has no advanced proxy configuration.</source>
+                <target>לאתר זה אין תצורת מתווך מתקדם.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-251">
+                <source>This way of rewriting the path is not available.</source>
+                <target>דרך זו לכתיבה מחדש של הנתיב אינה זמינה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-252">
+                <source>Two backends of the group have the same address.</source>
+                <target>לשני שרתי backend בקבוצה יש אותה כתובת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-253">
+                <source>Two cache rules have the same path.</source>
+                <target>לשני כללי מטמון יש אותו נתיב.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-254">
+                <source>Two groups have the same identifier.</source>
+                <target>לשתי קבוצות יש אותו מזהה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-255">
+                <source>Two header lines do the same thing to the same header.</source>
+                <target>שתי שורות כותרת עושות אותו דבר לאותה כותרת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-256">
+                <source>Two rules have the same domain and the same path.</source>
+                <target>לשני כללים יש אותו דומיין ואותו נתיב.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-257">
+                <source>Two session cookies have the same name.</source>
+                <target>לשתי עוגיות הפעלה יש אותו שם.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-258">
+                <source>WebSocket</source>
+                <target>WebSocket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-259">
+                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
+                <target>סימון מתווך הפוך הופך אותו למתווך מתקדם: הוא עונה כמו קודם, והגדרות המארח שלו נכתבות מעתה על ידי המודול. ביטול הסימון מחזיר אותו להיות מתווך הפוך פשוט, אל שרת ה-backend הראשון שלו; התצורה המתקדמת שלו נשמרת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-260">
+                <source>nginx refused the configuration. Nothing was changed.</source>
+                <target>nginx דחה את התצורה. דבר לא שונה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-261">
+                <source>No DNS server is known on this server: a backend given by a name could not be reached. Give its IP address instead.</source>
+                <target>אין שרת DNS ידוע בשרת זה: לא ניתן היה להגיע לשרת backend שצוין בשם. יש לציין במקומו את כתובת ה-IP שלו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-262">
+                <source>Not available for this type</source>
+                <target>לא זמין עבור סוג זה</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-263">
+                <source>Sites: %count% of %total%</source>
+                <target>אתרים: %count% מתוך %total%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-264">
+                <source>The address to remove from the cache is not valid.</source>
+                <target>הכתובת להסרה מהמטמון אינה תקינה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-265">
+                <source>The cache of this site is disabled.</source>
+                <target>המטמון של אתר זה מושבת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-266">
+                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
+                <target>לא ניתן להשבית את המודול כל עוד הוא יוצר את הגדרות המארח של אתרים: יש לבטל תחילה את הסימון של האתרים שלו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-267">
+                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
+                <target>האתר נוצר כמתווך הפוך פשוט: המודול לא הצליח לקבל אותו לידיו.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-268">
+                <source>The vhost of this site is already generated by a module.</source>
+                <target>הגדרות המארח של אתר זה כבר נוצרות על ידי מודול.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-269">
+                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
+                <target>הגדרות המארח של אתר זה נוצרות על ידי מודול ולא ניתן לערוך אותן ידנית.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-270">
+                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
+                <target>הגדרות המארח של אתר זה נוצרות על ידי מודול: שרתי ה-backend שלו מוגדרים בלשוניות של המודול.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-271">
+                <source>The vhost of this site is not generated by this module.</source>
+                <target>הגדרות המארח של אתר זה אינן נוצרות על ידי מודול זה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-272">
+                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
+                <target>הגדרות המארח של אתר זה אינן הגדרות ברירת המחדל של מתווך הפוך: הן שונו ידנית, או שמקורן בגרסה ישנה יותר. מתווך מתקדם היה מחליף אותן. יש להחזיר תחילה את התבנית ReverseProxy בלשונית "הגדרות מארח" של האתר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-273">
+                <source>This site is not a reverse proxy.</source>
+                <target>אתר זה אינו מתווך הפוך.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-274">
+                <source>Vhost template is too large.</source>
+                <target>תבנית המארח גדולה מדי.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

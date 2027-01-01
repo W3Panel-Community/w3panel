@@ -9410,6 +9410,1106 @@
                 <source>The module will not be enabled on new sites.</source>
                 <target>De module wordt niet ingeschakeld op nieuwe sites.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g485-001">
+                <source>A backend given by a name is not observed: the access log holds the address reached, not the name.</source>
+                <target>Een backend die met een naam is opgegeven, wordt niet waargenomen: het toegangslog bevat het bereikte adres, niet de naam.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-002">
+                <source>A cache has at most %limit% excluded paths.</source>
+                <target>Een cache heeft maximaal %limit% uitgesloten paden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-003">
+                <source>A cache has at most %limit% rules.</source>
+                <target>Een cache heeft maximaal %limit% regels.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-004">
+                <source>A group gathers the backends that provide the same service. The routing rules send the requests to a group.</source>
+                <target>Een groep bundelt de backends die dezelfde dienst leveren. De routeringsregels sturen de verzoeken naar een groep.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-005">
+                <source>A group has at most %limit% backends.</source>
+                <target>Een groep heeft maximaal %limit% backends.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-006">
+                <source>A header removed from the response has no value.</source>
+                <target>Een header die uit het antwoord wordt verwijderd, heeft geen waarde.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-007">
+                <source>A path (/static/app.css) is removed for every domain of the site; a full address (https://%domain%/static/app.css) for its domain only. The address is the exact one requested, arguments included. A response kept in several variants (Vary header) loses only one of them: empty the whole cache instead.</source>
+                <target>Een pad (/static/app.css) wordt voor alle domeinen van de site verwijderd; een volledig adres (https://%domain%/static/app.css) alleen voor het eigen domein. Het adres is exact het opgevraagde adres, inclusief parameters. Een antwoord dat in meerdere varianten is bewaard (header Vary), verliest er maar één: leeg in dat geval de hele cache.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-008">
+                <source>A proxy has at most %limit% groups.</source>
+                <target>Een proxy heeft maximaal %limit% groepen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-009">
+                <source>A proxy has at most %limit% rules.</source>
+                <target>Een proxy heeft maximaal %limit% regels.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-010">
+                <source>A response handled by the cache carries the header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED or STALE. An address without this header is outside the cache.</source>
+                <target>Een antwoord dat door de cache is afgehandeld, bevat de header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED of STALE. Een adres zonder deze header valt buiten de cache.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-011">
+                <source>A rule keeps the responses to the addresses under a path: /static applies to /static and /static/…, not to /statics; / applies to the whole site. When two rules apply, the longest path wins.</source>
+                <target>Een regel bewaart de antwoorden op de adressen onder een pad: /static geldt voor /static en /static/…, niet voor /statics; / geldt voor de hele site. Wanneer twee regels van toepassing zijn, wint het langste pad.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-012">
+                <source>A rule marked “No effect” keeps nothing: every address it names is served by a routing rule in WebSocket, SSE or gRPC preset. Choose the HTTP preset for these addresses in the Routing tab.</source>
+                <target>Een regel met de markering “Geen effect” bewaart niets: elk adres dat onder de regel valt, wordt geserveerd door een routeringsregel met de voorinstelling WebSocket, SSE of gRPC. Kies voor deze adressen de voorinstelling HTTP op het tabblad Routering.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-013">
+                <source>A rule sends the requests of a domain and a path to a group of backends. A rule of the requested domain passes before the rules for all domains; among rules of the same kind, the one with the longest path wins. The path /api applies to /api and to what is under /api/, not to /apitest.</source>
+                <target>Een regel stuurt de verzoeken van een domein en een pad naar een groep backends. Een regel voor het opgevraagde domein gaat vóór de regels voor alle domeinen; tussen regels van dezelfde soort wint de regel met het langste pad. Het pad /api geldt voor /api en voor alles onder /api/, niet voor /apitest.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-014">
+                <source>Action of line %number%</source>
+                <target>Actie van headerregel %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-015">
+                <source>Active: receives requests. Backup: receives requests only when no active backend answers. Disabled: receives nothing, for a maintenance, and keeps its line.</source>
+                <target>Actief: ontvangt verzoeken. Reserve: ontvangt alleen verzoeken wanneer geen enkele actieve backend antwoordt. Uitgeschakeld: ontvangt niets, voor onderhoud, en blijft in de lijst staan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-016">
+                <source>Add a backend</source>
+                <target>Een backend toevoegen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-017">
+                <source>Add a cache rule</source>
+                <target>Een cacheregel toevoegen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-018">
+                <source>Add a group</source>
+                <target>Een groep toevoegen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-019">
+                <source>Add a rule</source>
+                <target>Een regel toevoegen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-020">
+                <source>Add the backend</source>
+                <target>De backend toevoegen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-021">
+                <source>Add the group</source>
+                <target>De groep toevoegen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-022">
+                <source>Add the rule</source>
+                <target>De regel toevoegen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-023">
+                <source>Address of the first backend</source>
+                <target>Adres van de eerste backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-024">
+                <source>Address to remove</source>
+                <target>Te verwijderen adres</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-025">
+                <source>Advanced</source>
+                <target>Geavanceerd</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-026">
+                <source>All domains</source>
+                <target>Alle domeinen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-027">
+                <source>An IP address, or a host name. A host name is resolved at each request: the site keeps loading when the name cannot be found. The other backends are added once the group exists.</source>
+                <target>Een IP-adres of een hostnaam. Een hostnaam wordt bij elk verzoek naar een adres omgezet: nginx blijft de site laden, ook wanneer de naam niet kan worden gevonden. De andere backends worden toegevoegd zodra de groep bestaat.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-028">
+                <source>An IP address. A host name is allowed only in a group of a single backend without connection limit: it is then resolved at each request.</source>
+                <target>Een IP-adres. Een hostnaam is alleen toegestaan in een groep met één enkele backend zonder verbindingslimiet: hij wordt dan bij elk verzoek naar een adres omgezet.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-029">
+                <source>average response time: %ms% ms</source>
+                <target>gemiddelde antwoordtijd: %ms% ms</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-030">
+                <source>Backend</source>
+                <target>Backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-031">
+                <source>Backend address</source>
+                <target>Adres van de backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-032">
+                <source>Cache</source>
+                <target>Cache</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-033">
+                <source>Cache rules</source>
+                <target>Cacheregels</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-034">
+                <source>Cache size (MiB)</source>
+                <target>Cachegrootte (MiB)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-035">
+                <source>Cache status</source>
+                <target>Cachestatus</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-036">
+                <source>Change the backend</source>
+                <target>De backend wijzigen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-037">
+                <source>Change the cache rule</source>
+                <target>De cacheregel wijzigen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-038">
+                <source>Change the group</source>
+                <target>De groep wijzigen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-039">
+                <source>Change the rule</source>
+                <target>De regel wijzigen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-040">
+                <source>Connection limit</source>
+                <target>Verbindingslimiet</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-041">
+                <source>Connection limit: %count%</source>
+                <target>Verbindingslimiet: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-042">
+                <source>Default rule</source>
+                <target>Standaardregel</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-043">
+                <source>Default size: %size% MiB.</source>
+                <target>Standaardgrootte: %size% MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-044">
+                <source>Disable the cache</source>
+                <target>De cache uitschakelen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-045">
+                <source>Disable the cache? Everything it keeps is removed.</source>
+                <target>De cache uitschakelen? Alles wat erin is bewaard, wordt verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-046">
+                <source>Disk space of the cache of this site, from %min% to %max% MiB. Empty: the default size of the server.</source>
+                <target>Schijfruimte van de cache van deze site, van %min% tot %max% MiB. Leeg: de standaardgrootte van de server.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-047">
+                <source>Empty</source>
+                <target>Legen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-048">
+                <source>Empty the cache</source>
+                <target>De cache legen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-049">
+                <source>Empty the whole cache</source>
+                <target>De hele cache legen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-050">
+                <source>Empty the whole cache of the site?</source>
+                <target>De hele cache van de site legen?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-051">
+                <source>Empty: the backend receives the name asked by the visitor. A backend hosted elsewhere often expects its own name: it is then sent in the Host header, and as the TLS name to an HTTPS backend.</source>
+                <target>Leeg: de backend ontvangt de naam die de bezoeker heeft opgevraagd. Een elders gehoste backend verwacht vaak zijn eigen naam: die wordt dan in de header Host verzonden, en als TLS-naam naar een HTTPS-backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-052">
+                <source>Enable the cache</source>
+                <target>De cache inschakelen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-053">
+                <source>Exclude</source>
+                <target>Uitsluiten</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-054">
+                <source>Excluded paths</source>
+                <target>Uitgesloten paden</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-055">
+                <source>Failures: %failures% of %attempts% attempts (last attempt: %age%)</source>
+                <target>Mislukt: %failures% van de %attempts% pogingen (laatste poging: %age%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-056">
+                <source>From 1 to %limit%. A backend of weight 3 receives three times the requests of a backend of weight 1.</source>
+                <target>Van 1 tot %limit%. Een backend met gewicht 3 ontvangt drie keer zoveel verzoeken als een backend met gewicht 1.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-057">
+                <source>Group</source>
+                <target>Groep</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-058">
+                <source>Header lines: %count%</source>
+                <target>Headerregels: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-059">
+                <source>Headers</source>
+                <target>Headers</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-060">
+                <source>Impose this duration</source>
+                <target>Deze duur afdwingen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-061">
+                <source>Imposed</source>
+                <target>Afgedwongen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-062">
+                <source>Last answer: %age%</source>
+                <target>Laatste antwoord: %age%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-063">
+                <source>Load Balancing</source>
+                <target>Loadbalancing</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-064">
+                <source>Meaning</source>
+                <target>Betekenis</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-065">
+                <source>Method</source>
+                <target>Methode</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-066">
+                <source>Name given to the backend</source>
+                <target>Naam die aan de backend wordt doorgegeven</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-067">
+                <source>Name given to the backend:</source>
+                <target>Naam die aan de backend wordt doorgegeven:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-068">
+                <source>Name of line %number%</source>
+                <target>Naam van headerregel %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-069">
+                <source>name resolved at each request</source>
+                <target>naam wordt bij elk verzoek naar een adres omgezet</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-070">
+                <source>Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in WebSocket, SSE or gRPC preset serves.</source>
+                <target>Nooit bewaard: een ander verzoek dan GET en HEAD, een verzoek met een Authorization-header of een sessiecookie, een antwoord dat een cookie plaatst, en alles wat een routeringsregel met de voorinstelling WebSocket, SSE of gRPC serveert.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-071">
+                <source>nginx found no available backend in this group for %count% recent requests (last one: %age%): every backend was set aside or at its connection limit. The visitors received an error 502.</source>
+                <target>nginx vond voor %count% recente verzoeken geen beschikbare backend in deze groep (laatste: %age%): elke backend werd tijdelijk overgeslagen of zat aan zijn verbindingslimiet. De bezoekers kregen een fout 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-072">
+                <source>nginx sets a backend aside for %seconds% seconds after %failures% failed requests within %seconds% seconds, then tries it again. A failed request goes once to another backend of the group; a request that changes data (POST) is not replayed once it has been sent to a backend.</source>
+                <target>nginx slaat een backend %seconds% seconden over na %failures% mislukte verzoeken binnen %seconds% seconden en probeert hem daarna opnieuw. Een mislukt verzoek gaat één keer naar een andere backend van de groep; een verzoek dat gegevens wijzigt (POST), wordt niet opnieuw verstuurd zodra het naar een backend is verzonden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-073">
+                <source>No cache rule yet: nothing is kept. Add a rule below.</source>
+                <target>Nog geen cacheregel: er wordt niets bewaard. Voeg hieronder een regel toe.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-074">
+                <source>No cache rule.</source>
+                <target>Geen cacheregel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-075">
+                <source>No effect</source>
+                <target>Geen effect</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-076">
+                <source>No excluded path.</source>
+                <target>Geen uitgesloten pad.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-077">
+                <source>No longer a domain of this site</source>
+                <target>Geen domein meer van deze site</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-078">
+                <source>No request handled by the cache in these lines.</source>
+                <target>Geen verzoek door de cache afgehandeld in deze logregels.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-079">
+                <source>Nothing is kept under an excluded path, even inside a cache rule: an administration area, a cart, an account page.</source>
+                <target>Onder een uitgesloten pad wordt niets bewaard, ook niet binnen een cacheregel: een beheergedeelte, een winkelwagen, een accountpagina.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-080">
+                <source>Observed state</source>
+                <target>Waargenomen status</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-081">
+                <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
+                <target>Eén naam per regel, maximaal %limit%. Een verzoek met een cookie waarvan de naam met een van deze namen begint, gebruikt de cache niet: de bezoeker is ingelogd en de pagina is persoonlijk. De andere cookies (bezoekersstatistieken) staan de cache niet in de weg.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-082">
+                <source>Only administrators and site managers can change an advanced proxy.</source>
+                <target>Alleen beheerders en sitebeheerders kunnen een geavanceerde proxy wijzigen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-083">
+                <source>Only when the path of the rule is replaced.</source>
+                <target>Alleen wanneer het pad van de regel wordt vervangen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-084">
+                <source>Path sent to the backend</source>
+                <target>Pad dat naar de backend wordt gestuurd</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-085">
+                <source>Path to exclude</source>
+                <target>Uit te sluiten pad</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-086">
+                <source>Preset</source>
+                <target>Voorinstelling</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-087">
+                <source>Protocol spoken to the backends. A gRPC rule uses gRPC over it, encrypted with HTTPS.</source>
+                <target>Protocol waarmee met de backends wordt gesproken. Een gRPC-regel gebruikt daarbovenop gRPC, versleuteld met HTTPS.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-088">
+                <source>Read in the last %lines% lines of the access log of the site: %handled% requests handled by the cache out of %read%.</source>
+                <target>Gelezen in de laatste %lines% regels van het toegangslog van de site: %handled% van de %read% verzoeken zijn door de cache afgehandeld.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-089">
+                <source>Remove the backend %backend% from the group %group%?</source>
+                <target>De backend %backend% uit de groep %group% verwijderen?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-090">
+                <source>Remove the cache rule %path%?</source>
+                <target>De cacheregel %path% verwijderen?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-091">
+                <source>Remove the group %group%?</source>
+                <target>De groep %group% verwijderen?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-092">
+                <source>Remove the rule %rule%? Its requests follow the other rules once nginx is reloaded.</source>
+                <target>De regel %rule% verwijderen? De verzoeken ervan volgen de andere regels zodra nginx is herladen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-093">
+                <source>Remove this address</source>
+                <target>Dit adres verwijderen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-094">
+                <source>Removing</source>
+                <target>Wordt verwijderd</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-095">
+                <source>Replacement path</source>
+                <target>Vervangend pad</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-096">
+                <source>Requests</source>
+                <target>Verzoeken</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-097">
+                <source>response timeout: %seconds% s</source>
+                <target>time-out voor antwoord: %seconds% s</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-098">
+                <source>Routing</source>
+                <target>Routering</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-099">
+                <source>Routing rules</source>
+                <target>Routeringsregels</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-100">
+                <source>Routing rules never cached, whatever the cache rules:</source>
+                <target>Routeringsregels die nooit in de cache komen, ongeacht de cacheregels:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-101">
+                <source>Serve an expired response when the backend fails</source>
+                <target>Een verlopen antwoord serveren wanneer de backend uitvalt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-102">
+                <source>Session cookies</source>
+                <target>Sessiecookies</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-103">
+                <source>Share</source>
+                <target>Aandeel</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-104">
+                <source>Shown in the rules. Letters, digits, spaces, dots, dashes and underscores.</source>
+                <target>Wordt getoond in de regels. Letters, cijfers, spaties, punten, koppeltekens en underscores.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-105">
+                <source>Simultaneous connections allowed to this backend, to protect a fragile server. Empty: no limit. When every backend of the group is at its limit, the visitor receives an error 502.</source>
+                <target>Toegestane gelijktijdige verbindingen naar deze backend, om een kwetsbare server te beschermen. Leeg: geen limiet. Wanneer elke backend van de groep aan zijn limiet zit, krijgt de bezoeker een fout 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-106">
+                <source>Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>Begint met /. Letters, cijfers, punten, koppeltekens, underscores, tildes en schuine strepen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-107">
+                <source>State</source>
+                <target>Status</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-108">
+                <source>Stop excluding %path% from the cache?</source>
+                <target>%path% niet langer uitsluiten van de cache?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-109">
+                <source>The access log of the site could not be read: the state of the backends is not known.</source>
+                <target>Het toegangslog van de site kon niet worden gelezen: de status van de backends is niet bekend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-110">
+                <source>The access log of the site could not be read: the state of the cache is not known.</source>
+                <target>Het toegangslog van de site kon niet worden gelezen: de status van de cache is niet bekend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-111">
+                <source>The cache is disabled: every request goes to the backends.</source>
+                <target>De cache is uitgeschakeld: elk verzoek gaat naar de backends.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-112">
+                <source>The cache is enabled. Disabling it empties it.</source>
+                <target>De cache is ingeschakeld. Bij het uitschakelen wordt hij geleegd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-113">
+                <source>The cache keeps responses of the backends and serves them again without reaching a backend. It is disabled by default. Enabled, it keeps only what a cache rule names.</source>
+                <target>De cache bewaart antwoorden van de backends en serveert ze opnieuw zonder een backend aan te spreken. Hij is standaard uitgeschakeld. Ingeschakeld bewaart hij alleen wat een cacheregel aanwijst.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-114">
+                <source>The Cache-Control and Expires headers of the backend are ignored: a response that the backend marks as private or not to be kept is kept anyway. For a backend whose headers cannot be changed, on addresses that are the same for every visitor. A response that sets a cookie is still never kept.</source>
+                <target>De headers Cache-Control en Expires van de backend worden genegeerd: een antwoord dat de backend als privé of als niet te bewaren markeert, wordt toch bewaard. Voor een backend waarvan de headers niet kunnen worden gewijzigd, op adressen die voor elke bezoeker gelijk zijn. Een antwoord dat een cookie plaatst, wordt nog steeds nooit bewaard.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-115">
+                <source>The default rule answers when no other rule matches: its domain and its path do not change.</source>
+                <target>De standaardregel geldt wanneer geen enkele andere regel overeenkomt: het domein en het pad ervan veranderen niet.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-116">
+                <source>The domains are those of the site: they are added in the Domains card of the Settings tab.</source>
+                <target>De domeinen zijn die van de site: ze worden toegevoegd in de kaart Domeinen van het tabblad Instellingen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-117">
+                <source>The groups and their backends are set in the Load Balancing tab.</source>
+                <target>De groepen en hun backends worden ingesteld op het tabblad Loadbalancing.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-118">
+                <source>The path of the rule is removed</source>
+                <target>Het pad van de regel wordt verwijderd</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-119">
+                <source>The path of the rule is replaced by</source>
+                <target>Het pad van de regel wordt vervangen door</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-120">
+                <source>The path of the visitor, unchanged</source>
+                <target>Het pad van de bezoeker, ongewijzigd</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-121">
+                <source>The state of a backend is observed by W3Panel on the real requests of the access log (last %lines% lines, last %minutes% minutes): no request is sent to the backends, and nginx is the one that sets a backend aside. A backend without recent request shows No traffic.</source>
+                <target>De status van een backend wordt door W3Panel waargenomen aan de hand van de echte verzoeken in het toegangslog (laatste %lines% regels, laatste %minutes% minuten): er wordt geen verzoek naar de backends gestuurd, en het is nginx dat een backend tijdelijk overslaat. Een backend zonder recent verzoek toont “Geen verkeer”.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-122">
+                <source>Up to %limit% lines; an empty line is ignored. The headers set by W3Panel (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) cannot be changed here. A value takes printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>Maximaal %limit% regels; een lege regel wordt genegeerd. De headers die W3Panel instelt (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length), kunnen hier niet worden gewijzigd. Een waarde bestaat uit afdrukbare tekens, zonder aanhalingsteken, backslash, dollarteken, puntkomma of accolade.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-123">
+                <source>Used when the backend says nothing. When the backend sends Cache-Control or Expires, its headers are followed.</source>
+                <target>Wordt gebruikt wanneer de backend niets aangeeft. Wanneer de backend Cache-Control of Expires verstuurt, worden zijn headers gevolgd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-124">
+                <source>Value of line %number%</source>
+                <target>Waarde van headerregel %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-125">
+                <source>Weight</source>
+                <target>Gewicht</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-126">
+                <source>When the backend does not answer, or answers an error 500, 502, 503 or 504, the visitor receives the last response kept, even expired, instead of the error.</source>
+                <target>Wanneer de backend niet antwoordt, of antwoordt met een fout 500, 502, 503 of 504, krijgt de bezoeker in plaats van de fout het laatst bewaarde antwoord, ook als het verlopen is.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-127">
+                <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
+                <target>Met de regel /api: behouden stuurt /api/users, verwijderen stuurt /users, vervangen door /v2 stuurt /v2/users.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-128">
+                <source>Advanced Proxy</source>
+                <target>Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-129">
+                <source>Create an Advanced Proxy</source>
+                <target>Maak een Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-130">
+                <source>First Backend Url</source>
+                <target>URL van de eerste backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-131">
+                <source>New Advanced Proxy</source>
+                <target>Nieuwe Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-132">
+                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
+                <target>Maakt van een reverse proxy een geavanceerde proxy: routering per domein en per pad, loadbalancing tussen meerdere backends, en cache.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-133">
+                <source>%count% d ago</source>
+                <target>%count% d geleden</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-134">
+                <source>%count% h ago</source>
+                <target>%count% u geleden</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-135">
+                <source>%count% min ago</source>
+                <target>%count% min geleden</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-136">
+                <source>%count% s ago</source>
+                <target>%count% s geleden</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-137">
+                <source>1 day</source>
+                <target>1 dag</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-138">
+                <source>1 hour</source>
+                <target>1 uur</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-139">
+                <source>1 minute</source>
+                <target>1 minuut</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-140">
+                <source>5 minutes</source>
+                <target>5 minuten</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-141">
+                <source>7 days</source>
+                <target>7 dagen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-142">
+                <source>A cache has at most 10 excluded paths.</source>
+                <target>Een cache heeft maximaal 10 uitgesloten paden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-143">
+                <source>A cache has at most 10 rules.</source>
+                <target>Een cache heeft maximaal 10 regels.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-144">
+                <source>A cache has at most 20 session cookies.</source>
+                <target>Een cache heeft maximaal 20 sessiecookies.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-145">
+                <source>A cache rule is under this path: remove the rule first.</source>
+                <target>Onder dit pad valt een cacheregel: verwijder eerst de regel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-146">
+                <source>A cookie name takes 1 to 64 letters, digits, dots, dashes and underscores.</source>
+                <target>Een cookienaam bestaat uit 1 tot 64 letters, cijfers, punten, koppeltekens en underscores.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-147">
+                <source>A group has at least one active backend.</source>
+                <target>Een groep heeft minstens één actieve backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-148">
+                <source>A group has at most 20 backends.</source>
+                <target>Een groep heeft maximaal 20 backends.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-149">
+                <source>A group has between 1 and 20 backends.</source>
+                <target>Een groep heeft tussen 1 en 20 backends.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-150">
+                <source>A group keeps at least one backend: remove the group instead.</source>
+                <target>Een groep behoudt minstens één backend: verwijder in plaats daarvan de groep.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-151">
+                <source>A gRPC rule keeps the path of the visitor.</source>
+                <target>Een gRPC-regel behoudt het pad van de bezoeker.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-152">
+                <source>A host name is allowed only in a group of a single backend without connection limit: give an IP address.</source>
+                <target>Een hostnaam is alleen toegestaan in een groep met één enkele backend zonder verbindingslimiet: geef een IP-adres op.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-153">
+                <source>A proxy has at most 10 groups.</source>
+                <target>Een proxy heeft maximaal 10 groepen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-154">
+                <source>A proxy has between 1 and 10 groups.</source>
+                <target>Een proxy heeft tussen 1 en 10 groepen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-155">
+                <source>A proxy has between 1 and 20 rules.</source>
+                <target>Een proxy heeft tussen 1 en 20 regels.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-156">
+                <source>A rule has at most 10 header lines.</source>
+                <target>Een regel heeft maximaal 10 headerregels.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-157">
+                <source>A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.</source>
+                <target>Een bezoeker komt altijd bij dezelfde backend uit zolang die antwoordt: voor een toepassing die haar sessies in het geheugen bewaart. Geen reservebackend bij deze methode.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-158">
+                <source>Add to the response</source>
+                <target>Toevoegen aan het antwoord</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-159">
+                <source>An expired response was served because the backend was failing.</source>
+                <target>Er is een verlopen antwoord geserveerd omdat de backend in storing was.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-160">
+                <source>Backup</source>
+                <target>Reserve</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-161">
+                <source>Each backend in turn, according to its weight.</source>
+                <target>Elke backend om de beurt, volgens zijn gewicht.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-162">
+                <source>Event stream: each event is sent as soon as it arrives, up to one hour without traffic.</source>
+                <target>Gebeurtenisstroom: elke gebeurtenis wordt verzonden zodra ze binnenkomt, tot een uur zonder verkeer.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-163">
+                <source>Failing</source>
+                <target>In storing</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-164">
+                <source>Give a path starting with /, or a full address of the site (https://…).</source>
+                <target>Geef een pad op dat met / begint, of een volledig adres van de site (https://…).</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-165">
+                <source>gRPC</source>
+                <target>gRPC</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-166">
+                <source>gRPC calls and streams, over HTTP/2. The path is never rewritten.</source>
+                <target>gRPC-aanroepen en -streams, over HTTP/2. Het pad wordt nooit herschreven.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-167">
+                <source>HTTP</source>
+                <target>HTTP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-168">
+                <source>IP hash</source>
+                <target>IP-hash</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-169">
+                <source>IP hash has no backup backend: choose another method, or another role for this backend.</source>
+                <target>IP-hash heeft geen reservebackend: kies een andere methode, of een andere rol voor deze backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-170">
+                <source>Keep the path</source>
+                <target>Het pad behouden</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-171">
+                <source>Least connections</source>
+                <target>Minste verbindingen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-172">
+                <source>Long connections: up to one hour without traffic.</source>
+                <target>Lange verbindingen: tot een uur zonder verkeer.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-173">
+                <source>No traffic</source>
+                <target>Geen verkeer</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-174">
+                <source>Not in the cache yet: asked to a backend, then kept if the response allows it.</source>
+                <target>Nog niet in de cache: opgevraagd bij een backend en daarna bewaard als het antwoord dat toelaat.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-175">
+                <source>Not observed</source>
+                <target>Niet waargenomen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-176">
+                <source>Online</source>
+                <target>Online</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-177">
+                <source>Only a rule that replaces the path has a replacement.</source>
+                <target>Alleen een regel die het pad vervangt, heeft een vervangend pad.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-178">
+                <source>Other states written by nginx.</source>
+                <target>Andere statussen die nginx schrijft.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-179">
+                <source>Pages and API calls: the backend has 60 seconds to answer.</source>
+                <target>Pagina's en API-aanroepen: de backend heeft 60 seconden om te antwoorden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-180">
+                <source>Remove from the response</source>
+                <target>Verwijderen uit het antwoord</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-181">
+                <source>Remove the path of the rule</source>
+                <target>Het pad van de regel verwijderen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-182">
+                <source>Replace the path of the rule</source>
+                <target>Het pad van de regel vervangen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-183">
+                <source>Round robin</source>
+                <target>Round robin</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-184">
+                <source>Send to the backend</source>
+                <target>Naar de backend sturen</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-185">
+                <source>Served from the cache, without reaching a backend.</source>
+                <target>Geserveerd uit de cache, zonder een backend aan te spreken.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-186">
+                <source>SSE</source>
+                <target>SSE</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-187">
+                <source>The address of the backend is an IP address or a host name.</source>
+                <target>Het adres van de backend is een IP-adres of een hostnaam.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-188">
+                <source>The address of the backend is not valid.</source>
+                <target>Het adres van de backend is niet geldig.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-189">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
+                <target>Het adres van deze reverse proxy bevat parameters, inloggegevens of ongebruikelijke tekens: hij kan geen geavanceerde proxy worden.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-190">
+                <source>The address was removed from the cache.</source>
+                <target>Het adres is uit de cache verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-191">
+                <source>The backend was removed.</source>
+                <target>De backend is verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-192">
+                <source>The backend was saved.</source>
+                <target>De backend is opgeslagen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-193">
+                <source>The backend with the fewest requests in progress: for requests of unequal length.</source>
+                <target>De backend met de minste lopende verzoeken: voor verzoeken van ongelijke duur.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-194">
+                <source>The cache could not be emptied.</source>
+                <target>De cache kon niet worden geleegd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-195">
+                <source>The cache is disabled: there is nothing to remove.</source>
+                <target>De cache is uitgeschakeld: er valt niets te verwijderen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-196">
+                <source>The cache of the site was emptied.</source>
+                <target>De cache van de site is geleegd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-197">
+                <source>The cache rule was removed.</source>
+                <target>De cacheregel is verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-198">
+                <source>The cache rule was saved.</source>
+                <target>De cacheregel is opgeslagen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-199">
+                <source>The cache settings were saved.</source>
+                <target>De cache-instellingen zijn opgeslagen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-200">
+                <source>The cache size is a number of MiB between 16 and 102400, or empty for the default size.</source>
+                <target>De cachegrootte is een aantal MiB tussen 16 en 102400, of leeg voor de standaardgrootte.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-201">
+                <source>The cache size is between 16 and 102400 MiB.</source>
+                <target>De cachegrootte ligt tussen 16 en 102400 MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-202">
+                <source>The cache was disabled and emptied.</source>
+                <target>De cache is uitgeschakeld en geleegd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-203">
+                <source>The cache was enabled.</source>
+                <target>De cache is ingeschakeld.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-204">
+                <source>The cache was not used: session cookie, Authorization header or WebSocket request.</source>
+                <target>De cache is niet gebruikt: sessiecookie, Authorization-header of WebSocket-verzoek.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-205">
+                <source>The change could not be applied.</source>
+                <target>De wijziging kon niet worden toegepast.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-206">
+                <source>The configuration is not valid JSON of the expected form.</source>
+                <target>De configuratie is geen geldige JSON in de verwachte vorm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-207">
+                <source>The configuration is too large.</source>
+                <target>De configuratie is te groot.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-208">
+                <source>The connection limit is between 1 and 100000, or empty for no limit.</source>
+                <target>De verbindingslimiet ligt tussen 1 en 100000, of is leeg voor geen limiet.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-209">
+                <source>The default rule cannot be removed.</source>
+                <target>De standaardregel kan niet worden verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-210">
+                <source>The default rule, on the path / for all the domains, cannot be removed.</source>
+                <target>De standaardregel, op het pad / voor alle domeinen, kan niet worden verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-211">
+                <source>The domain of the rule is not valid.</source>
+                <target>Het domein van de regel is niet geldig.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-212">
+                <source>The group identifier is not valid.</source>
+                <target>De ID van de groep is niet geldig.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-213">
+                <source>The group name takes 1 to 40 letters, digits, spaces, dots, dashes and underscores, and starts with a letter or a digit.</source>
+                <target>De groepsnaam bestaat uit 1 tot 40 letters, cijfers, spaties, punten, koppeltekens en underscores, en begint met een letter of een cijfer.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-214">
+                <source>The group was removed.</source>
+                <target>De groep is verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-215">
+                <source>The group was saved.</source>
+                <target>De groep is opgeslagen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-216">
+                <source>The kept response was too old: asked again to a backend.</source>
+                <target>Het bewaarde antwoord was te oud: opnieuw opgevraagd bij een backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-217">
+                <source>The name given to the backend is a host name.</source>
+                <target>De naam die aan de backend wordt doorgegeven, is een hostnaam.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-218">
+                <source>The name of a header takes 1 to 64 letters, digits and dashes.</source>
+                <target>De naam van een header bestaat uit 1 tot 64 letters, cijfers en koppeltekens.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-219">
+                <source>The path / cannot be excluded: disable the cache, or remove its rules.</source>
+                <target>Het pad / kan niet worden uitgesloten: schakel de cache uit, of verwijder de regels ervan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-220">
+                <source>The path / has no prefix to remove.</source>
+                <target>Het pad / heeft geen voorvoegsel om te verwijderen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-221">
+                <source>The path does not end with /.</source>
+                <target>Het pad eindigt niet op /.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-222">
+                <source>The path is no longer excluded from the cache.</source>
+                <target>Het pad is niet langer uitgesloten van de cache.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-223">
+                <source>The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>Het pad begint met / en bestaat uit letters, cijfers, punten, koppeltekens, underscores, tildes en schuine strepen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-224">
+                <source>The path was excluded from the cache.</source>
+                <target>Het pad is uitgesloten van de cache.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-225">
+                <source>The port is between 1 and 65535.</source>
+                <target>De poort ligt tussen 1 en 65535.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-226">
+                <source>The protocol is http or https.</source>
+                <target>Het protocol is http of https.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-227">
+                <source>The replacement path does not end with /. To send only the rest of the path, remove the prefix instead.</source>
+                <target>Het vervangende pad eindigt niet op /. Verwijder in plaats daarvan het voorvoegsel om alleen de rest van het pad te sturen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-228">
+                <source>The rule names a group that does not exist.</source>
+                <target>De regel verwijst naar een groep die niet bestaat.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-229">
+                <source>The rule was removed.</source>
+                <target>De regel is verwijderd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-230">
+                <source>The rule was saved.</source>
+                <target>De regel is opgeslagen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-231">
+                <source>The value of a header takes 1 to 256 printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>De waarde van een header bestaat uit 1 tot 256 afdrukbare tekens, zonder aanhalingsteken, backslash, dollarteken, puntkomma of accolade.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-232">
+                <source>The weight of a backend is between 1 and 100.</source>
+                <target>Het gewicht van een backend ligt tussen 1 en 100.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-233">
+                <source>This address is not an address of the site.</source>
+                <target>Dit adres is geen adres van de site.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-234">
+                <source>This backend no longer exists.</source>
+                <target>Deze backend bestaat niet meer.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-235">
+                <source>This balancing method is not available.</source>
+                <target>Deze loadbalancingmethode is niet beschikbaar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-236">
+                <source>This cache duration is not available.</source>
+                <target>Deze cacheduur is niet beschikbaar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-237">
+                <source>This cache rule no longer exists.</source>
+                <target>Deze cacheregel bestaat niet meer.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-238">
+                <source>This configuration format is not supported.</source>
+                <target>Dit configuratieformaat wordt niet ondersteund.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-239">
+                <source>This domain is not served by the site. Choose one of its domains, or remove the rule.</source>
+                <target>Dit domein wordt niet door de site geserveerd. Kies een van de domeinen van de site, of verwijder de regel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-240">
+                <source>This group is used by a routing rule: change or remove the rule first.</source>
+                <target>Deze groep wordt gebruikt door een routeringsregel: wijzig of verwijder eerst de regel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-241">
+                <source>This group no longer exists.</source>
+                <target>Deze groep bestaat niet meer.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-242">
+                <source>This header action is not available.</source>
+                <target>Deze headeractie is niet beschikbaar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-243">
+                <source>This header is managed by W3Panel.</source>
+                <target>Deze header wordt beheerd door W3Panel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-244">
+                <source>This path is already excluded.</source>
+                <target>Dit pad is al uitgesloten.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-245">
+                <source>This path is not excluded.</source>
+                <target>Dit pad is niet uitgesloten.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-246">
+                <source>This path is under an excluded path: nothing would be kept. Remove the exclusion first.</source>
+                <target>Dit pad valt onder een uitgesloten pad: er zou niets worden bewaard. Verwijder eerst de uitsluiting.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-247">
+                <source>This preset is not available.</source>
+                <target>Deze voorinstelling is niet beschikbaar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-248">
+                <source>This role is not available.</source>
+                <target>Deze rol is niet beschikbaar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-249">
+                <source>This rule no longer exists.</source>
+                <target>Deze regel bestaat niet meer.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-250">
+                <source>This site has no advanced proxy configuration.</source>
+                <target>Deze site heeft geen configuratie voor een geavanceerde proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-251">
+                <source>This way of rewriting the path is not available.</source>
+                <target>Deze manier om het pad te herschrijven is niet beschikbaar.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-252">
+                <source>Two backends of the group have the same address.</source>
+                <target>Twee backends van de groep hebben hetzelfde adres.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-253">
+                <source>Two cache rules have the same path.</source>
+                <target>Twee cacheregels hebben hetzelfde pad.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-254">
+                <source>Two groups have the same identifier.</source>
+                <target>Twee groepen hebben dezelfde ID.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-255">
+                <source>Two header lines do the same thing to the same header.</source>
+                <target>Twee headerregels doen hetzelfde met dezelfde header.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-256">
+                <source>Two rules have the same domain and the same path.</source>
+                <target>Twee regels hebben hetzelfde domein en hetzelfde pad.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-257">
+                <source>Two session cookies have the same name.</source>
+                <target>Twee sessiecookies hebben dezelfde naam.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-258">
+                <source>WebSocket</source>
+                <target>WebSocket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-259">
+                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
+                <target>Door een reverse proxy aan te vinken wordt hij een geavanceerde proxy: hij antwoordt zoals voorheen, en zijn vhost wordt dan door de module geschreven. Door hem uit te vinken wordt hij weer een eenvoudige reverse proxy, naar zijn eerste backend; zijn geavanceerde configuratie blijft bewaard.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-260">
+                <source>nginx refused the configuration. Nothing was changed.</source>
+                <target>nginx heeft de configuratie geweigerd. Er is niets gewijzigd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-261">
+                <source>No DNS server is known on this server: a backend given by a name could not be reached. Give its IP address instead.</source>
+                <target>Op deze server is geen DNS-server bekend: een backend die met een naam is opgegeven, zou niet kunnen worden bereikt. Geef in plaats daarvan het IP-adres op.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-262">
+                <source>Not available for this type</source>
+                <target>Niet beschikbaar voor dit type</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-263">
+                <source>Sites: %count% of %total%</source>
+                <target>Sites: %count% van %total%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-264">
+                <source>The address to remove from the cache is not valid.</source>
+                <target>Het adres dat uit de cache moet worden verwijderd, is niet geldig.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-265">
+                <source>The cache of this site is disabled.</source>
+                <target>De cache van deze site is uitgeschakeld.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-266">
+                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
+                <target>De module kan niet worden uitgeschakeld zolang hij de vhost van sites genereert: vink eerst zijn sites uit.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-267">
+                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
+                <target>De site is aangemaakt als eenvoudige reverse proxy: de module kon hem niet overnemen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-268">
+                <source>The vhost of this site is already generated by a module.</source>
+                <target>De vhost van deze site wordt al door een module gegenereerd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-269">
+                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
+                <target>De vhost van deze site wordt door een module gegenereerd en kan niet handmatig worden bewerkt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-270">
+                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
+                <target>De vhost van deze site wordt door een module gegenereerd: de backends worden ingesteld op de tabbladen van de module.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-271">
+                <source>The vhost of this site is not generated by this module.</source>
+                <target>De vhost van deze site wordt niet door deze module gegenereerd.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-272">
+                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
+                <target>De vhost van deze site is niet de standaardvhost van een reverse proxy: hij is handmatig gewijzigd, of komt uit een oudere versie. Een geavanceerde proxy zou hem vervangen. Zet eerst het sjabloon ReverseProxy terug op het tabblad Vhost van de site.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-273">
+                <source>This site is not a reverse proxy.</source>
+                <target>Deze site is geen reverse proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-274">
+                <source>Vhost template is too large.</source>
+                <target>Het vhost-sjabloon is te groot.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-275">
+                <source>Cache duration</source>
+                <target>Cacheduur</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

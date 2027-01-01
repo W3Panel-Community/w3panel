@@ -9410,6 +9410,1106 @@
                 <source>The module will not be enabled on new sites.</source>
                 <target>Модулът няма да бъде включван за новите сайтове.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g485-275">
+                <source>Cache duration</source>
+                <target>Време за съхранение</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-001">
+                <source>A backend given by a name is not observed: the access log holds the address reached, not the name.</source>
+                <target>Бекенд, зададен с име, не се наблюдава: логът за достъп съдържа достигнатия адрес, а не името.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-002">
+                <source>A cache has at most %limit% excluded paths.</source>
+                <target>Кешът има най-много %limit% изключени пътя.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-003">
+                <source>A cache has at most %limit% rules.</source>
+                <target>Кешът има най-много %limit% правила.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-004">
+                <source>A group gathers the backends that provide the same service. The routing rules send the requests to a group.</source>
+                <target>Групата обединява бекендите, които предоставят една и съща услуга. Правилата за маршрутизация изпращат заявките към група.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-005">
+                <source>A group has at most %limit% backends.</source>
+                <target>Една група има най-много %limit% бекенда.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-006">
+                <source>A header removed from the response has no value.</source>
+                <target>Заглавка, премахната от отговора, няма стойност.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-007">
+                <source>A path (/static/app.css) is removed for every domain of the site; a full address (https://%domain%/static/app.css) for its domain only. The address is the exact one requested, arguments included. A response kept in several variants (Vary header) loses only one of them: empty the whole cache instead.</source>
+                <target>Път (/static/app.css) се премахва за всички домейни на сайта; пълен адрес (https://%domain%/static/app.css) – само за неговия домейн. Адресът е точно заявеният, включително аргументите. Отговор, съхранен в няколко варианта (заглавка Vary), губи само един от тях: по-добре изчистете целия кеш.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-008">
+                <source>A proxy has at most %limit% groups.</source>
+                <target>Едно proxy има най-много %limit% групи.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-009">
+                <source>A proxy has at most %limit% rules.</source>
+                <target>Едно proxy има най-много %limit% правила.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-010">
+                <source>A response handled by the cache carries the header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED or STALE. An address without this header is outside the cache.</source>
+                <target>Отговор, обработен от кеша, носи заглавката X-Cache-Status: HIT, MISS, BYPASS, EXPIRED или STALE. Адрес без тази заглавка е извън кеша.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-011">
+                <source>A rule keeps the responses to the addresses under a path: /static applies to /static and /static/…, not to /statics; / applies to the whole site. When two rules apply, the longest path wins.</source>
+                <target>Правилото съхранява отговорите за адресите под даден път: /static важи за /static и /static/…, но не и за /statics; / важи за целия сайт. Когато са приложими две правила, печели най-дългият път.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-012">
+                <source>A rule marked “No effect” keeps nothing: every address it names is served by a routing rule in WebSocket, SSE or gRPC preset. Choose the HTTP preset for these addresses in the Routing tab.</source>
+                <target>Правило, отбелязано с „Без ефект“, не съхранява нищо: всеки адрес, който то посочва, се обслужва от правило за маршрутизация с предварителна настройка WebSocket, SSE или gRPC. Изберете предварителната настройка HTTP за тези адреси в раздела „Маршрутизация“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-013">
+                <source>A rule sends the requests of a domain and a path to a group of backends. A rule of the requested domain passes before the rules for all domains; among rules of the same kind, the one with the longest path wins. The path /api applies to /api and to what is under /api/, not to /apitest.</source>
+                <target>Правилото изпраща заявките за даден домейн и път към група бекенди. Правило за заявения домейн има предимство пред правилата за всички домейни; сред правила от един и същи вид печели това с най-дългия път. Пътят /api важи за /api и за всичко под /api/, но не и за /apitest.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-014">
+                <source>Action of line %number%</source>
+                <target>Действие на ред %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-015">
+                <source>Active: receives requests. Backup: receives requests only when no active backend answers. Disabled: receives nothing, for a maintenance, and keeps its line.</source>
+                <target>Активен: получава заявки. Резервен: получава заявки само когато никой активен бекенд не отговаря. Изключено: не получава нищо, например при поддръжка, и запазва реда си.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-016">
+                <source>Add a backend</source>
+                <target>Добави бекенд</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-017">
+                <source>Add a cache rule</source>
+                <target>Добави правило за кеширане</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-018">
+                <source>Add a group</source>
+                <target>Добави група</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-019">
+                <source>Add a rule</source>
+                <target>Добави правило</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-020">
+                <source>Add the backend</source>
+                <target>Добави бекенда</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-021">
+                <source>Add the group</source>
+                <target>Добави групата</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-022">
+                <source>Add the rule</source>
+                <target>Добави правилото</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-023">
+                <source>Address of the first backend</source>
+                <target>Адрес на първия бекенд</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-024">
+                <source>Address to remove</source>
+                <target>Адрес за премахване</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-025">
+                <source>Advanced</source>
+                <target>Разширени</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-026">
+                <source>All domains</source>
+                <target>Всички домейни</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-027">
+                <source>An IP address, or a host name. A host name is resolved at each request: the site keeps loading when the name cannot be found. The other backends are added once the group exists.</source>
+                <target>IP адрес или име на хост. Името на хост се разрешава при всяка заявка: сайтът продължава да се зарежда от nginx, когато името не може да бъде намерено. Останалите бекенди се добавят, след като групата бъде създадена.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-028">
+                <source>An IP address. A host name is allowed only in a group of a single backend without connection limit: it is then resolved at each request.</source>
+                <target>IP адрес. Име на хост е позволено само в група с един-единствен бекенд без лимит на връзките: тогава то се разрешава при всяка заявка.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-029">
+                <source>average response time: %ms% ms</source>
+                <target>средно време за отговор: %ms% ms</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-030">
+                <source>Backend</source>
+                <target>Бекенд</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-031">
+                <source>Backend address</source>
+                <target>Адрес на бекенда</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-032">
+                <source>Cache</source>
+                <target>Кеш</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-033">
+                <source>Cache rules</source>
+                <target>Правила за кеширане</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-034">
+                <source>Cache size (MiB)</source>
+                <target>Размер на кеша (MiB)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-035">
+                <source>Cache status</source>
+                <target>Състояние на кеша</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-036">
+                <source>Change the backend</source>
+                <target>Промени бекенда</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-037">
+                <source>Change the cache rule</source>
+                <target>Промени правилото за кеширане</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-038">
+                <source>Change the group</source>
+                <target>Промени групата</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-039">
+                <source>Change the rule</source>
+                <target>Промени правилото</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-040">
+                <source>Connection limit</source>
+                <target>Лимит на връзките</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-041">
+                <source>Connection limit: %count%</source>
+                <target>Лимит на връзките: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-042">
+                <source>Default rule</source>
+                <target>Правило по подразбиране</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-043">
+                <source>Default size: %size% MiB.</source>
+                <target>Размер по подразбиране: %size% MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-044">
+                <source>Disable the cache</source>
+                <target>Изключване на кеша</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-045">
+                <source>Disable the cache? Everything it keeps is removed.</source>
+                <target>Да се изключи ли кешът? Всичко, което той съхранява, се премахва.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-046">
+                <source>Disk space of the cache of this site, from %min% to %max% MiB. Empty: the default size of the server.</source>
+                <target>Дисково пространство за кеша на този сайт, от %min% до %max% MiB. Празно: размерът по подразбиране на сървъра.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-047">
+                <source>Empty</source>
+                <target>Изчисти</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-048">
+                <source>Empty the cache</source>
+                <target>Изчисти кеша</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-049">
+                <source>Empty the whole cache</source>
+                <target>Изчисти целия кеш</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-050">
+                <source>Empty the whole cache of the site?</source>
+                <target>Да се изчисти ли целият кеш на сайта?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-051">
+                <source>Empty: the backend receives the name asked by the visitor. A backend hosted elsewhere often expects its own name: it is then sent in the Host header, and as the TLS name to an HTTPS backend.</source>
+                <target>Празно: бекендът получава името, поискано от посетителя. Бекенд, хостван другаде, често очаква собственото си име: тогава то се изпраща в заглавката Host и като TLS име към HTTPS бекенд.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-052">
+                <source>Enable the cache</source>
+                <target>Включване на кеша</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-053">
+                <source>Exclude</source>
+                <target>Изключване от кеша</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-054">
+                <source>Excluded paths</source>
+                <target>Изключени пътища</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-055">
+                <source>Failures: %failures% of %attempts% attempts (last attempt: %age%)</source>
+                <target>Неуспехи: %failures% от %attempts% опита (последен опит: %age%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-056">
+                <source>From 1 to %limit%. A backend of weight 3 receives three times the requests of a backend of weight 1.</source>
+                <target>От 1 до %limit%. Бекенд с тегло 3 получава три пъти повече заявки от бекенд с тегло 1.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-057">
+                <source>Group</source>
+                <target>Група</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-058">
+                <source>Header lines: %count%</source>
+                <target>Редове със заглавки: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-059">
+                <source>Headers</source>
+                <target>Заглавки</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-060">
+                <source>Impose this duration</source>
+                <target>Налагане на тази продължителност</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-061">
+                <source>Imposed</source>
+                <target>Наложена</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-062">
+                <source>Last answer: %age%</source>
+                <target>Последен отговор: %age%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-063">
+                <source>Load Balancing</source>
+                <target>Балансиране на натоварването</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-064">
+                <source>Meaning</source>
+                <target>Значение</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-065">
+                <source>Method</source>
+                <target>Метод</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-066">
+                <source>Name given to the backend</source>
+                <target>Име, подавано на бекенда</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-067">
+                <source>Name given to the backend:</source>
+                <target>Име, подавано на бекенда:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-068">
+                <source>Name of line %number%</source>
+                <target>Име на ред %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-069">
+                <source>name resolved at each request</source>
+                <target>името се разрешава при всяка заявка</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-070">
+                <source>Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in WebSocket, SSE or gRPC preset serves.</source>
+                <target>Никога не се съхранява: заявка, различна от GET и HEAD, заявка, която носи заглавка Authorization или сесийна бисквитка, отговор, който задава бисквитка, и всичко, което обслужва правило за маршрутизация с предварителна настройка WebSocket, SSE или gRPC.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-071">
+                <source>nginx found no available backend in this group for %count% recent requests (last one: %age%): every backend was set aside or at its connection limit. The visitors received an error 502.</source>
+                <target>nginx не намери наличен бекенд в тази група за %count% скорошни заявки (последната: %age%): всички бекенди бяха временно отстранени или бяха достигнали лимита си на връзките. Посетителите получиха грешка 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-072">
+                <source>nginx sets a backend aside for %seconds% seconds after %failures% failed requests within %seconds% seconds, then tries it again. A failed request goes once to another backend of the group; a request that changes data (POST) is not replayed once it has been sent to a backend.</source>
+                <target>nginx временно отстранява бекенд за %seconds% секунди след %failures% неуспешни заявки в рамките на %seconds% секунди, след което го пробва отново. Неуспешна заявка се изпраща веднъж към друг бекенд от групата; заявка, която променя данни (POST), не се повтаря, след като вече е била изпратена към бекенд.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-073">
+                <source>No cache rule yet: nothing is kept. Add a rule below.</source>
+                <target>Все още няма правило за кеширане: нищо не се съхранява. Добавете правило по-долу.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-074">
+                <source>No cache rule.</source>
+                <target>Няма правило за кеширане.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-075">
+                <source>No effect</source>
+                <target>Без ефект</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-076">
+                <source>No excluded path.</source>
+                <target>Няма изключен път.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-077">
+                <source>No longer a domain of this site</source>
+                <target>Вече не е домейн на този сайт</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-078">
+                <source>No request handled by the cache in these lines.</source>
+                <target>В тези редове няма заявка, обработена от кеша.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-079">
+                <source>Nothing is kept under an excluded path, even inside a cache rule: an administration area, a cart, an account page.</source>
+                <target>Под изключен път не се съхранява нищо, дори в обхвата на правило за кеширане: административна зона, количка, страница на акаунт.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-080">
+                <source>Observed state</source>
+                <target>Наблюдавано състояние</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-081">
+                <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
+                <target>По едно име на ред, най-много %limit%. Заявка, която носи бисквитка, чието име започва с някое от тези имена, не използва кеша: посетителят е влязъл в профила си и страницата е лично негова. Останалите бисквитки (измерване на аудиторията) не пречат на кеша.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-082">
+                <source>Only administrators and site managers can change an advanced proxy.</source>
+                <target>Само администраторите и мениджърите на сайтове могат да променят разширено proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-083">
+                <source>Only when the path of the rule is replaced.</source>
+                <target>Само когато пътят на правилото се заменя.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-084">
+                <source>Path sent to the backend</source>
+                <target>Път, изпращан към бекенда</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-085">
+                <source>Path to exclude</source>
+                <target>Път за изключване</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-086">
+                <source>Preset</source>
+                <target>Предварителна настройка</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-087">
+                <source>Protocol spoken to the backends. A gRPC rule uses gRPC over it, encrypted with HTTPS.</source>
+                <target>Протокол, използван към бекендите. gRPC правило използва gRPC върху него, криптирано с HTTPS.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-088">
+                <source>Read in the last %lines% lines of the access log of the site: %handled% requests handled by the cache out of %read%.</source>
+                <target>Прочетено в последните %lines% реда от лога за достъп на сайта: %handled% заявки, обработени от кеша, от общо %read%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-089">
+                <source>Remove the backend %backend% from the group %group%?</source>
+                <target>Да се премахне ли бекендът %backend% от групата %group%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-090">
+                <source>Remove the cache rule %path%?</source>
+                <target>Да се премахне ли правилото за кеширане %path%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-091">
+                <source>Remove the group %group%?</source>
+                <target>Да се премахне ли групата %group%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-092">
+                <source>Remove the rule %rule%? Its requests follow the other rules once nginx is reloaded.</source>
+                <target>Да се премахне ли правилото %rule%? Заявките му ще следват останалите правила, след като nginx бъде презареден.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-093">
+                <source>Remove this address</source>
+                <target>Премахване на този адрес</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-094">
+                <source>Removing</source>
+                <target>Премахва се</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-095">
+                <source>Replacement path</source>
+                <target>Заместващ път</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-096">
+                <source>Requests</source>
+                <target>Заявки</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-097">
+                <source>response timeout: %seconds% s</source>
+                <target>време за изчакване на отговор: %seconds% сек</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-098">
+                <source>Routing</source>
+                <target>Маршрутизация</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-099">
+                <source>Routing rules</source>
+                <target>Правила за маршрутизация</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-100">
+                <source>Routing rules never cached, whatever the cache rules:</source>
+                <target>Правила за маршрутизация, които никога не се кешират, независимо от правилата за кеширане:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-101">
+                <source>Serve an expired response when the backend fails</source>
+                <target>Подаване на изтекъл отговор, когато бекендът е неизправен</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-102">
+                <source>Session cookies</source>
+                <target>Сесийни бисквитки</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-103">
+                <source>Share</source>
+                <target>Дял</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-104">
+                <source>Shown in the rules. Letters, digits, spaces, dots, dashes and underscores.</source>
+                <target>Показва се в правилата. Букви, цифри, интервали, точки, тирета и долни черти.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-105">
+                <source>Simultaneous connections allowed to this backend, to protect a fragile server. Empty: no limit. When every backend of the group is at its limit, the visitor receives an error 502.</source>
+                <target>Едновременни връзки, разрешени към този бекенд, за защита на уязвим сървър. Празно: без лимит. Когато всички бекенди в групата са достигнали лимита си, посетителят получава грешка 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-106">
+                <source>Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>Започва с /. Букви, цифри, точки, тирета, долни черти, тилди и наклонени черти.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-107">
+                <source>State</source>
+                <target>Състояние</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-108">
+                <source>Stop excluding %path% from the cache?</source>
+                <target>Да се спре ли изключването на %path% от кеша?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-109">
+                <source>The access log of the site could not be read: the state of the backends is not known.</source>
+                <target>Логът за достъп на сайта не можа да бъде прочетен: състоянието на бекендите не е известно.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-110">
+                <source>The access log of the site could not be read: the state of the cache is not known.</source>
+                <target>Логът за достъп на сайта не можа да бъде прочетен: състоянието на кеша не е известно.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-111">
+                <source>The cache is disabled: every request goes to the backends.</source>
+                <target>Кешът е изключен: всяка заявка отива към бекендите.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-112">
+                <source>The cache is enabled. Disabling it empties it.</source>
+                <target>Кешът е включен. Изключването му го изчиства.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-113">
+                <source>The cache keeps responses of the backends and serves them again without reaching a backend. It is disabled by default. Enabled, it keeps only what a cache rule names.</source>
+                <target>Кешът съхранява отговори на бекендите и ги подава отново, без да се обръща към бекенд. По подразбиране е изключен. Когато е включен, съхранява само това, което посочва правило за кеширане.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-114">
+                <source>The Cache-Control and Expires headers of the backend are ignored: a response that the backend marks as private or not to be kept is kept anyway. For a backend whose headers cannot be changed, on addresses that are the same for every visitor. A response that sets a cookie is still never kept.</source>
+                <target>Заглавките Cache-Control и Expires на бекенда се пренебрегват: отговор, който бекендът отбелязва като частен или като неподлежащ на съхранение, все пак се съхранява. За бекенд, чиито заглавки не могат да бъдат променени, при адреси, които са еднакви за всички посетители. Отговор, който задава бисквитка, пак никога не се съхранява.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-115">
+                <source>The default rule answers when no other rule matches: its domain and its path do not change.</source>
+                <target>Правилото по подразбиране отговаря, когато никое друго правило не съвпада: неговият домейн и неговият път не се променят.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-116">
+                <source>The domains are those of the site: they are added in the Domains card of the Settings tab.</source>
+                <target>Домейните са тези на сайта: добавят се в картата „Домейни“ в раздела „Настройки“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-117">
+                <source>The groups and their backends are set in the Load Balancing tab.</source>
+                <target>Групите и техните бекенди се задават в раздела „Балансиране на натоварването“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-118">
+                <source>The path of the rule is removed</source>
+                <target>Пътят на правилото се премахва</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-119">
+                <source>The path of the rule is replaced by</source>
+                <target>Пътят на правилото се заменя с</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-120">
+                <source>The path of the visitor, unchanged</source>
+                <target>Пътят на посетителя, без промяна</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-121">
+                <source>The state of a backend is observed by W3Panel on the real requests of the access log (last %lines% lines, last %minutes% minutes): no request is sent to the backends, and nginx is the one that sets a backend aside. A backend without recent request shows No traffic.</source>
+                <target>Състоянието на бекенд се наблюдава от W3Panel по реалните заявки в лога за достъп (последните %lines% реда, последните %minutes% минути): към бекендите не се изпраща никаква заявка, а именно nginx временно отстранява бекенд. Бекенд без скорошни заявки показва „Няма трафик“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-122">
+                <source>Up to %limit% lines; an empty line is ignored. The headers set by W3Panel (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) cannot be changed here. A value takes printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>До %limit% реда; празен ред се пренебрегва. Заглавките, задавани от W3Panel (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length), не могат да се променят тук. Стойността приема печатаеми знаци, без кавичка, обратна наклонена черта, знак за долар, точка и запетая или фигурна скоба.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-123">
+                <source>Used when the backend says nothing. When the backend sends Cache-Control or Expires, its headers are followed.</source>
+                <target>Използва се, когато бекендът не указва нищо. Когато бекендът изпраща Cache-Control или Expires, се следват неговите заглавки.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-124">
+                <source>Value of line %number%</source>
+                <target>Стойност на ред %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-125">
+                <source>Weight</source>
+                <target>Тегло</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-126">
+                <source>When the backend does not answer, or answers an error 500, 502, 503 or 504, the visitor receives the last response kept, even expired, instead of the error.</source>
+                <target>Когато бекендът не отговаря или отговаря с грешка 500, 502, 503 или 504, посетителят получава последния съхранен отговор, дори изтекъл, вместо грешката.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-127">
+                <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
+                <target>С правилото /api: запазването изпраща /api/users, премахването изпраща /users, замяната с /v2 изпраща /v2/users.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-128">
+                <source>Advanced Proxy</source>
+                <target>Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-129">
+                <source>Create an Advanced Proxy</source>
+                <target>Създайте Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-130">
+                <source>First Backend Url</source>
+                <target>URL адрес на първия бекенд</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-131">
+                <source>New Advanced Proxy</source>
+                <target>Нов Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-132">
+                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
+                <target>Превръща reverse proxy в разширено proxy: маршрутизация по домейн и по път, балансиране на натоварването между няколко бекенда и кеш.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-133">
+                <source>%count% d ago</source>
+                <target>преди %count% д</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-134">
+                <source>%count% h ago</source>
+                <target>преди %count% ч</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-135">
+                <source>%count% min ago</source>
+                <target>преди %count% мин</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-136">
+                <source>%count% s ago</source>
+                <target>преди %count% сек</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-137">
+                <source>1 day</source>
+                <target>1 ден</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-138">
+                <source>1 hour</source>
+                <target>1 час</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-139">
+                <source>1 minute</source>
+                <target>1 минута</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-140">
+                <source>5 minutes</source>
+                <target>5 минути</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-141">
+                <source>7 days</source>
+                <target>7 дни</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-142">
+                <source>A cache has at most 10 excluded paths.</source>
+                <target>Кешът има най-много 10 изключени пътя.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-143">
+                <source>A cache has at most 10 rules.</source>
+                <target>Кешът има най-много 10 правила.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-144">
+                <source>A cache has at most 20 session cookies.</source>
+                <target>Кешът има най-много 20 сесийни бисквитки.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-145">
+                <source>A cache rule is under this path: remove the rule first.</source>
+                <target>Под този път има правило за кеширане: първо премахнете правилото.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-146">
+                <source>A cookie name takes 1 to 64 letters, digits, dots, dashes and underscores.</source>
+                <target>Името на бисквитка съдържа от 1 до 64 букви, цифри, точки, тирета и долни черти.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-147">
+                <source>A group has at least one active backend.</source>
+                <target>Групата има поне един активен бекенд.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-148">
+                <source>A group has at most 20 backends.</source>
+                <target>Една група има най-много 20 бекенда.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-149">
+                <source>A group has between 1 and 20 backends.</source>
+                <target>Една група има между 1 и 20 бекенда.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-150">
+                <source>A group keeps at least one backend: remove the group instead.</source>
+                <target>Групата запазва поне един бекенд: вместо това премахнете групата.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-151">
+                <source>A gRPC rule keeps the path of the visitor.</source>
+                <target>gRPC правило запазва пътя на посетителя.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-152">
+                <source>A host name is allowed only in a group of a single backend without connection limit: give an IP address.</source>
+                <target>Име на хост е позволено само в група с един-единствен бекенд без лимит на връзките: посочете IP адрес.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-153">
+                <source>A proxy has at most 10 groups.</source>
+                <target>Едно proxy има най-много 10 групи.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-154">
+                <source>A proxy has between 1 and 10 groups.</source>
+                <target>Едно proxy има между 1 и 10 групи.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-155">
+                <source>A proxy has between 1 and 20 rules.</source>
+                <target>Едно proxy има между 1 и 20 правила.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-156">
+                <source>A rule has at most 10 header lines.</source>
+                <target>Едно правило има най-много 10 реда със заглавки.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-157">
+                <source>A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.</source>
+                <target>Посетителят винаги достига един и същ бекенд, докато той отговаря: за приложение, което пази сесиите си в паметта. С този метод няма резервен бекенд.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-158">
+                <source>Add to the response</source>
+                <target>Добавяне към отговора</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-159">
+                <source>An expired response was served because the backend was failing.</source>
+                <target>Подаден е изтекъл отговор, защото бекендът беше неизправен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-160">
+                <source>Backup</source>
+                <target>Резервен</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-161">
+                <source>Each backend in turn, according to its weight.</source>
+                <target>Всеки бекенд поред, според теглото си.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-162">
+                <source>Event stream: each event is sent as soon as it arrives, up to one hour without traffic.</source>
+                <target>Поток от събития: всяко събитие се изпраща веднага щом пристигне, до един час без трафик.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-163">
+                <source>Failing</source>
+                <target>Неизправен</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-164">
+                <source>Give a path starting with /, or a full address of the site (https://…).</source>
+                <target>Посочете път, започващ с /, или пълен адрес на сайта (https://…).</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-165">
+                <source>gRPC</source>
+                <target>gRPC</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-166">
+                <source>gRPC calls and streams, over HTTP/2. The path is never rewritten.</source>
+                <target>gRPC извиквания и потоци, през HTTP/2. Пътят никога не се пренаписва.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-167">
+                <source>HTTP</source>
+                <target>HTTP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-168">
+                <source>IP hash</source>
+                <target>IP хеш</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-169">
+                <source>IP hash has no backup backend: choose another method, or another role for this backend.</source>
+                <target>Методът „IP хеш“ няма резервен бекенд: изберете друг метод или друга роля за този бекенд.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-170">
+                <source>Keep the path</source>
+                <target>Запазване на пътя</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-171">
+                <source>Least connections</source>
+                <target>Най-малко връзки</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-172">
+                <source>Long connections: up to one hour without traffic.</source>
+                <target>Дълги връзки: до един час без трафик.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-173">
+                <source>No traffic</source>
+                <target>Няма трафик</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-174">
+                <source>Not in the cache yet: asked to a backend, then kept if the response allows it.</source>
+                <target>Все още не е в кеша: поискано от бекенд, след това съхранено, ако отговорът го позволява.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-175">
+                <source>Not observed</source>
+                <target>Не се наблюдава</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-176">
+                <source>Online</source>
+                <target>Онлайн</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-177">
+                <source>Only a rule that replaces the path has a replacement.</source>
+                <target>Само правило, което заменя пътя, има заместващ път.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-178">
+                <source>Other states written by nginx.</source>
+                <target>Други състояния, записани от nginx.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-179">
+                <source>Pages and API calls: the backend has 60 seconds to answer.</source>
+                <target>Страници и API извиквания: бекендът има 60 секунди, за да отговори.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-180">
+                <source>Remove from the response</source>
+                <target>Премахване от отговора</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-181">
+                <source>Remove the path of the rule</source>
+                <target>Премахване на пътя на правилото</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-182">
+                <source>Replace the path of the rule</source>
+                <target>Замяна на пътя на правилото</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-183">
+                <source>Round robin</source>
+                <target>Циклично (round robin)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-184">
+                <source>Send to the backend</source>
+                <target>Изпращане към бекенда</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-185">
+                <source>Served from the cache, without reaching a backend.</source>
+                <target>Подадено от кеша, без обръщане към бекенд.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-186">
+                <source>SSE</source>
+                <target>SSE</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-187">
+                <source>The address of the backend is an IP address or a host name.</source>
+                <target>Адресът на бекенда е IP адрес или име на хост.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-188">
+                <source>The address of the backend is not valid.</source>
+                <target>Адресът на бекенда не е валиден.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-189">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
+                <target>Адресът на това reverse proxy съдържа аргументи, данни за вход или необичайни знаци: то не може да стане разширено proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-190">
+                <source>The address was removed from the cache.</source>
+                <target>Адресът е премахнат от кеша.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-191">
+                <source>The backend was removed.</source>
+                <target>Бекендът е премахнат.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-192">
+                <source>The backend was saved.</source>
+                <target>Бекендът е запазен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-193">
+                <source>The backend with the fewest requests in progress: for requests of unequal length.</source>
+                <target>Бекендът с най-малко заявки в ход: за заявки с различна продължителност.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-194">
+                <source>The cache could not be emptied.</source>
+                <target>Кешът не можа да бъде изчистен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-195">
+                <source>The cache is disabled: there is nothing to remove.</source>
+                <target>Кешът е изключен: няма нищо за премахване.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-196">
+                <source>The cache of the site was emptied.</source>
+                <target>Кешът на сайта е изчистен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-197">
+                <source>The cache rule was removed.</source>
+                <target>Правилото за кеширане е премахнато.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-198">
+                <source>The cache rule was saved.</source>
+                <target>Правилото за кеширане е запазено.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-199">
+                <source>The cache settings were saved.</source>
+                <target>Настройките на кеша са запазени.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-200">
+                <source>The cache size is a number of MiB between 16 and 102400, or empty for the default size.</source>
+                <target>Размерът на кеша е число в MiB между 16 и 102400 или празно за размера по подразбиране.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-201">
+                <source>The cache size is between 16 and 102400 MiB.</source>
+                <target>Размерът на кеша е между 16 и 102400 MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-202">
+                <source>The cache was disabled and emptied.</source>
+                <target>Кешът е изключен и изчистен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-203">
+                <source>The cache was enabled.</source>
+                <target>Кешът е включен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-204">
+                <source>The cache was not used: session cookie, Authorization header or WebSocket request.</source>
+                <target>Кешът не е използван: сесийна бисквитка, заглавка Authorization или WebSocket заявка.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-205">
+                <source>The change could not be applied.</source>
+                <target>Промяната не можа да бъде приложена.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-206">
+                <source>The configuration is not valid JSON of the expected form.</source>
+                <target>Конфигурацията не е валиден JSON в очаквания вид.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-207">
+                <source>The configuration is too large.</source>
+                <target>Конфигурацията е твърде голяма.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-208">
+                <source>The connection limit is between 1 and 100000, or empty for no limit.</source>
+                <target>Лимитът на връзките е между 1 и 100000 или празно, ако няма лимит.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-209">
+                <source>The default rule cannot be removed.</source>
+                <target>Правилото по подразбиране не може да бъде премахнато.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-210">
+                <source>The default rule, on the path / for all the domains, cannot be removed.</source>
+                <target>Правилото по подразбиране, за пътя / и всички домейни, не може да бъде премахнато.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-211">
+                <source>The domain of the rule is not valid.</source>
+                <target>Домейнът на правилото не е валиден.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-212">
+                <source>The group identifier is not valid.</source>
+                <target>Идентификаторът на групата не е валиден.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-213">
+                <source>The group name takes 1 to 40 letters, digits, spaces, dots, dashes and underscores, and starts with a letter or a digit.</source>
+                <target>Името на групата съдържа от 1 до 40 букви, цифри, интервали, точки, тирета и долни черти и започва с буква или цифра.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-214">
+                <source>The group was removed.</source>
+                <target>Групата е премахната.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-215">
+                <source>The group was saved.</source>
+                <target>Групата е запазена.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-216">
+                <source>The kept response was too old: asked again to a backend.</source>
+                <target>Съхраненият отговор беше твърде стар: поискан е отново от бекенд.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-217">
+                <source>The name given to the backend is a host name.</source>
+                <target>Името, подавано на бекенда, е име на хост.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-218">
+                <source>The name of a header takes 1 to 64 letters, digits and dashes.</source>
+                <target>Името на заглавка съдържа от 1 до 64 букви, цифри и тирета.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-219">
+                <source>The path / cannot be excluded: disable the cache, or remove its rules.</source>
+                <target>Пътят / не може да бъде изключен от кеша: вместо това изключете кеша или премахнете правилата му.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-220">
+                <source>The path / has no prefix to remove.</source>
+                <target>Пътят / няма префикс за премахване.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-221">
+                <source>The path does not end with /.</source>
+                <target>Пътят не завършва с /.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-222">
+                <source>The path is no longer excluded from the cache.</source>
+                <target>Пътят вече не е изключен от кеша.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-223">
+                <source>The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>Пътят започва с / и съдържа букви, цифри, точки, тирета, долни черти, тилди и наклонени черти.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-224">
+                <source>The path was excluded from the cache.</source>
+                <target>Пътят е изключен от кеша.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-225">
+                <source>The port is between 1 and 65535.</source>
+                <target>Портът е между 1 и 65535.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-226">
+                <source>The protocol is http or https.</source>
+                <target>Протоколът е http или https.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-227">
+                <source>The replacement path does not end with /. To send only the rest of the path, remove the prefix instead.</source>
+                <target>Заместващият път не завършва с /. За да изпратите само останалата част от пътя, вместо това премахнете префикса.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-228">
+                <source>The rule names a group that does not exist.</source>
+                <target>Правилото посочва група, която не съществува.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-229">
+                <source>The rule was removed.</source>
+                <target>Правилото е премахнато.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-230">
+                <source>The rule was saved.</source>
+                <target>Правилото е запазено.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-231">
+                <source>The value of a header takes 1 to 256 printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>Стойността на заглавка съдържа от 1 до 256 печатаеми знака, без кавичка, обратна наклонена черта, знак за долар, точка и запетая или фигурна скоба.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-232">
+                <source>The weight of a backend is between 1 and 100.</source>
+                <target>Теглото на бекенд е между 1 и 100.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-233">
+                <source>This address is not an address of the site.</source>
+                <target>Този адрес не е адрес на сайта.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-234">
+                <source>This backend no longer exists.</source>
+                <target>Този бекенд вече не съществува.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-235">
+                <source>This balancing method is not available.</source>
+                <target>Този метод за балансиране не е наличен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-236">
+                <source>This cache duration is not available.</source>
+                <target>Тази продължителност на кеширане не е налична.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-237">
+                <source>This cache rule no longer exists.</source>
+                <target>Това правило за кеширане вече не съществува.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-238">
+                <source>This configuration format is not supported.</source>
+                <target>Този формат на конфигурацията не се поддържа.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-239">
+                <source>This domain is not served by the site. Choose one of its domains, or remove the rule.</source>
+                <target>Този домейн не се обслужва от сайта. Изберете един от домейните му или премахнете правилото.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-240">
+                <source>This group is used by a routing rule: change or remove the rule first.</source>
+                <target>Тази група се използва от правило за маршрутизация: първо променете или премахнете правилото.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-241">
+                <source>This group no longer exists.</source>
+                <target>Тази група вече не съществува.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-242">
+                <source>This header action is not available.</source>
+                <target>Това действие за заглавка не е налично.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-243">
+                <source>This header is managed by W3Panel.</source>
+                <target>Тази заглавка се управлява от W3Panel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-244">
+                <source>This path is already excluded.</source>
+                <target>Този път вече е изключен от кеша.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-245">
+                <source>This path is not excluded.</source>
+                <target>Този път не е изключен от кеша.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-246">
+                <source>This path is under an excluded path: nothing would be kept. Remove the exclusion first.</source>
+                <target>Този път е под изключен път: нищо не би се съхранявало. Първо премахнете изключването.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-247">
+                <source>This preset is not available.</source>
+                <target>Тази предварителна настройка не е налична.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-248">
+                <source>This role is not available.</source>
+                <target>Тази роля не е налична.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-249">
+                <source>This rule no longer exists.</source>
+                <target>Това правило вече не съществува.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-250">
+                <source>This site has no advanced proxy configuration.</source>
+                <target>Този сайт няма конфигурация на разширено proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-251">
+                <source>This way of rewriting the path is not available.</source>
+                <target>Този начин на пренаписване на пътя не е наличен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-252">
+                <source>Two backends of the group have the same address.</source>
+                <target>Два бекенда в групата имат един и същ адрес.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-253">
+                <source>Two cache rules have the same path.</source>
+                <target>Две правила за кеширане имат един и същ път.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-254">
+                <source>Two groups have the same identifier.</source>
+                <target>Две групи имат един и същ идентификатор.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-255">
+                <source>Two header lines do the same thing to the same header.</source>
+                <target>Два реда със заглавки правят едно и също с една и съща заглавка.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-256">
+                <source>Two rules have the same domain and the same path.</source>
+                <target>Две правила имат един и същ домейн и един и същ път.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-257">
+                <source>Two session cookies have the same name.</source>
+                <target>Две сесийни бисквитки имат едно и също име.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-258">
+                <source>WebSocket</source>
+                <target>WebSocket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-259">
+                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
+                <target>Отметването на reverse proxy го прави разширено proxy: то отговаря както преди, а неговият vhost след това се записва от модула. Премахването на отметката го прави отново просто reverse proxy към първия му бекенд; разширената му конфигурация се запазва.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-260">
+                <source>nginx refused the configuration. Nothing was changed.</source>
+                <target>nginx отхвърли конфигурацията. Нищо не е променено.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-261">
+                <source>No DNS server is known on this server: a backend given by a name could not be reached. Give its IP address instead.</source>
+                <target>На този сървър не е известен DNS сървър: бекенд, зададен с име, не би могъл да бъде достигнат. Вместо това посочете неговия IP адрес.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-262">
+                <source>Not available for this type</source>
+                <target>Не е налично за този тип</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-263">
+                <source>Sites: %count% of %total%</source>
+                <target>Сайтове: %count% от %total%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-264">
+                <source>The address to remove from the cache is not valid.</source>
+                <target>Адресът за премахване от кеша не е валиден.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-265">
+                <source>The cache of this site is disabled.</source>
+                <target>Кешът на този сайт е изключен.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-266">
+                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
+                <target>Модулът не може да бъде изключен, докато генерира vhost-а на сайтове: първо премахнете отметките на неговите сайтове.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-267">
+                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
+                <target>Сайтът е създаден като просто reverse proxy: модулът не можа да го поеме.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-268">
+                <source>The vhost of this site is already generated by a module.</source>
+                <target>Vhost-ът на този сайт вече се генерира от модул.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-269">
+                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
+                <target>Vhost-ът на този сайт се генерира от модул и не може да се редактира ръчно.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-270">
+                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
+                <target>Vhost-ът на този сайт се генерира от модул: неговите бекенди се задават в разделите на модула.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-271">
+                <source>The vhost of this site is not generated by this module.</source>
+                <target>Vhost-ът на този сайт не се генерира от този модул.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-272">
+                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
+                <target>Vhost-ът на този сайт не е vhost-ът по подразбиране на reverse proxy: променен е ръчно или идва от по-стара версия. Разширено proxy би го заменило. Първо върнете шаблона ReverseProxy в раздела „Vhost“ на сайта.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-273">
+                <source>This site is not a reverse proxy.</source>
+                <target>Този сайт не е reverse proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-274">
+                <source>Vhost template is too large.</source>
+                <target>Шаблонът за vhost е твърде голям.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -9410,6 +9410,1106 @@
                 <source>The module will not be enabled on new sites.</source>
                 <target>ماژول در سایت‌های جدید فعال نخواهد شد.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g485-275">
+                <source>Cache duration</source>
+                <target>مدت نگه‌داری در کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-001">
+                <source>A backend given by a name is not observed: the access log holds the address reached, not the name.</source>
+                <target>بک‌اندی که با نام مشخص شده باشد مشاهده نمی‌شود: لاگ دسترسی آدرسی را که به آن وصل شده ثبت می‌کند، نه نام را.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-002">
+                <source>A cache has at most %limit% excluded paths.</source>
+                <target>هر کش حداکثر %limit% مسیر مستثنا دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-003">
+                <source>A cache has at most %limit% rules.</source>
+                <target>هر کش حداکثر %limit% قانون دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-004">
+                <source>A group gathers the backends that provide the same service. The routing rules send the requests to a group.</source>
+                <target>هر گروه بک‌اندهایی را که سرویس یکسانی ارائه می‌دهند گرد هم می‌آورد. قوانین مسیریابی درخواست‌ها را به یک گروه می‌فرستند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-005">
+                <source>A group has at most %limit% backends.</source>
+                <target>هر گروه حداکثر %limit% بک‌اند دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-006">
+                <source>A header removed from the response has no value.</source>
+                <target>سرآیندی که از پاسخ حذف می‌شود مقدار ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-007">
+                <source>A path (/static/app.css) is removed for every domain of the site; a full address (https://%domain%/static/app.css) for its domain only. The address is the exact one requested, arguments included. A response kept in several variants (Vary header) loses only one of them: empty the whole cache instead.</source>
+                <target>یک مسیر (/static/app.css) برای همهٔ دامنه‌های سایت حذف می‌شود؛ یک آدرس کامل (https://%domain%/static/app.css) فقط برای دامنهٔ خودش. آدرس دقیقاً همان است که درخواست شده، همراه با آرگومان‌ها. پاسخی که در چند نسخه نگه‌داری شده (سرآیند Vary) فقط یکی از آن‌ها را از دست می‌دهد: به‌جای آن کل کش را خالی کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-008">
+                <source>A proxy has at most %limit% groups.</source>
+                <target>هر پروکسی حداکثر %limit% گروه دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-009">
+                <source>A proxy has at most %limit% rules.</source>
+                <target>هر پروکسی حداکثر %limit% قانون دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-010">
+                <source>A response handled by the cache carries the header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED or STALE. An address without this header is outside the cache.</source>
+                <target>پاسخی که کش به آن رسیدگی کرده سرآیند X-Cache-Status را دارد: HIT، MISS، BYPASS، EXPIRED یا STALE. آدرسی که این سرآیند را ندارد خارج از کش است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-011">
+                <source>A rule keeps the responses to the addresses under a path: /static applies to /static and /static/…, not to /statics; / applies to the whole site. When two rules apply, the longest path wins.</source>
+                <target>هر قانون پاسخ‌های آدرس‌های زیر یک مسیر را نگه می‌دارد: /static برای /static و /static/… اعمال می‌شود، نه برای /statics؛ / برای کل سایت اعمال می‌شود. وقتی دو قانون اعمال می‌شوند، طولانی‌ترین مسیر برنده است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-012">
+                <source>A rule marked “No effect” keeps nothing: every address it names is served by a routing rule in WebSocket, SSE or gRPC preset. Choose the HTTP preset for these addresses in the Routing tab.</source>
+                <target>قانونی که با برچسب «بی‌اثر» مشخص شده چیزی نگه نمی‌دارد: هر آدرسی که مشخص می‌کند توسط یک قانون مسیریابی با پیش‌تنظیم WebSocket، SSE یا gRPC ارائه می‌شود. برای این آدرس‌ها در زبانهٔ «مسیریابی» پیش‌تنظیم HTTP را انتخاب کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-013">
+                <source>A rule sends the requests of a domain and a path to a group of backends. A rule of the requested domain passes before the rules for all domains; among rules of the same kind, the one with the longest path wins. The path /api applies to /api and to what is under /api/, not to /apitest.</source>
+                <target>هر قانون درخواست‌های یک دامنه و یک مسیر را به گروهی از بک‌اندها می‌فرستد. قانون دامنهٔ درخواست‌شده بر قوانین مربوط به همهٔ دامنه‌ها مقدم است؛ میان قوانین هم‌نوع، قانونی که طولانی‌ترین مسیر را دارد برنده است. مسیر /api برای /api و هر آنچه زیر /api/ است اعمال می‌شود، نه برای /apitest.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-014">
+                <source>Action of line %number%</source>
+                <target>اقدام خط %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-015">
+                <source>Active: receives requests. Backup: receives requests only when no active backend answers. Disabled: receives nothing, for a maintenance, and keeps its line.</source>
+                <target>فعال: درخواست دریافت می‌کند. رزرو: فقط وقتی درخواست دریافت می‌کند که هیچ بک‌اند فعالی پاسخ ندهد. غیرفعال: چیزی دریافت نمی‌کند، برای تعمیر و نگه‌داری، و خط خود را حفظ می‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-016">
+                <source>Add a backend</source>
+                <target>افزودن بک‌اند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-017">
+                <source>Add a cache rule</source>
+                <target>افزودن قانون کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-018">
+                <source>Add a group</source>
+                <target>افزودن گروه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-019">
+                <source>Add a rule</source>
+                <target>افزودن قانون</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-020">
+                <source>Add the backend</source>
+                <target>افزودن بک‌اند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-021">
+                <source>Add the group</source>
+                <target>افزودن گروه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-022">
+                <source>Add the rule</source>
+                <target>افزودن قانون</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-023">
+                <source>Address of the first backend</source>
+                <target>آدرس اولین بک‌اند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-024">
+                <source>Address to remove</source>
+                <target>آدرسی که باید حذف شود</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-025">
+                <source>Advanced</source>
+                <target>پیشرفته</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-026">
+                <source>All domains</source>
+                <target>همهٔ دامنه‌ها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-027">
+                <source>An IP address, or a host name. A host name is resolved at each request: the site keeps loading when the name cannot be found. The other backends are added once the group exists.</source>
+                <target>یک آدرس IP یا یک نام میزبان. نام میزبان در هر درخواست به آدرس تبدیل می‌شود: حتی وقتی نام پیدا نشود، nginx سایت را همچنان بارگذاری می‌کند. بک‌اندهای دیگر پس از ایجاد گروه افزوده می‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-028">
+                <source>An IP address. A host name is allowed only in a group of a single backend without connection limit: it is then resolved at each request.</source>
+                <target>یک آدرس IP. نام میزبان فقط در گروهی با یک بک‌اند و بدون محدودیت اتصال مجاز است: در این صورت در هر درخواست به آدرس تبدیل می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-029">
+                <source>average response time: %ms% ms</source>
+                <target>میانگین زمان پاسخ: %ms% میلی‌ثانیه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-030">
+                <source>Backend</source>
+                <target>بک‌اند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-031">
+                <source>Backend address</source>
+                <target>آدرس بک‌اند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-032">
+                <source>Cache</source>
+                <target>کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-033">
+                <source>Cache rules</source>
+                <target>قوانین کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-034">
+                <source>Cache size (MiB)</source>
+                <target>اندازهٔ کش (MiB)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-035">
+                <source>Cache status</source>
+                <target>وضعیت کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-036">
+                <source>Change the backend</source>
+                <target>تغییر بک‌اند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-037">
+                <source>Change the cache rule</source>
+                <target>تغییر قانون کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-038">
+                <source>Change the group</source>
+                <target>تغییر گروه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-039">
+                <source>Change the rule</source>
+                <target>تغییر قانون</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-040">
+                <source>Connection limit</source>
+                <target>محدودیت اتصال</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-041">
+                <source>Connection limit: %count%</source>
+                <target>محدودیت اتصال: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-042">
+                <source>Default rule</source>
+                <target>قانون پیش‌فرض</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-043">
+                <source>Default size: %size% MiB.</source>
+                <target>اندازهٔ پیش‌فرض: %size% MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-044">
+                <source>Disable the cache</source>
+                <target>غیرفعال کردن کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-045">
+                <source>Disable the cache? Everything it keeps is removed.</source>
+                <target>کش غیرفعال شود؟ هر آنچه نگه داشته حذف می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-046">
+                <source>Disk space of the cache of this site, from %min% to %max% MiB. Empty: the default size of the server.</source>
+                <target>فضای دیسک کش این سایت، از %min% تا %max% MiB. خالی: اندازهٔ پیش‌فرض سرور.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-047">
+                <source>Empty</source>
+                <target>خالی کردن</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-048">
+                <source>Empty the cache</source>
+                <target>خالی کردن کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-049">
+                <source>Empty the whole cache</source>
+                <target>خالی کردن کل کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-050">
+                <source>Empty the whole cache of the site?</source>
+                <target>کل کش سایت خالی شود؟</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-051">
+                <source>Empty: the backend receives the name asked by the visitor. A backend hosted elsewhere often expects its own name: it is then sent in the Host header, and as the TLS name to an HTTPS backend.</source>
+                <target>خالی: بک‌اند نامی را دریافت می‌کند که بازدیدکننده درخواست کرده است. بک‌اندی که جای دیگری میزبانی می‌شود اغلب نام خودش را انتظار دارد: در این صورت این نام در سرآیند Host و به‌عنوان نام TLS برای بک‌اند HTTPS فرستاده می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-052">
+                <source>Enable the cache</source>
+                <target>فعال کردن کش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-053">
+                <source>Exclude</source>
+                <target>مستثنا کردن</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-054">
+                <source>Excluded paths</source>
+                <target>مسیرهای مستثنا</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-055">
+                <source>Failures: %failures% of %attempts% attempts (last attempt: %age%)</source>
+                <target>تلاش‌های ناموفق: %failures% از %attempts% (آخرین تلاش: %age%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-056">
+                <source>From 1 to %limit%. A backend of weight 3 receives three times the requests of a backend of weight 1.</source>
+                <target>از 1 تا %limit%. بک‌اندی با وزن 3 سه برابر بک‌اندی با وزن 1 درخواست دریافت می‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-057">
+                <source>Group</source>
+                <target>گروه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-058">
+                <source>Header lines: %count%</source>
+                <target>خط‌های سرآیند: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-059">
+                <source>Headers</source>
+                <target>سرآیندها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-060">
+                <source>Impose this duration</source>
+                <target>تحمیل این مدت</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-061">
+                <source>Imposed</source>
+                <target>تحمیلی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-062">
+                <source>Last answer: %age%</source>
+                <target>آخرین پاسخ: %age%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-063">
+                <source>Load Balancing</source>
+                <target>توزیع بار</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-064">
+                <source>Meaning</source>
+                <target>معنی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-065">
+                <source>Method</source>
+                <target>روش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-066">
+                <source>Name given to the backend</source>
+                <target>نامی که به بک‌اند داده می‌شود</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-067">
+                <source>Name given to the backend:</source>
+                <target>نامی که به بک‌اند داده می‌شود:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-068">
+                <source>Name of line %number%</source>
+                <target>نام خط %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-069">
+                <source>name resolved at each request</source>
+                <target>نامی که در هر درخواست به آدرس تبدیل می‌شود</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-070">
+                <source>Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in WebSocket, SSE or gRPC preset serves.</source>
+                <target>هرگز نگه‌داری نمی‌شود: درخواستی غیر از GET و HEAD، درخواستی که سرآیند Authorization یا یک کوکی نشست دارد، پاسخی که کوکی تنظیم می‌کند، و آنچه یک قانون مسیریابی با پیش‌تنظیم WebSocket، SSE یا gRPC ارائه می‌دهد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-071">
+                <source>nginx found no available backend in this group for %count% recent requests (last one: %age%): every backend was set aside or at its connection limit. The visitors received an error 502.</source>
+                <target>nginx برای %count% درخواست اخیر (آخرین مورد: %age%) هیچ بک‌اند در دسترسی در این گروه پیدا نکرد: همهٔ بک‌اندها کنار گذاشته شده یا به محدودیت اتصال خود رسیده بودند. بازدیدکنندگان خطای 502 دریافت کردند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-072">
+                <source>nginx sets a backend aside for %seconds% seconds after %failures% failed requests within %seconds% seconds, then tries it again. A failed request goes once to another backend of the group; a request that changes data (POST) is not replayed once it has been sent to a backend.</source>
+                <target>nginx پس از %failures% درخواست ناموفق در %seconds% ثانیه، یک بک‌اند را به مدت %seconds% ثانیه کنار می‌گذارد و سپس دوباره آن را امتحان می‌کند. درخواست ناموفق یک‌بار به بک‌اند دیگری از گروه می‌رود؛ درخواستی که داده‌ها را تغییر می‌دهد (POST) پس از فرستاده شدن به یک بک‌اند دوباره فرستاده نمی‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-073">
+                <source>No cache rule yet: nothing is kept. Add a rule below.</source>
+                <target>هنوز قانون کش وجود ندارد: چیزی نگه‌داری نمی‌شود. در پایین یک قانون اضافه کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-074">
+                <source>No cache rule.</source>
+                <target>قانون کش وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-075">
+                <source>No effect</source>
+                <target>بی‌اثر</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-076">
+                <source>No excluded path.</source>
+                <target>مسیر مستثنا وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-077">
+                <source>No longer a domain of this site</source>
+                <target>دیگر دامنهٔ این سایت نیست</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-078">
+                <source>No request handled by the cache in these lines.</source>
+                <target>در این خط‌ها هیچ درخواستی توسط کش رسیدگی نشده است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-079">
+                <source>Nothing is kept under an excluded path, even inside a cache rule: an administration area, a cart, an account page.</source>
+                <target>زیر یک مسیر مستثنا چیزی نگه‌داری نمی‌شود، حتی درون یک قانون کش: بخش مدیریت، سبد خرید، صفحهٔ حساب کاربری.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-080">
+                <source>Observed state</source>
+                <target>وضعیت مشاهده‌شده</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-081">
+                <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
+                <target>هر نام در یک خط، حداکثر %limit%. درخواستی که کوکی‌ای دارد که نامش با یکی از این نام‌ها شروع می‌شود از کش استفاده نمی‌کند: بازدیدکننده وارد حساب خود شده و صفحه مخصوص اوست. کوکی‌های دیگر (سنجش مخاطب) مانع کش نمی‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-082">
+                <source>Only administrators and site managers can change an advanced proxy.</source>
+                <target>فقط مدیران و مدیران سایت می‌توانند یک پروکسی پیشرفته را تغییر دهند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-083">
+                <source>Only when the path of the rule is replaced.</source>
+                <target>فقط وقتی مسیر قانون جایگزین می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-084">
+                <source>Path sent to the backend</source>
+                <target>مسیری که به بک‌اند فرستاده می‌شود</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-085">
+                <source>Path to exclude</source>
+                <target>مسیری که باید مستثنا شود</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-086">
+                <source>Preset</source>
+                <target>پیش‌تنظیم</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-087">
+                <source>Protocol spoken to the backends. A gRPC rule uses gRPC over it, encrypted with HTTPS.</source>
+                <target>پروتکلی که با بک‌اندها به کار می‌رود. یک قانون gRPC از gRPC روی آن استفاده می‌کند، رمزگذاری‌شده با HTTPS.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-088">
+                <source>Read in the last %lines% lines of the access log of the site: %handled% requests handled by the cache out of %read%.</source>
+                <target>خوانده‌شده از %lines% خط آخر لاگ دسترسی سایت: %handled% درخواست از %read% توسط کش رسیدگی شده است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-089">
+                <source>Remove the backend %backend% from the group %group%?</source>
+                <target>بک‌اند %backend% از گروه %group% حذف شود؟</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-090">
+                <source>Remove the cache rule %path%?</source>
+                <target>قانون کش %path% حذف شود؟</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-091">
+                <source>Remove the group %group%?</source>
+                <target>گروه %group% حذف شود؟</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-092">
+                <source>Remove the rule %rule%? Its requests follow the other rules once nginx is reloaded.</source>
+                <target>قانون %rule% حذف شود؟ پس از بارگذاری مجدد nginx، درخواست‌های آن از قوانین دیگر پیروی می‌کنند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-093">
+                <source>Remove this address</source>
+                <target>حذف این آدرس</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-094">
+                <source>Removing</source>
+                <target>در حال حذف</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-095">
+                <source>Replacement path</source>
+                <target>مسیر جایگزین</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-096">
+                <source>Requests</source>
+                <target>درخواست‌ها</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-097">
+                <source>response timeout: %seconds% s</source>
+                <target>مهلت پاسخ: %seconds% ثانیه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-098">
+                <source>Routing</source>
+                <target>مسیریابی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-099">
+                <source>Routing rules</source>
+                <target>قوانین مسیریابی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-100">
+                <source>Routing rules never cached, whatever the cache rules:</source>
+                <target>قوانین مسیریابی‌ای که هرگز کش نمی‌شوند، قوانین کش هرچه باشند:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-101">
+                <source>Serve an expired response when the backend fails</source>
+                <target>ارائهٔ پاسخ منقضی‌شده هنگام خطای بک‌اند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-102">
+                <source>Session cookies</source>
+                <target>کوکی‌های نشست</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-103">
+                <source>Share</source>
+                <target>سهم</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-104">
+                <source>Shown in the rules. Letters, digits, spaces, dots, dashes and underscores.</source>
+                <target>در قوانین نمایش داده می‌شود. حروف، ارقام، فاصله، نقطه، خط تیره و زیرخط.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-105">
+                <source>Simultaneous connections allowed to this backend, to protect a fragile server. Empty: no limit. When every backend of the group is at its limit, the visitor receives an error 502.</source>
+                <target>تعداد اتصال‌های همزمان مجاز به این بک‌اند، برای محافظت از یک سرور شکننده. خالی: بدون محدودیت. وقتی همهٔ بک‌اندهای گروه به محدودیت خود رسیده باشند، بازدیدکننده خطای 502 دریافت می‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-106">
+                <source>Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>با / شروع می‌شود. حروف، ارقام، نقطه، خط تیره، زیرخط، تیلدا و اسلش.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-107">
+                <source>State</source>
+                <target>وضعیت</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-108">
+                <source>Stop excluding %path% from the cache?</source>
+                <target>%path% دیگر از کش مستثنا نباشد؟</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-109">
+                <source>The access log of the site could not be read: the state of the backends is not known.</source>
+                <target>لاگ دسترسی سایت خوانده نشد: وضعیت بک‌اندها مشخص نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-110">
+                <source>The access log of the site could not be read: the state of the cache is not known.</source>
+                <target>لاگ دسترسی سایت خوانده نشد: وضعیت کش مشخص نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-111">
+                <source>The cache is disabled: every request goes to the backends.</source>
+                <target>کش غیرفعال است: همهٔ درخواست‌ها به بک‌اندها می‌روند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-112">
+                <source>The cache is enabled. Disabling it empties it.</source>
+                <target>کش فعال است. غیرفعال کردن، آن را خالی می‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-113">
+                <source>The cache keeps responses of the backends and serves them again without reaching a backend. It is disabled by default. Enabled, it keeps only what a cache rule names.</source>
+                <target>کش پاسخ‌های بک‌اندها را نگه می‌دارد و بدون مراجعه به بک‌اند دوباره ارائه می‌کند. به‌طور پیش‌فرض غیرفعال است. وقتی فعال باشد، فقط آنچه را نگه می‌دارد که یک قانون کش مشخص کرده باشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-114">
+                <source>The Cache-Control and Expires headers of the backend are ignored: a response that the backend marks as private or not to be kept is kept anyway. For a backend whose headers cannot be changed, on addresses that are the same for every visitor. A response that sets a cookie is still never kept.</source>
+                <target>سرآیندهای Cache-Control و Expires بک‌اند نادیده گرفته می‌شوند: پاسخی که بک‌اند آن را خصوصی یا غیرقابل نگه‌داری علامت زده باشد به هر حال نگه‌داری می‌شود. برای بک‌اندی که سرآیندهایش قابل تغییر نیست، روی آدرس‌هایی که برای همهٔ بازدیدکنندگان یکسان‌اند. پاسخی که کوکی تنظیم می‌کند باز هم هرگز نگه‌داری نمی‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-115">
+                <source>The default rule answers when no other rule matches: its domain and its path do not change.</source>
+                <target>قانون پیش‌فرض وقتی پاسخ می‌دهد که هیچ قانون دیگری مطابقت نداشته باشد: دامنه و مسیر آن تغییر نمی‌کنند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-116">
+                <source>The domains are those of the site: they are added in the Domains card of the Settings tab.</source>
+                <target>دامنه‌ها همان دامنه‌های سایت هستند: در کارت «دامنه‌ها» در زبانهٔ «تنظیمات» افزوده می‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-117">
+                <source>The groups and their backends are set in the Load Balancing tab.</source>
+                <target>گروه‌ها و بک‌اندهایشان در زبانهٔ «توزیع بار» تنظیم می‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-118">
+                <source>The path of the rule is removed</source>
+                <target>مسیر قانون حذف می‌شود</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-119">
+                <source>The path of the rule is replaced by</source>
+                <target>مسیر قانون جایگزین می‌شود با</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-120">
+                <source>The path of the visitor, unchanged</source>
+                <target>مسیر بازدیدکننده، بدون تغییر</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-121">
+                <source>The state of a backend is observed by W3Panel on the real requests of the access log (last %lines% lines, last %minutes% minutes): no request is sent to the backends, and nginx is the one that sets a backend aside. A backend without recent request shows No traffic.</source>
+                <target>W3Panel وضعیت هر بک‌اند را از روی درخواست‌های واقعی لاگ دسترسی مشاهده می‌کند (%lines% خط آخر، %minutes% دقیقهٔ آخر): هیچ درخواستی به بک‌اندها فرستاده نمی‌شود و این nginx است که یک بک‌اند را کنار می‌گذارد. بک‌اندی که درخواست اخیری نداشته «بدون ترافیک» نشان داده می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-122">
+                <source>Up to %limit% lines; an empty line is ignored. The headers set by W3Panel (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) cannot be changed here. A value takes printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>حداکثر %limit% خط؛ خط خالی نادیده گرفته می‌شود. سرآیندهایی که W3Panel تنظیم می‌کند (Host، Connection، Upgrade، X-Forwarded-*، X-Real-IP، Content-Length) در اینجا قابل تغییر نیستند. مقدار می‌تواند شامل نویسه‌های قابل چاپ باشد، بدون علامت نقل‌قول، بک‌اسلش، علامت دلار، نقطه‌ویرگول یا آکولاد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-123">
+                <source>Used when the backend says nothing. When the backend sends Cache-Control or Expires, its headers are followed.</source>
+                <target>وقتی به کار می‌رود که بک‌اند چیزی نگوید. وقتی بک‌اند Cache-Control یا Expires می‌فرستد، از سرآیندهای آن پیروی می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-124">
+                <source>Value of line %number%</source>
+                <target>مقدار خط %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-125">
+                <source>Weight</source>
+                <target>وزن</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-126">
+                <source>When the backend does not answer, or answers an error 500, 502, 503 or 504, the visitor receives the last response kept, even expired, instead of the error.</source>
+                <target>وقتی بک‌اند پاسخ نمی‌دهد یا با خطای 500، 502، 503 یا 504 پاسخ می‌دهد، بازدیدکننده به‌جای خطا آخرین پاسخ نگه‌داری‌شده را دریافت می‌کند، حتی اگر منقضی شده باشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-127">
+                <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
+                <target>با قانون /api: با نگه داشتن مسیر، /api/users فرستاده می‌شود؛ با حذف، /users؛ و با جایگزینی با /v2، /v2/users.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-128">
+                <source>Advanced Proxy</source>
+                <target>پروکسی پیشرفته</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-129">
+                <source>Create an Advanced Proxy</source>
+                <target>یک پروکسی پیشرفته</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-130">
+                <source>First Backend Url</source>
+                <target>آدرس URL اولین بک‌اند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-131">
+                <source>New Advanced Proxy</source>
+                <target>پروکسی پیشرفته جدید</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-132">
+                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
+                <target>یک پروکسی معکوس را به پروکسی پیشرفته تبدیل می‌کند: مسیریابی بر اساس دامنه و مسیر، توزیع بار میان چند بک‌اند، و کش.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-133">
+                <source>%count% d ago</source>
+                <target>%count% روز پیش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-134">
+                <source>%count% h ago</source>
+                <target>%count% ساعت پیش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-135">
+                <source>%count% min ago</source>
+                <target>%count% دقیقه پیش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-136">
+                <source>%count% s ago</source>
+                <target>%count% ثانیه پیش</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-137">
+                <source>1 day</source>
+                <target>1 روز</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-138">
+                <source>1 hour</source>
+                <target>1 ساعت</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-139">
+                <source>1 minute</source>
+                <target>1 دقیقه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-140">
+                <source>5 minutes</source>
+                <target>5 دقیقه</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-141">
+                <source>7 days</source>
+                <target>7 روز</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-142">
+                <source>A cache has at most 10 excluded paths.</source>
+                <target>هر کش حداکثر 10 مسیر مستثنا دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-143">
+                <source>A cache has at most 10 rules.</source>
+                <target>هر کش حداکثر 10 قانون دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-144">
+                <source>A cache has at most 20 session cookies.</source>
+                <target>هر کش حداکثر 20 کوکی نشست دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-145">
+                <source>A cache rule is under this path: remove the rule first.</source>
+                <target>یک قانون کش زیر این مسیر است: ابتدا آن قانون را حذف کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-146">
+                <source>A cookie name takes 1 to 64 letters, digits, dots, dashes and underscores.</source>
+                <target>نام کوکی 1 تا 64 نویسه دارد: حروف، ارقام، نقطه، خط تیره و زیرخط.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-147">
+                <source>A group has at least one active backend.</source>
+                <target>هر گروه دست‌کم یک بک‌اند فعال دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-148">
+                <source>A group has at most 20 backends.</source>
+                <target>هر گروه حداکثر 20 بک‌اند دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-149">
+                <source>A group has between 1 and 20 backends.</source>
+                <target>هر گروه بین 1 تا 20 بک‌اند دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-150">
+                <source>A group keeps at least one backend: remove the group instead.</source>
+                <target>هر گروه دست‌کم یک بک‌اند را نگه می‌دارد: به‌جای آن، خود گروه را حذف کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-151">
+                <source>A gRPC rule keeps the path of the visitor.</source>
+                <target>قانون gRPC مسیر بازدیدکننده را حفظ می‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-152">
+                <source>A host name is allowed only in a group of a single backend without connection limit: give an IP address.</source>
+                <target>نام میزبان فقط در گروهی با یک بک‌اند و بدون محدودیت اتصال مجاز است: یک آدرس IP وارد کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-153">
+                <source>A proxy has at most 10 groups.</source>
+                <target>هر پروکسی حداکثر 10 گروه دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-154">
+                <source>A proxy has between 1 and 10 groups.</source>
+                <target>هر پروکسی بین 1 تا 10 گروه دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-155">
+                <source>A proxy has between 1 and 20 rules.</source>
+                <target>هر پروکسی بین 1 تا 20 قانون دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-156">
+                <source>A rule has at most 10 header lines.</source>
+                <target>هر قانون حداکثر 10 خط سرآیند دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-157">
+                <source>A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.</source>
+                <target>هر بازدیدکننده تا وقتی بک‌اند پاسخ می‌دهد همیشه به همان بک‌اند می‌رسد: برای برنامه‌ای که نشست‌هایش را در حافظه نگه می‌دارد. با این روش بک‌اند رزرو وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-158">
+                <source>Add to the response</source>
+                <target>افزودن به پاسخ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-159">
+                <source>An expired response was served because the backend was failing.</source>
+                <target>چون بک‌اند دچار خطا بود، یک پاسخ منقضی‌شده ارائه شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-160">
+                <source>Backup</source>
+                <target>رزرو</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-161">
+                <source>Each backend in turn, according to its weight.</source>
+                <target>هر بک‌اند به نوبت، متناسب با وزنش.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-162">
+                <source>Event stream: each event is sent as soon as it arrives, up to one hour without traffic.</source>
+                <target>جریان رویداد: هر رویداد به‌محض رسیدن فرستاده می‌شود، تا یک ساعت بدون ترافیک.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-163">
+                <source>Failing</source>
+                <target>دچار خطا</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-164">
+                <source>Give a path starting with /, or a full address of the site (https://…).</source>
+                <target>مسیری وارد کنید که با / شروع شود، یا یک آدرس کامل سایت (https://…).</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-165">
+                <source>gRPC</source>
+                <target>gRPC</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-166">
+                <source>gRPC calls and streams, over HTTP/2. The path is never rewritten.</source>
+                <target>فراخوانی‌ها و جریان‌های gRPC، روی HTTP/2. مسیر هرگز بازنویسی نمی‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-167">
+                <source>HTTP</source>
+                <target>HTTP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-168">
+                <source>IP hash</source>
+                <target>هش IP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-169">
+                <source>IP hash has no backup backend: choose another method, or another role for this backend.</source>
+                <target>روش هش IP بک‌اند رزرو ندارد: روش دیگری یا نقش دیگری برای این بک‌اند انتخاب کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-170">
+                <source>Keep the path</source>
+                <target>نگه داشتن مسیر</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-171">
+                <source>Least connections</source>
+                <target>کمترین اتصال</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-172">
+                <source>Long connections: up to one hour without traffic.</source>
+                <target>اتصال‌های طولانی: تا یک ساعت بدون ترافیک.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-173">
+                <source>No traffic</source>
+                <target>بدون ترافیک</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-174">
+                <source>Not in the cache yet: asked to a backend, then kept if the response allows it.</source>
+                <target>هنوز در کش نیست: از یک بک‌اند درخواست می‌شود و اگر پاسخ اجازه دهد نگه‌داری می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-175">
+                <source>Not observed</source>
+                <target>مشاهده‌نشده</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-176">
+                <source>Online</source>
+                <target>آنلاین</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-177">
+                <source>Only a rule that replaces the path has a replacement.</source>
+                <target>فقط قانونی که مسیر را جایگزین می‌کند مسیر جایگزین دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-178">
+                <source>Other states written by nginx.</source>
+                <target>وضعیت‌های دیگری که nginx ثبت کرده است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-179">
+                <source>Pages and API calls: the backend has 60 seconds to answer.</source>
+                <target>صفحه‌ها و فراخوانی‌های API: بک‌اند 60 ثانیه برای پاسخ دادن فرصت دارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-180">
+                <source>Remove from the response</source>
+                <target>حذف از پاسخ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-181">
+                <source>Remove the path of the rule</source>
+                <target>حذف مسیر قانون</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-182">
+                <source>Replace the path of the rule</source>
+                <target>جایگزینی مسیر قانون</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-183">
+                <source>Round robin</source>
+                <target>نوبت گردشی</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-184">
+                <source>Send to the backend</source>
+                <target>فرستادن به بک‌اند</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-185">
+                <source>Served from the cache, without reaching a backend.</source>
+                <target>از کش ارائه شد، بدون مراجعه به بک‌اند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-186">
+                <source>SSE</source>
+                <target>SSE</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-187">
+                <source>The address of the backend is an IP address or a host name.</source>
+                <target>آدرس بک‌اند یک آدرس IP یا یک نام میزبان است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-188">
+                <source>The address of the backend is not valid.</source>
+                <target>آدرس بک‌اند معتبر نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-189">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
+                <target>آدرس این پروکسی معکوس آرگومان، اطلاعات ورود یا نویسه‌های غیرمعمول دارد: نمی‌تواند به پروکسی پیشرفته تبدیل شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-190">
+                <source>The address was removed from the cache.</source>
+                <target>آدرس از کش حذف شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-191">
+                <source>The backend was removed.</source>
+                <target>بک‌اند حذف شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-192">
+                <source>The backend was saved.</source>
+                <target>بک‌اند ذخیره شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-193">
+                <source>The backend with the fewest requests in progress: for requests of unequal length.</source>
+                <target>بک‌اندی که کمترین درخواست در حال انجام را دارد: برای درخواست‌هایی با مدت نابرابر.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-194">
+                <source>The cache could not be emptied.</source>
+                <target>کش خالی نشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-195">
+                <source>The cache is disabled: there is nothing to remove.</source>
+                <target>کش غیرفعال است: چیزی برای حذف وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-196">
+                <source>The cache of the site was emptied.</source>
+                <target>کش سایت خالی شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-197">
+                <source>The cache rule was removed.</source>
+                <target>قانون کش حذف شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-198">
+                <source>The cache rule was saved.</source>
+                <target>قانون کش ذخیره شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-199">
+                <source>The cache settings were saved.</source>
+                <target>تنظیمات کش ذخیره شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-200">
+                <source>The cache size is a number of MiB between 16 and 102400, or empty for the default size.</source>
+                <target>اندازهٔ کش عددی به MiB بین 16 و 102400 است، یا خالی برای اندازهٔ پیش‌فرض.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-201">
+                <source>The cache size is between 16 and 102400 MiB.</source>
+                <target>اندازهٔ کش بین 16 و 102400 MiB است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-202">
+                <source>The cache was disabled and emptied.</source>
+                <target>کش غیرفعال و خالی شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-203">
+                <source>The cache was enabled.</source>
+                <target>کش فعال شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-204">
+                <source>The cache was not used: session cookie, Authorization header or WebSocket request.</source>
+                <target>از کش استفاده نشد: کوکی نشست، سرآیند Authorization یا درخواست WebSocket.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-205">
+                <source>The change could not be applied.</source>
+                <target>تغییر اعمال نشد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-206">
+                <source>The configuration is not valid JSON of the expected form.</source>
+                <target>پیکربندی یک JSON معتبر با شکل مورد انتظار نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-207">
+                <source>The configuration is too large.</source>
+                <target>پیکربندی بیش از حد بزرگ است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-208">
+                <source>The connection limit is between 1 and 100000, or empty for no limit.</source>
+                <target>محدودیت اتصال بین 1 و 100000 است، یا خالی برای حالت بدون محدودیت.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-209">
+                <source>The default rule cannot be removed.</source>
+                <target>قانون پیش‌فرض را نمی‌توان حذف کرد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-210">
+                <source>The default rule, on the path / for all the domains, cannot be removed.</source>
+                <target>قانون پیش‌فرض، روی مسیر / برای همهٔ دامنه‌ها، قابل حذف نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-211">
+                <source>The domain of the rule is not valid.</source>
+                <target>دامنهٔ قانون معتبر نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-212">
+                <source>The group identifier is not valid.</source>
+                <target>شناسهٔ گروه معتبر نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-213">
+                <source>The group name takes 1 to 40 letters, digits, spaces, dots, dashes and underscores, and starts with a letter or a digit.</source>
+                <target>نام گروه 1 تا 40 نویسه دارد: حروف، ارقام، فاصله، نقطه، خط تیره و زیرخط، و با یک حرف یا رقم شروع می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-214">
+                <source>The group was removed.</source>
+                <target>گروه حذف شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-215">
+                <source>The group was saved.</source>
+                <target>گروه ذخیره شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-216">
+                <source>The kept response was too old: asked again to a backend.</source>
+                <target>پاسخ نگه‌داری‌شده بیش از حد قدیمی بود: دوباره از یک بک‌اند درخواست شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-217">
+                <source>The name given to the backend is a host name.</source>
+                <target>نامی که به بک‌اند داده می‌شود یک نام میزبان است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-218">
+                <source>The name of a header takes 1 to 64 letters, digits and dashes.</source>
+                <target>نام سرآیند 1 تا 64 نویسه دارد: حروف، ارقام و خط تیره.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-219">
+                <source>The path / cannot be excluded: disable the cache, or remove its rules.</source>
+                <target>مسیر / را نمی‌توان مستثنا کرد: کش را غیرفعال کنید یا قوانین آن را حذف کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-220">
+                <source>The path / has no prefix to remove.</source>
+                <target>مسیر / پیشوندی برای حذف ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-221">
+                <source>The path does not end with /.</source>
+                <target>مسیر به / ختم نمی‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-222">
+                <source>The path is no longer excluded from the cache.</source>
+                <target>مسیر دیگر از کش مستثنا نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-223">
+                <source>The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>مسیر با / شروع می‌شود و شامل حروف، ارقام، نقطه، خط تیره، زیرخط، تیلدا و اسلش است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-224">
+                <source>The path was excluded from the cache.</source>
+                <target>مسیر از کش مستثنا شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-225">
+                <source>The port is between 1 and 65535.</source>
+                <target>پورت بین 1 و 65535 است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-226">
+                <source>The protocol is http or https.</source>
+                <target>پروتکل http یا https است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-227">
+                <source>The replacement path does not end with /. To send only the rest of the path, remove the prefix instead.</source>
+                <target>مسیر جایگزین به / ختم نمی‌شود. برای فرستادن فقط بقیهٔ مسیر، به‌جای آن پیشوند را حذف کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-228">
+                <source>The rule names a group that does not exist.</source>
+                <target>قانون به گروهی اشاره می‌کند که وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-229">
+                <source>The rule was removed.</source>
+                <target>قانون حذف شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-230">
+                <source>The rule was saved.</source>
+                <target>قانون ذخیره شد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-231">
+                <source>The value of a header takes 1 to 256 printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>مقدار سرآیند 1 تا 256 نویسهٔ قابل چاپ دارد، بدون علامت نقل‌قول، بک‌اسلش، علامت دلار، نقطه‌ویرگول یا آکولاد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-232">
+                <source>The weight of a backend is between 1 and 100.</source>
+                <target>وزن بک‌اند بین 1 و 100 است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-233">
+                <source>This address is not an address of the site.</source>
+                <target>این آدرس از آدرس‌های سایت نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-234">
+                <source>This backend no longer exists.</source>
+                <target>این بک‌اند دیگر وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-235">
+                <source>This balancing method is not available.</source>
+                <target>این روش توزیع بار در دسترس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-236">
+                <source>This cache duration is not available.</source>
+                <target>این مدت کش در دسترس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-237">
+                <source>This cache rule no longer exists.</source>
+                <target>این قانون کش دیگر وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-238">
+                <source>This configuration format is not supported.</source>
+                <target>این فرمت پیکربندی پشتیبانی نمی‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-239">
+                <source>This domain is not served by the site. Choose one of its domains, or remove the rule.</source>
+                <target>سایت این دامنه را ارائه نمی‌کند. یکی از دامنه‌های آن را انتخاب کنید یا قانون را حذف کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-240">
+                <source>This group is used by a routing rule: change or remove the rule first.</source>
+                <target>یک قانون مسیریابی از این گروه استفاده می‌کند: ابتدا آن قانون را تغییر دهید یا حذف کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-241">
+                <source>This group no longer exists.</source>
+                <target>این گروه دیگر وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-242">
+                <source>This header action is not available.</source>
+                <target>این اقدام روی سرآیند در دسترس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-243">
+                <source>This header is managed by W3Panel.</source>
+                <target>این سرآیند را W3Panel مدیریت می‌کند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-244">
+                <source>This path is already excluded.</source>
+                <target>این مسیر از قبل مستثنا شده است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-245">
+                <source>This path is not excluded.</source>
+                <target>این مسیر مستثنا نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-246">
+                <source>This path is under an excluded path: nothing would be kept. Remove the exclusion first.</source>
+                <target>این مسیر زیر یک مسیر مستثنا است: چیزی نگه‌داری نمی‌شد. ابتدا استثنا را حذف کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-247">
+                <source>This preset is not available.</source>
+                <target>این پیش‌تنظیم در دسترس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-248">
+                <source>This role is not available.</source>
+                <target>این نقش در دسترس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-249">
+                <source>This rule no longer exists.</source>
+                <target>این قانون دیگر وجود ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-250">
+                <source>This site has no advanced proxy configuration.</source>
+                <target>این سایت پیکربندی پروکسی پیشرفته ندارد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-251">
+                <source>This way of rewriting the path is not available.</source>
+                <target>این شیوهٔ بازنویسی مسیر در دسترس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-252">
+                <source>Two backends of the group have the same address.</source>
+                <target>دو بک‌اند گروه آدرس یکسان دارند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-253">
+                <source>Two cache rules have the same path.</source>
+                <target>دو قانون کش مسیر یکسان دارند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-254">
+                <source>Two groups have the same identifier.</source>
+                <target>دو گروه شناسهٔ یکسان دارند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-255">
+                <source>Two header lines do the same thing to the same header.</source>
+                <target>دو خط سرآیند کار یکسانی را روی یک سرآیند انجام می‌دهند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-256">
+                <source>Two rules have the same domain and the same path.</source>
+                <target>دو قانون دامنه و مسیر یکسان دارند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-257">
+                <source>Two session cookies have the same name.</source>
+                <target>دو کوکی نشست نام یکسان دارند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-258">
+                <source>WebSocket</source>
+                <target>WebSocket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-259">
+                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
+                <target>علامت زدن یک پروکسی معکوس آن را به پروکسی پیشرفته تبدیل می‌کند: مثل قبل پاسخ می‌دهد و از آن پس vhost آن را ماژول می‌نویسد. برداشتن علامت، آن را دوباره به یک پروکسی معکوس ساده به سمت اولین بک‌اندش تبدیل می‌کند؛ پیکربندی پیشرفتهٔ آن حفظ می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-260">
+                <source>nginx refused the configuration. Nothing was changed.</source>
+                <target>nginx پیکربندی را رد کرد. چیزی تغییر نکرد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-261">
+                <source>No DNS server is known on this server: a backend given by a name could not be reached. Give its IP address instead.</source>
+                <target>هیچ سرور DNS روی این سرور شناخته‌شده نیست: بک‌اندی که با نام مشخص شده در دسترس نبود. به‌جای آن آدرس IP آن را وارد کنید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-262">
+                <source>Not available for this type</source>
+                <target>برای این نوع در دسترس نیست</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-263">
+                <source>Sites: %count% of %total%</source>
+                <target>سایت‌ها: %count% از %total%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-264">
+                <source>The address to remove from the cache is not valid.</source>
+                <target>آدرسی که باید از کش حذف شود معتبر نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-265">
+                <source>The cache of this site is disabled.</source>
+                <target>کش این سایت غیرفعال است.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-266">
+                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
+                <target>تا وقتی ماژول vhost سایت‌ها را تولید می‌کند نمی‌توان آن را غیرفعال کرد: ابتدا علامت سایت‌های آن را بردارید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-267">
+                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
+                <target>سایت به‌صورت یک پروکسی معکوس ساده ساخته شد: ماژول نتوانست آن را در اختیار بگیرد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-268">
+                <source>The vhost of this site is already generated by a module.</source>
+                <target>vhost این سایت از قبل توسط یک ماژول تولید می‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-269">
+                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
+                <target>vhost این سایت توسط یک ماژول تولید می‌شود و نمی‌توان آن را دستی ویرایش کرد.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-270">
+                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
+                <target>vhost این سایت توسط یک ماژول تولید می‌شود: بک‌اندهای آن در زبانه‌های ماژول تنظیم می‌شوند.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-271">
+                <source>The vhost of this site is not generated by this module.</source>
+                <target>vhost این سایت توسط این ماژول تولید نمی‌شود.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-272">
+                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
+                <target>vhost این سایت vhost پیش‌فرض یک پروکسی معکوس نیست: دستی تغییر کرده یا از نسخه‌ای قدیمی‌تر آمده است. یک پروکسی پیشرفته جایگزین آن می‌شد. ابتدا قالب ReverseProxy را در زبانهٔ Vhost سایت دوباره قرار دهید.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-273">
+                <source>This site is not a reverse proxy.</source>
+                <target>این سایت پروکسی معکوس نیست.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-274">
+                <source>Vhost template is too large.</source>
+                <target>قالب Vhost بیش از حد بزرگ است.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

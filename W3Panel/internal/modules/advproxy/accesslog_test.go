@@ -12,7 +12,7 @@ import (
 // servie par le cache. Les lignes de l'ancien format du site sont ignorées.
 func TestParseAccessLog(t *testing.T) {
 	log := `203.0.113.9 - - [01/Jan/2027:10:00:00 +0100] "GET / HTTP/2.0" 200 612 "-" "curl/8.5.0" "-" "203.0.113.9" up="192.0.2.10:8080" ust="200" urt="0.012" cache="-"
-203.0.113.9 - - [01/Jan/2027:10:00:01 +0100] "GET /a HTTP/2.0" 200 12 "-" "curl/8.5.0" "-" "203.0.113.9" up="192.0.2.10:8080, 192.0.2.11:8080" ust="502, 200" urt="0.001, 0.020" cache="MISS"
+203.0.113.9 - - [01/Jan/2027:10:00:01 +0100] "GET /a HTTP/2.0" 200 12 "-" "curl/8.5.0" "-" "203.0.113.9" up="192.0.2.10:8080, 192.0.2.11:8080" ust="502, 200" urt="-, 0.020" cache="MISS"
 203.0.113.9 - alice [01/Jan/2027:10:00:02 +0100] "POST /b HTTP/1.1" 502 157 "https://www.example.com/" "Mozilla/5.0 \"x\"" "198.51.100.4" "203.0.113.9" up="192.0.2.10:8080" ust="-" urt="-" cache="-"
 203.0.113.9 - - [01/Jan/2027:10:00:03 +0100] "GET /c HTTP/2.0" 200 40 "-" "curl/8.5.0" "-" "203.0.113.9" up="-" ust="-" urt="-" cache="HIT"
 203.0.113.9 - - [01/Jan/2027:10:00:04 +0100] "GET /d HTTP/2.0" 200 40 "-" "curl/8.5.0" "-" "203.0.113.9" up="192.0.2.10:8080 : 192.0.2.12:8080" ust="302 : 200" urt="0.002 : 0.004" cache="-"
@@ -28,7 +28,7 @@ ligne illisible
 		got[0].Attempts[0] != (Attempt{Backend: "192.0.2.10:8080", Status: 200, Duration: 12 * time.Millisecond}) {
 		t.Errorf("un essai : %+v", got[0])
 	}
-	if a := got[1].Attempts; got[1].Cache != "MISS" || len(a) != 2 || a[0].Status != 502 || a[0].Backend != "192.0.2.10:8080" ||
+	if a := got[1].Attempts; got[1].Cache != "MISS" || len(a) != 2 || a[0].Status != 502 || a[0].Backend != "192.0.2.10:8080" || a[0].Duration >= 0 ||
 		a[1] != (Attempt{Backend: "192.0.2.11:8080", Status: 200, Duration: 20 * time.Millisecond}) {
 		t.Errorf("requête rejouée : %+v", got[1])
 	}
@@ -49,7 +49,8 @@ ligne illisible
 // G-481 : lignes réelles, écrites par nginx 1.28.3 pendant l'essai du routage (testdata/
 // access-real.log : requête servie, WebSocket, backend gRPC éteint, flux de trois secondes, requête
 // rejouée d'une adresse IPv6 vers une adresse IPv4, refus du cœur sans backend). Toutes se
-// lisent. Une connexion refusée par le backend porte le code 502, que nginx écrit lui-même.
+// lisent. Une connexion refusée par le backend porte le code 502, que nginx écrit lui-même. Ces
+// lignes datent d'avant G-487 : leur temps est celui de la réponse entière.
 func TestParseRealAccessLog(t *testing.T) {
 	raw, err := os.ReadFile("testdata/access-real.log")
 	if err != nil {

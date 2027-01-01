@@ -55,7 +55,7 @@
   {% if cache.hasRules %}
   <div class="overflow-x-auto">
     <table class="table-modern">
-      <thead><tr><th scope="col">{{ t("Path") }}</th><th scope="col">{{ t("Duration") }}</th>{% if canEdit %}<th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th>{% endif %}</tr></thead>
+      <thead><tr><th scope="col">{{ t("Path") }}</th><th scope="col">{{ t("Cache duration") }}</th>{% if canEdit %}<th scope="col"><span class="sr-only">{{ t("Actions") }}</span></th>{% endif %}</tr></thead>
       <tbody>
       {% for rule in cache.rules %}
         <tr data-advproxy-cache-rule="{{ rule.path }}">
@@ -100,7 +100,7 @@
         <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.") }}</p>
       </div>
       <div>
-        <label class="required" for="advproxy_cache_duration">{{ t("Duration") }}</label>
+        <label class="required" for="advproxy_cache_duration">{{ t("Cache duration") }}</label>
         <select id="advproxy_cache_duration" name="duration">
           {% for d in cacheRuleForm.durations %}<option value="{{ d.value }}"{% if d.selected %} selected{% endif %}>{{ d.label }}</option>{% endfor %}
         </select>

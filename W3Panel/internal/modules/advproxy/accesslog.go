@@ -19,7 +19,8 @@ type Attempt struct {
 	// Status : code du backend, tel que nginx l'écrit : celui de sa réponse, ou 502 (connexion
 	// refusée ou coupée) et 504 (délai dépassé) quand il n'a pas répondu ; 0 si nginx n'a rien écrit.
 	Status int
-	// Duration : temps de réponse ; négatif s'il manque.
+	// Duration : temps mis par le backend pour commencer à répondre (en-tête reçu), connexion
+	// comprise ; négatif s'il manque. La durée entière d'un WebSocket ou d'un flux n'y est pas.
 	Duration time.Duration
 }
 

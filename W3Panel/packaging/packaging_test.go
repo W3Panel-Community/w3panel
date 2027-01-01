@@ -1289,6 +1289,8 @@ func TestNginxProxyCacheBadStatusMap(t *testing.T) {
 // format « w3panel » entier (la page Logs et fail2ban lisent le début de la ligne tel quel), suivi
 // du backend qui a servi, de son code, de son temps de réponse et de l'état du cache, que lit le
 // module Advanced Proxy. Son nom est celui que le panneau écrit dans les vhosts.
+// G-487 : le temps est celui de l'en-tête de la réponse. Avec $upstream_response_time, la durée
+// entière des WebSocket et des flux SSE entrait dans la moyenne affichée (35 s, vu sur un serveur).
 func TestNginxProxyLogFormat(t *testing.T) {
 	conf := read(t, "system/nginx-w3panel.conf")
 	format := func(name string) string {
@@ -1304,7 +1306,7 @@ func TestNginxProxyLogFormat(t *testing.T) {
 		return b.String()
 	}
 	plain, proxy := format("w3panel"), format(vhost.ProxyLogFormat)
-	const more = ` up="$upstream_addr" ust="$upstream_status" urt="$upstream_response_time" cache="$upstream_cache_status"`
+	const more = ` up="$upstream_addr" ust="$upstream_status" urt="$upstream_header_time" cache="$upstream_cache_status"`
 	if proxy != plain+more {
 		t.Errorf("format %s :\n%s\nattendu :\n%s", vhost.ProxyLogFormat, proxy, plain+more)
 	}

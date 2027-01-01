@@ -9411,6 +9411,1106 @@
                 <source>The module will not be enabled on new sites.</source>
                 <target>Modulis nebus įjungiamas naujose svetainėse.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g485-275">
+                <source>Cache duration</source>
+                <target>Laikymo talpykloje trukmė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-001">
+                <source>A backend given by a name is not observed: the access log holds the address reached, not the name.</source>
+                <target>Vardu nurodytas galinis serveris nestebimas: prieigos registre įrašomas pasiektas adresas, o ne vardas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-002">
+                <source>A cache has at most %limit% excluded paths.</source>
+                <target>Išskirtų kelių talpykloje gali būti daugiausia %limit%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-003">
+                <source>A cache has at most %limit% rules.</source>
+                <target>Taisyklių talpykloje gali būti daugiausia %limit%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-004">
+                <source>A group gathers the backends that provide the same service. The routing rules send the requests to a group.</source>
+                <target>Grupė jungia galinius serverius, teikiančius tą pačią paslaugą. Maršrutizavimo taisyklės siunčia užklausas grupei.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-005">
+                <source>A group has at most %limit% backends.</source>
+                <target>Galinių serverių grupėje gali būti daugiausia %limit%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-006">
+                <source>A header removed from the response has no value.</source>
+                <target>Iš atsakymo šalinama antraštė neturi reikšmės.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-007">
+                <source>A path (/static/app.css) is removed for every domain of the site; a full address (https://%domain%/static/app.css) for its domain only. The address is the exact one requested, arguments included. A response kept in several variants (Vary header) loses only one of them: empty the whole cache instead.</source>
+                <target>Kelias (/static/app.css) pašalinamas visiems svetainės domenams; visas adresas (https://%domain%/static/app.css) – tik jo domenui. Adresas turi būti tiksliai toks, kokio buvo prašyta, įskaitant argumentus. Keliais variantais saugomas atsakymas (antraštė Vary) netenka tik vieno iš jų: verčiau ištuštinkite visą talpyklą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-008">
+                <source>A proxy has at most %limit% groups.</source>
+                <target>Grupių tarpiniame serveryje gali būti daugiausia %limit%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-009">
+                <source>A proxy has at most %limit% rules.</source>
+                <target>Taisyklių tarpiniame serveryje gali būti daugiausia %limit%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-010">
+                <source>A response handled by the cache carries the header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED or STALE. An address without this header is outside the cache.</source>
+                <target>Talpyklos apdorotas atsakymas turi antraštę X-Cache-Status: HIT, MISS, BYPASS, EXPIRED arba STALE. Adresas be šios antraštės yra už talpyklos ribų.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-011">
+                <source>A rule keeps the responses to the addresses under a path: /static applies to /static and /static/…, not to /statics; / applies to the whole site. When two rules apply, the longest path wins.</source>
+                <target>Taisyklė saugo atsakymus į adresus, esančius po keliu: /static taikoma adresams /static ir /static/…, bet ne /statics; / taikoma visai svetainei. Kai tinka dvi taisyklės, pirmenybė tenka ilgiausiam keliui.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-012">
+                <source>A rule marked “No effect” keeps nothing: every address it names is served by a routing rule in WebSocket, SSE or gRPC preset. Choose the HTTP preset for these addresses in the Routing tab.</source>
+                <target>Taisyklė, pažymėta „Be poveikio“, nieko nesaugo: kiekvieną jos apimamą adresą aptarnauja maršrutizavimo taisyklė su išankstine nuostata WebSocket, SSE arba gRPC. Šiems adresams skirtuke „Maršrutizavimas“ pasirinkite išankstinę nuostatą HTTP.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-013">
+                <source>A rule sends the requests of a domain and a path to a group of backends. A rule of the requested domain passes before the rules for all domains; among rules of the same kind, the one with the longest path wins. The path /api applies to /api and to what is under /api/, not to /apitest.</source>
+                <target>Taisyklė siunčia domeno ir kelio užklausas galinių serverių grupei. Prašomo domeno taisyklė turi pirmenybę prieš visų domenų taisykles; tarp tos pačios rūšies taisyklių pirmenybė tenka tai, kurios kelias ilgiausias. Kelias /api taikomas adresui /api ir viskam, kas yra po /api/, bet ne /apitest.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-014">
+                <source>Action of line %number%</source>
+                <target>%number% eilutės veiksmas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-015">
+                <source>Active: receives requests. Backup: receives requests only when no active backend answers. Disabled: receives nothing, for a maintenance, and keeps its line.</source>
+                <target>Aktyvus: gauna užklausas. Atsarginis: gauna užklausas tik tada, kai neatsako nė vienas aktyvus galinis serveris. Išjungta: nieko negauna (pavyzdžiui, per techninę priežiūrą), o jo eilutė išlieka.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-016">
+                <source>Add a backend</source>
+                <target>Pridėti galinį serverį</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-017">
+                <source>Add a cache rule</source>
+                <target>Pridėti talpyklos taisyklę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-018">
+                <source>Add a group</source>
+                <target>Pridėti grupę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-019">
+                <source>Add a rule</source>
+                <target>Pridėti taisyklę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-020">
+                <source>Add the backend</source>
+                <target>Pridėti galinį serverį</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-021">
+                <source>Add the group</source>
+                <target>Pridėti grupę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-022">
+                <source>Add the rule</source>
+                <target>Pridėti taisyklę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-023">
+                <source>Address of the first backend</source>
+                <target>Pirmojo galinio serverio adresas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-024">
+                <source>Address to remove</source>
+                <target>Šalinamas adresas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-025">
+                <source>Advanced</source>
+                <target>Išplėstinės parinktys</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-026">
+                <source>All domains</source>
+                <target>Visi domenai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-027">
+                <source>An IP address, or a host name. A host name is resolved at each request: the site keeps loading when the name cannot be found. The other backends are added once the group exists.</source>
+                <target>IP adresas arba kompiuterio vardas. Kompiuterio vardas išsprendžiamas per kiekvieną užklausą: nginx įkelia svetainės konfigūraciją ir tada, kai vardo rasti nepavyksta. Kiti galiniai serveriai pridedami, kai grupė jau sukurta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-028">
+                <source>An IP address. A host name is allowed only in a group of a single backend without connection limit: it is then resolved at each request.</source>
+                <target>IP adresas. Kompiuterio vardas leidžiamas tik grupėje, kurioje yra vienas galinis serveris be jungčių apribojimo: tada jis išsprendžiamas per kiekvieną užklausą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-029">
+                <source>average response time: %ms% ms</source>
+                <target>vidutinė atsakymo trukmė: %ms% ms</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-030">
+                <source>Backend</source>
+                <target>Galinis serveris</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-031">
+                <source>Backend address</source>
+                <target>Galinio serverio adresas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-032">
+                <source>Cache</source>
+                <target>Talpykla</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-033">
+                <source>Cache rules</source>
+                <target>Talpyklos taisyklės</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-034">
+                <source>Cache size (MiB)</source>
+                <target>Talpyklos dydis (MiB)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-035">
+                <source>Cache status</source>
+                <target>Talpyklos būsena</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-036">
+                <source>Change the backend</source>
+                <target>Keisti galinį serverį</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-037">
+                <source>Change the cache rule</source>
+                <target>Keisti talpyklos taisyklę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-038">
+                <source>Change the group</source>
+                <target>Keisti grupę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-039">
+                <source>Change the rule</source>
+                <target>Keisti taisyklę</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-040">
+                <source>Connection limit</source>
+                <target>Jungčių apribojimas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-041">
+                <source>Connection limit: %count%</source>
+                <target>Jungčių apribojimas: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-042">
+                <source>Default rule</source>
+                <target>Numatytoji taisyklė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-043">
+                <source>Default size: %size% MiB.</source>
+                <target>Numatytasis dydis: %size% MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-044">
+                <source>Disable the cache</source>
+                <target>Išjungti talpyklą</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-045">
+                <source>Disable the cache? Everything it keeps is removed.</source>
+                <target>Išjungti talpyklą? Viskas, kas joje saugoma, bus pašalinta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-046">
+                <source>Disk space of the cache of this site, from %min% to %max% MiB. Empty: the default size of the server.</source>
+                <target>Šios svetainės talpyklos vieta diske, nuo %min% iki %max% MiB. Tuščia: serverio numatytasis dydis.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-047">
+                <source>Empty</source>
+                <target>Ištuštinti</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-048">
+                <source>Empty the cache</source>
+                <target>Ištuštinti talpyklą</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-049">
+                <source>Empty the whole cache</source>
+                <target>Ištuštinti visą talpyklą</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-050">
+                <source>Empty the whole cache of the site?</source>
+                <target>Ištuštinti visą svetainės talpyklą?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-051">
+                <source>Empty: the backend receives the name asked by the visitor. A backend hosted elsewhere often expects its own name: it is then sent in the Host header, and as the TLS name to an HTTPS backend.</source>
+                <target>Tuščia: galinis serveris gauna vardą, kurio prašė lankytojas. Kitur priglobtas galinis serveris dažnai tikisi savo vardo: tada jis siunčiamas antraštėje Host, o HTTPS galiniam serveriui – ir kaip TLS vardas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-052">
+                <source>Enable the cache</source>
+                <target>Įjungti talpyklą</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-053">
+                <source>Exclude</source>
+                <target>Išskirti</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-054">
+                <source>Excluded paths</source>
+                <target>Išskirti keliai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-055">
+                <source>Failures: %failures% of %attempts% attempts (last attempt: %age%)</source>
+                <target>Nesėkmingų bandymų: %failures% iš %attempts% (paskutinis bandymas: %age%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-056">
+                <source>From 1 to %limit%. A backend of weight 3 receives three times the requests of a backend of weight 1.</source>
+                <target>Nuo 1 iki %limit%. Galinis serveris, kurio svoris 3, gauna tris kartus daugiau užklausų nei galinis serveris, kurio svoris 1.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-057">
+                <source>Group</source>
+                <target>Grupė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-058">
+                <source>Header lines: %count%</source>
+                <target>Antraščių eilutės: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-059">
+                <source>Headers</source>
+                <target>Antraštės</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-060">
+                <source>Impose this duration</source>
+                <target>Taikyti šią trukmę priverstinai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-061">
+                <source>Imposed</source>
+                <target>Priverstinė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-062">
+                <source>Last answer: %age%</source>
+                <target>Paskutinis atsakymas: %age%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-063">
+                <source>Load Balancing</source>
+                <target>Apkrovos balansavimas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-064">
+                <source>Meaning</source>
+                <target>Prasmė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-065">
+                <source>Method</source>
+                <target>Metodas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-066">
+                <source>Name given to the backend</source>
+                <target>Galiniam serveriui perduodamas vardas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-067">
+                <source>Name given to the backend:</source>
+                <target>Galiniam serveriui perduodamas vardas:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-068">
+                <source>Name of line %number%</source>
+                <target>%number% eilutės pavadinimas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-069">
+                <source>name resolved at each request</source>
+                <target>vardas išsprendžiamas per kiekvieną užklausą</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-070">
+                <source>Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in WebSocket, SSE or gRPC preset serves.</source>
+                <target>Niekada nesaugoma: užklausa, kuri nėra GET ar HEAD, užklausa su antrašte Authorization arba sesijos slapuku, slapuką nustatantis atsakymas ir tai, ką aptarnauja maršrutizavimo taisyklė su išankstine nuostata WebSocket, SSE arba gRPC.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-071">
+                <source>nginx found no available backend in this group for %count% recent requests (last one: %age%): every backend was set aside or at its connection limit. The visitors received an error 502.</source>
+                <target>nginx nerado nė vieno pasiekiamo šios grupės galinio serverio naujausioms užklausoms (jų skaičius: %count%; paskutinė: %age%): visi galiniai serveriai buvo laikinai atjungti arba pasiekę savo jungčių apribojimą. Lankytojai gavo klaidą 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-072">
+                <source>nginx sets a backend aside for %seconds% seconds after %failures% failed requests within %seconds% seconds, then tries it again. A failed request goes once to another backend of the group; a request that changes data (POST) is not replayed once it has been sent to a backend.</source>
+                <target>nginx laikinai atjungia galinį serverį %seconds% s, kai per %seconds% s nesėkmingų užklausų skaičius pasiekia %failures%, tada vėl jį išbando. Nesėkminga užklausa vieną kartą nukreipiama į kitą grupės galinį serverį; duomenis keičianti užklausa (POST) nekartojama, jei jau buvo išsiųsta galiniam serveriui.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-073">
+                <source>No cache rule yet: nothing is kept. Add a rule below.</source>
+                <target>Talpyklos taisyklių dar nėra: niekas nesaugoma. Pridėkite taisyklę žemiau.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-074">
+                <source>No cache rule.</source>
+                <target>Talpyklos taisyklių nėra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-075">
+                <source>No effect</source>
+                <target>Be poveikio</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-076">
+                <source>No excluded path.</source>
+                <target>Išskirtų kelių nėra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-077">
+                <source>No longer a domain of this site</source>
+                <target>Nebėra šios svetainės domenas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-078">
+                <source>No request handled by the cache in these lines.</source>
+                <target>Šiose eilutėse nėra talpyklos apdorotų užklausų.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-079">
+                <source>Nothing is kept under an excluded path, even inside a cache rule: an administration area, a cart, an account page.</source>
+                <target>Po išskirtu keliu niekas nesaugoma, net jei jis patenka į talpyklos taisyklę: administravimo sritis, krepšelis, paskyros puslapis.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-080">
+                <source>Observed state</source>
+                <target>Stebima būsena</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-081">
+                <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
+                <target>Vienas pavadinimas eilutėje, daugiausia %limit%. Užklausa su slapuku, kurio pavadinimas prasideda vienu iš šių pavadinimų, talpyklos nenaudoja: lankytojas yra prisijungęs, ir puslapis skirtas tik jam. Kiti slapukai (lankomumo matavimo) talpyklai netrukdo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-082">
+                <source>Only administrators and site managers can change an advanced proxy.</source>
+                <target>Išplėstinį tarpinį serverį keisti gali tik administratoriai ir svetainių valdytojai.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-083">
+                <source>Only when the path of the rule is replaced.</source>
+                <target>Tik tada, kai taisyklės kelias pakeičiamas kitu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-084">
+                <source>Path sent to the backend</source>
+                <target>Galiniam serveriui siunčiamas kelias</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-085">
+                <source>Path to exclude</source>
+                <target>Išskiriamas kelias</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-086">
+                <source>Preset</source>
+                <target>Išankstinė nuostata</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-087">
+                <source>Protocol spoken to the backends. A gRPC rule uses gRPC over it, encrypted with HTTPS.</source>
+                <target>Protokolas, kuriuo bendraujama su galiniais serveriais. gRPC taisyklė naudoja gRPC per šį protokolą, su HTTPS – šifruotai.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-088">
+                <source>Read in the last %lines% lines of the access log of the site: %handled% requests handled by the cache out of %read%.</source>
+                <target>Perskaityta iš paskutinių svetainės prieigos registro eilučių (%lines%): talpyklos apdorotų užklausų – %handled% iš %read%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-089">
+                <source>Remove the backend %backend% from the group %group%?</source>
+                <target>Pašalinti galinį serverį %backend% iš grupės %group%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-090">
+                <source>Remove the cache rule %path%?</source>
+                <target>Pašalinti talpyklos taisyklę %path%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-091">
+                <source>Remove the group %group%?</source>
+                <target>Pašalinti grupę %group%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-092">
+                <source>Remove the rule %rule%? Its requests follow the other rules once nginx is reloaded.</source>
+                <target>Pašalinti taisyklę %rule%? Jos užklausoms bus taikomos kitos taisyklės, kai nginx bus perkrautas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-093">
+                <source>Remove this address</source>
+                <target>Pašalinti šį adresą</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-094">
+                <source>Removing</source>
+                <target>Šalinama</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-095">
+                <source>Replacement path</source>
+                <target>Pakaitinis kelias</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-096">
+                <source>Requests</source>
+                <target>Užklausos</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-097">
+                <source>response timeout: %seconds% s</source>
+                <target>atsakymo laukimo laikas: %seconds% s</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-098">
+                <source>Routing</source>
+                <target>Maršrutizavimas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-099">
+                <source>Routing rules</source>
+                <target>Maršrutizavimo taisyklės</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-100">
+                <source>Routing rules never cached, whatever the cache rules:</source>
+                <target>Maršrutizavimo taisyklės, kurių atsakymai niekada nesaugomi talpykloje, kad ir kokios būtų talpyklos taisyklės:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-101">
+                <source>Serve an expired response when the backend fails</source>
+                <target>Pateikti pasibaigusio galiojimo atsakymą, kai galinis serveris neveikia</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-102">
+                <source>Session cookies</source>
+                <target>Sesijos slapukai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-103">
+                <source>Share</source>
+                <target>Dalis</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-104">
+                <source>Shown in the rules. Letters, digits, spaces, dots, dashes and underscores.</source>
+                <target>Rodomas taisyklėse. Raidės, skaitmenys, tarpai, taškai, brūkšneliai ir pabraukimo brūkšniai.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-105">
+                <source>Simultaneous connections allowed to this backend, to protect a fragile server. Empty: no limit. When every backend of the group is at its limit, the visitor receives an error 502.</source>
+                <target>Vienalaikės jungtys, leidžiamos į šį galinį serverį, kad būtų apsaugotas silpnas serveris. Tuščia: be apribojimo. Kai visi grupės galiniai serveriai pasiekia savo apribojimą, lankytojas gauna klaidą 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-106">
+                <source>Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>Prasideda simboliu /. Raidės, skaitmenys, taškai, brūkšneliai, pabraukimo brūkšniai, tildės ir pasvirieji brūkšniai.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-107">
+                <source>State</source>
+                <target>Būsena</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-108">
+                <source>Stop excluding %path% from the cache?</source>
+                <target>Nebeišskirti %path% iš talpyklos?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-109">
+                <source>The access log of the site could not be read: the state of the backends is not known.</source>
+                <target>Nepavyko perskaityti svetainės prieigos registro: galinių serverių būsena nežinoma.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-110">
+                <source>The access log of the site could not be read: the state of the cache is not known.</source>
+                <target>Nepavyko perskaityti svetainės prieigos registro: talpyklos būsena nežinoma.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-111">
+                <source>The cache is disabled: every request goes to the backends.</source>
+                <target>Talpykla išjungta: kiekviena užklausa siunčiama galiniams serveriams.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-112">
+                <source>The cache is enabled. Disabling it empties it.</source>
+                <target>Talpykla įjungta. Ją išjungus, ji ištuštinama.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-113">
+                <source>The cache keeps responses of the backends and serves them again without reaching a backend. It is disabled by default. Enabled, it keeps only what a cache rule names.</source>
+                <target>Talpykla saugo galinių serverių atsakymus ir pateikia juos dar kartą, nesikreipdama į galinį serverį. Pagal numatymą ji išjungta. Kai įjungta, ji saugo tik tai, ką nurodo talpyklos taisyklė.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-114">
+                <source>The Cache-Control and Expires headers of the backend are ignored: a response that the backend marks as private or not to be kept is kept anyway. For a backend whose headers cannot be changed, on addresses that are the same for every visitor. A response that sets a cookie is still never kept.</source>
+                <target>Galinio serverio antraščių Cache-Control ir Expires nepaisoma: atsakymas, kurį galinis serveris pažymi kaip privatų arba nesaugotiną, vis tiek saugomas. Skirta galiniam serveriui, kurio antraščių pakeisti negalima, ir adresams, kurie visiems lankytojams vienodi. Slapuką nustatantis atsakymas vis tiek niekada nesaugomas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-115">
+                <source>The default rule answers when no other rule matches: its domain and its path do not change.</source>
+                <target>Numatytoji taisyklė atsako, kai netinka jokia kita taisyklė: jos domenas ir kelias nesikeičia.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-116">
+                <source>The domains are those of the site: they are added in the Domains card of the Settings tab.</source>
+                <target>Domenai yra svetainės domenai: jie pridedami skirtuko „Nustatymai“ kortelėje „Domenai“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-117">
+                <source>The groups and their backends are set in the Load Balancing tab.</source>
+                <target>Grupės ir jų galiniai serveriai nustatomi skirtuke „Apkrovos balansavimas“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-118">
+                <source>The path of the rule is removed</source>
+                <target>Taisyklės kelias pašalinamas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-119">
+                <source>The path of the rule is replaced by</source>
+                <target>Taisyklės kelias pakeičiamas į</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-120">
+                <source>The path of the visitor, unchanged</source>
+                <target>Lankytojo kelias, nepakeistas</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-121">
+                <source>The state of a backend is observed by W3Panel on the real requests of the access log (last %lines% lines, last %minutes% minutes): no request is sent to the backends, and nginx is the one that sets a backend aside. A backend without recent request shows No traffic.</source>
+                <target>Galinio serverio būseną W3Panel stebi pagal tikras prieigos registro užklausas (paskutinių eilučių skaičius: %lines%, laikotarpis: paskutinės %minutes% min): galiniams serveriams nesiunčiama jokių užklausų, o galinį serverį laikinai atjungia pats nginx. Galinis serveris be naujausių užklausų rodo „Nėra srauto“.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-122">
+                <source>Up to %limit% lines; an empty line is ignored. The headers set by W3Panel (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) cannot be changed here. A value takes printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>Daugiausia eilučių: %limit%; tuščia eilutė ignoruojama. W3Panel nustatomų antraščių (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) čia keisti negalima. Reikšmę sudaro spausdinami simboliai, be kabučių, atvirkštinio pasvirojo brūkšnio, dolerio ženklo, kabliataškio ir riestinių skliaustų.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-123">
+                <source>Used when the backend says nothing. When the backend sends Cache-Control or Expires, its headers are followed.</source>
+                <target>Naudojama, kai galinis serveris nieko nenurodo. Kai galinis serveris siunčia Cache-Control arba Expires, laikomasi jo antraščių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-124">
+                <source>Value of line %number%</source>
+                <target>%number% eilutės reikšmė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-125">
+                <source>Weight</source>
+                <target>Svoris</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-126">
+                <source>When the backend does not answer, or answers an error 500, 502, 503 or 504, the visitor receives the last response kept, even expired, instead of the error.</source>
+                <target>Kai galinis serveris neatsako arba atsako klaida 500, 502, 503 ar 504, lankytojas vietoj klaidos gauna paskutinį išsaugotą atsakymą, net jei jo galiojimas pasibaigęs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-127">
+                <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
+                <target>Su taisykle /api: paliekant siunčiama /api/users, pašalinant – /users, pakeičiant į /v2 – /v2/users.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-128">
+                <source>Advanced Proxy</source>
+                <target>Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-129">
+                <source>Create an Advanced Proxy</source>
+                <target>Sukurti naują Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-130">
+                <source>First Backend Url</source>
+                <target>Pirmojo galinio serverio URL</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-131">
+                <source>New Advanced Proxy</source>
+                <target>Naujas Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-132">
+                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
+                <target>Paverčia atvirkštinį tarpinį serverį išplėstiniu tarpiniu serveriu: maršrutizavimas pagal domeną ir kelią, apkrovos balansavimas tarp kelių galinių serverių ir talpykla.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-133">
+                <source>%count% d ago</source>
+                <target>prieš %count% d</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-134">
+                <source>%count% h ago</source>
+                <target>prieš %count% h</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-135">
+                <source>%count% min ago</source>
+                <target>prieš %count% min</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-136">
+                <source>%count% s ago</source>
+                <target>prieš %count% s</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-137">
+                <source>1 day</source>
+                <target>1 diena</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-138">
+                <source>1 hour</source>
+                <target>1 valanda</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-139">
+                <source>1 minute</source>
+                <target>1 minutė</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-140">
+                <source>5 minutes</source>
+                <target>5 minutės</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-141">
+                <source>7 days</source>
+                <target>7 dienos</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-142">
+                <source>A cache has at most 10 excluded paths.</source>
+                <target>Talpykla gali turėti daugiausia 10 išskirtų kelių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-143">
+                <source>A cache has at most 10 rules.</source>
+                <target>Talpykla gali turėti daugiausia 10 taisyklių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-144">
+                <source>A cache has at most 20 session cookies.</source>
+                <target>Talpykla gali turėti daugiausia 20 sesijos slapukų.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-145">
+                <source>A cache rule is under this path: remove the rule first.</source>
+                <target>Po šiuo keliu yra talpyklos taisyklė: pirmiausia pašalinkite taisyklę.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-146">
+                <source>A cookie name takes 1 to 64 letters, digits, dots, dashes and underscores.</source>
+                <target>Slapuko pavadinimą sudaro nuo 1 iki 64 raidžių, skaitmenų, taškų, brūkšnelių ir pabraukimo brūkšnių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-147">
+                <source>A group has at least one active backend.</source>
+                <target>Grupėje turi būti bent vienas aktyvus galinis serveris.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-148">
+                <source>A group has at most 20 backends.</source>
+                <target>Grupė gali turėti daugiausia 20 galinių serverių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-149">
+                <source>A group has between 1 and 20 backends.</source>
+                <target>Grupėje turi būti nuo 1 iki 20 galinių serverių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-150">
+                <source>A group keeps at least one backend: remove the group instead.</source>
+                <target>Grupėje turi likti bent vienas galinis serveris: verčiau pašalinkite grupę.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-151">
+                <source>A gRPC rule keeps the path of the visitor.</source>
+                <target>gRPC taisyklė palieka lankytojo kelią.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-152">
+                <source>A host name is allowed only in a group of a single backend without connection limit: give an IP address.</source>
+                <target>Kompiuterio vardas leidžiamas tik grupėje, kurioje yra vienas galinis serveris be jungčių apribojimo: nurodykite IP adresą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-153">
+                <source>A proxy has at most 10 groups.</source>
+                <target>Tarpinis serveris gali turėti daugiausia 10 grupių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-154">
+                <source>A proxy has between 1 and 10 groups.</source>
+                <target>Tarpiniame serveryje turi būti nuo 1 iki 10 grupių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-155">
+                <source>A proxy has between 1 and 20 rules.</source>
+                <target>Tarpiniame serveryje turi būti nuo 1 iki 20 taisyklių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-156">
+                <source>A rule has at most 10 header lines.</source>
+                <target>Taisyklė gali turėti daugiausia 10 antraščių eilučių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-157">
+                <source>A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.</source>
+                <target>Lankytojas visada patenka į tą patį galinį serverį, kol šis atsako: skirta aplikacijai, kuri savo sesijas laiko atmintyje. Su šiuo metodu atsarginio galinio serverio nėra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-158">
+                <source>Add to the response</source>
+                <target>Pridėti prie atsakymo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-159">
+                <source>An expired response was served because the backend was failing.</source>
+                <target>Pateiktas pasibaigusio galiojimo atsakymas, nes galinis serveris neveikė.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-160">
+                <source>Backup</source>
+                <target>Atsarginis</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-161">
+                <source>Each backend in turn, according to its weight.</source>
+                <target>Kiekvienas galinis serveris paeiliui, pagal savo svorį.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-162">
+                <source>Event stream: each event is sent as soon as it arrives, up to one hour without traffic.</source>
+                <target>Įvykių srautas: kiekvienas įvykis išsiunčiamas vos gautas, iki vienos valandos be duomenų srauto.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-163">
+                <source>Failing</source>
+                <target>Neveikia</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-164">
+                <source>Give a path starting with /, or a full address of the site (https://…).</source>
+                <target>Nurodykite kelią, prasidedantį simboliu /, arba visą svetainės adresą (https://…).</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-165">
+                <source>gRPC</source>
+                <target>gRPC</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-166">
+                <source>gRPC calls and streams, over HTTP/2. The path is never rewritten.</source>
+                <target>gRPC iškvietimai ir srautai per HTTP/2. Kelias niekada neperrašomas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-167">
+                <source>HTTP</source>
+                <target>HTTP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-168">
+                <source>IP hash</source>
+                <target>IP hash</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-169">
+                <source>IP hash has no backup backend: choose another method, or another role for this backend.</source>
+                <target>IP hash metodas neturi atsarginio galinio serverio: pasirinkite kitą metodą arba kitą šio galinio serverio rolę.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-170">
+                <source>Keep the path</source>
+                <target>Palikti kelią</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-171">
+                <source>Least connections</source>
+                <target>Mažiausiai jungčių</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-172">
+                <source>Long connections: up to one hour without traffic.</source>
+                <target>Ilgalaikės jungtys: iki vienos valandos be duomenų srauto.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-173">
+                <source>No traffic</source>
+                <target>Nėra srauto</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-174">
+                <source>Not in the cache yet: asked to a backend, then kept if the response allows it.</source>
+                <target>Talpykloje dar nėra: kreiptasi į galinį serverį, tada išsaugota, jei atsakymas tai leidžia.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-175">
+                <source>Not observed</source>
+                <target>Nestebima</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-176">
+                <source>Online</source>
+                <target>Veikia</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-177">
+                <source>Only a rule that replaces the path has a replacement.</source>
+                <target>Pakaitinį kelią turi tik taisyklė, kuri pakeičia kelią.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-178">
+                <source>Other states written by nginx.</source>
+                <target>Kitos nginx įrašytos būsenos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-179">
+                <source>Pages and API calls: the backend has 60 seconds to answer.</source>
+                <target>Puslapiai ir API iškvietimai: galinis serveris turi atsakyti per 60 sekundžių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-180">
+                <source>Remove from the response</source>
+                <target>Pašalinti iš atsakymo</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-181">
+                <source>Remove the path of the rule</source>
+                <target>Pašalinti taisyklės kelią</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-182">
+                <source>Replace the path of the rule</source>
+                <target>Pakeisti taisyklės kelią</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-183">
+                <source>Round robin</source>
+                <target>Round robin</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-184">
+                <source>Send to the backend</source>
+                <target>Siųsti galiniam serveriui</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-185">
+                <source>Served from the cache, without reaching a backend.</source>
+                <target>Pateikta iš talpyklos, nesikreipiant į galinį serverį.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-186">
+                <source>SSE</source>
+                <target>SSE</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-187">
+                <source>The address of the backend is an IP address or a host name.</source>
+                <target>Galinio serverio adresas yra IP adresas arba kompiuterio vardas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-188">
+                <source>The address of the backend is not valid.</source>
+                <target>Galinio serverio adresas neteisingas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-189">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
+                <target>Šio atvirkštinio tarpinio serverio adrese yra argumentų, prisijungimo duomenų arba neįprastų simbolių: jis negali tapti išplėstiniu tarpiniu serveriu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-190">
+                <source>The address was removed from the cache.</source>
+                <target>Adresas pašalintas iš talpyklos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-191">
+                <source>The backend was removed.</source>
+                <target>Galinis serveris pašalintas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-192">
+                <source>The backend was saved.</source>
+                <target>Galinis serveris išsaugotas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-193">
+                <source>The backend with the fewest requests in progress: for requests of unequal length.</source>
+                <target>Galinis serveris, turintis mažiausiai vykdomų užklausų: skirta nevienodos trukmės užklausoms.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-194">
+                <source>The cache could not be emptied.</source>
+                <target>Nepavyko ištuštinti talpyklos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-195">
+                <source>The cache is disabled: there is nothing to remove.</source>
+                <target>Talpykla išjungta: nėra ko šalinti.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-196">
+                <source>The cache of the site was emptied.</source>
+                <target>Svetainės talpykla ištuštinta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-197">
+                <source>The cache rule was removed.</source>
+                <target>Talpyklos taisyklė pašalinta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-198">
+                <source>The cache rule was saved.</source>
+                <target>Talpyklos taisyklė išsaugota.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-199">
+                <source>The cache settings were saved.</source>
+                <target>Talpyklos nustatymai išsaugoti.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-200">
+                <source>The cache size is a number of MiB between 16 and 102400, or empty for the default size.</source>
+                <target>Talpyklos dydis yra MiB skaičius nuo 16 iki 102400 arba tuščias laukas, jei taikomas numatytasis dydis.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-201">
+                <source>The cache size is between 16 and 102400 MiB.</source>
+                <target>Talpyklos dydis turi būti nuo 16 iki 102400 MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-202">
+                <source>The cache was disabled and emptied.</source>
+                <target>Talpykla išjungta ir ištuštinta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-203">
+                <source>The cache was enabled.</source>
+                <target>Talpykla įjungta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-204">
+                <source>The cache was not used: session cookie, Authorization header or WebSocket request.</source>
+                <target>Talpykla nepanaudota: sesijos slapukas, antraštė Authorization arba WebSocket užklausa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-205">
+                <source>The change could not be applied.</source>
+                <target>Nepavyko pritaikyti pakeitimo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-206">
+                <source>The configuration is not valid JSON of the expected form.</source>
+                <target>Konfigūracija nėra tinkamas laukiamos formos JSON.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-207">
+                <source>The configuration is too large.</source>
+                <target>Konfigūracija per didelė.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-208">
+                <source>The connection limit is between 1 and 100000, or empty for no limit.</source>
+                <target>Jungčių apribojimas turi būti nuo 1 iki 100000 arba tuščias laukas, jei apribojimo nėra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-209">
+                <source>The default rule cannot be removed.</source>
+                <target>Numatytosios taisyklės pašalinti negalima.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-210">
+                <source>The default rule, on the path / for all the domains, cannot be removed.</source>
+                <target>Numatytosios taisyklės (kelias /, visi domenai) pašalinti negalima.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-211">
+                <source>The domain of the rule is not valid.</source>
+                <target>Taisyklės domenas neteisingas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-212">
+                <source>The group identifier is not valid.</source>
+                <target>Grupės identifikatorius neteisingas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-213">
+                <source>The group name takes 1 to 40 letters, digits, spaces, dots, dashes and underscores, and starts with a letter or a digit.</source>
+                <target>Grupės pavadinimą sudaro nuo 1 iki 40 raidžių, skaitmenų, tarpų, taškų, brūkšnelių ir pabraukimo brūkšnių, ir jis prasideda raide arba skaitmeniu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-214">
+                <source>The group was removed.</source>
+                <target>Grupė pašalinta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-215">
+                <source>The group was saved.</source>
+                <target>Grupė išsaugota.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-216">
+                <source>The kept response was too old: asked again to a backend.</source>
+                <target>Išsaugotas atsakymas buvo per senas: iš naujo kreiptasi į galinį serverį.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-217">
+                <source>The name given to the backend is a host name.</source>
+                <target>Galiniam serveriui perduodamas vardas turi būti kompiuterio vardas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-218">
+                <source>The name of a header takes 1 to 64 letters, digits and dashes.</source>
+                <target>Antraštės pavadinimą sudaro nuo 1 iki 64 raidžių, skaitmenų ir brūkšnelių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-219">
+                <source>The path / cannot be excluded: disable the cache, or remove its rules.</source>
+                <target>Kelio / išskirti negalima: išjunkite talpyklą arba pašalinkite jos taisykles.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-220">
+                <source>The path / has no prefix to remove.</source>
+                <target>Kelias / neturi priešdėlio, kurį būtų galima pašalinti.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-221">
+                <source>The path does not end with /.</source>
+                <target>Kelias nesibaigia simboliu /.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-222">
+                <source>The path is no longer excluded from the cache.</source>
+                <target>Kelias nebeišskirtas iš talpyklos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-223">
+                <source>The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>Kelias prasideda simboliu / ir gali turėti raides, skaitmenis, taškus, brūkšnelius, pabraukimo brūkšnius, tildes ir pasviruosius brūkšnius.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-224">
+                <source>The path was excluded from the cache.</source>
+                <target>Kelias išskirtas iš talpyklos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-225">
+                <source>The port is between 1 and 65535.</source>
+                <target>Prievadas turi būti nuo 1 iki 65535.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-226">
+                <source>The protocol is http or https.</source>
+                <target>Protokolas turi būti http arba https.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-227">
+                <source>The replacement path does not end with /. To send only the rest of the path, remove the prefix instead.</source>
+                <target>Pakaitinis kelias nesibaigia simboliu /. Jei norite siųsti tik likusią kelio dalį, verčiau pašalinkite priešdėlį.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-228">
+                <source>The rule names a group that does not exist.</source>
+                <target>Taisyklė nurodo neegzistuojančią grupę.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-229">
+                <source>The rule was removed.</source>
+                <target>Taisyklė pašalinta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-230">
+                <source>The rule was saved.</source>
+                <target>Taisyklė išsaugota.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-231">
+                <source>The value of a header takes 1 to 256 printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>Antraštės reikšmę sudaro nuo 1 iki 256 spausdinamų simbolių, be kabučių, atvirkštinio pasvirojo brūkšnio, dolerio ženklo, kabliataškio ir riestinių skliaustų.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-232">
+                <source>The weight of a backend is between 1 and 100.</source>
+                <target>Galinio serverio svoris turi būti nuo 1 iki 100.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-233">
+                <source>This address is not an address of the site.</source>
+                <target>Šis adresas nėra svetainės adresas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-234">
+                <source>This backend no longer exists.</source>
+                <target>Šio galinio serverio nebėra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-235">
+                <source>This balancing method is not available.</source>
+                <target>Šis balansavimo metodas negalimas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-236">
+                <source>This cache duration is not available.</source>
+                <target>Ši talpyklos trukmė negalima.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-237">
+                <source>This cache rule no longer exists.</source>
+                <target>Šios talpyklos taisyklės nebėra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-238">
+                <source>This configuration format is not supported.</source>
+                <target>Šis konfigūracijos formatas nepalaikomas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-239">
+                <source>This domain is not served by the site. Choose one of its domains, or remove the rule.</source>
+                <target>Svetainė šio domeno neaptarnauja. Pasirinkite vieną iš jos domenų arba pašalinkite taisyklę.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-240">
+                <source>This group is used by a routing rule: change or remove the rule first.</source>
+                <target>Šią grupę naudoja maršrutizavimo taisyklė: pirmiausia pakeiskite arba pašalinkite taisyklę.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-241">
+                <source>This group no longer exists.</source>
+                <target>Šios grupės nebėra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-242">
+                <source>This header action is not available.</source>
+                <target>Šis antraštės veiksmas negalimas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-243">
+                <source>This header is managed by W3Panel.</source>
+                <target>Šią antraštę valdo W3Panel.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-244">
+                <source>This path is already excluded.</source>
+                <target>Šis kelias jau išskirtas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-245">
+                <source>This path is not excluded.</source>
+                <target>Šis kelias nėra išskirtas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-246">
+                <source>This path is under an excluded path: nothing would be kept. Remove the exclusion first.</source>
+                <target>Šis kelias yra po išskirtu keliu: niekas nebūtų saugoma. Pirmiausia pašalinkite išskirtą kelią.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-247">
+                <source>This preset is not available.</source>
+                <target>Ši išankstinė nuostata negalima.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-248">
+                <source>This role is not available.</source>
+                <target>Ši rolė negalima.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-249">
+                <source>This rule no longer exists.</source>
+                <target>Šios taisyklės nebėra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-250">
+                <source>This site has no advanced proxy configuration.</source>
+                <target>Ši svetainė neturi išplėstinio tarpinio serverio konfigūracijos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-251">
+                <source>This way of rewriting the path is not available.</source>
+                <target>Šis kelio perrašymo būdas negalimas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-252">
+                <source>Two backends of the group have the same address.</source>
+                <target>Du grupės galiniai serveriai turi tą patį adresą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-253">
+                <source>Two cache rules have the same path.</source>
+                <target>Dvi talpyklos taisyklės turi tą patį kelią.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-254">
+                <source>Two groups have the same identifier.</source>
+                <target>Dvi grupės turi tą patį identifikatorių.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-255">
+                <source>Two header lines do the same thing to the same header.</source>
+                <target>Dvi antraščių eilutės atlieka tą patį veiksmą su ta pačia antrašte.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-256">
+                <source>Two rules have the same domain and the same path.</source>
+                <target>Dvi taisyklės turi tą patį domeną ir tą patį kelią.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-257">
+                <source>Two session cookies have the same name.</source>
+                <target>Du sesijos slapukai turi tą patį pavadinimą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-258">
+                <source>WebSocket</source>
+                <target>WebSocket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-259">
+                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
+                <target>Pažymėjus atvirkštinį tarpinį serverį, jis tampa išplėstiniu tarpiniu serveriu: jis atsako kaip anksčiau, o jo vhost nuo tada rašo modulis. Nuėmus žymėjimą, jis vėl tampa paprastu atvirkštiniu tarpiniu serveriu, nukreiptu į pirmąjį savo galinį serverį; jo išplėstinė konfigūracija išsaugoma.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-260">
+                <source>nginx refused the configuration. Nothing was changed.</source>
+                <target>nginx atmetė konfigūraciją. Niekas nepakeista.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-261">
+                <source>No DNS server is known on this server: a backend given by a name could not be reached. Give its IP address instead.</source>
+                <target>Šiame serveryje nežinomas joks DNS serveris: vardu nurodyto galinio serverio pasiekti nepavyktų. Verčiau nurodykite jo IP adresą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-262">
+                <source>Not available for this type</source>
+                <target>Šiam tipui negalima</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-263">
+                <source>Sites: %count% of %total%</source>
+                <target>Svetainės: %count% iš %total%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-264">
+                <source>The address to remove from the cache is not valid.</source>
+                <target>Iš talpyklos šalinamas adresas neteisingas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-265">
+                <source>The cache of this site is disabled.</source>
+                <target>Šios svetainės talpykla išjungta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-266">
+                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
+                <target>Modulio negalima išjungti, kol jis generuoja svetainių vhost: pirmiausia nuimkite jo svetainių žymėjimą.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-267">
+                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
+                <target>Svetainė sukurta kaip paprastas atvirkštinis tarpinis serveris: moduliui nepavyko jos perimti.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-268">
+                <source>The vhost of this site is already generated by a module.</source>
+                <target>Šios svetainės vhost jau generuoja modulis.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-269">
+                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
+                <target>Šios svetainės vhost generuoja modulis, todėl jo negalima redaguoti rankiniu būdu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-270">
+                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
+                <target>Šios svetainės vhost generuoja modulis: jos galiniai serveriai nustatomi modulio skirtukuose.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-271">
+                <source>The vhost of this site is not generated by this module.</source>
+                <target>Šios svetainės vhost generuoja ne šis modulis.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-272">
+                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
+                <target>Šios svetainės vhost nėra numatytasis atvirkštinio tarpinio serverio vhost: jis pakeistas rankiniu būdu arba yra iš senesnės versijos. Išplėstinis tarpinis serveris jį pakeistų. Pirmiausia svetainės skirtuke „Vhost“ grąžinkite šabloną ReverseProxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-273">
+                <source>This site is not a reverse proxy.</source>
+                <target>Ši svetainė nėra atvirkštinis tarpinis serveris.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-274">
+                <source>Vhost template is too large.</source>
+                <target>Vhost šablonas per didelis.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

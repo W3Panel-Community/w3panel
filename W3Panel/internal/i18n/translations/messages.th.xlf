@@ -9410,6 +9410,1106 @@
                 <source>The module will not be enabled on new sites.</source>
                 <target>โมดูลจะไม่ถูกเปิดใช้งานบนเว็บไซต์ใหม่</target>
             </trans-unit>
+            <trans-unit id="w3panel-g485-275">
+                <source>Cache duration</source>
+                <target>ระยะเวลาเก็บแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-001">
+                <source>A backend given by a name is not observed: the access log holds the address reached, not the name.</source>
+                <target>แบ็กเอนด์ที่ระบุด้วยชื่อจะไม่ถูกสังเกต: บันทึกการเข้าถึงเก็บที่อยู่ที่เชื่อมต่อถึง ไม่ใช่ชื่อ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-002">
+                <source>A cache has at most %limit% excluded paths.</source>
+                <target>แคชหนึ่งมีเส้นทางที่ยกเว้นได้สูงสุด %limit% เส้นทาง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-003">
+                <source>A cache has at most %limit% rules.</source>
+                <target>แคชหนึ่งมีกฎได้สูงสุด %limit% ข้อ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-004">
+                <source>A group gathers the backends that provide the same service. The routing rules send the requests to a group.</source>
+                <target>กลุ่มรวมแบ็กเอนด์ที่ให้บริการเดียวกันไว้ด้วยกัน กฎการกำหนดเส้นทางจะส่งคำขอไปยังกลุ่ม</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-005">
+                <source>A group has at most %limit% backends.</source>
+                <target>กลุ่มหนึ่งมีแบ็กเอนด์ได้สูงสุด %limit% ตัว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-006">
+                <source>A header removed from the response has no value.</source>
+                <target>ส่วนหัวที่ลบออกจากการตอบกลับไม่มีค่า</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-007">
+                <source>A path (/static/app.css) is removed for every domain of the site; a full address (https://%domain%/static/app.css) for its domain only. The address is the exact one requested, arguments included. A response kept in several variants (Vary header) loses only one of them: empty the whole cache instead.</source>
+                <target>เส้นทาง (/static/app.css) จะถูกลบออกสำหรับทุกโดเมนของเว็บไซต์ ส่วนที่อยู่แบบเต็ม (https://%domain%/static/app.css) จะถูกลบออกเฉพาะสำหรับโดเมนนั้น ที่อยู่ต้องตรงกับที่ร้องขอทุกประการ รวมถึงอาร์กิวเมนต์ การตอบกลับที่เก็บไว้หลายรูปแบบ (ส่วนหัว Vary) จะเสียไปเพียงรูปแบบเดียว: ให้ล้างแคชทั้งหมดแทน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-008">
+                <source>A proxy has at most %limit% groups.</source>
+                <target>proxy หนึ่งตัวมีกลุ่มได้สูงสุด %limit% กลุ่ม</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-009">
+                <source>A proxy has at most %limit% rules.</source>
+                <target>proxy หนึ่งตัวมีกฎได้สูงสุด %limit% ข้อ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-010">
+                <source>A response handled by the cache carries the header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED or STALE. An address without this header is outside the cache.</source>
+                <target>การตอบกลับที่แคชจัดการจะมีส่วนหัว X-Cache-Status: HIT, MISS, BYPASS, EXPIRED หรือ STALE ที่อยู่ที่ไม่มีส่วนหัวนี้อยู่นอกแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-011">
+                <source>A rule keeps the responses to the addresses under a path: /static applies to /static and /static/…, not to /statics; / applies to the whole site. When two rules apply, the longest path wins.</source>
+                <target>กฎจะเก็บการตอบกลับของที่อยู่ที่อยู่ภายใต้เส้นทาง: /static ใช้กับ /static และ /static/… แต่ไม่ใช้กับ /statics ส่วน / ใช้กับทั้งเว็บไซต์ เมื่อมีกฎสองข้อที่ใช้ได้ กฎที่มีเส้นทางยาวที่สุดจะถูกใช้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-012">
+                <source>A rule marked “No effect” keeps nothing: every address it names is served by a routing rule in WebSocket, SSE or gRPC preset. Choose the HTTP preset for these addresses in the Routing tab.</source>
+                <target>กฎที่มีเครื่องหมาย “ไม่มีผล” จะไม่เก็บอะไรเลย: ทุกที่อยู่ที่กฎระบุถูกให้บริการโดยกฎการกำหนดเส้นทางที่ใช้พรีเซ็ต WebSocket, SSE หรือ gRPC ให้เลือกพรีเซ็ต HTTP สำหรับที่อยู่เหล่านี้ในแท็บการกำหนดเส้นทาง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-013">
+                <source>A rule sends the requests of a domain and a path to a group of backends. A rule of the requested domain passes before the rules for all domains; among rules of the same kind, the one with the longest path wins. The path /api applies to /api and to what is under /api/, not to /apitest.</source>
+                <target>กฎจะส่งคำขอของโดเมนและเส้นทางหนึ่งไปยังกลุ่มแบ็กเอนด์ กฎของโดเมนที่ร้องขอมาก่อนกฎสำหรับทุกโดเมน ในบรรดากฎประเภทเดียวกัน กฎที่มีเส้นทางยาวที่สุดจะถูกใช้ เส้นทาง /api ใช้กับ /api และทุกอย่างที่อยู่ภายใต้ /api/ แต่ไม่ใช้กับ /apitest</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-014">
+                <source>Action of line %number%</source>
+                <target>การกระทำของบรรทัดที่ %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-015">
+                <source>Active: receives requests. Backup: receives requests only when no active backend answers. Disabled: receives nothing, for a maintenance, and keeps its line.</source>
+                <target>ใช้งานอยู่: รับคำขอ สำรอง: รับคำขอเฉพาะเมื่อไม่มีแบ็กเอนด์ที่ใช้งานอยู่ตอบกลับ ปิดใช้งาน: ไม่รับอะไรเลย สำหรับการบำรุงรักษา และยังคงบรรทัดของตนไว้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-016">
+                <source>Add a backend</source>
+                <target>เพิ่มแบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-017">
+                <source>Add a cache rule</source>
+                <target>เพิ่มกฎแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-018">
+                <source>Add a group</source>
+                <target>เพิ่มกลุ่ม</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-019">
+                <source>Add a rule</source>
+                <target>เพิ่มกฎ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-020">
+                <source>Add the backend</source>
+                <target>เพิ่มแบ็กเอนด์นี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-021">
+                <source>Add the group</source>
+                <target>เพิ่มกลุ่มนี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-022">
+                <source>Add the rule</source>
+                <target>เพิ่มกฎนี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-023">
+                <source>Address of the first backend</source>
+                <target>ที่อยู่ของแบ็กเอนด์ตัวแรก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-024">
+                <source>Address to remove</source>
+                <target>ที่อยู่ที่จะลบออก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-025">
+                <source>Advanced</source>
+                <target>ขั้นสูง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-026">
+                <source>All domains</source>
+                <target>ทุกโดเมน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-027">
+                <source>An IP address, or a host name. A host name is resolved at each request: the site keeps loading when the name cannot be found. The other backends are added once the group exists.</source>
+                <target>ที่อยู่ IP หรือชื่อโฮสต์ ชื่อโฮสต์จะถูกแปลงเป็นที่อยู่ IP ทุกครั้งที่มีคำขอ: nginx ยังโหลดเว็บไซต์ได้แม้หาชื่อไม่พบ แบ็กเอนด์ตัวอื่นเพิ่มได้หลังจากสร้างกลุ่มแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-028">
+                <source>An IP address. A host name is allowed only in a group of a single backend without connection limit: it is then resolved at each request.</source>
+                <target>ที่อยู่ IP ชื่อโฮสต์ใช้ได้เฉพาะในกลุ่มที่มีแบ็กเอนด์ตัวเดียวและไม่มีขีดจำกัดการเชื่อมต่อ: ชื่อจะถูกแปลงเป็นที่อยู่ IP ทุกครั้งที่มีคำขอ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-029">
+                <source>average response time: %ms% ms</source>
+                <target>เวลาตอบกลับเฉลี่ย: %ms% มิลลิวินาที</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-030">
+                <source>Backend</source>
+                <target>แบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-031">
+                <source>Backend address</source>
+                <target>ที่อยู่ของแบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-032">
+                <source>Cache</source>
+                <target>แคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-033">
+                <source>Cache rules</source>
+                <target>กฎแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-034">
+                <source>Cache size (MiB)</source>
+                <target>ขนาดแคช (MiB)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-035">
+                <source>Cache status</source>
+                <target>สถานะแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-036">
+                <source>Change the backend</source>
+                <target>เปลี่ยนแบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-037">
+                <source>Change the cache rule</source>
+                <target>เปลี่ยนกฎแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-038">
+                <source>Change the group</source>
+                <target>เปลี่ยนกลุ่ม</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-039">
+                <source>Change the rule</source>
+                <target>เปลี่ยนกฎ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-040">
+                <source>Connection limit</source>
+                <target>ขีดจำกัดการเชื่อมต่อ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-041">
+                <source>Connection limit: %count%</source>
+                <target>ขีดจำกัดการเชื่อมต่อ: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-042">
+                <source>Default rule</source>
+                <target>กฎเริ่มต้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-043">
+                <source>Default size: %size% MiB.</source>
+                <target>ขนาดเริ่มต้น: %size% MiB</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-044">
+                <source>Disable the cache</source>
+                <target>ปิดใช้งานแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-045">
+                <source>Disable the cache? Everything it keeps is removed.</source>
+                <target>ปิดใช้งานแคชหรือไม่? ทุกอย่างที่แคชเก็บไว้จะถูกลบออก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-046">
+                <source>Disk space of the cache of this site, from %min% to %max% MiB. Empty: the default size of the server.</source>
+                <target>พื้นที่ดิสก์ของแคชสำหรับเว็บไซต์นี้ ตั้งแต่ %min% ถึง %max% MiB เว้นว่าง: ขนาดเริ่มต้นของเซิร์ฟเวอร์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-047">
+                <source>Empty</source>
+                <target>ล้าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-048">
+                <source>Empty the cache</source>
+                <target>ล้างแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-049">
+                <source>Empty the whole cache</source>
+                <target>ล้างแคชทั้งหมด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-050">
+                <source>Empty the whole cache of the site?</source>
+                <target>ล้างแคชทั้งหมดของเว็บไซต์หรือไม่?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-051">
+                <source>Empty: the backend receives the name asked by the visitor. A backend hosted elsewhere often expects its own name: it is then sent in the Host header, and as the TLS name to an HTTPS backend.</source>
+                <target>เว้นว่าง: แบ็กเอนด์จะได้รับชื่อที่ผู้เยี่ยมชมร้องขอ แบ็กเอนด์ที่โฮสต์อยู่ที่อื่นมักต้องการชื่อของตนเอง: ชื่อนั้นจะถูกส่งในส่วนหัว Host และใช้เป็นชื่อ TLS สำหรับแบ็กเอนด์ HTTPS</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-052">
+                <source>Enable the cache</source>
+                <target>เปิดใช้งานแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-053">
+                <source>Exclude</source>
+                <target>ยกเว้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-054">
+                <source>Excluded paths</source>
+                <target>เส้นทางที่ยกเว้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-055">
+                <source>Failures: %failures% of %attempts% attempts (last attempt: %age%)</source>
+                <target>ล้มเหลว: %failures% จาก %attempts% ครั้ง (ครั้งล่าสุด: %age%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-056">
+                <source>From 1 to %limit%. A backend of weight 3 receives three times the requests of a backend of weight 1.</source>
+                <target>ตั้งแต่ 1 ถึง %limit% แบ็กเอนด์ที่มีน้ำหนัก 3 จะได้รับคำขอมากเป็นสามเท่าของแบ็กเอนด์ที่มีน้ำหนัก 1</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-057">
+                <source>Group</source>
+                <target>กลุ่ม</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-058">
+                <source>Header lines: %count%</source>
+                <target>บรรทัดส่วนหัว: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-059">
+                <source>Headers</source>
+                <target>ส่วนหัว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-060">
+                <source>Impose this duration</source>
+                <target>บังคับใช้ระยะเวลานี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-061">
+                <source>Imposed</source>
+                <target>บังคับใช้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-062">
+                <source>Last answer: %age%</source>
+                <target>การตอบกลับล่าสุด: %age%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-063">
+                <source>Load Balancing</source>
+                <target>การกระจายโหลด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-064">
+                <source>Meaning</source>
+                <target>ความหมาย</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-065">
+                <source>Method</source>
+                <target>วิธี</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-066">
+                <source>Name given to the backend</source>
+                <target>ชื่อที่ส่งให้แบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-067">
+                <source>Name given to the backend:</source>
+                <target>ชื่อที่ส่งให้แบ็กเอนด์:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-068">
+                <source>Name of line %number%</source>
+                <target>ชื่อของบรรทัดที่ %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-069">
+                <source>name resolved at each request</source>
+                <target>ชื่อที่ถูกแปลงเป็นที่อยู่ IP ทุกครั้งที่มีคำขอ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-070">
+                <source>Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in WebSocket, SSE or gRPC preset serves.</source>
+                <target>ไม่เก็บเด็ดขาด: คำขอที่ไม่ใช่ GET และ HEAD คำขอที่มีส่วนหัว Authorization หรือคุกกี้เซสชัน การตอบกลับที่ตั้งคุกกี้ และสิ่งที่กฎการกำหนดเส้นทางที่ใช้พรีเซ็ต WebSocket, SSE หรือ gRPC ให้บริการ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-071">
+                <source>nginx found no available backend in this group for %count% recent requests (last one: %age%): every backend was set aside or at its connection limit. The visitors received an error 502.</source>
+                <target>nginx ไม่พบแบ็กเอนด์ที่พร้อมใช้งานในกลุ่มนี้สำหรับคำขอล่าสุด %count% รายการ (ครั้งล่าสุด: %age%): แบ็กเอนด์ทุกตัวถูกพักการใช้งานหรือถึงขีดจำกัดการเชื่อมต่อแล้ว ผู้เยี่ยมชมได้รับข้อผิดพลาด 502</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-072">
+                <source>nginx sets a backend aside for %seconds% seconds after %failures% failed requests within %seconds% seconds, then tries it again. A failed request goes once to another backend of the group; a request that changes data (POST) is not replayed once it has been sent to a backend.</source>
+                <target>nginx จะพักการใช้งานแบ็กเอนด์เป็นเวลา %seconds% วินาทีหลังจากมีคำขอล้มเหลว %failures% รายการภายใน %seconds% วินาที แล้วจึงลองใช้อีกครั้ง คำขอที่ล้มเหลวจะถูกส่งไปยังแบ็กเอนด์อื่นในกลุ่มหนึ่งครั้ง ส่วนคำขอที่เปลี่ยนแปลงข้อมูล (POST) จะไม่ถูกส่งซ้ำเมื่อส่งไปยังแบ็กเอนด์แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-073">
+                <source>No cache rule yet: nothing is kept. Add a rule below.</source>
+                <target>ยังไม่มีกฎแคช: ไม่มีการเก็บอะไรเลย เพิ่มกฎด้านล่าง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-074">
+                <source>No cache rule.</source>
+                <target>ไม่มีกฎแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-075">
+                <source>No effect</source>
+                <target>ไม่มีผล</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-076">
+                <source>No excluded path.</source>
+                <target>ไม่มีเส้นทางที่ยกเว้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-077">
+                <source>No longer a domain of this site</source>
+                <target>ไม่ใช่โดเมนของเว็บไซต์นี้อีกต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-078">
+                <source>No request handled by the cache in these lines.</source>
+                <target>ไม่มีคำขอที่แคชจัดการในบรรทัดเหล่านี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-079">
+                <source>Nothing is kept under an excluded path, even inside a cache rule: an administration area, a cart, an account page.</source>
+                <target>ไม่มีการเก็บอะไรภายใต้เส้นทางที่ยกเว้น แม้จะอยู่ในกฎแคชก็ตาม: ส่วนผู้ดูแลระบบ ตะกร้าสินค้า หน้าบัญชี</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-080">
+                <source>Observed state</source>
+                <target>สถานะที่สังเกตได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-081">
+                <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
+                <target>หนึ่งชื่อต่อบรรทัด สูงสุด %limit% ชื่อ คำขอที่มีคุกกี้ซึ่งชื่อขึ้นต้นด้วยชื่อใดชื่อหนึ่งเหล่านี้จะไม่ใช้แคช: ผู้เยี่ยมชมเข้าสู่ระบบอยู่ และหน้านั้นเป็นของผู้เยี่ยมชมเอง คุกกี้อื่น (การวัดจำนวนผู้เข้าชม) ไม่ขัดขวางการใช้แคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-082">
+                <source>Only administrators and site managers can change an advanced proxy.</source>
+                <target>เฉพาะผู้ดูแลระบบและผู้จัดการเว็บไซต์เท่านั้นที่เปลี่ยน advanced proxy ได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-083">
+                <source>Only when the path of the rule is replaced.</source>
+                <target>เฉพาะเมื่อเส้นทางของกฎถูกแทนที่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-084">
+                <source>Path sent to the backend</source>
+                <target>เส้นทางที่ส่งไปยังแบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-085">
+                <source>Path to exclude</source>
+                <target>เส้นทางที่จะยกเว้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-086">
+                <source>Preset</source>
+                <target>พรีเซ็ต</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-087">
+                <source>Protocol spoken to the backends. A gRPC rule uses gRPC over it, encrypted with HTTPS.</source>
+                <target>โปรโตคอลที่ใช้สื่อสารกับแบ็กเอนด์ กฎ gRPC จะใช้ gRPC บนโปรโตคอลนี้ โดยเข้ารหัสด้วย HTTPS</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-088">
+                <source>Read in the last %lines% lines of the access log of the site: %handled% requests handled by the cache out of %read%.</source>
+                <target>อ่านจาก %lines% บรรทัดล่าสุดของบันทึกการเข้าถึงของเว็บไซต์: แคชจัดการ %handled% คำขอ จากทั้งหมด %read% คำขอ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-089">
+                <source>Remove the backend %backend% from the group %group%?</source>
+                <target>ลบแบ็กเอนด์ %backend% ออกจากกลุ่ม %group% หรือไม่?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-090">
+                <source>Remove the cache rule %path%?</source>
+                <target>ลบกฎแคช %path% หรือไม่?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-091">
+                <source>Remove the group %group%?</source>
+                <target>ลบกลุ่ม %group% หรือไม่?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-092">
+                <source>Remove the rule %rule%? Its requests follow the other rules once nginx is reloaded.</source>
+                <target>ลบกฎ %rule% หรือไม่? คำขอของกฎนี้จะเป็นไปตามกฎอื่นเมื่อ nginx โหลดใหม่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-093">
+                <source>Remove this address</source>
+                <target>ลบที่อยู่นี้ออก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-094">
+                <source>Removing</source>
+                <target>กำลังลบออก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-095">
+                <source>Replacement path</source>
+                <target>เส้นทางที่ใช้แทน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-096">
+                <source>Requests</source>
+                <target>คำขอ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-097">
+                <source>response timeout: %seconds% s</source>
+                <target>เวลารอการตอบกลับสูงสุด: %seconds% วินาที</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-098">
+                <source>Routing</source>
+                <target>การกำหนดเส้นทาง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-099">
+                <source>Routing rules</source>
+                <target>กฎการกำหนดเส้นทาง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-100">
+                <source>Routing rules never cached, whatever the cache rules:</source>
+                <target>กฎการกำหนดเส้นทางที่ไม่ถูกแคชเด็ดขาด ไม่ว่ากฎแคชจะเป็นอย่างไร:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-101">
+                <source>Serve an expired response when the backend fails</source>
+                <target>ส่งการตอบกลับที่หมดอายุเมื่อแบ็กเอนด์ขัดข้อง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-102">
+                <source>Session cookies</source>
+                <target>คุกกี้เซสชัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-103">
+                <source>Share</source>
+                <target>สัดส่วน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-104">
+                <source>Shown in the rules. Letters, digits, spaces, dots, dashes and underscores.</source>
+                <target>แสดงในกฎ ใช้ตัวอักษร ตัวเลข ช่องว่าง จุด ยัติภังค์ และขีดล่างได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-105">
+                <source>Simultaneous connections allowed to this backend, to protect a fragile server. Empty: no limit. When every backend of the group is at its limit, the visitor receives an error 502.</source>
+                <target>จำนวนการเชื่อมต่อพร้อมกันที่อนุญาตไปยังแบ็กเอนด์นี้ เพื่อปกป้องเซิร์ฟเวอร์ที่เปราะบาง เว้นว่าง: ไม่จำกัด เมื่อแบ็กเอนด์ทุกตัวในกลุ่มถึงขีดจำกัด ผู้เยี่ยมชมจะได้รับข้อผิดพลาด 502</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-106">
+                <source>Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>ขึ้นต้นด้วย / ใช้ตัวอักษร ตัวเลข จุด ยัติภังค์ ขีดล่าง ทิลเดอ และเครื่องหมายทับได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-107">
+                <source>State</source>
+                <target>สถานะ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-108">
+                <source>Stop excluding %path% from the cache?</source>
+                <target>หยุดยกเว้น %path% จากแคชหรือไม่?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-109">
+                <source>The access log of the site could not be read: the state of the backends is not known.</source>
+                <target>ไม่สามารถอ่านบันทึกการเข้าถึงของเว็บไซต์ได้: ไม่ทราบสถานะของแบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-110">
+                <source>The access log of the site could not be read: the state of the cache is not known.</source>
+                <target>ไม่สามารถอ่านบันทึกการเข้าถึงของเว็บไซต์ได้: ไม่ทราบสถานะของแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-111">
+                <source>The cache is disabled: every request goes to the backends.</source>
+                <target>แคชถูกปิดใช้งาน: ทุกคำขอจะไปยังแบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-112">
+                <source>The cache is enabled. Disabling it empties it.</source>
+                <target>แคชเปิดใช้งานอยู่ การปิดใช้งานจะล้างแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-113">
+                <source>The cache keeps responses of the backends and serves them again without reaching a backend. It is disabled by default. Enabled, it keeps only what a cache rule names.</source>
+                <target>แคชเก็บการตอบกลับของแบ็กเอนด์และส่งกลับอีกครั้งโดยไม่ต้องไปถึงแบ็กเอนด์ แคชถูกปิดใช้งานโดยค่าเริ่มต้น เมื่อเปิดใช้งาน แคชจะเก็บเฉพาะสิ่งที่กฎแคชระบุ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-114">
+                <source>The Cache-Control and Expires headers of the backend are ignored: a response that the backend marks as private or not to be kept is kept anyway. For a backend whose headers cannot be changed, on addresses that are the same for every visitor. A response that sets a cookie is still never kept.</source>
+                <target>ส่วนหัว Cache-Control และ Expires ของแบ็กเอนด์จะถูกละเว้น: การตอบกลับที่แบ็กเอนด์ระบุว่าเป็นส่วนตัวหรือห้ามเก็บก็จะถูกเก็บอยู่ดี ใช้สำหรับแบ็กเอนด์ที่เปลี่ยนส่วนหัวไม่ได้ กับที่อยู่ที่เหมือนกันสำหรับผู้เยี่ยมชมทุกคน การตอบกลับที่ตั้งคุกกี้ยังคงไม่ถูกเก็บเด็ดขาด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-115">
+                <source>The default rule answers when no other rule matches: its domain and its path do not change.</source>
+                <target>กฎเริ่มต้นจะตอบเมื่อไม่มีกฎอื่นตรงกัน: โดเมนและเส้นทางของกฎนี้ไม่เปลี่ยนแปลง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-116">
+                <source>The domains are those of the site: they are added in the Domains card of the Settings tab.</source>
+                <target>โดเมนคือโดเมนของเว็บไซต์: เพิ่มได้ในการ์ดโดเมนของแท็บการตั้งค่า</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-117">
+                <source>The groups and their backends are set in the Load Balancing tab.</source>
+                <target>กลุ่มและแบ็กเอนด์ของกลุ่มตั้งค่าได้ในแท็บการกระจายโหลด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-118">
+                <source>The path of the rule is removed</source>
+                <target>เส้นทางของกฎถูกลบออก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-119">
+                <source>The path of the rule is replaced by</source>
+                <target>เส้นทางของกฎถูกแทนที่ด้วย</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-120">
+                <source>The path of the visitor, unchanged</source>
+                <target>เส้นทางของผู้เยี่ยมชม ไม่เปลี่ยนแปลง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-121">
+                <source>The state of a backend is observed by W3Panel on the real requests of the access log (last %lines% lines, last %minutes% minutes): no request is sent to the backends, and nginx is the one that sets a backend aside. A backend without recent request shows No traffic.</source>
+                <target>W3Panel สังเกตสถานะของแบ็กเอนด์จากคำขอจริงในบันทึกการเข้าถึง (%lines% บรรทัดล่าสุด, %minutes% นาทีล่าสุด): ไม่มีการส่งคำขอใดไปยังแบ็กเอนด์ และ nginx เป็นผู้พักการใช้งานแบ็กเอนด์ แบ็กเอนด์ที่ไม่มีคำขอล่าสุดจะแสดง “ไม่มีการรับส่งข้อมูล”</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-122">
+                <source>Up to %limit% lines; an empty line is ignored. The headers set by W3Panel (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) cannot be changed here. A value takes printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>สูงสุด %limit% บรรทัด บรรทัดว่างจะถูกข้าม ส่วนหัวที่ W3Panel ตั้งค่า (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) ไม่สามารถเปลี่ยนที่นี่ได้ ค่าใช้อักขระที่พิมพ์ได้ โดยไม่มีเครื่องหมายอัญประกาศ แบ็กสแลช เครื่องหมายดอลลาร์ อัฒภาค หรือวงเล็บปีกกา</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-123">
+                <source>Used when the backend says nothing. When the backend sends Cache-Control or Expires, its headers are followed.</source>
+                <target>ใช้เมื่อแบ็กเอนด์ไม่ได้ระบุอะไร เมื่อแบ็กเอนด์ส่ง Cache-Control หรือ Expires จะใช้ตามส่วนหัวของแบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-124">
+                <source>Value of line %number%</source>
+                <target>ค่าของบรรทัดที่ %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-125">
+                <source>Weight</source>
+                <target>น้ำหนัก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-126">
+                <source>When the backend does not answer, or answers an error 500, 502, 503 or 504, the visitor receives the last response kept, even expired, instead of the error.</source>
+                <target>เมื่อแบ็กเอนด์ไม่ตอบกลับ หรือตอบกลับด้วยข้อผิดพลาด 500, 502, 503 หรือ 504 ผู้เยี่ยมชมจะได้รับการตอบกลับล่าสุดที่เก็บไว้ แม้จะหมดอายุแล้ว แทนข้อผิดพลาด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-127">
+                <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
+                <target>เมื่อใช้กฎ /api: การคงไว้จะส่ง /api/users การลบออกจะส่ง /users และการแทนที่ด้วย /v2 จะส่ง /v2/users</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-128">
+                <source>Advanced Proxy</source>
+                <target>Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-129">
+                <source>Create an Advanced Proxy</source>
+                <target>สร้าง Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-130">
+                <source>First Backend Url</source>
+                <target>URL ของแบ็กเอนด์ตัวแรก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-131">
+                <source>New Advanced Proxy</source>
+                <target>Advanced Proxy ใหม่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-132">
+                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
+                <target>เปลี่ยน reverse proxy ให้เป็น advanced proxy: การกำหนดเส้นทางตามโดเมนและตามเส้นทาง การกระจายโหลดระหว่างแบ็กเอนด์หลายตัว และแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-133">
+                <source>%count% d ago</source>
+                <target>%count% วันที่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-134">
+                <source>%count% h ago</source>
+                <target>%count% ชม.ที่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-135">
+                <source>%count% min ago</source>
+                <target>%count% นาทีที่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-136">
+                <source>%count% s ago</source>
+                <target>%count% วินาทีที่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-137">
+                <source>1 day</source>
+                <target>1 วัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-138">
+                <source>1 hour</source>
+                <target>1 ชั่วโมง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-139">
+                <source>1 minute</source>
+                <target>1 นาที</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-140">
+                <source>5 minutes</source>
+                <target>5 นาที</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-141">
+                <source>7 days</source>
+                <target>7 วัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-142">
+                <source>A cache has at most 10 excluded paths.</source>
+                <target>แคชหนึ่งมีเส้นทางที่ยกเว้นได้สูงสุด 10 เส้นทาง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-143">
+                <source>A cache has at most 10 rules.</source>
+                <target>แคชหนึ่งมีกฎได้สูงสุด 10 ข้อ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-144">
+                <source>A cache has at most 20 session cookies.</source>
+                <target>แคชหนึ่งมีคุกกี้เซสชันได้สูงสุด 20 รายการ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-145">
+                <source>A cache rule is under this path: remove the rule first.</source>
+                <target>มีกฎแคชอยู่ภายใต้เส้นทางนี้: ให้ลบกฎออกก่อน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-146">
+                <source>A cookie name takes 1 to 64 letters, digits, dots, dashes and underscores.</source>
+                <target>ชื่อคุกกี้ประกอบด้วยตัวอักษร ตัวเลข จุด ยัติภังค์ และขีดล่าง จำนวน 1 ถึง 64 ตัว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-147">
+                <source>A group has at least one active backend.</source>
+                <target>กลุ่มต้องมีแบ็กเอนด์ที่ใช้งานอยู่อย่างน้อยหนึ่งตัว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-148">
+                <source>A group has at most 20 backends.</source>
+                <target>กลุ่มหนึ่งมีแบ็กเอนด์ได้สูงสุด 20 ตัว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-149">
+                <source>A group has between 1 and 20 backends.</source>
+                <target>กลุ่มหนึ่งมีแบ็กเอนด์ได้ 1 ถึง 20 ตัว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-150">
+                <source>A group keeps at least one backend: remove the group instead.</source>
+                <target>กลุ่มต้องเหลือแบ็กเอนด์อย่างน้อยหนึ่งตัว: ให้ลบกลุ่มแทน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-151">
+                <source>A gRPC rule keeps the path of the visitor.</source>
+                <target>กฎ gRPC จะคงเส้นทางของผู้เยี่ยมชมไว้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-152">
+                <source>A host name is allowed only in a group of a single backend without connection limit: give an IP address.</source>
+                <target>ชื่อโฮสต์ใช้ได้เฉพาะในกลุ่มที่มีแบ็กเอนด์ตัวเดียวและไม่มีขีดจำกัดการเชื่อมต่อ: ให้ระบุที่อยู่ IP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-153">
+                <source>A proxy has at most 10 groups.</source>
+                <target>proxy หนึ่งตัวมีกลุ่มได้สูงสุด 10 กลุ่ม</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-154">
+                <source>A proxy has between 1 and 10 groups.</source>
+                <target>proxy หนึ่งตัวมีกลุ่มได้ 1 ถึง 10 กลุ่ม</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-155">
+                <source>A proxy has between 1 and 20 rules.</source>
+                <target>proxy หนึ่งตัวมีกฎได้ 1 ถึง 20 ข้อ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-156">
+                <source>A rule has at most 10 header lines.</source>
+                <target>กฎหนึ่งข้อมีบรรทัดส่วนหัวได้สูงสุด 10 บรรทัด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-157">
+                <source>A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.</source>
+                <target>ผู้เยี่ยมชมจะไปยังแบ็กเอนด์ตัวเดิมเสมอตราบเท่าที่แบ็กเอนด์นั้นตอบกลับ: สำหรับแอปพลิเคชันที่เก็บเซสชันไว้ในหน่วยความจำ วิธีนี้ไม่มีแบ็กเอนด์สำรอง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-158">
+                <source>Add to the response</source>
+                <target>เพิ่มในการตอบกลับ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-159">
+                <source>An expired response was served because the backend was failing.</source>
+                <target>มีการส่งการตอบกลับที่หมดอายุเพราะแบ็กเอนด์ขัดข้อง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-160">
+                <source>Backup</source>
+                <target>สำรอง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-161">
+                <source>Each backend in turn, according to its weight.</source>
+                <target>แบ็กเอนด์แต่ละตัวตามลำดับ ตามน้ำหนักของตน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-162">
+                <source>Event stream: each event is sent as soon as it arrives, up to one hour without traffic.</source>
+                <target>สตรีมเหตุการณ์: แต่ละเหตุการณ์จะถูกส่งทันทีที่มาถึง ไม่มีการรับส่งข้อมูลได้นานสูงสุดหนึ่งชั่วโมง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-163">
+                <source>Failing</source>
+                <target>ขัดข้อง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-164">
+                <source>Give a path starting with /, or a full address of the site (https://…).</source>
+                <target>ระบุเส้นทางที่ขึ้นต้นด้วย / หรือที่อยู่แบบเต็มของเว็บไซต์ (https://…)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-165">
+                <source>gRPC</source>
+                <target>gRPC</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-166">
+                <source>gRPC calls and streams, over HTTP/2. The path is never rewritten.</source>
+                <target>การเรียกและสตรีม gRPC ผ่าน HTTP/2 เส้นทางจะไม่ถูกเขียนใหม่เด็ดขาด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-167">
+                <source>HTTP</source>
+                <target>HTTP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-168">
+                <source>IP hash</source>
+                <target>แฮช IP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-169">
+                <source>IP hash has no backup backend: choose another method, or another role for this backend.</source>
+                <target>แฮช IP ไม่มีแบ็กเอนด์สำรอง: เลือกวิธีอื่น หรือบทบาทอื่นสำหรับแบ็กเอนด์นี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-170">
+                <source>Keep the path</source>
+                <target>คงเส้นทางไว้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-171">
+                <source>Least connections</source>
+                <target>การเชื่อมต่อน้อยที่สุด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-172">
+                <source>Long connections: up to one hour without traffic.</source>
+                <target>การเชื่อมต่อแบบยาว: ไม่มีการรับส่งข้อมูลได้นานสูงสุดหนึ่งชั่วโมง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-173">
+                <source>No traffic</source>
+                <target>ไม่มีการรับส่งข้อมูล</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-174">
+                <source>Not in the cache yet: asked to a backend, then kept if the response allows it.</source>
+                <target>ยังไม่อยู่ในแคช: ร้องขอจากแบ็กเอนด์ แล้วเก็บไว้หากการตอบกลับอนุญาต</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-175">
+                <source>Not observed</source>
+                <target>ไม่ได้สังเกต</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-176">
+                <source>Online</source>
+                <target>ออนไลน์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-177">
+                <source>Only a rule that replaces the path has a replacement.</source>
+                <target>เฉพาะกฎที่แทนที่เส้นทางเท่านั้นที่มีเส้นทางที่ใช้แทน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-178">
+                <source>Other states written by nginx.</source>
+                <target>สถานะอื่นที่ nginx เขียนไว้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-179">
+                <source>Pages and API calls: the backend has 60 seconds to answer.</source>
+                <target>หน้าเว็บและการเรียก API: แบ็กเอนด์มีเวลา 60 วินาทีในการตอบกลับ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-180">
+                <source>Remove from the response</source>
+                <target>ลบออกจากการตอบกลับ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-181">
+                <source>Remove the path of the rule</source>
+                <target>ลบเส้นทางของกฎออก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-182">
+                <source>Replace the path of the rule</source>
+                <target>แทนที่เส้นทางของกฎ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-183">
+                <source>Round robin</source>
+                <target>วนรอบ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-184">
+                <source>Send to the backend</source>
+                <target>ส่งไปยังแบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-185">
+                <source>Served from the cache, without reaching a backend.</source>
+                <target>ให้บริการจากแคช โดยไม่ต้องไปถึงแบ็กเอนด์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-186">
+                <source>SSE</source>
+                <target>SSE</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-187">
+                <source>The address of the backend is an IP address or a host name.</source>
+                <target>ที่อยู่ของแบ็กเอนด์ต้องเป็นที่อยู่ IP หรือชื่อโฮสต์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-188">
+                <source>The address of the backend is not valid.</source>
+                <target>ที่อยู่ของแบ็กเอนด์ไม่ถูกต้อง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-189">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
+                <target>ที่อยู่ของ reverse proxy นี้มีอาร์กิวเมนต์ ข้อมูลรับรอง หรืออักขระที่ไม่ปกติ: ไม่สามารถเปลี่ยนเป็น advanced proxy ได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-190">
+                <source>The address was removed from the cache.</source>
+                <target>ลบที่อยู่ออกจากแคชแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-191">
+                <source>The backend was removed.</source>
+                <target>ลบแบ็กเอนด์ออกแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-192">
+                <source>The backend was saved.</source>
+                <target>บันทึกแบ็กเอนด์แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-193">
+                <source>The backend with the fewest requests in progress: for requests of unequal length.</source>
+                <target>แบ็กเอนด์ที่มีคำขอที่กำลังดำเนินการน้อยที่สุด: สำหรับคำขอที่ใช้เวลาไม่เท่ากัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-194">
+                <source>The cache could not be emptied.</source>
+                <target>ไม่สามารถล้างแคชได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-195">
+                <source>The cache is disabled: there is nothing to remove.</source>
+                <target>แคชถูกปิดใช้งาน: ไม่มีอะไรให้ลบ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-196">
+                <source>The cache of the site was emptied.</source>
+                <target>ล้างแคชของเว็บไซต์แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-197">
+                <source>The cache rule was removed.</source>
+                <target>ลบกฎแคชออกแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-198">
+                <source>The cache rule was saved.</source>
+                <target>บันทึกกฎแคชแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-199">
+                <source>The cache settings were saved.</source>
+                <target>บันทึกการตั้งค่าแคชแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-200">
+                <source>The cache size is a number of MiB between 16 and 102400, or empty for the default size.</source>
+                <target>ขนาดแคชต้องเป็นจำนวน MiB ระหว่าง 16 ถึง 102400 หรือเว้นว่างเพื่อใช้ขนาดเริ่มต้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-201">
+                <source>The cache size is between 16 and 102400 MiB.</source>
+                <target>ขนาดแคชต้องอยู่ระหว่าง 16 ถึง 102400 MiB</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-202">
+                <source>The cache was disabled and emptied.</source>
+                <target>ปิดใช้งานและล้างแคชแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-203">
+                <source>The cache was enabled.</source>
+                <target>เปิดใช้งานแคชแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-204">
+                <source>The cache was not used: session cookie, Authorization header or WebSocket request.</source>
+                <target>ไม่ได้ใช้แคช: คุกกี้เซสชัน ส่วนหัว Authorization หรือคำขอ WebSocket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-205">
+                <source>The change could not be applied.</source>
+                <target>ไม่สามารถนำการเปลี่ยนแปลงไปใช้ได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-206">
+                <source>The configuration is not valid JSON of the expected form.</source>
+                <target>การกำหนดค่าไม่ใช่ JSON ที่ถูกต้องตามรูปแบบที่คาดไว้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-207">
+                <source>The configuration is too large.</source>
+                <target>การกำหนดค่ามีขนาดใหญ่เกินไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-208">
+                <source>The connection limit is between 1 and 100000, or empty for no limit.</source>
+                <target>ขีดจำกัดการเชื่อมต่อต้องอยู่ระหว่าง 1 ถึง 100000 หรือเว้นว่างหากไม่จำกัด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-209">
+                <source>The default rule cannot be removed.</source>
+                <target>ไม่สามารถลบกฎเริ่มต้นได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-210">
+                <source>The default rule, on the path / for all the domains, cannot be removed.</source>
+                <target>ไม่สามารถลบกฎเริ่มต้นบนเส้นทาง / สำหรับทุกโดเมนได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-211">
+                <source>The domain of the rule is not valid.</source>
+                <target>โดเมนของกฎไม่ถูกต้อง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-212">
+                <source>The group identifier is not valid.</source>
+                <target>รหัสของกลุ่มไม่ถูกต้อง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-213">
+                <source>The group name takes 1 to 40 letters, digits, spaces, dots, dashes and underscores, and starts with a letter or a digit.</source>
+                <target>ชื่อกลุ่มประกอบด้วยตัวอักษร ตัวเลข ช่องว่าง จุด ยัติภังค์ และขีดล่าง จำนวน 1 ถึง 40 ตัว และขึ้นต้นด้วยตัวอักษรหรือตัวเลข</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-214">
+                <source>The group was removed.</source>
+                <target>ลบกลุ่มออกแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-215">
+                <source>The group was saved.</source>
+                <target>บันทึกกลุ่มแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-216">
+                <source>The kept response was too old: asked again to a backend.</source>
+                <target>การตอบกลับที่เก็บไว้เก่าเกินไป: จึงร้องขอจากแบ็กเอนด์อีกครั้ง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-217">
+                <source>The name given to the backend is a host name.</source>
+                <target>ชื่อที่ส่งให้แบ็กเอนด์ต้องเป็นชื่อโฮสต์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-218">
+                <source>The name of a header takes 1 to 64 letters, digits and dashes.</source>
+                <target>ชื่อส่วนหัวประกอบด้วยตัวอักษร ตัวเลข และยัติภังค์ จำนวน 1 ถึง 64 ตัว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-219">
+                <source>The path / cannot be excluded: disable the cache, or remove its rules.</source>
+                <target>ไม่สามารถยกเว้นเส้นทาง / ได้: ให้ปิดใช้งานแคช หรือลบกฎของแคชออก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-220">
+                <source>The path / has no prefix to remove.</source>
+                <target>เส้นทาง / ไม่มีคำนำหน้าให้ลบ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-221">
+                <source>The path does not end with /.</source>
+                <target>เส้นทางต้องไม่ลงท้ายด้วย /</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-222">
+                <source>The path is no longer excluded from the cache.</source>
+                <target>เส้นทางไม่ถูกยกเว้นจากแคชอีกต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-223">
+                <source>The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>เส้นทางขึ้นต้นด้วย / และใช้ตัวอักษร ตัวเลข จุด ยัติภังค์ ขีดล่าง ทิลเดอ และเครื่องหมายทับได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-224">
+                <source>The path was excluded from the cache.</source>
+                <target>ยกเว้นเส้นทางจากแคชแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-225">
+                <source>The port is between 1 and 65535.</source>
+                <target>พอร์ตต้องอยู่ระหว่าง 1 ถึง 65535</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-226">
+                <source>The protocol is http or https.</source>
+                <target>โปรโตคอลต้องเป็น http หรือ https</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-227">
+                <source>The replacement path does not end with /. To send only the rest of the path, remove the prefix instead.</source>
+                <target>เส้นทางที่ใช้แทนต้องไม่ลงท้ายด้วย / หากต้องการส่งเฉพาะส่วนที่เหลือของเส้นทาง ให้ลบคำนำหน้าออกแทน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-228">
+                <source>The rule names a group that does not exist.</source>
+                <target>กฎระบุกลุ่มที่ไม่มีอยู่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-229">
+                <source>The rule was removed.</source>
+                <target>ลบกฎออกแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-230">
+                <source>The rule was saved.</source>
+                <target>บันทึกกฎแล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-231">
+                <source>The value of a header takes 1 to 256 printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>ค่าของส่วนหัวประกอบด้วยอักขระที่พิมพ์ได้ 1 ถึง 256 ตัว โดยไม่มีเครื่องหมายอัญประกาศ แบ็กสแลช เครื่องหมายดอลลาร์ อัฒภาค หรือวงเล็บปีกกา</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-232">
+                <source>The weight of a backend is between 1 and 100.</source>
+                <target>น้ำหนักของแบ็กเอนด์ต้องอยู่ระหว่าง 1 ถึง 100</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-233">
+                <source>This address is not an address of the site.</source>
+                <target>ที่อยู่นี้ไม่ใช่ที่อยู่ของเว็บไซต์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-234">
+                <source>This backend no longer exists.</source>
+                <target>ไม่มีแบ็กเอนด์นี้อีกต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-235">
+                <source>This balancing method is not available.</source>
+                <target>วิธีกระจายโหลดนี้ไม่พร้อมใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-236">
+                <source>This cache duration is not available.</source>
+                <target>ระยะเวลาแคชนี้ไม่พร้อมใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-237">
+                <source>This cache rule no longer exists.</source>
+                <target>ไม่มีกฎแคชนี้อีกต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-238">
+                <source>This configuration format is not supported.</source>
+                <target>ไม่รองรับรูปแบบการกำหนดค่านี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-239">
+                <source>This domain is not served by the site. Choose one of its domains, or remove the rule.</source>
+                <target>เว็บไซต์ไม่ได้ให้บริการโดเมนนี้ เลือกโดเมนหนึ่งของเว็บไซต์ หรือลบกฎออก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-240">
+                <source>This group is used by a routing rule: change or remove the rule first.</source>
+                <target>กลุ่มนี้ถูกใช้โดยกฎการกำหนดเส้นทาง: ให้เปลี่ยนหรือลบกฎออกก่อน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-241">
+                <source>This group no longer exists.</source>
+                <target>ไม่มีกลุ่มนี้อีกต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-242">
+                <source>This header action is not available.</source>
+                <target>การกระทำกับส่วนหัวนี้ไม่พร้อมใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-243">
+                <source>This header is managed by W3Panel.</source>
+                <target>ส่วนหัวนี้จัดการโดย W3Panel</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-244">
+                <source>This path is already excluded.</source>
+                <target>เส้นทางนี้ถูกยกเว้นอยู่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-245">
+                <source>This path is not excluded.</source>
+                <target>เส้นทางนี้ไม่ได้ถูกยกเว้น</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-246">
+                <source>This path is under an excluded path: nothing would be kept. Remove the exclusion first.</source>
+                <target>เส้นทางนี้อยู่ภายใต้เส้นทางที่ยกเว้น: จะไม่มีการเก็บอะไรเลย ให้ลบการยกเว้นออกก่อน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-247">
+                <source>This preset is not available.</source>
+                <target>พรีเซ็ตนี้ไม่พร้อมใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-248">
+                <source>This role is not available.</source>
+                <target>บทบาทนี้ไม่พร้อมใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-249">
+                <source>This rule no longer exists.</source>
+                <target>ไม่มีกฎนี้อีกต่อไป</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-250">
+                <source>This site has no advanced proxy configuration.</source>
+                <target>เว็บไซต์นี้ไม่มีการกำหนดค่า advanced proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-251">
+                <source>This way of rewriting the path is not available.</source>
+                <target>วิธีเขียนเส้นทางใหม่แบบนี้ไม่พร้อมใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-252">
+                <source>Two backends of the group have the same address.</source>
+                <target>แบ็กเอนด์สองตัวในกลุ่มมีที่อยู่เดียวกัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-253">
+                <source>Two cache rules have the same path.</source>
+                <target>กฎแคชสองข้อมีเส้นทางเดียวกัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-254">
+                <source>Two groups have the same identifier.</source>
+                <target>กลุ่มสองกลุ่มมีรหัสเดียวกัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-255">
+                <source>Two header lines do the same thing to the same header.</source>
+                <target>บรรทัดส่วนหัวสองบรรทัดทำสิ่งเดียวกันกับส่วนหัวเดียวกัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-256">
+                <source>Two rules have the same domain and the same path.</source>
+                <target>กฎสองข้อมีโดเมนและเส้นทางเดียวกัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-257">
+                <source>Two session cookies have the same name.</source>
+                <target>คุกกี้เซสชันสองรายการมีชื่อเดียวกัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-258">
+                <source>WebSocket</source>
+                <target>WebSocket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-259">
+                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
+                <target>การเลือก reverse proxy จะทำให้กลายเป็น advanced proxy: ยังตอบกลับเหมือนเดิม และ vhost จะถูกเขียนโดยโมดูล การยกเลิกการเลือกจะทำให้กลับเป็น reverse proxy ธรรมดาที่ชี้ไปยังแบ็กเอนด์ตัวแรก ส่วนการกำหนดค่าขั้นสูงจะถูกเก็บไว้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-260">
+                <source>nginx refused the configuration. Nothing was changed.</source>
+                <target>nginx ปฏิเสธการกำหนดค่า ไม่มีการเปลี่ยนแปลงใดๆ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-261">
+                <source>No DNS server is known on this server: a backend given by a name could not be reached. Give its IP address instead.</source>
+                <target>เซิร์ฟเวอร์นี้ไม่รู้จักเซิร์ฟเวอร์ DNS ใดเลย: แบ็กเอนด์ที่ระบุด้วยชื่อจะเชื่อมต่อไม่ได้ ให้ระบุที่อยู่ IP แทน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-262">
+                <source>Not available for this type</source>
+                <target>ใช้ไม่ได้กับประเภทนี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-263">
+                <source>Sites: %count% of %total%</source>
+                <target>เว็บไซต์: %count% จาก %total%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-264">
+                <source>The address to remove from the cache is not valid.</source>
+                <target>ที่อยู่ที่จะลบออกจากแคชไม่ถูกต้อง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-265">
+                <source>The cache of this site is disabled.</source>
+                <target>แคชของเว็บไซต์นี้ถูกปิดใช้งาน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-266">
+                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
+                <target>ไม่สามารถปิดใช้งานโมดูลได้ขณะที่โมดูลยังสร้าง vhost ของเว็บไซต์อยู่: ให้ยกเลิกการเลือกเว็บไซต์ของโมดูลก่อน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-267">
+                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
+                <target>เว็บไซต์ถูกสร้างเป็น reverse proxy ธรรมดา: โมดูลไม่สามารถรับไปดูแลได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-268">
+                <source>The vhost of this site is already generated by a module.</source>
+                <target>vhost ของเว็บไซต์นี้ถูกสร้างโดยโมดูลอยู่แล้ว</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-269">
+                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
+                <target>vhost ของเว็บไซต์นี้ถูกสร้างโดยโมดูล และไม่สามารถแก้ไขด้วยตนเองได้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-270">
+                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
+                <target>vhost ของเว็บไซต์นี้ถูกสร้างโดยโมดูล: แบ็กเอนด์ตั้งค่าได้ในแท็บของโมดูล</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-271">
+                <source>The vhost of this site is not generated by this module.</source>
+                <target>vhost ของเว็บไซต์นี้ไม่ได้ถูกสร้างโดยโมดูลนี้</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-272">
+                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
+                <target>vhost ของเว็บไซต์นี้ไม่ใช่ vhost เริ่มต้นของ reverse proxy: ถูกแก้ไขด้วยตนเอง หรือมาจากเวอร์ชันเก่ากว่า advanced proxy จะแทนที่ vhost นี้ ให้ใส่แม่แบบ ReverseProxy กลับในแท็บ Vhost ของเว็บไซต์ก่อน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-273">
+                <source>This site is not a reverse proxy.</source>
+                <target>เว็บไซต์นี้ไม่ใช่ reverse proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-274">
+                <source>Vhost template is too large.</source>
+                <target>แม่แบบ Vhost มีขนาดใหญ่เกินไป</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

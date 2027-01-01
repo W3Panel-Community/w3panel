@@ -321,7 +321,7 @@ actions officielles de GitHub seulement.
 | Tâche | Quand | Contenu |
 |---|---|---|
 | `tests` | poussée sur `main`, pull request | Ubuntu 24.04, services MariaDB 11.8 et PostgreSQL 18 jetables, Go selon `go.mod`, Node.js 22, `nginx` et `libnginx-mod-http-cache-purge` installés ; `make test` avec `W3PANEL_TEST_MYSQL` et `W3PANEL_TEST_PG` ; `go build` et `go vet` avec `-tags w3panel_nogit` ; staticcheck |
-| `systems` | poussée, pull request | dans `debian:13` et `ubuntu:26.04` : `nginx`, `acl`, `openssh-server`, `sudo` ; `go test -count=1 ./internal/vhosttpl/ ./internal/webaccess/ ./internal/rootop/ ./packaging/` sous un compte ordinaire `ci` |
+| `systems` | poussée, pull request | dans `debian:13` et `ubuntu:26.04` : `nginx`, `acl`, `openssh-server`, `sudo` ; `go test -count=1 ./internal/vhosttpl/ ./internal/webaccess/ ./internal/rootop/ ./packaging/` sous un compte ordinaire `ci`, puis les vhosts de référence du module Advanced Proxy (`TestVectorsPassNginxCheck`) |
 | `waf-rules` | toujours | `packaging/waf/check-rules.sh` dans `debian:13` et `ubuntu:26.04`, en amd64 et arm64 |
 | `nightly` | chaque nuit à 3 h 17 (UTC) et à la demande, si `waf-rules` réussit | `make front`, `go test -race`, govulncheck, `packaging/build-deb.sh --arch amd64` et `--arch arm64`, `go test ./packaging/`, paquets et `w3panel-install` gardés 14 jours comme artefacts |
 

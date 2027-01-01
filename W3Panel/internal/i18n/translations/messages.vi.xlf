@@ -9410,6 +9410,1106 @@
                 <source>The module will not be enabled on new sites.</source>
                 <target>Mô-đun sẽ không được bật trên các trang web mới.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g485-001">
+                <source>A backend given by a name is not observed: the access log holds the address reached, not the name.</source>
+                <target>Một backend được chỉ định bằng tên sẽ không được quan sát: nhật ký truy cập ghi lại địa chỉ đã kết nối tới, không phải tên.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-002">
+                <source>A cache has at most %limit% excluded paths.</source>
+                <target>Một bộ nhớ đệm có tối đa %limit% đường dẫn bị loại trừ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-003">
+                <source>A cache has at most %limit% rules.</source>
+                <target>Một bộ nhớ đệm có tối đa %limit% quy tắc.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-004">
+                <source>A group gathers the backends that provide the same service. The routing rules send the requests to a group.</source>
+                <target>Một nhóm tập hợp các backend cung cấp cùng một dịch vụ. Các quy tắc định tuyến gửi yêu cầu tới một nhóm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-005">
+                <source>A group has at most %limit% backends.</source>
+                <target>Một nhóm có tối đa %limit% backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-006">
+                <source>A header removed from the response has no value.</source>
+                <target>Header bị gỡ bỏ khỏi phản hồi thì không có giá trị.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-007">
+                <source>A path (/static/app.css) is removed for every domain of the site; a full address (https://%domain%/static/app.css) for its domain only. The address is the exact one requested, arguments included. A response kept in several variants (Vary header) loses only one of them: empty the whole cache instead.</source>
+                <target>Một đường dẫn (/static/app.css) được gỡ bỏ cho mọi tên miền của trang web; một địa chỉ đầy đủ (https://%domain%/static/app.css) chỉ cho tên miền của nó. Địa chỉ phải chính xác là địa chỉ đã được yêu cầu, kể cả các tham số. Một phản hồi được lưu thành nhiều biến thể (header Vary) chỉ mất một biến thể: khi đó hãy xóa toàn bộ bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-008">
+                <source>A proxy has at most %limit% groups.</source>
+                <target>Một proxy có tối đa %limit% nhóm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-009">
+                <source>A proxy has at most %limit% rules.</source>
+                <target>Một proxy có tối đa %limit% quy tắc.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-010">
+                <source>A response handled by the cache carries the header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED or STALE. An address without this header is outside the cache.</source>
+                <target>Phản hồi do bộ nhớ đệm xử lý mang header X-Cache-Status: HIT, MISS, BYPASS, EXPIRED hoặc STALE. Địa chỉ không có header này nằm ngoài bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-011">
+                <source>A rule keeps the responses to the addresses under a path: /static applies to /static and /static/…, not to /statics; / applies to the whole site. When two rules apply, the longest path wins.</source>
+                <target>Một quy tắc lưu vào bộ nhớ đệm các phản hồi cho những địa chỉ nằm dưới một đường dẫn: /static áp dụng cho /static và /static/…, không áp dụng cho /statics; / áp dụng cho toàn bộ trang web. Khi hai quy tắc cùng áp dụng, đường dẫn dài nhất sẽ thắng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-012">
+                <source>A rule marked “No effect” keeps nothing: every address it names is served by a routing rule in WebSocket, SSE or gRPC preset. Choose the HTTP preset for these addresses in the Routing tab.</source>
+                <target>Quy tắc được đánh dấu “Không có tác dụng” không lưu gì cả: mọi địa chỉ mà nó chỉ định đều được phục vụ bởi một quy tắc định tuyến dùng thiết lập sẵn WebSocket, SSE hoặc gRPC. Hãy chọn thiết lập sẵn HTTP cho các địa chỉ này trong tab Định tuyến.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-013">
+                <source>A rule sends the requests of a domain and a path to a group of backends. A rule of the requested domain passes before the rules for all domains; among rules of the same kind, the one with the longest path wins. The path /api applies to /api and to what is under /api/, not to /apitest.</source>
+                <target>Một quy tắc gửi các yêu cầu của một tên miền và một đường dẫn tới một nhóm backend. Quy tắc của tên miền được yêu cầu được xét trước các quy tắc dành cho mọi tên miền; giữa các quy tắc cùng loại, quy tắc có đường dẫn dài nhất sẽ thắng. Đường dẫn /api áp dụng cho /api và những gì nằm dưới /api/, không áp dụng cho /apitest.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-014">
+                <source>Action of line %number%</source>
+                <target>Hành động của dòng %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-015">
+                <source>Active: receives requests. Backup: receives requests only when no active backend answers. Disabled: receives nothing, for a maintenance, and keeps its line.</source>
+                <target>Đang hoạt động: nhận yêu cầu. Dự phòng: chỉ nhận yêu cầu khi không có backend đang hoạt động nào phản hồi. Đã tắt: không nhận gì, dùng khi bảo trì, và vẫn giữ dòng của nó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-016">
+                <source>Add a backend</source>
+                <target>Thêm một backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-017">
+                <source>Add a cache rule</source>
+                <target>Thêm một quy tắc bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-018">
+                <source>Add a group</source>
+                <target>Thêm một nhóm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-019">
+                <source>Add a rule</source>
+                <target>Thêm một quy tắc</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-020">
+                <source>Add the backend</source>
+                <target>Thêm backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-021">
+                <source>Add the group</source>
+                <target>Thêm nhóm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-022">
+                <source>Add the rule</source>
+                <target>Thêm quy tắc</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-023">
+                <source>Address of the first backend</source>
+                <target>Địa chỉ của backend đầu tiên</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-024">
+                <source>Address to remove</source>
+                <target>Địa chỉ cần gỡ bỏ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-025">
+                <source>Advanced</source>
+                <target>Nâng cao</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-026">
+                <source>All domains</source>
+                <target>Tất cả tên miền</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-027">
+                <source>An IP address, or a host name. A host name is resolved at each request: the site keeps loading when the name cannot be found. The other backends are added once the group exists.</source>
+                <target>Một địa chỉ IP, hoặc một tên máy chủ. Tên máy chủ được phân giải ở mỗi yêu cầu: nginx vẫn tải được cấu hình của trang web ngay cả khi không tìm thấy tên. Các backend khác được thêm sau khi nhóm đã được tạo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-028">
+                <source>An IP address. A host name is allowed only in a group of a single backend without connection limit: it is then resolved at each request.</source>
+                <target>Một địa chỉ IP. Tên máy chủ chỉ được phép trong nhóm có một backend duy nhất và không có giới hạn kết nối: khi đó nó được phân giải ở mỗi yêu cầu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-029">
+                <source>average response time: %ms% ms</source>
+                <target>thời gian phản hồi trung bình: %ms% ms</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-030">
+                <source>Backend</source>
+                <target>Backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-031">
+                <source>Backend address</source>
+                <target>Địa chỉ backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-032">
+                <source>Cache</source>
+                <target>Bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-033">
+                <source>Cache rules</source>
+                <target>Quy tắc bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-034">
+                <source>Cache size (MiB)</source>
+                <target>Kích thước bộ nhớ đệm (MiB)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-035">
+                <source>Cache status</source>
+                <target>Trạng thái bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-036">
+                <source>Change the backend</source>
+                <target>Sửa backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-037">
+                <source>Change the cache rule</source>
+                <target>Sửa quy tắc bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-038">
+                <source>Change the group</source>
+                <target>Sửa nhóm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-039">
+                <source>Change the rule</source>
+                <target>Sửa quy tắc</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-040">
+                <source>Connection limit</source>
+                <target>Giới hạn kết nối</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-041">
+                <source>Connection limit: %count%</source>
+                <target>Giới hạn kết nối: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-042">
+                <source>Default rule</source>
+                <target>Quy tắc mặc định</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-043">
+                <source>Default size: %size% MiB.</source>
+                <target>Kích thước mặc định: %size% MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-044">
+                <source>Disable the cache</source>
+                <target>Tắt bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-045">
+                <source>Disable the cache? Everything it keeps is removed.</source>
+                <target>Tắt bộ nhớ đệm? Mọi thứ nó đang lưu sẽ bị xóa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-046">
+                <source>Disk space of the cache of this site, from %min% to %max% MiB. Empty: the default size of the server.</source>
+                <target>Dung lượng đĩa dành cho bộ nhớ đệm của trang web này, từ %min% đến %max% MiB. Để trống: kích thước mặc định của máy chủ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-047">
+                <source>Empty</source>
+                <target>Xóa</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-048">
+                <source>Empty the cache</source>
+                <target>Xóa bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-049">
+                <source>Empty the whole cache</source>
+                <target>Xóa toàn bộ bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-050">
+                <source>Empty the whole cache of the site?</source>
+                <target>Xóa toàn bộ bộ nhớ đệm của trang web?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-051">
+                <source>Empty: the backend receives the name asked by the visitor. A backend hosted elsewhere often expects its own name: it is then sent in the Host header, and as the TLS name to an HTTPS backend.</source>
+                <target>Để trống: backend nhận tên mà khách truy cập yêu cầu. Một backend được lưu trữ ở nơi khác thường cần tên riêng của nó: khi đó tên này được gửi trong header Host, và được dùng làm tên TLS khi gửi tới backend HTTPS.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-052">
+                <source>Enable the cache</source>
+                <target>Bật bộ nhớ đệm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-053">
+                <source>Exclude</source>
+                <target>Loại trừ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-054">
+                <source>Excluded paths</source>
+                <target>Đường dẫn bị loại trừ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-055">
+                <source>Failures: %failures% of %attempts% attempts (last attempt: %age%)</source>
+                <target>Thất bại: %failures% trên %attempts% lần thử (lần thử gần nhất: %age%)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-056">
+                <source>From 1 to %limit%. A backend of weight 3 receives three times the requests of a backend of weight 1.</source>
+                <target>Từ 1 đến %limit%. Một backend có trọng số 3 nhận số yêu cầu gấp ba lần một backend có trọng số 1.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-057">
+                <source>Group</source>
+                <target>Nhóm</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-058">
+                <source>Header lines: %count%</source>
+                <target>Số dòng header: %count%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-059">
+                <source>Headers</source>
+                <target>Header</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-060">
+                <source>Impose this duration</source>
+                <target>Áp đặt thời lượng này</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-061">
+                <source>Imposed</source>
+                <target>Đã áp đặt</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-062">
+                <source>Last answer: %age%</source>
+                <target>Phản hồi gần nhất: %age%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-063">
+                <source>Load Balancing</source>
+                <target>Cân bằng tải</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-064">
+                <source>Meaning</source>
+                <target>Ý nghĩa</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-065">
+                <source>Method</source>
+                <target>Phương thức</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-066">
+                <source>Name given to the backend</source>
+                <target>Tên gửi tới backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-067">
+                <source>Name given to the backend:</source>
+                <target>Tên gửi tới backend:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-068">
+                <source>Name of line %number%</source>
+                <target>Tên của dòng %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-069">
+                <source>name resolved at each request</source>
+                <target>tên được phân giải ở mỗi yêu cầu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-070">
+                <source>Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in WebSocket, SSE or gRPC preset serves.</source>
+                <target>Không bao giờ được lưu: yêu cầu không phải GET hay HEAD, yêu cầu mang header Authorization hoặc cookie phiên, phản hồi đặt cookie, và những gì được phục vụ bởi quy tắc định tuyến dùng thiết lập sẵn WebSocket, SSE hoặc gRPC.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-071">
+                <source>nginx found no available backend in this group for %count% recent requests (last one: %age%): every backend was set aside or at its connection limit. The visitors received an error 502.</source>
+                <target>nginx không tìm thấy backend khả dụng nào trong nhóm này cho %count% yêu cầu gần đây (lần gần nhất: %age%): mọi backend đều đang bị tạm ngưng hoặc đã đạt giới hạn kết nối. Khách truy cập đã nhận lỗi 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-072">
+                <source>nginx sets a backend aside for %seconds% seconds after %failures% failed requests within %seconds% seconds, then tries it again. A failed request goes once to another backend of the group; a request that changes data (POST) is not replayed once it has been sent to a backend.</source>
+                <target>nginx tạm ngưng dùng một backend trong %seconds% giây sau %failures% yêu cầu thất bại trong vòng %seconds% giây, rồi thử lại backend đó. Một yêu cầu thất bại được chuyển một lần sang backend khác trong nhóm; một yêu cầu làm thay đổi dữ liệu (POST) sẽ không được gửi lại một khi đã được gửi tới một backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-073">
+                <source>No cache rule yet: nothing is kept. Add a rule below.</source>
+                <target>Chưa có quy tắc bộ nhớ đệm nào: không có gì được lưu. Hãy thêm một quy tắc bên dưới.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-074">
+                <source>No cache rule.</source>
+                <target>Không có quy tắc bộ nhớ đệm nào.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-075">
+                <source>No effect</source>
+                <target>Không có tác dụng</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-076">
+                <source>No excluded path.</source>
+                <target>Không có đường dẫn bị loại trừ nào.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-077">
+                <source>No longer a domain of this site</source>
+                <target>Không còn là tên miền của trang web này</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-078">
+                <source>No request handled by the cache in these lines.</source>
+                <target>Không có yêu cầu nào do bộ nhớ đệm xử lý trong các dòng này.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-079">
+                <source>Nothing is kept under an excluded path, even inside a cache rule: an administration area, a cart, an account page.</source>
+                <target>Không có gì được lưu dưới một đường dẫn bị loại trừ, kể cả khi nằm trong một quy tắc bộ nhớ đệm: khu vực quản trị, giỏ hàng, trang tài khoản.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-080">
+                <source>Observed state</source>
+                <target>Trạng thái quan sát được</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-081">
+                <source>One name per line, %limit% at most. A request that carries a cookie whose name starts with one of these names does not use the cache: the visitor is signed in, and the page is theirs. The other cookies (audience measurement) do not prevent the cache.</source>
+                <target>Mỗi dòng một tên, tối đa %limit%. Một yêu cầu mang cookie có tên bắt đầu bằng một trong các tên này sẽ không dùng bộ nhớ đệm: khách truy cập đã đăng nhập, và trang là của riêng họ. Các cookie khác (đo lường lượng truy cập) không ngăn việc dùng bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-082">
+                <source>Only administrators and site managers can change an advanced proxy.</source>
+                <target>Chỉ quản trị viên và người quản lý trang web mới có thể thay đổi một proxy nâng cao.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-083">
+                <source>Only when the path of the rule is replaced.</source>
+                <target>Chỉ khi đường dẫn của quy tắc được thay thế.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-084">
+                <source>Path sent to the backend</source>
+                <target>Đường dẫn gửi tới backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-085">
+                <source>Path to exclude</source>
+                <target>Đường dẫn cần loại trừ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-086">
+                <source>Preset</source>
+                <target>Thiết lập sẵn</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-087">
+                <source>Protocol spoken to the backends. A gRPC rule uses gRPC over it, encrypted with HTTPS.</source>
+                <target>Giao thức dùng để giao tiếp với các backend. Một quy tắc gRPC dùng gRPC trên giao thức đó, được mã hóa khi dùng HTTPS.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-088">
+                <source>Read in the last %lines% lines of the access log of the site: %handled% requests handled by the cache out of %read%.</source>
+                <target>Đọc từ %lines% dòng cuối của nhật ký truy cập của trang web: %handled% yêu cầu do bộ nhớ đệm xử lý trên tổng số %read%.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-089">
+                <source>Remove the backend %backend% from the group %group%?</source>
+                <target>Gỡ bỏ backend %backend% khỏi nhóm %group%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-090">
+                <source>Remove the cache rule %path%?</source>
+                <target>Gỡ bỏ quy tắc bộ nhớ đệm %path%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-091">
+                <source>Remove the group %group%?</source>
+                <target>Gỡ bỏ nhóm %group%?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-092">
+                <source>Remove the rule %rule%? Its requests follow the other rules once nginx is reloaded.</source>
+                <target>Gỡ bỏ quy tắc %rule%? Các yêu cầu của nó sẽ theo những quy tắc khác sau khi nginx tải lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-093">
+                <source>Remove this address</source>
+                <target>Gỡ bỏ địa chỉ này</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-094">
+                <source>Removing</source>
+                <target>Đang gỡ bỏ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-095">
+                <source>Replacement path</source>
+                <target>Đường dẫn thay thế</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-096">
+                <source>Requests</source>
+                <target>Số yêu cầu</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-097">
+                <source>response timeout: %seconds% s</source>
+                <target>thời gian chờ phản hồi: %seconds% giây</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-098">
+                <source>Routing</source>
+                <target>Định tuyến</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-099">
+                <source>Routing rules</source>
+                <target>Quy tắc định tuyến</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-100">
+                <source>Routing rules never cached, whatever the cache rules:</source>
+                <target>Các quy tắc định tuyến không bao giờ được lưu vào bộ nhớ đệm, bất kể quy tắc bộ nhớ đệm là gì:</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-101">
+                <source>Serve an expired response when the backend fails</source>
+                <target>Phục vụ phản hồi đã hết hạn khi backend gặp sự cố</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-102">
+                <source>Session cookies</source>
+                <target>Cookie phiên</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-103">
+                <source>Share</source>
+                <target>Tỷ lệ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-104">
+                <source>Shown in the rules. Letters, digits, spaces, dots, dashes and underscores.</source>
+                <target>Hiển thị trong các quy tắc. Chữ cái, chữ số, dấu cách, dấu chấm, dấu gạch ngang và dấu gạch dưới.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-105">
+                <source>Simultaneous connections allowed to this backend, to protect a fragile server. Empty: no limit. When every backend of the group is at its limit, the visitor receives an error 502.</source>
+                <target>Số kết nối đồng thời được phép tới backend này, để bảo vệ một máy chủ yếu. Để trống: không giới hạn. Khi mọi backend của nhóm đều đạt giới hạn, khách truy cập nhận lỗi 502.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-106">
+                <source>Starts with /. Letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>Bắt đầu bằng /. Chữ cái, chữ số, dấu chấm, dấu gạch ngang, dấu gạch dưới, dấu ngã và dấu gạch chéo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-107">
+                <source>State</source>
+                <target>Trạng thái</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-108">
+                <source>Stop excluding %path% from the cache?</source>
+                <target>Ngừng loại trừ %path% khỏi bộ nhớ đệm?</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-109">
+                <source>The access log of the site could not be read: the state of the backends is not known.</source>
+                <target>Không thể đọc nhật ký truy cập của trang web: không rõ trạng thái của các backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-110">
+                <source>The access log of the site could not be read: the state of the cache is not known.</source>
+                <target>Không thể đọc nhật ký truy cập của trang web: không rõ trạng thái của bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-111">
+                <source>The cache is disabled: every request goes to the backends.</source>
+                <target>Bộ nhớ đệm đã tắt: mọi yêu cầu đều đi tới các backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-112">
+                <source>The cache is enabled. Disabling it empties it.</source>
+                <target>Bộ nhớ đệm đã bật. Tắt bộ nhớ đệm sẽ xóa sạch nội dung của nó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-113">
+                <source>The cache keeps responses of the backends and serves them again without reaching a backend. It is disabled by default. Enabled, it keeps only what a cache rule names.</source>
+                <target>Bộ nhớ đệm lưu các phản hồi của backend và phục vụ lại chúng mà không cần kết nối tới backend. Nó bị tắt theo mặc định. Khi bật, nó chỉ lưu những gì một quy tắc bộ nhớ đệm chỉ định.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-114">
+                <source>The Cache-Control and Expires headers of the backend are ignored: a response that the backend marks as private or not to be kept is kept anyway. For a backend whose headers cannot be changed, on addresses that are the same for every visitor. A response that sets a cookie is still never kept.</source>
+                <target>Các header Cache-Control và Expires của backend bị bỏ qua: một phản hồi mà backend đánh dấu là riêng tư hoặc không được lưu vẫn sẽ được lưu. Dành cho backend không thể thay đổi header, trên những địa chỉ giống nhau đối với mọi khách truy cập. Một phản hồi đặt cookie vẫn không bao giờ được lưu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-115">
+                <source>The default rule answers when no other rule matches: its domain and its path do not change.</source>
+                <target>Quy tắc mặc định trả lời khi không có quy tắc nào khác khớp: tên miền và đường dẫn của nó không thay đổi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-116">
+                <source>The domains are those of the site: they are added in the Domains card of the Settings tab.</source>
+                <target>Các tên miền là tên miền của trang web: chúng được thêm trong thẻ Tên miền của tab Cài đặt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-117">
+                <source>The groups and their backends are set in the Load Balancing tab.</source>
+                <target>Các nhóm và backend của chúng được thiết lập trong tab Cân bằng tải.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-118">
+                <source>The path of the rule is removed</source>
+                <target>Đường dẫn của quy tắc bị gỡ bỏ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-119">
+                <source>The path of the rule is replaced by</source>
+                <target>Đường dẫn của quy tắc được thay bằng</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-120">
+                <source>The path of the visitor, unchanged</source>
+                <target>Đường dẫn của khách truy cập, không thay đổi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-121">
+                <source>The state of a backend is observed by W3Panel on the real requests of the access log (last %lines% lines, last %minutes% minutes): no request is sent to the backends, and nginx is the one that sets a backend aside. A backend without recent request shows No traffic.</source>
+                <target>Trạng thái của một backend được W3Panel quan sát dựa trên các yêu cầu thực trong nhật ký truy cập (%lines% dòng cuối, %minutes% phút gần nhất): không có yêu cầu nào được gửi tới các backend, và chính nginx mới là bên tạm ngưng dùng một backend. Một backend không có yêu cầu gần đây sẽ hiển thị “Không có lưu lượng”.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-122">
+                <source>Up to %limit% lines; an empty line is ignored. The headers set by W3Panel (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) cannot be changed here. A value takes printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>Tối đa %limit% dòng; dòng trống bị bỏ qua. Các header do W3Panel đặt (Host, Connection, Upgrade, X-Forwarded-*, X-Real-IP, Content-Length) không thể thay đổi ở đây. Giá trị gồm các ký tự in được, không có dấu nháy, dấu gạch chéo ngược, ký hiệu đô la, dấu chấm phẩy hay dấu ngoặc nhọn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-123">
+                <source>Used when the backend says nothing. When the backend sends Cache-Control or Expires, its headers are followed.</source>
+                <target>Được dùng khi backend không nói gì. Khi backend gửi Cache-Control hoặc Expires, các header của nó sẽ được tuân theo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-124">
+                <source>Value of line %number%</source>
+                <target>Giá trị của dòng %number%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-125">
+                <source>Weight</source>
+                <target>Trọng số</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-126">
+                <source>When the backend does not answer, or answers an error 500, 502, 503 or 504, the visitor receives the last response kept, even expired, instead of the error.</source>
+                <target>Khi backend không phản hồi, hoặc trả về lỗi 500, 502, 503 hay 504, khách truy cập nhận phản hồi gần nhất đã lưu, kể cả khi đã hết hạn, thay vì lỗi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-127">
+                <source>With the rule /api: keeping sends /api/users, removing sends /users, replacing by /v2 sends /v2/users.</source>
+                <target>Với quy tắc /api: giữ nguyên thì gửi /api/users, gỡ bỏ thì gửi /users, thay bằng /v2 thì gửi /v2/users.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-128">
+                <source>Advanced Proxy</source>
+                <target>Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-129">
+                <source>Create an Advanced Proxy</source>
+                <target>Tạo Advanced Proxy</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-130">
+                <source>First Backend Url</source>
+                <target>URL backend đầu tiên</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-131">
+                <source>New Advanced Proxy</source>
+                <target>Advanced Proxy mới</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-132">
+                <source>Turn a reverse proxy into an advanced proxy: routing by domain and by path, load balancing between several backends, and cache.</source>
+                <target>Biến một reverse proxy thành một proxy nâng cao: định tuyến theo tên miền và theo đường dẫn, cân bằng tải giữa nhiều backend, và bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-133">
+                <source>%count% d ago</source>
+                <target>%count% ngày trước</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-134">
+                <source>%count% h ago</source>
+                <target>%count% giờ trước</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-135">
+                <source>%count% min ago</source>
+                <target>%count% phút trước</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-136">
+                <source>%count% s ago</source>
+                <target>%count% giây trước</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-137">
+                <source>1 day</source>
+                <target>1 ngày</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-138">
+                <source>1 hour</source>
+                <target>1 giờ</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-139">
+                <source>1 minute</source>
+                <target>1 phút</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-140">
+                <source>5 minutes</source>
+                <target>5 phút</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-141">
+                <source>7 days</source>
+                <target>7 ngày</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-142">
+                <source>A cache has at most 10 excluded paths.</source>
+                <target>Một bộ nhớ đệm có tối đa 10 đường dẫn bị loại trừ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-143">
+                <source>A cache has at most 10 rules.</source>
+                <target>Một bộ nhớ đệm có tối đa 10 quy tắc.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-144">
+                <source>A cache has at most 20 session cookies.</source>
+                <target>Một bộ nhớ đệm có tối đa 20 cookie phiên.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-145">
+                <source>A cache rule is under this path: remove the rule first.</source>
+                <target>Có một quy tắc bộ nhớ đệm nằm dưới đường dẫn này: hãy gỡ bỏ quy tắc đó trước.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-146">
+                <source>A cookie name takes 1 to 64 letters, digits, dots, dashes and underscores.</source>
+                <target>Tên cookie gồm từ 1 đến 64 chữ cái, chữ số, dấu chấm, dấu gạch ngang và dấu gạch dưới.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-147">
+                <source>A group has at least one active backend.</source>
+                <target>Một nhóm phải có ít nhất một backend đang hoạt động.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-148">
+                <source>A group has at most 20 backends.</source>
+                <target>Một nhóm có tối đa 20 backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-149">
+                <source>A group has between 1 and 20 backends.</source>
+                <target>Một nhóm phải có từ 1 đến 20 backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-150">
+                <source>A group keeps at least one backend: remove the group instead.</source>
+                <target>Một nhóm phải giữ lại ít nhất một backend: thay vào đó, hãy gỡ bỏ nhóm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-151">
+                <source>A gRPC rule keeps the path of the visitor.</source>
+                <target>Một quy tắc gRPC giữ nguyên đường dẫn của khách truy cập.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-152">
+                <source>A host name is allowed only in a group of a single backend without connection limit: give an IP address.</source>
+                <target>Tên máy chủ chỉ được phép trong nhóm có một backend duy nhất và không có giới hạn kết nối: hãy nhập một địa chỉ IP.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-153">
+                <source>A proxy has at most 10 groups.</source>
+                <target>Một proxy có tối đa 10 nhóm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-154">
+                <source>A proxy has between 1 and 10 groups.</source>
+                <target>Một proxy phải có từ 1 đến 10 nhóm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-155">
+                <source>A proxy has between 1 and 20 rules.</source>
+                <target>Một proxy phải có từ 1 đến 20 quy tắc.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-156">
+                <source>A rule has at most 10 header lines.</source>
+                <target>Một quy tắc có tối đa 10 dòng header.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-157">
+                <source>A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.</source>
+                <target>Một khách truy cập luôn đi tới cùng một backend chừng nào backend đó còn phản hồi: dành cho ứng dụng giữ phiên trong bộ nhớ. Phương thức này không có backend dự phòng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-158">
+                <source>Add to the response</source>
+                <target>Thêm vào phản hồi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-159">
+                <source>An expired response was served because the backend was failing.</source>
+                <target>Một phản hồi đã hết hạn đã được phục vụ vì backend đang gặp sự cố.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-160">
+                <source>Backup</source>
+                <target>Dự phòng</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-161">
+                <source>Each backend in turn, according to its weight.</source>
+                <target>Lần lượt từng backend, theo trọng số của nó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-162">
+                <source>Event stream: each event is sent as soon as it arrives, up to one hour without traffic.</source>
+                <target>Luồng sự kiện: mỗi sự kiện được gửi ngay khi đến, kết nối được giữ tối đa một giờ khi không có lưu lượng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-163">
+                <source>Failing</source>
+                <target>Gặp sự cố</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-164">
+                <source>Give a path starting with /, or a full address of the site (https://…).</source>
+                <target>Hãy nhập một đường dẫn bắt đầu bằng /, hoặc một địa chỉ đầy đủ của trang web (https://…).</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-165">
+                <source>gRPC</source>
+                <target>gRPC</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-166">
+                <source>gRPC calls and streams, over HTTP/2. The path is never rewritten.</source>
+                <target>Các lời gọi và luồng gRPC, qua HTTP/2. Đường dẫn không bao giờ bị viết lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-167">
+                <source>HTTP</source>
+                <target>HTTP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-168">
+                <source>IP hash</source>
+                <target>Băm IP</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-169">
+                <source>IP hash has no backup backend: choose another method, or another role for this backend.</source>
+                <target>Băm IP không có backend dự phòng: hãy chọn phương thức khác, hoặc vai trò khác cho backend này.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-170">
+                <source>Keep the path</source>
+                <target>Giữ nguyên đường dẫn</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-171">
+                <source>Least connections</source>
+                <target>Ít kết nối nhất</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-172">
+                <source>Long connections: up to one hour without traffic.</source>
+                <target>Kết nối kéo dài: được giữ tối đa một giờ khi không có lưu lượng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-173">
+                <source>No traffic</source>
+                <target>Không có lưu lượng</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-174">
+                <source>Not in the cache yet: asked to a backend, then kept if the response allows it.</source>
+                <target>Chưa có trong bộ nhớ đệm: được yêu cầu từ một backend, rồi được lưu nếu phản hồi cho phép.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-175">
+                <source>Not observed</source>
+                <target>Không được quan sát</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-176">
+                <source>Online</source>
+                <target>Trực tuyến</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-177">
+                <source>Only a rule that replaces the path has a replacement.</source>
+                <target>Chỉ quy tắc thay thế đường dẫn mới có đường dẫn thay thế.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-178">
+                <source>Other states written by nginx.</source>
+                <target>Các trạng thái khác do nginx ghi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-179">
+                <source>Pages and API calls: the backend has 60 seconds to answer.</source>
+                <target>Trang và lời gọi API: backend có 60 giây để phản hồi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-180">
+                <source>Remove from the response</source>
+                <target>Gỡ bỏ khỏi phản hồi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-181">
+                <source>Remove the path of the rule</source>
+                <target>Gỡ bỏ đường dẫn của quy tắc</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-182">
+                <source>Replace the path of the rule</source>
+                <target>Thay thế đường dẫn của quy tắc</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-183">
+                <source>Round robin</source>
+                <target>Luân phiên</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-184">
+                <source>Send to the backend</source>
+                <target>Gửi tới backend</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-185">
+                <source>Served from the cache, without reaching a backend.</source>
+                <target>Được phục vụ từ bộ nhớ đệm, không cần kết nối tới backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-186">
+                <source>SSE</source>
+                <target>SSE</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-187">
+                <source>The address of the backend is an IP address or a host name.</source>
+                <target>Địa chỉ của backend phải là một địa chỉ IP hoặc một tên máy chủ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-188">
+                <source>The address of the backend is not valid.</source>
+                <target>Địa chỉ của backend không hợp lệ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-189">
+                <source>The address of this reverse proxy carries arguments, credentials or unusual characters: it cannot become an advanced proxy.</source>
+                <target>Địa chỉ của reverse proxy này có chứa tham số, thông tin đăng nhập hoặc ký tự bất thường: nó không thể trở thành proxy nâng cao.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-190">
+                <source>The address was removed from the cache.</source>
+                <target>Địa chỉ đã được gỡ bỏ khỏi bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-191">
+                <source>The backend was removed.</source>
+                <target>Backend đã được gỡ bỏ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-192">
+                <source>The backend was saved.</source>
+                <target>Backend đã được lưu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-193">
+                <source>The backend with the fewest requests in progress: for requests of unequal length.</source>
+                <target>Backend có ít yêu cầu đang xử lý nhất: dành cho các yêu cầu có thời gian xử lý không đều nhau.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-194">
+                <source>The cache could not be emptied.</source>
+                <target>Không thể xóa bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-195">
+                <source>The cache is disabled: there is nothing to remove.</source>
+                <target>Bộ nhớ đệm đã tắt: không có gì để gỡ bỏ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-196">
+                <source>The cache of the site was emptied.</source>
+                <target>Bộ nhớ đệm của trang web đã được xóa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-197">
+                <source>The cache rule was removed.</source>
+                <target>Quy tắc bộ nhớ đệm đã được gỡ bỏ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-198">
+                <source>The cache rule was saved.</source>
+                <target>Quy tắc bộ nhớ đệm đã được lưu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-199">
+                <source>The cache settings were saved.</source>
+                <target>Cài đặt bộ nhớ đệm đã được lưu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-200">
+                <source>The cache size is a number of MiB between 16 and 102400, or empty for the default size.</source>
+                <target>Kích thước bộ nhớ đệm phải là một số MiB từ 16 đến 102400, hoặc để trống để dùng kích thước mặc định.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-201">
+                <source>The cache size is between 16 and 102400 MiB.</source>
+                <target>Kích thước bộ nhớ đệm phải từ 16 đến 102400 MiB.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-202">
+                <source>The cache was disabled and emptied.</source>
+                <target>Bộ nhớ đệm đã được tắt và xóa sạch.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-203">
+                <source>The cache was enabled.</source>
+                <target>Bộ nhớ đệm đã được bật.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-204">
+                <source>The cache was not used: session cookie, Authorization header or WebSocket request.</source>
+                <target>Bộ nhớ đệm không được dùng: cookie phiên, header Authorization hoặc yêu cầu WebSocket.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-205">
+                <source>The change could not be applied.</source>
+                <target>Không thể áp dụng thay đổi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-206">
+                <source>The configuration is not valid JSON of the expected form.</source>
+                <target>Cấu hình không phải là JSON hợp lệ theo dạng mong đợi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-207">
+                <source>The configuration is too large.</source>
+                <target>Cấu hình quá lớn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-208">
+                <source>The connection limit is between 1 and 100000, or empty for no limit.</source>
+                <target>Giới hạn kết nối phải từ 1 đến 100000, hoặc để trống để không giới hạn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-209">
+                <source>The default rule cannot be removed.</source>
+                <target>Không thể gỡ bỏ quy tắc mặc định.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-210">
+                <source>The default rule, on the path / for all the domains, cannot be removed.</source>
+                <target>Không thể gỡ bỏ quy tắc mặc định, trên đường dẫn / cho mọi tên miền.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-211">
+                <source>The domain of the rule is not valid.</source>
+                <target>Tên miền của quy tắc không hợp lệ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-212">
+                <source>The group identifier is not valid.</source>
+                <target>Mã định danh của nhóm không hợp lệ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-213">
+                <source>The group name takes 1 to 40 letters, digits, spaces, dots, dashes and underscores, and starts with a letter or a digit.</source>
+                <target>Tên nhóm gồm từ 1 đến 40 chữ cái, chữ số, dấu cách, dấu chấm, dấu gạch ngang và dấu gạch dưới, và bắt đầu bằng một chữ cái hoặc chữ số.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-214">
+                <source>The group was removed.</source>
+                <target>Nhóm đã được gỡ bỏ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-215">
+                <source>The group was saved.</source>
+                <target>Nhóm đã được lưu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-216">
+                <source>The kept response was too old: asked again to a backend.</source>
+                <target>Phản hồi đã lưu quá cũ: đã được yêu cầu lại từ một backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-217">
+                <source>The name given to the backend is a host name.</source>
+                <target>Tên gửi tới backend phải là một tên máy chủ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-218">
+                <source>The name of a header takes 1 to 64 letters, digits and dashes.</source>
+                <target>Tên header gồm từ 1 đến 64 chữ cái, chữ số và dấu gạch ngang.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-219">
+                <source>The path / cannot be excluded: disable the cache, or remove its rules.</source>
+                <target>Không thể loại trừ đường dẫn /: hãy tắt bộ nhớ đệm, hoặc gỡ bỏ các quy tắc của nó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-220">
+                <source>The path / has no prefix to remove.</source>
+                <target>Đường dẫn / không có tiền tố nào để gỡ bỏ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-221">
+                <source>The path does not end with /.</source>
+                <target>Đường dẫn không được kết thúc bằng /.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-222">
+                <source>The path is no longer excluded from the cache.</source>
+                <target>Đường dẫn không còn bị loại trừ khỏi bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-223">
+                <source>The path starts with / and takes letters, digits, dots, dashes, underscores, tildes and slashes.</source>
+                <target>Đường dẫn phải bắt đầu bằng / và chỉ chứa chữ cái, chữ số, dấu chấm, dấu gạch ngang, dấu gạch dưới, dấu ngã và dấu gạch chéo.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-224">
+                <source>The path was excluded from the cache.</source>
+                <target>Đường dẫn đã được loại trừ khỏi bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-225">
+                <source>The port is between 1 and 65535.</source>
+                <target>Cổng phải từ 1 đến 65535.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-226">
+                <source>The protocol is http or https.</source>
+                <target>Giao thức phải là http hoặc https.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-227">
+                <source>The replacement path does not end with /. To send only the rest of the path, remove the prefix instead.</source>
+                <target>Đường dẫn thay thế không được kết thúc bằng /. Để chỉ gửi phần còn lại của đường dẫn, thay vào đó hãy gỡ bỏ tiền tố.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-228">
+                <source>The rule names a group that does not exist.</source>
+                <target>Quy tắc chỉ định một nhóm không tồn tại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-229">
+                <source>The rule was removed.</source>
+                <target>Quy tắc đã được gỡ bỏ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-230">
+                <source>The rule was saved.</source>
+                <target>Quy tắc đã được lưu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-231">
+                <source>The value of a header takes 1 to 256 printable characters, without quotation mark, backslash, dollar sign, semicolon or brace.</source>
+                <target>Giá trị của header gồm từ 1 đến 256 ký tự in được, không có dấu nháy, dấu gạch chéo ngược, ký hiệu đô la, dấu chấm phẩy hay dấu ngoặc nhọn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-232">
+                <source>The weight of a backend is between 1 and 100.</source>
+                <target>Trọng số của backend phải từ 1 đến 100.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-233">
+                <source>This address is not an address of the site.</source>
+                <target>Địa chỉ này không phải là địa chỉ của trang web.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-234">
+                <source>This backend no longer exists.</source>
+                <target>Backend này không còn tồn tại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-235">
+                <source>This balancing method is not available.</source>
+                <target>Phương thức cân bằng tải này không khả dụng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-236">
+                <source>This cache duration is not available.</source>
+                <target>Thời lượng bộ nhớ đệm này không khả dụng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-237">
+                <source>This cache rule no longer exists.</source>
+                <target>Quy tắc bộ nhớ đệm này không còn tồn tại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-238">
+                <source>This configuration format is not supported.</source>
+                <target>Định dạng cấu hình này không được hỗ trợ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-239">
+                <source>This domain is not served by the site. Choose one of its domains, or remove the rule.</source>
+                <target>Tên miền này không do trang web phục vụ. Hãy chọn một trong các tên miền của trang web, hoặc gỡ bỏ quy tắc.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-240">
+                <source>This group is used by a routing rule: change or remove the rule first.</source>
+                <target>Nhóm này đang được một quy tắc định tuyến sử dụng: hãy sửa hoặc gỡ bỏ quy tắc đó trước.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-241">
+                <source>This group no longer exists.</source>
+                <target>Nhóm này không còn tồn tại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-242">
+                <source>This header action is not available.</source>
+                <target>Hành động trên header này không khả dụng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-243">
+                <source>This header is managed by W3Panel.</source>
+                <target>Header này do W3Panel quản lý.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-244">
+                <source>This path is already excluded.</source>
+                <target>Đường dẫn này đã bị loại trừ rồi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-245">
+                <source>This path is not excluded.</source>
+                <target>Đường dẫn này không bị loại trừ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-246">
+                <source>This path is under an excluded path: nothing would be kept. Remove the exclusion first.</source>
+                <target>Đường dẫn này nằm dưới một đường dẫn bị loại trừ: sẽ không có gì được lưu. Hãy gỡ bỏ phần loại trừ đó trước.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-247">
+                <source>This preset is not available.</source>
+                <target>Thiết lập sẵn này không khả dụng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-248">
+                <source>This role is not available.</source>
+                <target>Vai trò này không khả dụng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-249">
+                <source>This rule no longer exists.</source>
+                <target>Quy tắc này không còn tồn tại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-250">
+                <source>This site has no advanced proxy configuration.</source>
+                <target>Trang web này không có cấu hình proxy nâng cao.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-251">
+                <source>This way of rewriting the path is not available.</source>
+                <target>Cách viết lại đường dẫn này không khả dụng.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-252">
+                <source>Two backends of the group have the same address.</source>
+                <target>Hai backend của nhóm có cùng địa chỉ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-253">
+                <source>Two cache rules have the same path.</source>
+                <target>Hai quy tắc bộ nhớ đệm có cùng đường dẫn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-254">
+                <source>Two groups have the same identifier.</source>
+                <target>Hai nhóm có cùng mã định danh.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-255">
+                <source>Two header lines do the same thing to the same header.</source>
+                <target>Hai dòng header thực hiện cùng một việc trên cùng một header.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-256">
+                <source>Two rules have the same domain and the same path.</source>
+                <target>Hai quy tắc có cùng tên miền và cùng đường dẫn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-257">
+                <source>Two session cookies have the same name.</source>
+                <target>Hai cookie phiên có cùng tên.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-258">
+                <source>WebSocket</source>
+                <target>WebSocket</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-259">
+                <source>Checking a reverse proxy makes it an advanced proxy: it answers as before, and its vhost is then written by the module. Unchecking it makes it a simple reverse proxy again, towards its first backend; its advanced configuration is kept.</source>
+                <target>Đánh dấu một reverse proxy sẽ biến nó thành proxy nâng cao: nó phản hồi như trước, và vhost của nó khi đó do mô-đun ghi. Bỏ đánh dấu sẽ biến nó trở lại thành reverse proxy đơn giản, trỏ tới backend đầu tiên của nó; cấu hình nâng cao của nó được giữ lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-260">
+                <source>nginx refused the configuration. Nothing was changed.</source>
+                <target>nginx đã từ chối cấu hình. Không có gì bị thay đổi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-261">
+                <source>No DNS server is known on this server: a backend given by a name could not be reached. Give its IP address instead.</source>
+                <target>Không có máy chủ DNS nào được biết trên máy chủ này: một backend được chỉ định bằng tên sẽ không thể kết nối tới được. Thay vào đó, hãy nhập địa chỉ IP của nó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-262">
+                <source>Not available for this type</source>
+                <target>Không khả dụng cho loại này</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-263">
+                <source>Sites: %count% of %total%</source>
+                <target>Trang web: %count% trên %total%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-264">
+                <source>The address to remove from the cache is not valid.</source>
+                <target>Địa chỉ cần gỡ bỏ khỏi bộ nhớ đệm không hợp lệ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-265">
+                <source>The cache of this site is disabled.</source>
+                <target>Bộ nhớ đệm của trang web này đã tắt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-266">
+                <source>The module cannot be disabled while it generates the vhost of sites: uncheck its sites first.</source>
+                <target>Không thể tắt mô-đun khi nó vẫn đang tạo vhost cho các trang web: hãy bỏ đánh dấu các trang web của nó trước.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-267">
+                <source>The site was created as a simple reverse proxy: the module could not take it.</source>
+                <target>Trang web đã được tạo dưới dạng reverse proxy đơn giản: mô-đun không thể tiếp nhận nó.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-268">
+                <source>The vhost of this site is already generated by a module.</source>
+                <target>Vhost của trang web này đã được một mô-đun tạo ra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-269">
+                <source>The vhost of this site is generated by a module and cannot be edited by hand.</source>
+                <target>Vhost của trang web này do một mô-đun tạo ra và không thể sửa thủ công.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-270">
+                <source>The vhost of this site is generated by a module: its backends are set in the tabs of the module.</source>
+                <target>Vhost của trang web này do một mô-đun tạo ra: các backend của nó được thiết lập trong các tab của mô-đun.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-271">
+                <source>The vhost of this site is not generated by this module.</source>
+                <target>Vhost của trang web này không do mô-đun này tạo ra.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-272">
+                <source>The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first.</source>
+                <target>Vhost của trang web này không phải là vhost mặc định của một reverse proxy: nó đã bị sửa thủ công, hoặc đến từ một phiên bản cũ hơn. Một proxy nâng cao sẽ thay thế nó. Trước tiên, hãy đặt lại mẫu ReverseProxy trong tab Vhost của trang web.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-273">
+                <source>This site is not a reverse proxy.</source>
+                <target>Trang web này không phải là reverse proxy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-274">
+                <source>Vhost template is too large.</source>
+                <target>Mẫu vhost quá lớn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g485-275">
+                <source>Cache duration</source>
+                <target>Thời gian lưu bộ nhớ đệm</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
