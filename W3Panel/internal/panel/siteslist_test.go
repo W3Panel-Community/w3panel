@@ -35,9 +35,10 @@ func TestSitesListLinkedUsers(t *testing.T) {
 	}
 }
 
-// G-306 : badge « Down » d'un site dont la panne a été notifiée par la sonde de disponibilité
+// G-306, G-475 : badge d'un site dont la panne a été notifiée par la sonde de disponibilité
 // (5 échecs de suite), dans les cartes et le tableau, avec la raison et le début de la panne ;
-// aucun badge pendant une série plus courte, ni pour un site jamais sondé. Vu aussi par le
+// le texte
+// est le message HTTP du code reçu, « Down » (traduit) sans réponse ; aucun badge pendant une série plus courte, ni pour un site jamais sondé. Vu aussi par le
 // client rattaché au site.
 func TestSitesListDownBadge(t *testing.T) {
 	e, siteID, _ := matrixSetup(t)
@@ -53,8 +54,18 @@ func TestSitesListDownBadge(t *testing.T) {
 	}
 	db.Exec(`INSERT INTO w3panel_site_uptime (site_id, up, failures, last_code, last_error, down_since, alerted, checked_at) VALUES (?, 0, 6, 502, '', '2026-11-29 10:00:00', 1, '2026-11-29 10:06:00')`, siteID)
 	_, body := e.get(t, "/")
-	if strings.Count(body, "data-site-down") != 2 || !strings.Contains(body, `title="HTTP 502 · since Nov 29, 2026`) || !strings.Contains(body, ">Down</span>") {
+	if strings.Count(body, "data-site-down") != 2 || !strings.Contains(body, `title="HTTP 502 · since Nov 29, 2026`) || strings.Count(body, ">Bad Gateway</span>") != 2 || strings.Contains(body, ">Down</span>") {
 		t.Fatalf("badge absent :\n%s", body)
+	}
+	for _, c := range []struct {
+		code        int
+		err, badge  string
+		description string
+	}{{503, "", "Service Unavailable", "HTTP 503"}, {520, "", "HTTP 520", "HTTP 520"}, {0, "connection refused", "Down", "no response: connection refused"}} {
+		db.Exec(`UPDATE w3panel_site_uptime SET last_code = ?, last_error = ? WHERE site_id = ?`, c.code, c.err, siteID)
+		if _, body := e.get(t, "/"); strings.Count(body, ">"+c.badge+"</span>") != 2 || !strings.Contains(body, `title="`+c.description+` · since`) {
+			t.Errorf("code %d : badge %q absent", c.code, c.badge)
+		}
 	}
 	matrixLogin(t, e, "bob")
 	if _, body := e.get(t, "/"); strings.Count(body, "data-site-down") != 2 {

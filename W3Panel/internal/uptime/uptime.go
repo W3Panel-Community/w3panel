@@ -350,6 +350,19 @@ func Describe(code int, reason string) string {
 	return "no response: " + reason
 }
 
+// Label : texte du badge d'un site en échec dans la liste des sites (G-475). C'est le message
+// HTTP normalisé du code reçu (« Service Unavailable » pour 503), jamais traduit ; « HTTP 520 »
+// pour un code sans message connu ; « Down » (traduit par le gabarit) sans réponse du site.
+func Label(code int) string {
+	if code <= 0 {
+		return "Down"
+	}
+	if s := http.StatusText(code); s != "" {
+		return s
+	}
+	return fmt.Sprintf("HTTP %d", code)
+}
+
 // downMessage : texte de la notification de panne.
 func downMessage(domain string, r Result, failures int, since time.Time) string {
 	reason := ""

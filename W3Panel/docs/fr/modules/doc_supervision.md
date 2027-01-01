@@ -525,8 +525,11 @@ transaction (`w3panel_site_uptime`, upsert protégé par `WHERE EXISTS`), puis n
 - au premier succès qui suit une alerte : `notify.AddResolved`, sujet
   `Site back up: <domaine>`, lié à l'alerte.
 
-Affichage : badge « Down » avec `uptime.Describe(lastCode, lastError)` et date dans la liste
-des sites (`p.sites`, `internal/panel/auth.go`). Aucun historique n'est gardé ; aucun réglage
+Affichage : badge rouge dans la liste des sites une fois la panne notifiée (`p.sites`,
+`internal/panel/auth.go`). Son texte (`uptime.Label`) est le message HTTP du code reçu, non
+traduit : « Service Unavailable » pour 503, « Bad Gateway » pour 502, « HTTP 520 » pour un code
+sans message connu ; « Down » (traduit) si le site ne répond pas. L'info-bulle donne
+`uptime.Describe(lastCode, lastError)` et la date. Aucun historique n'est gardé ; aucun réglage
 n'existe (voir L352).
 
 ## 10. internal/diskquota

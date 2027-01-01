@@ -30,7 +30,7 @@
             </div>
             <div class="min-w-0">
               <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ t("App") }}</dt>
-              <dd class="mt-1"><span class="badge badge-gray">{{ site.type|upper }}</span>{% if site.down is defined %} <span class="badge badge-red" data-site-down title="{{ site.down }}{% if site.downSince is defined %} · {{ t("since") }} {{ site.downSince }}{% endif %}">{{ t("Down") }}</span>{% endif %}{% if site.suspended %} <span class="badge badge-amber" data-site-suspended title="{{ t("Suspended by an administrator: visitors receive a 503 page.") }}">{{ t("Suspended") }}</span>{% endif %}</dd>
+              <dd class="mt-1"><span class="badge badge-gray">{{ site.type|upper }}</span>{% if site.down is defined %} <span class="badge badge-red" data-site-down title="{{ site.down }}{% if site.downSince is defined %} · {{ t("since") }} {{ site.downSince }}{% endif %}">{{ site.downLabel|trans }}</span>{% endif %}{% if site.suspended %} <span class="badge badge-amber" data-site-suspended title="{{ t("Suspended by an administrator: visitors receive a 503 page.") }}">{{ t("Suspended") }}</span>{% endif %}</dd>
             </div>
             {% if showLinkedUsers %}
             <div class="col-span-2 min-w-0" data-site-linked-users>
@@ -70,7 +70,7 @@
               </td>
               <td class="font-mono text-xs">{{ site.user }}</td>
               {% if showLinkedUsers %}<td data-site-linked-users>{% if site.linkedUsers|length %}{{ site.linkedUsers|join(', ') }}{% else %}-{% endif %}</td>{% endif %}
-              <td><span class="badge badge-gray">{{ site.type|upper }}</span>{% if site.down is defined %} <span class="badge badge-red" data-site-down title="{{ site.down }}{% if site.downSince is defined %} · {{ t("since") }} {{ site.downSince }}{% endif %}">{{ t("Down") }}</span>{% endif %}{% if site.suspended %} <span class="badge badge-amber" data-site-suspended title="{{ t("Suspended by an administrator: visitors receive a 503 page.") }}">{{ t("Suspended") }}</span>{% endif %}</td>
+              <td><span class="badge badge-gray">{{ site.type|upper }}</span>{% if site.down is defined %} <span class="badge badge-red" data-site-down title="{{ site.down }}{% if site.downSince is defined %} · {{ t("since") }} {{ site.downSince }}{% endif %}">{{ site.downLabel|trans }}</span>{% endif %}{% if site.suspended %} <span class="badge badge-amber" data-site-suspended title="{{ t("Suspended by an administrator: visitors receive a 503 page.") }}">{{ t("Suspended") }}</span>{% endif %}</td>
               <td class="text-end">
                 <div class="inline-flex items-center gap-2">
                   {% if canSuspend %}{% with extra='' %}{% include "Frontend/Site/Partial/suspend-button.html.twig" %}{% endwith %}{% endif %}

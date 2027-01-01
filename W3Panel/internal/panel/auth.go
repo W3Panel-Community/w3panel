@@ -422,6 +422,7 @@ func (p *Panel) sites(w http.ResponseWriter, r *http.Request) {
 		v := map[string]any{"domainName": domain, "type": typ, "user": user, "linkedUsers": names, "aliases": aliases[domain], "suspended": suspended}
 		if down == 1 {
 			v["down"] = uptime.Describe(lastCode, lastError)
+			v["downLabel"] = uptime.Label(lastCode)
 			if downSince.Valid {
 				v["downSince"] = downSince.Time.In(loc).Format(dateTimeLayout)
 			}
