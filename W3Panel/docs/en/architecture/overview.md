@@ -6,7 +6,7 @@ Contents: [Goals](#goals) · [Features](#main-features) ·
 [Architecture on one page](#architecture-on-one-page) · [Technologies](#technologies) ·
 [Prerequisites](#prerequisites) · [Runtime environment](#runtime-environment) · [Further reading](#further-reading)
 
-State described: version 0.62.1 (`packaging/VERSION`), Jan. 1, 2027.
+State described: version 0.63.0 (`packaging/VERSION`), Jan. 1, 2027.
 
 ## Goals
 
