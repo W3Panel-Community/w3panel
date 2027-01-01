@@ -50,9 +50,13 @@ func (p *Panel) registerAdminInstancePages(mux *http.ServeMux) {
 	mux.HandleFunc("POST /admin/settings/ssh", p.adminSSHSettings)
 	mux.HandleFunc("GET /admin/instance/redis", p.adminRedisMoved)
 	mux.HandleFunc("GET /admin/instance/php", p.adminServerPHPMoved)
-	mux.HandleFunc("GET /admin/basic-auth", p.adminBasicAuth)
-	mux.HandleFunc("POST /admin/basic-auth", p.adminBasicAuth)
-	mux.HandleFunc("POST /admin/basic-auth/disable", p.adminBasicAuthDisable)
+	mux.HandleFunc("GET "+basicAuthPage, p.adminBasicAuth)
+	mux.HandleFunc("POST "+basicAuthPage, p.adminBasicAuth)
+	mux.HandleFunc("POST "+basicAuthPage+"/disable", p.adminBasicAuthDisable)
+	// Adresse d'avant G-476 (onglet de Sécurité).
+	mux.HandleFunc("GET /admin/basic-auth", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, basicAuthPage, http.StatusMovedPermanently)
+	})
 }
 
 // configValue : valeur de la table config (vide si absente).
@@ -232,10 +236,14 @@ func (p *Panel) adminInstanceRestart(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, target, http.StatusFound)
 }
 
+// basicAuthPage : sous-onglet de Paramètres > Général (G-476). Cette authentification ne protège
+// que le panneau ; celle d'un site est dans son onglet Protection.
+const basicAuthPage = "/admin/settings/basic-auth"
+
 // adminBasicAuth : basic auth du panneau, statut et formulaire d'activation.
 func (p *Panel) adminBasicAuth(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	f := form.New("admin_basic_auth", "/admin/basic-auth")
+	f := form.New("admin_basic_auth", basicAuthPage)
 	lg := []form.Attr{{Key: "class", Value: "form-control form-control-lg"}}
 	f.Add(&form.Field{Name: "userName", Kind: form.Text, Required: true, Label: "User Name", Attr: lg})
 	f.Add(&form.Field{Name: "password", Kind: form.Text, Required: true, Label: "Password", Attr: lg})
@@ -251,12 +259,12 @@ func (p *Panel) adminBasicAuth(w http.ResponseWriter, r *http.Request) {
 				p.actionFailed(r, err)
 			} else {
 				s.AddFlash("success", p.translator(r)("Basic Auth has been enabled."))
-				http.Redirect(w, r, "/admin/basic-auth", http.StatusFound)
+				http.Redirect(w, r, basicAuthPage, http.StatusFound)
 				return
 			}
 		}
 	}
-	p.render(w, r, "Admin/Security/Basic-Auth/index.html.twig", map[string]any{"isBasicAuthEnabled": p.Host.BasicAuthEnabled(), "form": f, "formErrors": f.ErrorMessages(p.translator(r))})
+	p.render(w, r, "Admin/Settings/basic-auth.html.twig", map[string]any{"isBasicAuthEnabled": p.Host.BasicAuthEnabled(), "form": f, "formErrors": f.ErrorMessages(p.translator(r))})
 }
 
 // adminBasicAuthDisable désactive le basic auth ; réponse JSON {} ou {"errorMessage": …}. Jeton

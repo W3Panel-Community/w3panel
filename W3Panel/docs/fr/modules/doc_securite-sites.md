@@ -439,7 +439,7 @@ Deux sujets réunis dans un paquet :
 - `EnableBasicAuth(ctx, utilisateur, motDePasse)` écrit `utilisateur:<bcrypt>` (coût 12) en 0640, sous l'identité du panneau (`system.AsPanel`). `DisableBasicAuth` supprime le fichier. `BasicAuthEnabled` teste sa présence. `ValidateBasicAuth` contrôle la saisie.
 - `VerifyLine(ligne, utilisateur, motDePasse)` accepte bcrypt (`$2y$`, `$2a$`, `$2b$`) et SHA-512 crypt (`$6$`) ; l'identifiant est comparé en temps constant. `HeaderDigest` sert de clé au cache des en-têtes déjà vérifiés.
 - Le contrôle de chaque requête est fait par `BasicAuthGuard` (`internal/panel/basicauth.go`). Fichier absent : accès libre. Fichier présent : identifiants exigés. Fichier illisible : accès refusé. `/.well-known/` et `/healthz` restent libres (L88), et trop d'échecs depuis une adresse donnent 429.
-- Pages : `GET/POST /admin/basic-auth`, `POST /admin/basic-auth/disable`. La commande `wpanel:enable:basic-auth` reçoit le mot de passe en argument (L99).
+- Page : Paramètres > Général, sous-onglet « Basic Auth » (G-476) : `GET/POST /admin/settings/basic-auth`, `POST /admin/settings/basic-auth/disable` ; `GET /admin/basic-auth` y redirige. La commande `wpanel:enable:basic-auth` reçoit le mot de passe en argument (L99).
 
 ## 10. Points à vérifier
 

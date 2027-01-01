@@ -262,7 +262,7 @@ Alpine est la version CSP (`@alpinejs/csp`) : aucune expression n'est évaluée.
 | `data-disable-unless="id"` | case désactivée et décochée tant que la case `#id` ne l'est pas |
 | `input[type=file][data-max-bytes="n"]` (+ `data-max-message`) | fichier plus grand que `n` octets refusé par la validation du navigateur, avant l'envoi (`fileTooLarge`) ; le serveur contrôle aussi |
 | `data-fetch-html="url"` (+ `data-fetch-key`, `data-fetch-error`) | conteneur rempli au chargement par le HTML renvoyé en JSON (`GET`, en-têtes `Accept: application/json` et `X-Requested-With: XMLHttpRequest`, exigé par le serveur : `internal/panel/cloud.go`) ; listes des instantanés AWS, DigitalOcean, GCE, Hetzner, Vultr, ZFS et des sauvegardes distantes |
-| `input[data-post-on-uncheck="url"][data-token]` | décochée, envoie un `POST` avec `_token` (désactivation de la Basic auth, `/admin/basic-auth/disable`, jeton `basic-auth-disable`) |
+| `input[data-post-on-uncheck="url"][data-token]` | décochée, envoie un `POST` avec `_token` (désactivation de la Basic auth, `/admin/settings/basic-auth/disable`, jeton `basic-auth-disable`) |
 | `data-version-check="url"` | `GET /admin/app/version/check` (JSON `latest`, `updateAvailable`), affiche l'état `update`, `current` ou `error` (Paramètres > General) |
 | `data-submit-progress="Libellé"` (+ `data-submit-message`) | formulaire long : indicateur, temps écoulé, second envoi bloqué |
 | tout bouton d'envoi (sauf `data-no-busy`) | indicateur qui tourne dans le bouton pendant l'envoi, second envoi bloqué (`busyButton`, `markBusy`, `clearBusy`) ; réinitialisé au retour par « Précédent » (`pageshow`) |

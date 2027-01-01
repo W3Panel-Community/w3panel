@@ -9,6 +9,7 @@
     <div class="flex flex-wrap gap-2">{% include "UI/tab-nav-toggle.html.twig" %}</div>
   </div>
   {% with active='settings' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with view='panel' %}{% include "Admin/Settings/Partial/general-views.html.twig" %}{% endwith %}
   {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
   {% with formErrors=formErrors %}{% include "UI/form-errors.html.twig" %}{% endwith %}
 {#- Version de W3Panel (G-116) : version installée et dernière version publiée, demandée par

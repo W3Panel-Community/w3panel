@@ -1,0 +1,7 @@
+{#- Sous-onglets de Paramètres > Général (G-476) : view = panel (version et domaine du panneau) ou
+    basic-auth (authentification HTTP devant le panneau, sortie de Sécurité : elle ne concerne
+    aucun site). -#}
+<nav class="flex flex-wrap gap-2" aria-label="{{ t("General") }}" data-general-views>
+  <a class="btn btn-sm {% if view == 'panel' %}btn-secondary{% else %}btn-ghost{% endif %}" href="{{ path('wpanel_admin_settings') }}"{% if view == 'panel' %} aria-current="page"{% endif %}>W3Panel</a>
+  <a class="btn btn-sm {% if view == 'basic-auth' %}btn-secondary{% else %}btn-ghost{% endif %}" href="{{ path('wpanel_admin_basic_auth') }}"{% if view == 'basic-auth' %} aria-current="page"{% endif %}>{{ t("Basic Auth") }}</a>
+</nav>

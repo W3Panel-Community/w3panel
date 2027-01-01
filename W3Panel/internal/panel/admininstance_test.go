@@ -193,10 +193,23 @@ func TestAdminInstancePages(t *testing.T) {
 		t.Fatal("redémarrage non lancé")
 	}
 
-	// Basic auth : activation, puis désactivation avec jeton seulement.
-	_, body = e.get(t, "/admin/basic-auth")
-	if resp := e.post(t, "/admin/basic-auth", url.Values{"admin_basic_auth[_token]": {formToken(t, body, "admin_basic_auth")},
-		"admin_basic_auth[userName]": {"gardien"}, "admin_basic_auth[password]": {"motdepasse"}}); resp.Header.Get("Location") != "/admin/basic-auth" {
+	// Basic auth : sous-onglet de Paramètres > Général (G-476), plus dans Sécurité ; ancienne
+	// adresse redirigée.
+	if resp, _ := e.get(t, "/admin/basic-auth"); resp.StatusCode != 301 || resp.Header.Get("Location") != "/admin/settings/basic-auth" {
+		t.Errorf("ancienne adresse : %d %s", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	for _, page := range []string{"/admin/settings", "/admin/settings/basic-auth"} {
+		if _, body := e.get(t, page); !strings.Contains(body, "data-general-views") || !strings.Contains(body, `href="/admin/settings/basic-auth"`) {
+			t.Errorf("%s : sous-onglets", page)
+		}
+	}
+	if _, body := e.get(t, "/admin/firewall"); strings.Contains(body, "basic-auth") {
+		t.Error("onglet encore dans Sécurité")
+	}
+	// Activation, puis désactivation avec jeton seulement.
+	_, body = e.get(t, "/admin/settings/basic-auth")
+	if resp := e.post(t, "/admin/settings/basic-auth", url.Values{"admin_basic_auth[_token]": {formToken(t, body, "admin_basic_auth")},
+		"admin_basic_auth[userName]": {"gardien"}, "admin_basic_auth[password]": {"motdepasse"}}); resp.Header.Get("Location") != "/admin/settings/basic-auth" {
 		t.Fatalf("activation : %d", resp.StatusCode)
 	}
 	var written string
@@ -209,12 +222,12 @@ func TestAdminInstancePages(t *testing.T) {
 		t.Fatalf("identifiants écrits : %q", written)
 	}
 	os.WriteFile(filepath.Join(dir, "credentials"), []byte(written), 0o640)
-	_, body = e.get(t, "/admin/basic-auth")
+	_, body = e.get(t, "/admin/settings/basic-auth")
 	if !strings.Contains(body, `id="basic-auth-switch" checked`) {
 		t.Fatal("statut activé non affiché")
 	}
-	dt := regexp.MustCompile(`data-post-on-uncheck="/admin/basic-auth/disable" data-token="([^"]+)"`).FindStringSubmatch(body)
-	resp, out := e.postForm(t, "/admin/basic-auth/disable", url.Values{})
+	dt := regexp.MustCompile(`data-post-on-uncheck="/admin/settings/basic-auth/disable" data-token="([^"]+)"`).FindStringSubmatch(body)
+	resp, out := e.postForm(t, "/admin/settings/basic-auth/disable", url.Values{})
 	if !strings.Contains(out, "errorMessage") || slices.Contains(fake.Names(), "rm") {
 		t.Fatalf("désactivation sans jeton : %d %s", resp.StatusCode, out)
 	}
@@ -222,7 +235,7 @@ func TestAdminInstancePages(t *testing.T) {
 		t.Fatal("jeton de désactivation absent")
 	}
 	disableTok := dt[1]
-	if _, out := e.postForm(t, "/admin/basic-auth/disable", url.Values{"_token": {disableTok}}); strings.TrimSpace(out) != "{}" || !slices.Contains(fake.Names(), "rm") {
+	if _, out := e.postForm(t, "/admin/settings/basic-auth/disable", url.Values{"_token": {disableTok}}); strings.TrimSpace(out) != "{}" || !slices.Contains(fake.Names(), "rm") {
 		t.Fatalf("désactivation : %s", out)
 	}
 }

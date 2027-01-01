@@ -439,7 +439,7 @@ Audit events: `SERVICE_RESTART`, `MASQUERADE_ADDRESS_UPDATE`, `INSTANCE_TIMEZONE
 - `EnableBasicAuth(ctx, user, password)` writes `user:<bcrypt>` (cost 12) in 0640, under the panel identity (`system.AsPanel`). `DisableBasicAuth` deletes the file. `BasicAuthEnabled` tests its presence. `ValidateBasicAuth` checks the input.
 - `VerifyLine(line, user, password)` accepts bcrypt (`$2y$`, `$2a$`, `$2b$`) and SHA-512 crypt (`$6$`); the user name is compared in constant time. `HeaderDigest` is used as the key of the cache of already verified headers.
 - Each request is checked by `BasicAuthGuard` (`internal/panel/basicauth.go`). File absent: free access. File present: credentials required. File unreadable: access denied. `/.well-known/` and `/healthz` remain free (L88), and too many failures from one address give 429.
-- Pages: `GET/POST /admin/basic-auth`, `POST /admin/basic-auth/disable`. The `wpanel:enable:basic-auth` command receives the password as an argument (L99).
+- Page: Settings > General, "Basic Auth" sub-tab (G-476): `GET/POST /admin/settings/basic-auth`, `POST /admin/settings/basic-auth/disable`; `GET /admin/basic-auth` redirects to it. The `wpanel:enable:basic-auth` command receives the password as an argument (L99).
 
 ## 10. Points to check
 

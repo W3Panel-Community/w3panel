@@ -262,7 +262,7 @@ Alpine is the CSP build (`@alpinejs/csp`): no expression is evaluated. Template 
 | `data-disable-unless="id"` | checkbox disabled and unchecked as long as the `#id` checkbox is not checked |
 | `input[type=file][data-max-bytes="n"]` (+ `data-max-message`) | file larger than `n` bytes refused by the validation of the browser, before it is sent (`fileTooLarge`); the server checks too |
 | `data-fetch-html="url"` (+ `data-fetch-key`, `data-fetch-error`) | container filled on load with the HTML returned as JSON (`GET`, headers `Accept: application/json` and `X-Requested-With: XMLHttpRequest`, required by the server: `internal/panel/cloud.go`); lists of AWS, DigitalOcean, GCE, Hetzner, Vultr, ZFS snapshots and of remote backups |
-| `input[data-post-on-uncheck="url"][data-token]` | when unchecked, sends a `POST` with `_token` (disabling Basic auth, `/admin/basic-auth/disable`, token `basic-auth-disable`) |
+| `input[data-post-on-uncheck="url"][data-token]` | when unchecked, sends a `POST` with `_token` (disabling Basic auth, `/admin/settings/basic-auth/disable`, token `basic-auth-disable`) |
 | `data-version-check="url"` | `GET /admin/app/version/check` (JSON `latest`, `updateAvailable`), shows the `update`, `current` or `error` state (Settings > General) |
 | `data-submit-progress="Label"` (+ `data-submit-message`) | long form: indicator, elapsed time, second submission blocked |
 | any submit button (except `data-no-busy`) | spinning indicator in the button during submission, second submission blocked (`busyButton`, `markBusy`, `clearBusy`); reset when coming back with "Back" (`pageshow`) |

@@ -23,8 +23,8 @@ func TestProtectionSecurityTab(t *testing.T) {
 			t.Errorf("admin %s : entrée Protection encore dans la barre latérale", path)
 		}
 	}
-	// Onglet présent aussi sur les pages du pare-feu réseau et de Basic Auth.
-	for _, path := range []string{"/admin/firewall", "/admin/basic-auth"} {
+	// Onglet présent aussi sur la page du pare-feu réseau.
+	for _, path := range []string{"/admin/firewall"} {
 		if _, body := e.get(t, path); !strings.Contains(body, `<a class="tab" href="/protection">Application Firewall (WAF)</a>`) {
 			t.Errorf("%s : onglet Protection absent", path)
 		}

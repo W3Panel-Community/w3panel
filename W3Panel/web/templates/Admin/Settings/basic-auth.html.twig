@@ -1,11 +1,15 @@
 {% extends 'Layout/app.html.twig' %}
-{% block nav %}security{% endblock %}
+{% block nav %}settings{% endblock %}
 {% block pageTitle %}{{ t("Basic Auth") }}{% endblock %}
 {% block body %}
 {% from 'UI/ui.html.twig' import field, password %}
 <div class="space-y-6">
-  {% with title=t("Security") %}{% include "UI/page-header.html.twig" %}{% endwith %}
-  {% with active='basic-auth' %}{% include "Admin/Security/Partial/tab-container.html.twig" %}{% endwith %}
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    {% with title=t("Settings") %}{% include "UI/page-header.html.twig" %}{% endwith %}
+    <div class="flex flex-wrap gap-2">{% include "UI/tab-nav-toggle.html.twig" %}</div>
+  </div>
+  {% with active='settings' %}{% include "Admin/Settings/Partial/tab-container.html.twig" %}{% endwith %}
+  {% with view='basic-auth' %}{% include "Admin/Settings/Partial/general-views.html.twig" %}{% endwith %}
   {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
   {{ form_start(form) }}
   <section class="card form-modern">
