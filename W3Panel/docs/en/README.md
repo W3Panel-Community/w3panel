@@ -2,7 +2,7 @@
 
 **English** · [Français](../fr/README.md)
 
-Reference documentation for developers and administrators who work on W3Panel: architecture, modules, installation, configuration, API, data, security, operations and development. It describes the software as it is in the source code of `W3Panel/` (version 0.64.0, `packaging/VERSION`); each document cites the files, functions and types it relies on. What could not be verified is marked "**Not verified**".
+Reference documentation for developers and administrators who work on W3Panel: architecture, modules, installation, configuration, API, data, security, operations and development. It describes the software as it is in the source code of `W3Panel/` (version 0.64.1, `packaging/VERSION`); each document cites the files, functions and types it relies on. What could not be verified is marked "**Not verified**".
 
 The product has been called W3Panel everywhere since 0.40.0 (G-430): Go module, Debian package, binaries, systemd services, paths (`/opt/w3panel`, `/etc/w3panel`), `w3panel_*` tables, `wpanel` system account, `wpanelctl` CLI. Distribution site: w3panel.siladel.fr. Servers installed before that: [switch to the W3Panel names](installation/installation.md#updating).
 
