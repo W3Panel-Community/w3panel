@@ -9,5 +9,5 @@
 //
 //	import _ "w3panel/internal/modules/git"
 //
-// Modules de cette version : git (modules_git.go).
+// Modules de cette version : git (modules_git.go), advproxy (modules_advproxy.go).
 package main

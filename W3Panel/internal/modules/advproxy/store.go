@@ -113,6 +113,12 @@ func (m *Module) Save(ctx context.Context, u module.UserRef, siteID int64, c *Co
 	if !CanEdit(u) {
 		return refusal(module.ProxyReadOnly, MsgReadOnly)
 	}
+	return m.save(ctx, u.Name, siteID, c)
+}
+
+// save : Save sans le contrôle du rôle, au nom de by. Pour l'API et wpanelctl (lot P4, api.go),
+// dont le cadre a déjà contrôlé qui appelle : rôle de la clé pour l'API, root pour wpanelctl.
+func (m *Module) save(ctx context.Context, by string, siteID int64, c *Config) error {
 	c.Sort()
 	tpl, doc, err := m.build(siteID, c)
 	if err != nil {
@@ -126,7 +132,7 @@ func (m *Module) Save(ctx context.Context, u module.UserRef, siteID int64, c *Co
 		return refuseInvalid(err)
 	}
 	change := module.ProxyChange{Template: tpl, URL: c.SimpleURL(), Save: func(tx *sql.Tx) error {
-		return write(ctx, tx, siteID, doc, u.Name, now())
+		return write(ctx, tx, siteID, doc, by, now())
 	}}
 	// Cache activé : le cœur déclare la zone du site avant d'écrire le vhost ; coupé : il la
 	// retire après, avec ce qu'elle garde.

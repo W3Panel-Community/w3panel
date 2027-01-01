@@ -261,7 +261,7 @@ func moduleCommands(reg *module.Registry) []*Command {
 			for _, o := range mc.Options {
 				opts = append(opts, Option{Name: o.Name, Required: o.Required, Flag: o.Flag, Default: o.Default, HasDef: o.Default != ""})
 			}
-			out = append(out, &Command{Name: mc.Name, Description: mc.Description, Profiles: profiles, Options: opts, Run: moduleRun(name, mc)})
+			out = append(out, &Command{Name: mc.Name, Description: mc.Description, Profiles: profiles, Options: opts, Run: moduleRun(m, mc)})
 		}
 	}
 	return out
@@ -271,7 +271,8 @@ func moduleCommands(reg *module.Registry) []*Command {
 const siteNotAllowedMsg = "Module \"%s\" is not enabled for the site %s (Modules page of the panel, or wpanelctl module:site:enable)."
 
 // moduleRun : garde d'activation, puis la commande du module.
-func moduleRun(name string, mc module.Command) func(ctx context.Context, e *Env, in *Input) int {
+func moduleRun(m module.Module, mc module.Command) func(ctx context.Context, e *Env, in *Input) int {
+	name := m.Name()
 	return func(ctx context.Context, e *Env, in *Input) int {
 		on, err := module.Enabled(ctx, e.DB, name)
 		if err != nil {
@@ -289,6 +290,11 @@ func moduleRun(name string, mc module.Command) func(ctx context.Context, e *Env,
 			if found && !usable {
 				return e.Error(fmt.Sprintf(siteNotAllowedMsg, name, domain))
 			}
+		}
+		// Module qui tient des vhosts : opérations du cœur prêtées à ses commandes (G-484), au
+		// module même dont la commande est lancée.
+		if pm, ok := m.(module.ProxyModule); ok && e.Ops != nil {
+			pm.RegisterProxy(&siteproxy.Service{Ops: e.Ops, Module: name})
 		}
 		now := e.Now
 		if now == nil {

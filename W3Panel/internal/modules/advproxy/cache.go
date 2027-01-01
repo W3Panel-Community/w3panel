@@ -50,17 +50,17 @@ var cookieNameRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$`)
 // Cache : réglages du cache d'un site. Absent d'un document écrit avant le lot P3 : cache coupé,
 // réglages par défaut (DefaultCache).
 type Cache struct {
-	Enabled bool `json:"enabled"`
+	Enabled bool `json:"enabled" doc:"disabled: no zone and no cache directive in the vhost"`
 	// Rules : ce qui est gardé. Sans règle, rien n'est gardé.
-	Rules []CacheRule `json:"rules"`
+	Rules []CacheRule `json:"rules" doc:"what is kept, 10 rules at most; without a rule nothing is kept"`
 	// Exclude : préfixes jamais gardés, même sous le préfixe d'une règle.
-	Exclude []string `json:"exclude"`
+	Exclude []string `json:"exclude" doc:"path prefixes never kept, 10 at most"`
 	// Cookies : noms (ou débuts de nom) des cookies de session.
-	Cookies []string `json:"cookies"`
+	Cookies []string `json:"cookies" doc:"names, or beginnings of names, of the session cookies, 20 at most: a request that carries one bypasses the cache"`
 	// Stale : une réponse périmée est servie quand le backend est en erreur ou ne répond pas.
-	Stale bool `json:"stale"`
+	Stale bool `json:"stale" doc:"serve an expired response while the backend fails or does not answer"`
 	// SizeMiB : taille de la zone ; 0 : taille par défaut du serveur.
-	SizeMiB int `json:"size_mib,omitempty"`
+	SizeMiB int `json:"size_mib,omitempty" doc:"size of the zone, 16 to 102400 MiB; absent: default size of the server"`
 }
 
 // CacheRule : les réponses aux adresses sous ce préfixe sont gardées cette durée.
@@ -69,10 +69,10 @@ type Cache struct {
 // sinon. Force : la durée est imposée, ces en-têtes sont ignorés (une réponse que le backend dit
 // privée ou à ne pas garder est alors gardée). Une réponse qui pose un cookie n'est jamais gardée.
 type CacheRule struct {
-	Path string `json:"path"`
+	Path string `json:"path" doc:"path prefix, by segments; / for everything"`
 	// Duration : en secondes, dans cacheDurations.
-	Duration int  `json:"duration"`
-	Force    bool `json:"force,omitempty"`
+	Duration int  `json:"duration" doc:"seconds, used when the backend says nothing: 60, 300, 3600, 86400 or 604800"`
+	Force    bool `json:"force,omitempty" doc:"impose the duration over the Cache-Control and Expires headers of the backend"`
 }
 
 // DefaultCache : réglages d'un site qui n'a jamais réglé son cache.

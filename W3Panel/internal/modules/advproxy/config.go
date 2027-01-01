@@ -79,35 +79,35 @@ const (
 
 // Config : document d'un site.
 type Config struct {
-	Version int     `json:"version"`
-	Groups  []Group `json:"groups"`
-	Rules   []Rule  `json:"rules"`
+	Version int     `json:"version" doc:"format of the document: 1"`
+	Groups  []Group `json:"groups" doc:"backend groups, 1 to 10"`
+	Rules   []Rule  `json:"rules" doc:"routing rules, 1 to 20; the rule of the path / for all the domains is required"`
 	// Cache : réglages du cache (lot P3, cache.go). Absent d'un document écrit avant ce lot : le
 	// cache est coupé, et le document garde son texte.
-	Cache *Cache `json:"cache,omitempty"`
+	Cache *Cache `json:"cache,omitempty" doc:"cache settings; absent: the cache is disabled"`
 }
 
 // Group : backends qui rendent le même service.
 type Group struct {
 	// ID : identifiant stable, cité par les règles et par le vhost ; jamais saisi.
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID   string `json:"id" doc:"stable identifier named by the rules: g1 to g999"`
+	Name string `json:"name" doc:"1 to 40 letters, digits, spaces, dots, dashes and underscores"`
 	// Scheme : protocole parlé aux backends du groupe.
-	Scheme   string    `json:"scheme"`
-	Method   string    `json:"method"`
-	Backends []Backend `json:"backends"`
+	Scheme   string    `json:"scheme" enum:"http,https" doc:"protocol spoken to the backends of the group"`
+	Method   string    `json:"method" enum:"round_robin,least_conn,ip_hash" doc:"balancing method; ip_hash has no backup backend"`
+	Backends []Backend `json:"backends" doc:"1 to 20 backends, at least one active"`
 }
 
 // Backend : serveur d'un groupe.
 type Backend struct {
 	// Host : adresse IP, ou nom d'hôte dans un groupe d'un seul backend (décision D4).
-	Host string `json:"host"`
-	Port int    `json:"port"`
+	Host string `json:"host" doc:"IP address; a host name is allowed only in a group of a single backend without connection limit"`
+	Port int    `json:"port" doc:"1 to 65535"`
 	// Weight : part des requêtes, de 1 à MaxWeight.
-	Weight int    `json:"weight"`
-	Role   string `json:"role"`
+	Weight int    `json:"weight" doc:"share of the requests, 1 to 100"`
+	Role   string `json:"role" enum:"active,backup,disabled" doc:"backup: used only when no active backend answers; disabled: receives nothing"`
 	// MaxConns : connexions simultanées permises vers ce backend ; 0 : sans limite.
-	MaxConns int `json:"max_conns,omitempty"`
+	MaxConns int `json:"max_conns,omitempty" doc:"simultaneous connections allowed, 1 to 100000; absent: no limit"`
 }
 
 // Rule : pour ce domaine et ce préfixe de chemin, envoyer vers ce groupe.
@@ -118,16 +118,16 @@ type Backend struct {
 // chemin le plus long l'emporte (Config.Match).
 type Rule struct {
 	// Domain : vide pour tous les domaines du site, sinon un des domaines servis par le site.
-	Domain  string  `json:"domain"`
-	Path    string  `json:"path"`
-	Group   string  `json:"group"`
-	Preset  string  `json:"preset"`
-	Rewrite Rewrite `json:"rewrite"`
+	Domain  string  `json:"domain" doc:"empty: all the domains of the site; otherwise one of the domains served by the site"`
+	Path    string  `json:"path" doc:"path prefix, by segments: /api matches /api and /api/…, not /apitest"`
+	Group   string  `json:"group" doc:"identifier of the group that receives the requests"`
+	Preset  string  `json:"preset" enum:"http,websocket,sse,grpc" doc:"http: 60 seconds to answer; websocket, sse, grpc: long connections, never cached"`
+	Rewrite Rewrite `json:"rewrite" doc:"path asked to the backend"`
 	// Host : nom annoncé au backend (en-tête Host, et nom TLS vers un backend en https). Vide :
 	// le nom demandé par le visiteur.
-	Host string `json:"host,omitempty"`
+	Host string `json:"host,omitempty" doc:"host name announced to the backend; absent: the name asked by the visitor"`
 	// Headers : en-têtes ajoutés ou retirés, MaxHeaders lignes au plus.
-	Headers []Header `json:"headers,omitempty"`
+	Headers []Header `json:"headers,omitempty" doc:"header lines, 10 at most"`
 }
 
 // Rewrite : chemin demandé au backend. RewriteKeep : celui du visiteur ; RewriteStrip : le
@@ -138,15 +138,15 @@ type Rule struct {
 // « / » de tête est remplacé par To tel quel, comme le fait un reverse proxy simple dont
 // l'adresse porte un chemin (« /app/ » : « /page » devient « /app/page »).
 type Rewrite struct {
-	Mode string `json:"mode"`
-	To   string `json:"to,omitempty"`
+	Mode string `json:"mode" enum:"keep,strip,replace" doc:"keep the path of the visitor, remove the path of the rule, or replace it with to"`
+	To   string `json:"to,omitempty" doc:"replacement path, with mode replace only"`
 }
 
 // Header : ligne d'en-tête d'une règle. Value est vide pour HeaderRemove.
 type Header struct {
-	Action string `json:"action"`
-	Name   string `json:"name"`
-	Value  string `json:"value,omitempty"`
+	Action string `json:"action" enum:"send,remove,add" doc:"send to the backend, remove from the response, or add to the response"`
+	Name   string `json:"name" doc:"1 to 64 letters, digits and dashes; the headers managed by W3Panel are refused"`
+	Value  string `json:"value,omitempty" doc:"1 to 256 printable characters; absent with remove"`
 }
 
 // Invalid : document refusé. Field désigne la valeur en cause (« groups[0].backends[0].port ») ;
@@ -223,6 +223,19 @@ func (c *Config) Encode() ([]byte, error) {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
+	if err := enc.Encode(c); err != nil {
+		return nil, err
+	}
+	return bytes.TrimRight(buf.Bytes(), "\n"), nil
+}
+
+// Indented : le même document, indenté pour être lu et modifié à la main (wpanelctl). Parse le
+// relit tel quel.
+func (c *Config) Indented() ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
 	if err := enc.Encode(c); err != nil {
 		return nil, err
 	}

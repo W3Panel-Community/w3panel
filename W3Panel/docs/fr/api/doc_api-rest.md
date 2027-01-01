@@ -30,7 +30,7 @@ Ce document décrit le fonctionnement interne de l'API REST de W3Panel et chacun
 | Élément | Rôle |
 |---|---|
 | `cmd/w3panel-api/main.go` | binaire : `serve`, `keys …`, `jobs active`, `openapi`, `version` (voir `doc_cli.md`) |
-| `cmd/w3panel-api/modules_git.go` | compile le module Git dans l'API (seul module qui déclare des routes d'API) |
+| `cmd/w3panel-api/modules_git.go`, `modules_advproxy.go` | compilent les modules Git et Advanced Proxy dans l'API (les deux modules qui déclarent des routes d'API ; `TestModulesWithAPIRoutesAreLinked`) |
 | `internal/app/api.go` | `ServeAPI` (démarrage), `NewAPIServer` (assemblage), `OpenAPIStore` (base de l'API et son schéma) |
 | `internal/api/api.go` | cadre HTTP : type `Route`, `Server`, `Ctx`, enveloppe, pagination, filtres, tri, authentification, adresses, audit |
 | `internal/api/errcodes.go` | table `errorStatus` : un statut HTTP par code d'erreur ; `RegisterErrorCode` pour les modules |
@@ -143,6 +143,7 @@ Portées (`internal/api/apikey/apikey.go`) ; `admin` donne toutes les autres :
 | `events:read` | journal d'audit du panneau et journal des requêtes de l'API |
 | `snapshots:write` | suppression d'un instantané ; aussi exigée pour réduire la conservation des instantanés automatiques |
 | `git:read`, `git:write` | routes du module Git (portées du module, valables même module désactivé : les routes répondent alors 404 `MODULE_DISABLED`) |
+| `advproxy:read`, `advproxy:write` | routes du module Advanced Proxy : lire le document d'un proxy avancé ; le remplacer et vider son cache (mêmes règles) |
 | `<module>:read`, `<module>:write` | routes d'un module externe installé (`Store.ExtraScopes`) ; gardées sans effet si le module est retiré |
 
 Les portées d'avant la refonte (`ssl:*`, `php:*`, `cache:write`, `system:*`, `security:*`, `vhosts:read`, `backups:read`, `backups:write`) n'existent plus ; une clé qui en porte encore une la garde sans effet.
@@ -261,7 +262,7 @@ Les codes `NOTE_NOT_FOUND`, `ACCOUNT_TYPE_DISABLED` et `VARNISH_NOT_CONFIGURED` 
 
 ## Tableau récapitulatif des routes
 
-136 routes, lues dans la spécification générée par `w3panel-api openapi` (`NewAPIServer`, `routes.Register`, module Git compilé). Chemins relatifs à `/api/v1`. Rôle minimal : `administrateur` (`admin`), `gestionnaire` (`site-manager`), `client` (`user`, limité à ses sites). En plus : `GET /api/v1/openapi.json` et `GET /api/docs/` (publics, sans clé).
+139 routes, lues dans la spécification générée par `w3panel-api openapi` (`NewAPIServer`, `routes.Register`, modules Git et Advanced Proxy compilés). Chemins relatifs à `/api/v1`. Rôle minimal : `administrateur` (`admin`), `gestionnaire` (`site-manager`), `client` (`user`, limité à ses sites). En plus : `GET /api/v1/openapi.json` et `GET /api/docs/` (publics, sans clé).
 
 | # | Méthode | Chemin (sous `/api/v1`) | Portée | Rôle minimal | Succès | Ressource |
 |---|---|---|---|---|---|---|
@@ -401,6 +402,9 @@ Les codes `NOTE_NOT_FOUND`, `ACCOUNT_TYPE_DISABLED` et `VARNISH_NOT_CONFIGURED` 
 | 134 | POST | `/sites/{site}/git/rollback` | `git:write` | client | 202 | Git |
 | 135 | POST | `/sites/{site}/git/test` | `git:write` | client | 200 | Git |
 | 136 | POST | `/sites/{site}/git/update` | `git:write` | client | 202 | Git |
+| 137 | GET | `/sites/{site}/advproxy` | `advproxy:read` | client | 200 | Advanced Proxy |
+| 138 | PUT | `/sites/{site}/advproxy` | `advproxy:write` | gestionnaire | 200 | Advanced Proxy |
+| 139 | POST | `/sites/{site}/advproxy/cache/purge` | `advproxy:write` | gestionnaire | 200 | Advanced Proxy |
 
 ## Détail par ressource
 
@@ -837,6 +841,29 @@ Les routes en 202 rendent une tâche (`Job`, kinds `git.connect`, `git.branch`, 
 - **CommitFile** : `added` (entier), `binary`? (booléen), `deleted` (entier), `path`.
 - **Inspection** : `ahead`? (entier), `author`?, `behind`? (entier), `body`?, `branch`?, `changes`? (liste de chaînes), `date`?, `deletions`? (entier), `dir`, `dirty` (booléen), `empty` (booléen), `exists` (booléen), `files`? ([CommitFile]), `filesCount`? (entier), `filesMore`? (booléen), `gitFile`? (booléen), `head`?, `insertions`? (entier), `origin`?, `repo` (booléen), `subject`?, `tracking`?.
 - **Result** : `clipped`? (booléen), `code` (entier), `durationMs` (entier), `output`?, `timedOut`? (booléen).
+
+### Module Advanced Proxy (`/sites/{site}/advproxy`)
+
+Routes déclarées par `internal/modules/advproxy/api.go`, enregistrées comme celles du module Git ; `routes.registerModules` prête d'abord au module les opérations du cœur (`siteproxy.Service`), sans lesquelles il n'écrit aucun vhost. Elles répondent 404 `MODULE_DISABLED` pour un site qui n'est pas un proxy avancé. Les descriptions de la spécification sont en anglais. Le document, ses champs et des exemples : `../modules/doc_advanced-proxy.md` (sections 10 et 10.1).
+
+Codes du module (toutes les routes les déclarent) : 422 `ADVPROXY_INVALID` (document ou adresse refusés ; le message désigne la valeur en cause), `ADVPROXY_VHOST_REFUSED` (refus de `nginx -t`, avec son message) ; 409 `ADVPROXY_CACHE_DISABLED`, `ADVPROXY_NOT_HELD` ; 404 `MODULE_DISABLED`. Les trois routes sont synchrones.
+
+| Méthode et chemin | Portée | Rôle minimal | Entrée | Succès (`data`) | Codes propres |
+|---|---|---|---|---|---|
+| `GET /sites/{site}/advproxy` | `advproxy:read` | client | — | 200 `Config` | codes du module |
+| `PUT /sites/{site}/advproxy` | `advproxy:write` | gestionnaire | corps `Config` | 200 `Config` | codes du module |
+| `POST /sites/{site}/advproxy/cache/purge` | `advproxy:write` | gestionnaire | corps `APIPurge`, facultatif | 200 `APIPurged` | codes du module |
+
+- **Config** : `version` (entier), `groups` ([Group]), `rules` ([Rule]), `cache`? (Cache).
+- **Group** : `id`, `name`, `scheme`, `method`, `backends` ([Backend]).
+- **Backend** : `host`, `port` (entier), `weight` (entier), `role`, `max_conns`? (entier).
+- **Rule** : `domain`, `path`, `group`, `preset`, `rewrite` (Rewrite), `host`?, `headers`? ([Header]).
+- **Rewrite** : `mode`, `to`?.
+- **Header** : `action`, `name`, `value`?.
+- **Cache** : `enabled` (booléen), `rules` ([CacheRule]), `exclude` (liste de chaînes), `cookies` (liste de chaînes), `stale` (booléen), `size_mib`? (entier).
+- **CacheRule** : `path`, `duration` (entier), `force`? (booléen).
+- **APIPurge** : `address`?.
+- **APIPurged** : `all` (booléen), `hosts`? (liste de chaînes), `path`?.
 
 ## Exemples avec curl
 

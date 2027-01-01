@@ -339,6 +339,8 @@ The rule is enforced in the module (`Module.Save` refuses any other role, code `
 
 Handing a site to the module or taking it back is reserved to administrators (Modules page) and to root (`wpanelctl`).
 
+Through the API, the same rule holds: reading needs the `advproxy:read` scope and access to the site; writing the document or emptying the cache needs the `advproxy:write` scope and an administrator or a site manager. The `wpanelctl` commands of the module are reserved to root (see 10.1).
+
 ## 10. The document
 
 One JSON document per site, table `w3panel_advproxy_site` (columns `document`, `previous`, `updated_by`). Example:
@@ -402,6 +404,48 @@ An unknown field, text after the document or a document over 64 KiB are refused.
 Nothing that enters the vhost comes as typed: addresses, ports, paths, header names and values are checked by a strict expression, the rest is taken from closed lists. A header value can neither close the string in which it is written, nor name an nginx variable.
 
 `Config.Sort` orders the rules on saving (common rules first, then by domain, then by path): the same set of rules gives the same document. The `host`, `headers` and `max_conns` fields are absent when empty, and `cache` as long as the cache was never set: a document from before these fields keeps its meaning and its vhost, byte for byte. The lists of the cache are ordered too (rules and prefixes by path, cookies by name).
+
+### 10.1 Reading and writing the document: API and `wpanelctl`
+
+The document is read and replaced as a whole, through the API or through `wpanelctl`. It goes through the path of the forms: same checks, same rendering, vhost checked by root and by `nginx -t`, back to the previous state at the slightest refusal. Nothing else writes the vhost.
+
+| Route (under `/api/v1`) | Scope | Minimum role | Effect |
+|---|---|---|---|
+| `GET /sites/{site}/advproxy` | `advproxy:read` | Client of the site | returns the document, as it is stored |
+| `PUT /sites/{site}/advproxy` | `advproxy:write` | site manager | replaces the document; returns the stored document, rules sorted |
+| `POST /sites/{site}/advproxy/cache/purge` | `advproxy:write` | site manager | no body, or `{"address":""}`: the whole cache of the site; `{"address":"/path"}`: this path for every served domain; `{"address":"https://name/path"}`: this address only |
+
+| Code | Status | Case |
+|---|---|---|
+| `ADVPROXY_INVALID` | 422 | document refused (the message names the value at fault), or address to remove from the cache refused |
+| `ADVPROXY_VHOST_REFUSED` | 422 | nginx refused the configuration: its message is returned, nothing changed |
+| `ADVPROXY_CACHE_DISABLED` | 409 | purge asked while the cache is disabled |
+| `ADVPROXY_NOT_HELD` | 409 | the site has no document |
+| `MODULE_DISABLED` | 404 | module disabled, or site that is not an advanced proxy |
+| `INVALID_JSON` | 400 | unreadable body, or unknown field |
+
+The document returned by `GET` can be sent back as it is with `PUT`: nothing changes (the vhost goes through `nginx -t` again and nginx is reloaded). Enabling the cache with `PUT` declares its zone, disabling it empties it, as the tab does. The answer comes once nginx is reloaded: there is no job to follow.
+
+```bash
+curl -sS "$API/sites/app.example.com/advproxy" -H "$AUTH" | jq .data > proxy.json
+# edit proxy.json, then:
+curl -sS -X PUT "$API/sites/app.example.com/advproxy" -H "$AUTH" -H 'Content-Type: application/json' --data @proxy.json
+curl -sS -X POST "$API/sites/app.example.com/advproxy/cache/purge" -H "$AUTH" -H 'Content-Type: application/json' -d '{"address":"/catalog"}'
+```
+
+Commands, reserved to root:
+
+| Command | Effect |
+|---|---|
+| `wpanelctl site:advproxy:show --domainName=app.example.com` | writes the document, indented |
+| `wpanelctl site:advproxy:apply --domainName=app.example.com < proxy.json` | reads a document on standard input and applies it |
+| `wpanelctl site:advproxy:cache:purge --domainName=app.example.com [--address=/path]` | empties the cache of the site, or removes one address from it |
+
+A refusal is written and the command returns code 1: nothing changed. The document written by `show` is read back by `apply`.
+
+A replaced document is written to the audit log (`ADVPROXY_DOCUMENT`), and so is a purge (`ADVPROXY_CACHE_PURGE`), in the name of the API key or of the caller of `wpanelctl`. The `updated_by` column of the document holds `api:<key>@<user>` or `wpanelctl:<caller>`.
+
+Handing a site to the module or taking it back does not go through these routes: Modules page, or `wpanelctl module:site:enable` and `module:site:disable`.
 
 ## 11. The vhost and the access log
 
@@ -603,6 +647,8 @@ The check of the vhosts by root accepts `proxy_cache` only when followed by `off
 | `internal/modules/advproxy/config.go` | document: `Parse`, `Validate`, `CheckDomains`, `Match`, `Sort`, `Encode`, `FromSimpleURL`, `SimpleURL` |
 | `internal/modules/advproxy/render.go` | `Render`: from the document to the text of the vhost; `UpstreamName` |
 | `internal/modules/advproxy/store.go` | `TakeSite`, `ReleaseSite`, `Save`, `Load`, `CanEdit` |
+| `internal/modules/advproxy/api.go` | API scopes and routes (`Scopes`, `APIRoutes`), `wpanelctl` commands (`Commands`); they save through the path of `Save`, without its role check, done by the framework |
+| `cmd/w3panel/modules_advproxy.go`, `cmd/w3panel-api/modules_advproxy.go` | link the module into the panel (and `wpanelctl`) and into the API program |
 | `internal/modules/advproxy/cache.go` | cache of the document: `Cache`, `CacheRule`, checks, `CacheRuleFor`, `CacheStatsOf` |
 | `internal/modules/advproxy/panel.go`, `cache_panel.go` | the three tabs and their forms |
 | `internal/modules/advproxy/accesslog.go` | reader of the access log |
@@ -674,10 +720,11 @@ Each `POST` carries the `_token` token (identifier `advproxy`): without it, resp
 | `ADVPROXY_CACHE_RULE_DELETE` | `site`, `path` |
 | `ADVPROXY_CACHE_EXCLUDE`, `ADVPROXY_CACHE_EXCLUDE_DELETE` | `site`, `path` |
 | `ADVPROXY_CACHE_PURGE` | `site`, `all`; for an address: `path` (without its arguments) and `hosts` (number of domains) |
+| `ADVPROXY_DOCUMENT` | document replaced through the API or `wpanelctl`: `site`, `groups` and `rules` (counts), `cache` (enabled or not) |
 
 The value of a header, the names of the session cookies and the arguments of a purged address are never written to the audit log.
 
-The module is in the `w3panel` binary only: no API route, no root operation, no `wpanelctl` command of its own. Its cache goes through the root operations of the page cache, extended by the core (`cache zones`, `cache purge`). Exclusion tag: `w3panel_noadvproxy`.
+The module is in the `w3panel` binary (panel and `wpanelctl`) and in `w3panel-api` (API routes); it has no root operation. Each program lends it the operations of the core (`RegisterProxy`): the panel for its pages, the API when its routes are registered (`routes.registerModules`), `wpanelctl` before each command of the module (`cli.moduleRun`). Its cache goes through the root operations of the page cache, extended by the core (`cache zones`, `cache purge`). Exclusion tag: `w3panel_noadvproxy`.
 
 **Tests.** `module_test.go`, `routing_test.go`, `balancing_forms_test.go` and `cache_forms_test.go` mount the module in the real panel, with the real operations of the core; only the system commands are simulated, and the vhosts are really written to a temporary directory.
 
@@ -709,7 +756,11 @@ The module is in the `w3panel` binary only: no API route, no root operation, no 
 | site given back identical to the simple reverse proxy of before, even after rules; to the first active backend | `TestReleaseGivesTheSiteBack`, `TestRoutedSiteIsGivenBack`, `TestSimpleURLUsesTheFirstActiveBackend` |
 | module not disabled while it holds a site | `TestModuleStaysEnabledWhileItHoldsSites`, `TestProxyModuleKeepsRunningWhileItHoldsSites` |
 | creation by the card, and site left simple if the module fails | `TestCreateByTheCard` |
-| `wpanelctl` | `TestCommandLine` |
+| conversion through `wpanelctl` | `TestCommandLine` |
+| API: the document read is sent back without changing anything; a document refused, or refused by nginx, changes nothing; purge | `TestAPIReadsAndWritesTheDocument`, `TestAPIRefusalsChangeNothing`, `TestAPICachePurge` |
+| API behind its real framework: key, scope, role, site handed to the module; a Client reads, a manager writes | `TestAdvancedProxyAPI`, `TestAPIAndCommandsDeclarations` |
+| commands: `show` read back by `apply`, refusals without effect, reserved to root | `TestCommandsReadAndWriteTheDocument` |
+| the module is linked into the API program, which lends it the operations of the core | `TestModulesWithAPIRoutesAreLinked`, `TestProxyModuleGetsCoreOperations` |
 
 **Trial on a real nginx** (1.28.3, Ubuntu 26.04, started without privilege in a temporary directory, outside any installation of W3Panel).
 
@@ -761,7 +812,7 @@ The 71 lines of the access log of this trial are in `testdata/access-cache.log`;
 - **Session cookies.** The list is that of the site; a session cookie with another name does not bypass the cache. The comparison is made on the start of the name.
 - **Cache size.** It is a soft limit: nginx exceeds it until its cache manager runs. The memory of the keys is fixed (2 MiB, about 16,000 responses); a response not requested for 7 days is removed. Disabling the cache empties it.
 - **Share of each state.** It covers the last 2000 lines of the log, all rules together, without a duration or a detail per rule.
-- **No API and no command of its own.** The document is neither read nor written through the API or `wpanelctl`.
+- **API and commands.** The document is replaced as a whole: no route per rule, per group or per backend. The observed state of the backends and the cache shares are not read through the API. Handing a site to the module or taking it back is not done through the API.
 - **Labels in English.** The texts of the module are not translated.
 - **Rule of a domain removed from the site.** It blocks every save until it is changed or removed (see 5.5).
 - **Rewritten path.** `%2F` becomes `/` in the path sent by a rule that removes or replaces its prefix. Keep the path if the backend tells the two apart.

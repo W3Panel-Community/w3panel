@@ -292,44 +292,55 @@ func purgeTarget(raw string, names []string) (hosts []string, path string, err e
 	return nil, "", invalidForm(MsgCachePurgeHost)
 }
 
+// purge vide le cache du site (raw vide), ou en retire une adresse ; rend les noms et le chemin
+// retirés (aucun pour le site entier). Même chemin pour l'onglet Cache, l'API et wpanelctl.
+func (m *Module) purge(ctx context.Context, siteID int64, k *Cache, names []string, raw string) (hosts []string, path string, err error) {
+	if k == nil || !k.Enabled {
+		return nil, "", refusal(module.ProxyNoCache, MsgCacheOff)
+	}
+	if raw == "" {
+		return nil, "", purgeError(m.host.PurgeCache(ctx, siteID, "", ""))
+	}
+	if hosts, path, err = purgeTarget(raw, names); err != nil {
+		return nil, "", err
+	}
+	for _, host := range hosts {
+		if err := m.host.PurgeCache(ctx, siteID, host, path); err != nil {
+			return nil, "", purgeError(err)
+		}
+	}
+	return hosts, path, nil
+}
+
+// purgeAudit : données d'une purge pour le journal d'audit. Les arguments d'une adresse n'y vont
+// pas.
+func purgeAudit(domain string, hosts []string, path string) map[string]any {
+	audit := map[string]any{"site": domain, "all": len(hosts) == 0}
+	if len(hosts) > 0 {
+		audit["path"], _, _ = strings.Cut(path, "?")
+		audit["hosts"] = len(hosts)
+	}
+	return audit
+}
+
 func (m *Module) purgeCache(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
 	s, p, ok := m.posted(h, w, r, "cache")
 	if !ok {
 		return
 	}
-	if k := p.config.Cache; k == nil || !k.Enabled {
-		m.refused(h, w, r, s, p, "cache", invalidForm(MsgCacheOff))
-		return
-	}
 	raw := strings.TrimSpace(r.PostFormValue("address"))
 	p.cachePurge = raw
 	// Sans l'annulation de la requête : une purge commencée va au bout.
-	ctx := context.WithoutCancel(r.Context())
-	audit := map[string]any{"site": s.Domain, "all": raw == ""}
+	hosts, path, err := m.purge(context.WithoutCancel(r.Context()), s.ID, p.config.Cache, p.names, raw)
+	if err != nil {
+		m.refused(h, w, r, s, p, "cache", err)
+		return
+	}
 	done := MsgCachePurged
-	if raw == "" {
-		if err := m.host.PurgeCache(ctx, s.ID, "", ""); err != nil {
-			m.refused(h, w, r, s, p, "cache", purgeError(err))
-			return
-		}
-	} else {
-		hosts, path, err := purgeTarget(raw, p.names)
-		if err != nil {
-			m.refused(h, w, r, s, p, "cache", err)
-			return
-		}
-		for _, host := range hosts {
-			if err := m.host.PurgeCache(ctx, s.ID, host, path); err != nil {
-				m.refused(h, w, r, s, p, "cache", purgeError(err))
-				return
-			}
-		}
-		// Les arguments d'une adresse ne vont pas au journal d'audit.
-		audit["path"], _, _ = strings.Cut(path, "?")
-		audit["hosts"] = len(hosts)
+	if len(hosts) > 0 {
 		done = MsgCacheAddressPurged
 	}
-	h.Audit(r, EventCachePurge, audit)
+	h.Audit(r, EventCachePurge, purgeAudit(s.Domain, hosts, path))
 	h.Flash(r, "success", h.Translate(r, done))
 	http.Redirect(w, r, tabURL(s.Domain, "cache"), http.StatusFound)
 }
@@ -337,6 +348,9 @@ func (m *Module) purgeCache(h module.PanelHost, w http.ResponseWriter, r *http.R
 // purgeError : refus du cœur tel quel ; une panne (commande de root) devient un message sans
 // détail technique.
 func purgeError(err error) error {
+	if err == nil {
+		return nil
+	}
 	var pe *module.ProxyError
 	if errors.As(err, &pe) {
 		return err

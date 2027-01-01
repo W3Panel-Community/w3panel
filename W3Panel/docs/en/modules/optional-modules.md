@@ -149,8 +149,8 @@ wpanelctl module:site:disable --name=console --domainName=www.example.com
 
 | Binary | Files | Modules |
 |---|---|---|
-| `cmd/w3panel` (panel and wpanelctl) | `modules_git.go`, `modules_console.go`, `modules_mcp.go`, `modules_staging.go` | git, console, mcp, staging |
-| `cmd/w3panel-api` | `modules_git.go` | git |
+| `cmd/w3panel` (panel and wpanelctl) | `modules_git.go`, `modules_console.go`, `modules_mcp.go`, `modules_staging.go`, `modules_advproxy.go` | git, console, mcp, staging, advproxy |
+| `cmd/w3panel-api` | `modules_git.go`, `modules_advproxy.go` | git, advproxy: the modules that declare API routes (`TestModulesWithAPIRoutesAreLinked`) |
 | `cmd/w3panel-root` | `modules_git.go`, `modules_console.go` | git, console |
 
 Each file carries a build tag that allows excluding the module:
