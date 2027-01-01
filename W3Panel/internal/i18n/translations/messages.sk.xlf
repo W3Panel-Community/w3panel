@@ -10534,10 +10534,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Reverzná proxy, vyvažovanie záťaže, cache</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>Návštevníci zadajú názov domény a W3Panel posiela ich požiadavky vašej aplikácii. Vyvažovanie záťaže medzi viacerými adresami a cache sa nastavujú na kartách stránky, keď je vytvorená.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>Adresa, na ktorej aplikácia odpovedá, s http:// alebo https:// a portom. 127.0.0.1 je tento server.</target>
@@ -10561,6 +10557,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>Backend, ktorý už je v tejto skupine, je zadaný názvom hostiteľa a skupina s viacerými backendmi prijíma iba IP adresy. Najprv zmeňte tento backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>Návštevníci zadajú názov domény a W3Panel posiela ich požiadavky vašej aplikácii. Ostatné adresy a cache sa dajú nastaviť aj neskôr, na kartách stránky.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>Ďalšie adresy aplikácie</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>Voliteľné, jedna na riadok: tá istá aplikácia na iných portoch alebo iných serveroch. Požiadavky sa rozdeľujú medzi všetky adresy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>Uchované odpovede sa poskytujú znova bez dopytu na aplikáciu. Požiadavka s relačným súborom cookie alebo s hlavičkou Authorization sa nikdy neuchováva.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>Všetky adresy majú rovnaký protokol a rovnakú cestu ako prvá.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>Pri viacerých adresách je každá z nich IP adresa, nie názov hostiteľa.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>Ostatné adresy a cache sa nepodarilo nastaviť: stránka zatiaľ posiela požiadavky na prvú adresu, bez cache.</target>
             </trans-unit>
         </body>
     </file>

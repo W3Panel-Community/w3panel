@@ -89,10 +89,13 @@ func TestReverseProxyLabelsAreTranslated(t *testing.T) {
 			t.Errorf("%q n'est plus dans les pages du site", s)
 		}
 	}
-	// Création et adresse de l'application (G-494).
-	newSources := readAll(t, "../../web/templates/Frontend/Site/New/index.html.twig", "../../web/templates/Frontend/Site/New/reverse-proxy.html.twig", "newsite.go", "../siteops/more.go")
+	// Création et adresse de l'application (G-494), autres adresses et cache (G-495).
+	newSources := readAll(t, "../../web/templates/Frontend/Site/New/index.html.twig", "../../web/templates/Frontend/Site/New/reverse-proxy.html.twig", "siteproxynew.go", "../siteops/more.go")
 	for _, s := range []string{"Reverse proxy, load balancing, cache", "Application address", siteops.MsgProxyAddressForm,
-		"Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.",
+		"Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.",
+		"Other addresses of the application", "Enable the cache", "Path to keep", "Cache duration", "Paths to exclude",
+		"Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.",
+		"Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.",
 		"Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.",
 		"Linux account of the site, chosen freely: 6 to 12 characters (lowercase letters, digits, - and _), starting with a letter. The site and its logs belong to it.",
 	} {
@@ -117,7 +120,7 @@ func TestReverseProxyLabelsAreTranslated(t *testing.T) {
 			}
 		}
 		// G-491 : un texte récrit laisse derrière lui sa traduction, que plus rien ne montre.
-		for s := range catalogUnits(t, l.Code, "w3panel-g485-", "w3panel-g491-", "w3panel-g494-") {
+		for s := range catalogUnits(t, l.Code, "w3panel-g485-", "w3panel-g491-", "w3panel-g494-", "w3panel-g495-") {
 			if labels[s] == "" && !strings.Contains(modulesPage, `"`+s+`"`) {
 				t.Errorf("%s : traduction d'un texte qui n'est plus montré : %q", l.Code, s)
 			}

@@ -10534,10 +10534,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>מתווך הפוך, איזון עומסים, מטמון</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>המבקרים פונים לשם הדומיין, ו-W3Panel שולח את הבקשות שלהם ליישום שלך. איזון העומסים בין כמה כתובות והמטמון מוגדרים בלשוניות האתר, לאחר יצירתו.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>הכתובת שבה היישום עונה, עם http:// או https:// והפורט שלו. 127.0.0.1 הוא שרת זה.</target>
@@ -10561,6 +10557,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>שרת ה-backend שכבר נמצא בקבוצה זו מצוין באמצעות שם מארח, וקבוצה של כמה שרתי backend מקבלת כתובות IP בלבד. יש לשנות תחילה את שרת ה-backend הזה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>המבקרים פונים לשם הדומיין, ו-W3Panel שולח את הבקשות שלהם ליישום שלך. את הכתובות האחרות ואת המטמון אפשר להגדיר גם מאוחר יותר, בלשוניות האתר.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>כתובות נוספות של היישום</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>אופציונלי, אחת בכל שורה: אותו יישום בפורטים אחרים או בשרתים אחרים. הבקשות מתחלקות בין כל הכתובות.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>תגובות שמורות מוגשות שוב בלי לפנות ליישום. בקשה שנושאת עוגיית הפעלה או כותרת Authorization לעולם אינה נשמרת.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>לכל הכתובות אותו פרוטוקול ואותו נתיב כמו לראשונה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>כשיש כמה כתובות, כל אחת מהן היא כתובת IP ולא שם מארח.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>לא ניתן היה להגדיר את הכתובות האחרות ואת המטמון: בשלב זה האתר שולח את הבקשות שלו לכתובת הראשונה, ללא מטמון.</target>
             </trans-unit>
         </body>
     </file>

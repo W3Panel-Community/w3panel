@@ -10535,10 +10535,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Atvirkštinis tarpinis serveris, apkrovos balansavimas, talpykla</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>Lankytojai atveria domeno vardą, o W3Panel siunčia jų užklausas jūsų aplikacijai. Apkrovos balansavimas tarp kelių adresų ir talpykla nustatomi svetainės skirtukuose, kai svetainė sukurta.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>Adresas, kuriuo atsako aplikacija, su http:// arba https:// ir prievadu. 127.0.0.1 yra šis serveris.</target>
@@ -10562,6 +10558,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>Šioje grupėje jau esantis galinis serveris nurodytas kompiuterio vardu, o kelių galinių serverių grupė priima tik IP adresus. Pirmiausia pakeiskite tą galinį serverį.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>Lankytojai atveria domeno vardą, o W3Panel siunčia jų užklausas jūsų aplikacijai. Kitus adresus ir talpyklą galima nustatyti ir vėliau, svetainės skirtukuose.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>Kiti aplikacijos adresai</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>Neprivaloma, po vieną eilutėje: ta pati aplikacija kituose prievaduose arba kituose serveriuose. Užklausos paskirstomos visiems adresams.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>Išsaugoti atsakymai pateikiami iš naujo nesikreipiant į aplikaciją. Užklausa su sesijos slapuku arba antrašte Authorization niekada nesaugoma.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>Visi adresai turi tą patį protokolą ir tą patį kelią kaip pirmasis.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>Kai adresai keli, kiekvienas yra IP adresas, o ne kompiuterio vardas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>Kitų adresų ir talpyklos nustatyti nepavyko: kol kas svetainė siunčia užklausas pirmuoju adresu, be talpyklos.</target>
             </trans-unit>
         </body>
     </file>

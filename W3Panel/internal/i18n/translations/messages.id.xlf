@@ -10538,10 +10538,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Reverse proxy, penyeimbangan beban, cache</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>Pengunjung membuka nama domain, dan W3Panel mengirim permintaan mereka ke aplikasi Anda. Penyeimbangan beban antara beberapa alamat dan cache diatur di tab situs, setelah situs dibuat.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>Alamat tempat aplikasi merespons, dengan http:// atau https:// dan portnya. 127.0.0.1 adalah server ini.</target>
@@ -10565,6 +10561,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>Backend yang sudah ada di grup ini diberikan dengan nama host, dan grup berisi beberapa backend hanya menerima alamat IP. Ubah backend tersebut terlebih dahulu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>Pengunjung membuka nama domain, dan W3Panel mengirim permintaan mereka ke aplikasi Anda. Alamat lain dan cache juga dapat diatur nanti, di tab situs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>Alamat lain aplikasi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>Opsional, satu per baris: aplikasi yang sama di port lain atau server lain. Permintaan dibagi ke semua alamat.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>Respons yang disimpan dilayani kembali tanpa menghubungi aplikasi. Permintaan yang membawa cookie sesi atau header Authorization tidak pernah disimpan.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>Semua alamat memiliki protokol dan jalur yang sama dengan yang pertama.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>Dengan beberapa alamat, masing-masing adalah alamat IP, bukan nama host.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>Alamat lain dan cache tidak dapat diatur: untuk saat ini, situs mengirim permintaannya ke alamat pertama, tanpa cache.</target>
             </trans-unit>
         </body>
     </file>

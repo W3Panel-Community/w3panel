@@ -10534,10 +10534,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Reverse proxy, równoważenie obciążenia, pamięć podręczna</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>Odwiedzający otwierają nazwę domeny, a W3Panel wysyła ich żądania do Twojej aplikacji. Równoważenie obciążenia między kilkoma adresami i pamięć podręczną ustawia się na kartach strony, po jej utworzeniu.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>Adres, pod którym odpowiada aplikacja, z http:// lub https:// i portem. 127.0.0.1 to ten serwer.</target>
@@ -10561,6 +10557,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>Backend, który jest już w tej grupie, jest podany jako nazwa hosta, a grupa z kilkoma backendami przyjmuje tylko adresy IP. Najpierw zmień ten backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>Odwiedzający otwierają nazwę domeny, a W3Panel wysyła ich żądania do Twojej aplikacji. Pozostałe adresy i pamięć podręczną można też ustawić później, na kartach strony.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>Inne adresy aplikacji</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>Opcjonalnie, po jednym w wierszu: ta sama aplikacja na innych portach lub innych serwerach. Żądania są rozdzielane między wszystkie adresy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>Przechowane odpowiedzi są podawane ponownie bez odpytywania aplikacji. Żądanie z plikiem cookie sesji lub nagłówkiem Authorization nigdy nie jest przechowywane.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>Wszystkie adresy mają ten sam protokół i tę samą ścieżkę co pierwszy.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>Przy kilku adresach każdy z nich jest adresem IP, a nie nazwą hosta.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>Nie udało się ustawić pozostałych adresów i pamięci podręcznej: na razie strona wysyła żądania na pierwszy adres, bez pamięci podręcznej.</target>
             </trans-unit>
         </body>
     </file>

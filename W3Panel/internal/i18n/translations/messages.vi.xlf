@@ -10534,10 +10534,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Reverse proxy, cân bằng tải, bộ nhớ đệm</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>Khách truy cập mở tên miền, và W3Panel gửi yêu cầu của họ đến ứng dụng của bạn. Cân bằng tải giữa nhiều địa chỉ và bộ nhớ đệm được thiết lập trong các tab của trang web, sau khi trang web được tạo.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>Địa chỉ nơi ứng dụng phản hồi, gồm http:// hoặc https:// và cổng. 127.0.0.1 là máy chủ này.</target>
@@ -10561,6 +10557,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>Backend đã có trong nhóm này được khai báo bằng tên máy chủ, mà nhóm có nhiều backend chỉ nhận địa chỉ IP. Hãy thay đổi backend đó trước.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>Khách truy cập mở tên miền, và W3Panel gửi yêu cầu của họ đến ứng dụng của bạn. Các địa chỉ khác và bộ nhớ đệm cũng có thể được thiết lập sau, trong các tab của trang web.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>Các địa chỉ khác của ứng dụng</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>Không bắt buộc, mỗi dòng một địa chỉ: cùng một ứng dụng trên các cổng khác hoặc máy chủ khác. Yêu cầu được chia đều cho tất cả các địa chỉ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>Phản hồi đã lưu được phục vụ lại mà không cần hỏi ứng dụng. Yêu cầu mang cookie phiên hoặc header Authorization không bao giờ được lưu.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>Mọi địa chỉ đều có cùng giao thức và cùng đường dẫn với địa chỉ đầu tiên.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>Khi có nhiều địa chỉ, mỗi địa chỉ phải là địa chỉ IP, không phải tên máy chủ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>Không thể thiết lập các địa chỉ khác và bộ nhớ đệm: hiện tại, trang web gửi yêu cầu đến địa chỉ đầu tiên, không có bộ nhớ đệm.</target>
             </trans-unit>
         </body>
     </file>

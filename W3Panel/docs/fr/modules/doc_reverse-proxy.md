@@ -36,15 +36,26 @@ L'état n'est enregistré nulle part : il est lu à chaque affichage (voir la se
 
 ## 2. Créer un proxy inverse
 
-La page **Créer un site** a une seule carte pour ce type, **Proxy Management**. Une phrase sous ce nom dit ses trois usages : proxy inverse, répartition de charge, cache. Le formulaire demande le nom de domaine, l'adresse de l'application et le compte du site ; les clés SSH et les mots de passe sont repliés sous « Advanced », parce qu'un proxy inverse n'a pas de fichiers à déposer.
+La page **Créer un site** a une seule carte pour ce type, **Proxy Management**. Une phrase sous ce nom dit ses trois usages : proxy inverse, répartition de charge, cache. Un seul formulaire couvre les trois. Il demande le nom de domaine, le compte du site et l'adresse de l'application ; le reste est facultatif. Les clés SSH et les mots de passe sont repliés sous « Advanced », parce qu'un proxy inverse n'a pas de fichiers à déposer.
 
-Le site créé est à l'état simple, vers l'adresse donnée. Le reste se règle ensuite dans ses trois onglets :
+| Besoin | À la création | Plus tard |
+|---|---|---|
+| un proxy inverse simple | **Application address** | rien de plus |
+| un répartiteur de charge | **Other addresses of the application**, une par ligne | onglet Load Balancing, **Add a backend**, pour chaque autre adresse. Un seul groupe suffit |
+| un cache | **Enable the cache** : un chemin, une durée, les chemins à exclure | onglet Cache : les mêmes champs |
 
-| Besoin | Ce qu'il faut faire |
-|---|---|
-| un proxy inverse simple | rien de plus |
-| un répartiteur de charge | onglet Load Balancing, **Add a backend**, pour chaque autre adresse de l'application. Un seul groupe suffit |
-| un cache | onglet Cache : un chemin, une durée, les chemins à exclure, **Enable the cache** |
+Une seule adresse et pas de cache : le site créé est à l'état **simple**, vers cette adresse, et son vhost se modifie à la main. Avec plusieurs adresses ou le cache, il est créé **configuré** : un groupe `Default`, à tour de rôle, avec un backend par adresse ; la règle par défaut, en préréglage WebSocket ; la première règle de cache. C'est ce que donneraient les mêmes réglages dans les onglets, et le retour au vhost simple reste possible (section 8).
+
+Règles des autres adresses :
+
+- même protocole et même chemin que la première : un groupe n'a qu'un protocole, et le chemin est celui de la règle ;
+- des adresses IP seulement, la première comprise, dès qu'il y en a plusieurs (voir 6) ;
+- 20 adresses en tout ; une adresse répétée ne compte qu'une fois ;
+- les adresses refusées à un proxy inverse simple le sont aussi (liens locaux, ports des services du serveur).
+
+Tout est contrôlé avant la création : un refus est montré sous le champ en cause, avec l'adresse, et ne crée rien. Si la configuration est refusée après la création (par exemple par nginx), le site reste en service, à l'état simple, vers la première adresse ; un message le dit, avec la raison, sur l'onglet où finir le réglage.
+
+L'API et `wpanelctl` créent un site avec une seule adresse ; la configuration complète se donne ensuite par le document (voir 10.1).
 
 **Application address** commence par `http://` ou `https://`. Une adresse écrite sans protocole (`10.0.0.5:3000`) est refusée, ici comme dans Paramètres, par l'API et par `wpanelctl` : « Give the full address, starting with http:// or https://, for example http://10.0.0.5:3000. »
 
@@ -653,6 +664,7 @@ Le contrôle des vhosts par root n'accepte `proxy_cache` que suivi de `off` ou d
 | `internal/proxyconf/cache.go` | cache du document : `Cache`, `CacheRule`, contrôles, `CacheRuleFor`, `CacheStatsOf` |
 | `internal/panel/siteproxypages.go` | routes des onglets, droits, vue, « Use the generated vhost », « Go back to the simple vhost » |
 | `internal/panel/siteproxyforms.go`, `siteproxycache.go` | formulaires des règles, des groupes et des backends ; du cache |
+| `internal/panel/siteproxynew.go` | champs de la création (autres adresses, cache) : `proxyNewConfig` en tire le document et le contrôle avant la création, `proxyNewApply` l'enregistre ensuite par `siteproxy.Save` |
 | `internal/proxyconf/accesslog.go` | lecteur du journal d'accès |
 | `internal/proxyconf/status.go` | `Observe` : état des backends tiré du journal d'accès |
 | `web/templates/Frontend/Site/ReverseProxy/` | gabarits `routing`, `balancing`, `cache`, `manual` (vhost manuel), `notice` (mentions) |
@@ -720,7 +732,7 @@ Chaque `POST` porte le jeton `_token` (identifiant `site-reverse-proxy`) : sans 
 
 | Événement | Contenu |
 |---|---|
-| `SITE_REVERSE_PROXY_CREATE` | création du site |
+| `SITE_REVERSE_PROXY_CREATE` | création du site ; avec plusieurs adresses ou le cache : nombre de backends, règle de cache, et `configured` (faux si la configuration a été refusée après la création) |
 | `SITE_REVERSE_PROXY_SETTINGS_UPDATE` | adresse changée dans Paramètres |
 | `SITE_REVERSE_PROXY_GENERATE` | vhost manuel remplacé : `site`, `oldVhost` (l'ancien modèle) |
 | `SITE_REVERSE_PROXY_RESET` | retour au vhost simple : `site` et l'adresse gardée |
@@ -772,7 +784,8 @@ Le cache passe par les opérations root du cache de pages (`cache zones`, `cache
 | adresse dans Paramètres : un seul backend, droits d'un Client, lien quand il y en a plusieurs | `TestAddressInSettings` |
 | vhost manuel jamais remplacé sans le bouton, ancien vhost au journal d'audit ; adresse non reprenable | `TestManualVhostTabs`, `TestAddressThatCannotBeConfigured` |
 | vhost simple retrouvé à l'identique, même après des règles ; vers le premier backend actif | `TestVhostTabOfAReverseProxy`, `TestRoutedSiteIsGivenBack`, `TestSimpleURLUsesTheFirstActiveBackend` |
-| création par l'unique carte, à l'état simple ; adresse sans protocole refusée avec la forme attendue | `TestCreateAReverseProxy`, `TestReverseProxyAddressWithoutProtocol` |
+| création par l'unique carte, à l'état simple ; adresse sans protocole refusée avec la forme attendue | `TestCreateAReverseProxy`, `TestReverseProxyAddressWithoutProtocol`, `TestNewReverseProxyStaysSimple` |
+| création avec plusieurs adresses ou le cache : document, vhost et zone ; refus sous le champ en cause, sans rien créer ; configuration refusée après la création | `TestNewReverseProxyWithAddressesAndCache`, `TestNewReverseProxyRefusals`, `TestNewReverseProxyFallsBackToSimple` |
 | une panne de la base ne montre aucun détail | `TestReverseProxyBreakdownHidesDetails` |
 | API : le document lu se renvoie sans rien changer ; un document refusé, ou refusé par nginx, ne change rien ; un vhost manuel n'est ni lu ni remplacé ; purge | `TestReverseProxyReadThenWrite`, `TestReverseProxyRefusals`, `TestReverseProxyCachePurge` |
 | API : clé, portée, rôle, accès au site ; un Client lit, un gestionnaire écrit ; schémas de la spécification | `TestReverseProxyRights`, `TestReverseProxySpecification` |

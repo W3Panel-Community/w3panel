@@ -10538,10 +10538,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Proxy invers, echilibrarea încărcării, memorie cache</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>Vizitatorii accesează numele de domeniu, iar W3Panel trimite cererile lor către aplicația ta. Echilibrarea încărcării între mai multe adrese și memoria cache se configurează în filele site-ului, după ce acesta este creat.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>Adresa la care răspunde aplicația, cu http:// sau https:// și portul ei. 127.0.0.1 este acest server.</target>
@@ -10565,6 +10561,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>Backend-ul aflat deja în acest grup este indicat printr-un nume de gazdă, iar un grup cu mai multe backend-uri acceptă doar adrese IP. Modifică mai întâi acel backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>Vizitatorii accesează numele de domeniu, iar W3Panel trimite cererile lor către aplicația ta. Celelalte adrese și memoria cache se pot configura și mai târziu, în filele site-ului.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>Alte adrese ale aplicației</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>Opțional, una pe linie: aceeași aplicație pe alte porturi sau pe alte servere. Cererile sunt împărțite între toate adresele.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>Răspunsurile păstrate sunt servite din nou fără a întreba aplicația. O cerere care poartă un cookie de sesiune sau un antet Authorization nu se păstrează niciodată.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>Toate adresele au același protocol și aceeași cale ca prima.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>Cu mai multe adrese, fiecare este o adresă IP, nu un nume de gazdă.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>Celelalte adrese și memoria cache nu au putut fi configurate: deocamdată, site-ul își trimite cererile la prima adresă, fără cache.</target>
             </trans-unit>
         </body>
     </file>

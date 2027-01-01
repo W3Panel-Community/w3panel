@@ -3,7 +3,7 @@
 {% block pageTitle %}{{ t("Proxy Management") }}{% endblock %}
 {% block breadcrumb %}{% include "Frontend/Site/New/Partial/breadcrumb.html.twig" %}{% endblock %}
 {% block body %}
-{% from 'UI/ui.html.twig' import field, fieldHelp, password %}
+{% from 'UI/ui.html.twig' import field, fieldHelp, password, toggle %}
 <div class="space-y-6">
   {% with title=t("Proxy Management") %}{% include "UI/page-header.html.twig" %}{% endwith %}
   {% with flashBagMessages=app.session.flashbag.all %}{% include "UI/flash.html.twig" %}{% endwith %}
@@ -11,11 +11,27 @@
   <div data-domain-helper data-domain="site_new_reverse_proxy_domainName" data-submit-progress="{{ t("Creating") }}" data-submit-message="{{ t("The site is being created: this can take a minute or more. Do not close or reload this page.") }}">
   {{ form_start(form) }}
   <section class="card form-modern">
-    <p class="border-b border-gray-200 px-5 py-3 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400" data-proxy-intro>{{ t("Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.") }}</p>
+    <p class="border-b border-gray-200 px-5 py-3 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400" data-proxy-intro>{{ t("Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.") }}</p>
     <div class="card-body grid gap-5 sm:grid-cols-2">
       {{ field(form.domainName) }}
-      {{ fieldHelp(form.reverseProxyUrl, t("Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.")) }}
       {{ fieldHelp(form.siteUser, t("Linux account of the site, chosen freely: 6 to 12 characters (lowercase letters, digits, - and _), starting with a letter. The site and its logs belong to it.")) }}
+      {{ fieldHelp(form.reverseProxyUrl, t("Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.")) }}
+      {{ fieldHelp(form.otherAddresses, t("Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.")) }}
+      {#- Cache (G-495) : ses champs ne sont montrés que la case cochée, sans script (« input: » : un choix de la liste des durées est aussi « :checked »). -#}
+      <div class="group/cache sm:col-span-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-proxy-cache>
+        {{ toggle(form.cache, t("Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.")) }}
+        <div class="mt-4 hidden gap-5 sm:grid-cols-2 group-has-[input:checked]/cache:grid">
+          {#- Obligatoire avec le cache, sans attribut « required » : le navigateur bloquerait l'envoi, case décochée, sur un champ caché. -#}
+          <div class="{{ iif(form_errors(form.cachePath), 'field-error', '') }}">
+            <label class="required" for="site_new_reverse_proxy_cachePath">{{ t("Path to keep") }}</label>
+            {{ form_widget(form.cachePath) }}
+            {% if form_errors(form.cachePath) %}<div class="field-errors">{{ form_errors(form.cachePath) }}</div>{% endif %}
+            <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{{ t("/static keeps /static and what is under /static/; / keeps the whole site. Other paths can be added next.") }}</p>
+          </div>
+          {{ fieldHelp(form.cacheDuration, t("Used when the backend says nothing. When the backend sends Cache-Control or Expires, its headers are followed.")) }}
+          <div class="sm:col-span-2">{{ fieldHelp(form.cacheExclude, t("Optional, one per line. To keep the whole site, exclude what differs from one visitor to another: an administration area, a cart, an account page.")) }}</div>
+        </div>
+      </div>
       {#- Un reverse proxy n'a pas de fichiers : clés et mots de passe du compte sont repliés (G-494). -#}
       {% if siteLoginFields %}
       <details class="sm:col-span-2 border-t border-gray-200 pt-4 dark:border-gray-800" data-proxy-login{% if siteLoginOpen %} open{% endif %}>

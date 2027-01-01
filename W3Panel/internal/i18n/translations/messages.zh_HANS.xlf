@@ -10578,10 +10578,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>反向代理、负载均衡、缓存</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>访问者访问域名，W3Panel 将他们的请求发送到您的应用。多个地址之间的负载均衡以及缓存，在网站创建后于网站的选项卡中设置。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>应用响应请求的地址，包含 http:// 或 https:// 以及端口。127.0.0.1 表示本服务器。</target>
@@ -10605,6 +10601,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>此组中已有的后端以主机名指定，而包含多个后端的组只接受 IP 地址。请先更改该后端。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>访问者访问域名，W3Panel 将他们的请求发送到您的应用。其他地址和缓存也可以稍后在网站的选项卡中设置。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>应用的其他地址</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>可选，每行一个：运行在其他端口或其他服务器上的同一应用。请求会分配到所有地址。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>已缓存的响应会直接再次提供，无需询问应用。带有会话 Cookie 或 Authorization 标头的请求绝不缓存。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>所有地址的协议和路径都必须与第一个地址相同。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>使用多个地址时，每个地址都必须是 IP 地址，而不是主机名。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>无法设置其他地址和缓存：目前，网站将请求发送到第一个地址，不使用缓存。</target>
             </trans-unit>
         </body>
     </file>

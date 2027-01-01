@@ -10542,10 +10542,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>リバースプロキシ、負荷分散、キャッシュ</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>訪問者はドメイン名にアクセスし、W3Panel がそのリクエストをアプリケーションに送ります。複数アドレス間の負荷分散とキャッシュは、サイトの作成後にサイトのタブで設定します。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>アプリケーションが応答するアドレス。http:// または https:// とポートを含めて入力します。127.0.0.1 はこのサーバーです。</target>
@@ -10569,6 +10565,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>このグループの既存のバックエンドはホスト名で指定されていますが、複数のバックエンドを含むグループでは IP アドレスしか使用できません。先にそのバックエンドを変更してください。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>訪問者はドメイン名にアクセスし、W3Panel がそのリクエストをアプリケーションに送ります。ほかのアドレスとキャッシュは、後からサイトのタブで設定することもできます。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>アプリケーションのほかのアドレス</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>任意。1 行に 1 つ入力します。別のポートまたは別のサーバーで動作する同じアプリケーションです。リクエストはすべてのアドレスに分散されます。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>保存されたレスポンスは、アプリケーションに問い合わせずに再び返されます。セッション Cookie または Authorization ヘッダーを含むリクエストは一切保存されません。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>すべてのアドレスは、最初のアドレスと同じプロトコル、同じパスにしてください。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>複数のアドレスを指定する場合は、ホスト名ではなく IP アドレスを入力してください。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>ほかのアドレスとキャッシュを設定できませんでした。現在、サイトは最初のアドレスにキャッシュなしでリクエストを送ります。</target>
             </trans-unit>
         </body>
     </file>

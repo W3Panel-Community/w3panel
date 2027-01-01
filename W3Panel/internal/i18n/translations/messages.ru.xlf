@@ -10534,10 +10534,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Обратный прокси, балансировка нагрузки, кэш</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>Посетители открывают доменное имя, а W3Panel отправляет их запросы вашему приложению. Балансировка нагрузки между несколькими адресами и кэш настраиваются на вкладках сайта после его создания.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>Адрес, на котором отвечает приложение, с http:// или https:// и портом. 127.0.0.1 — это данный сервер.</target>
@@ -10561,6 +10557,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>Бэкенд, который уже есть в этой группе, задан именем хоста, а группа из нескольких бэкендов принимает только IP-адреса. Сначала измените этот бэкенд.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>Посетители открывают доменное имя, а W3Panel отправляет их запросы вашему приложению. Остальные адреса и кэш можно настроить и позже, на вкладках сайта.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>Другие адреса приложения</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>Необязательно, по одному в строке: то же приложение на других портах или других серверах. Запросы распределяются между всеми адресами.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>Сохранённые ответы отдаются повторно без обращения к приложению. Запрос с сессионным cookie или заголовком Authorization никогда не кэшируется.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>У всех адресов те же протокол и путь, что и у первого.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>При нескольких адресах каждый из них — IP-адрес, а не имя хоста.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>Не удалось настроить другие адреса и кэш: пока сайт отправляет запросы на первый адрес, без кэша.</target>
             </trans-unit>
         </body>
     </file>

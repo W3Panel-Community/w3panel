@@ -10562,10 +10562,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>وكيل عكسي، موازنة الحمل، ذاكرة مؤقتة</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>يطلب الزوار اسم النطاق، ويرسل W3Panel طلباتهم إلى تطبيقك. تُضبط موازنة الحمل بين عدة عناوين والذاكرة المؤقتة في تبويبات الموقع بعد إنشائه.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>العنوان الذي يستجيب عليه التطبيق، مع http:// أو https:// ومنفذه. يشير 127.0.0.1 إلى هذا الخادم.</target>
@@ -10589,6 +10585,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>الخادم الخلفي الموجود في هذه المجموعة محدد باسم مضيف، والمجموعة التي تضم عدة خوادم خلفية لا تقبل إلا عناوين IP. عدّل ذلك الخادم الخلفي أولًا.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>يطلب الزوار اسم النطاق، ويرسل W3Panel طلباتهم إلى تطبيقك. يمكن أيضًا ضبط العناوين الأخرى والذاكرة المؤقتة لاحقًا في تبويبات الموقع.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>عناوين التطبيق الأخرى</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>اختياري، عنوان واحد في كل سطر: التطبيق نفسه على منافذ أخرى أو خوادم أخرى. تُوزَّع الطلبات بين جميع العناوين.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>تُقدَّم الاستجابات المحفوظة من جديد دون الرجوع إلى التطبيق. لا يُحفظ أبدًا طلب يحمل ملف تعريف ارتباط الجلسة أو ترويسة Authorization.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>يجب أن يكون لجميع العناوين البروتوكول نفسه والمسار نفسه كما في العنوان الأول.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>عند وجود عدة عناوين، يكون كل منها عنوان IP لا اسم مضيف.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>تعذّر ضبط العناوين الأخرى والذاكرة المؤقتة: في الوقت الحالي، يرسل الموقع طلباته إلى العنوان الأول دون ذاكرة مؤقتة.</target>
             </trans-unit>
         </body>
     </file>

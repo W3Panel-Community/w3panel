@@ -10534,10 +10534,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Reverse proxy, การกระจายโหลด, แคช</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>ผู้เข้าชมเปิดชื่อโดเมน แล้ว W3Panel ส่งคำขอไปยังแอปพลิเคชันของคุณ การกระจายโหลดระหว่างหลายที่อยู่และแคชตั้งค่าได้ในแท็บของเว็บไซต์หลังจากสร้างแล้ว</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>ที่อยู่ที่แอปพลิเคชันตอบกลับ พร้อม http:// หรือ https:// และพอร์ต 127.0.0.1 คือเซิร์ฟเวอร์นี้</target>
@@ -10561,6 +10557,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>แบ็กเอนด์ที่มีอยู่แล้วในกลุ่มนี้ระบุด้วยชื่อโฮสต์ และกลุ่มที่มีแบ็กเอนด์หลายตัวรับเฉพาะที่อยู่ IP ให้แก้ไขแบ็กเอนด์นั้นก่อน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>ผู้เข้าชมเปิดชื่อโดเมน แล้ว W3Panel ส่งคำขอไปยังแอปพลิเคชันของคุณ ตั้งค่าที่อยู่อื่นและแคชภายหลังได้เช่นกันในแท็บของเว็บไซต์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>ที่อยู่อื่นของแอปพลิเคชัน</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>ไม่บังคับ บรรทัดละหนึ่งที่อยู่: แอปพลิเคชันเดียวกันบนพอร์ตอื่นหรือเซิร์ฟเวอร์อื่น คำขอจะกระจายไปยังทุกที่อยู่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>การตอบกลับที่เก็บไว้จะถูกส่งซ้ำโดยไม่ต้องถามแอปพลิเคชัน คำขอที่มีคุกกี้เซสชันหรือส่วนหัว Authorization จะไม่ถูกเก็บเด็ดขาด</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>ทุกที่อยู่ต้องใช้โปรโตคอลและเส้นทางเดียวกับที่อยู่แรก</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>เมื่อมีหลายที่อยู่ แต่ละที่อยู่ต้องเป็นที่อยู่ IP ไม่ใช่ชื่อโฮสต์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>ตั้งค่าที่อยู่อื่นและแคชไม่สำเร็จ: ขณะนี้เว็บไซต์ส่งคำขอไปยังที่อยู่แรกโดยไม่มีแคช</target>
             </trans-unit>
         </body>
     </file>

@@ -8,6 +8,7 @@ import (
 	"w3panel/internal/account"
 	"w3panel/internal/form"
 	"w3panel/internal/phpversions"
+	"w3panel/internal/proxyconf"
 	"w3panel/internal/session"
 	"w3panel/internal/site"
 	"w3panel/internal/sitecreate"
@@ -134,9 +135,7 @@ func (p *Panel) newSiteForm(r *http.Request, kind string) (*form.Form, error) {
 		f.Add(selectField("pythonVersion", "Python Version", "", versions))
 		appListenFields(f, sitecreate.ListenSocket, strconv.Itoa(sitecreate.DefaultPythonPort))
 	case "reverse-proxy":
-		u := textField("reverseProxyUrl", "Application address", "http://127.0.0.1:8000")
-		u.Value = "http://127.0.0.1:8000"
-		f.Add(u)
+		proxyNewFields(f)
 	}
 	f.Add(siteUserField())
 	p.siteLoginFields(r, f, newSiteSpec[kind].siteType)
@@ -251,7 +250,11 @@ func (p *Panel) newSite(w http.ResponseWriter, r *http.Request, kind string) {
 		if kind == "nodejs" || kind == "python" {
 			req.AppSocket = submittedValue(f, "appListen") != sitecreate.ListenPort // socket par défaut (G-214)
 		}
-		if f.Valid() && p.createSite(w, r, f, req, spec.event) {
+		var proxy *proxyconf.Config
+		if kind == "reverse-proxy" {
+			proxy = proxyNewConfig(f, p.translator(r))
+		}
+		if p.createSite(w, r, f, req, proxy, spec.event) {
 			return
 		}
 	}
@@ -264,8 +267,11 @@ func (p *Panel) newSite(w http.ResponseWriter, r *http.Request, kind string) {
 	p.render(w, r, "Frontend/Site/New/"+spec.template+".html.twig", data)
 }
 
-// createSite valide et crée ; true si la réponse est écrite (redirection).
-func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form, req *sitecreate.Request, event string) bool {
+// createSite valide et crée ; true si la réponse est écrite (redirection). Un champ déjà refusé
+// (f) arrête la création après la validation, pour que tous les refus soient montrés ensemble.
+// proxy : configuration à mettre en service sur le reverse proxy créé (nil : reverse proxy simple,
+// ou autre type de site).
+func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form, req *sitecreate.Request, proxy *proxyconf.Config, event string) bool {
 	c := p.creator()
 	v, err := c.Validate(r.Context(), req)
 	if err != nil {
@@ -278,6 +284,8 @@ func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form,
 				fd.Errors = append(fd.Errors, msgs...)
 			}
 		}
+	}
+	if len(v) > 0 || !f.Valid() {
 		return false
 	}
 	// Clés mises en forme par la validation : c'est elles qu'on montre si la création échoue.
@@ -285,7 +293,8 @@ func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form,
 		fd.Value = req.Login.SSHKeys
 	}
 	extendForLongOperation(w) // jusqu'à plusieurs minutes (nvm, droits) : AM-6
-	if _, err := c.Create(r.Context(), req); err != nil {
+	id, err := c.Create(r.Context(), req)
+	if err != nil {
 		p.actionFailed(r, err)
 		return false
 	}
@@ -307,8 +316,15 @@ func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form,
 	if given {
 		data["sshKeys"], data["passwordSet"], data["ftpPasswordSet"] = req.Login.SSHKeys, req.Login.Password != "", req.Login.FTPPassword != ""
 	}
+	back, refused := "/", ""
+	if proxy != nil {
+		back, refused = p.proxyNewApply(r, id, req.DomainName, proxy, data)
+	}
 	p.audit(r, event, data)
 	session.From(r.Context()).AddFlash("success", p.translator(r)("Site has been created."))
+	if refused != "" {
+		session.From(r.Context()).AddFlash("danger", refused)
+	}
 	// Une clé ou un mot de passe donnés : on arrive sur la page SSH / FTP du site, qui montre les
 	// informations de connexion de son compte (le mot de passe une seule fois).
 	if given {
@@ -318,6 +334,6 @@ func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form,
 		http.Redirect(w, r, "/site/"+req.DomainName+"/users", http.StatusFound)
 		return true
 	}
-	http.Redirect(w, r, "/", http.StatusFound)
+	http.Redirect(w, r, back, http.StatusFound)
 	return true
 }

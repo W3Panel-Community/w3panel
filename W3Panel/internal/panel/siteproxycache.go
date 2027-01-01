@@ -112,11 +112,8 @@ func (p *Panel) proxyToggleCache(w http.ResponseWriter, r *http.Request) {
 		if r.PostForm.Has("path") {
 			f := proxyReadCacheRuleForm(r)
 			d.cacheRule, d.cacheExclude = f, r.PostFormValue("exclude")
-			for _, path := range proxyWords(d.cacheExclude) {
-				k.Exclude = append(k.Exclude, proxyTrimSlashes(path))
-			}
-			rule := f.rule()
-			if err := proxyAddCacheRule(k, rule); err != nil {
+			rule, err := proxyStartCache(k, f, d.cacheExclude)
+			if err != nil {
 				p.proxyRefused(w, r, s, d, "cache", err)
 				return
 			}
@@ -173,6 +170,16 @@ func proxyCacheRuleExcluded(k *proxyconf.Cache, rule proxyconf.CacheRule) error 
 		}
 	}
 	return nil
+}
+
+// proxyStartCache active un cache avec sa première règle et ses chemins exclus (un par ligne).
+func proxyStartCache(k *proxyconf.Cache, f *proxyCacheRuleForm, exclude string) (proxyconf.CacheRule, error) {
+	k.Enabled = true
+	for _, path := range proxyWords(exclude) {
+		k.Exclude = append(k.Exclude, proxyTrimSlashes(path))
+	}
+	rule := f.rule()
+	return rule, proxyAddCacheRule(k, rule)
 }
 
 // proxyAddCacheRule ajoute une règle aux réglages.

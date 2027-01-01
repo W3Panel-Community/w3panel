@@ -10538,10 +10538,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Proxy inverso, balanceo de carga, caché</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>Los visitantes piden el nombre de dominio y W3Panel envía sus solicitudes a su aplicación. El balanceo de carga entre varias direcciones y la caché se configuran en las pestañas del sitio, una vez creado.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>Dirección en la que responde la aplicación, con http:// o https:// y su puerto. 127.0.0.1 es este servidor.</target>
@@ -10565,6 +10561,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>El backend que ya está en este grupo está indicado por un nombre de host, y un grupo de varios backends solo admite direcciones IP. Modifique primero ese backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>Los visitantes piden el nombre de dominio y W3Panel envía sus solicitudes a su aplicación. Las demás direcciones y la caché también se pueden configurar más tarde, en las pestañas del sitio.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>Otras direcciones de la aplicación</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>Opcional, una por línea: la misma aplicación en otros puertos u otros servidores. Las solicitudes se reparten entre todas las direcciones.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>Las respuestas almacenadas se sirven de nuevo sin consultar a la aplicación. Una solicitud que lleva una cookie de sesión o una cabecera Authorization nunca se almacena.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>Todas las direcciones tienen el mismo protocolo y la misma ruta que la primera.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>Con varias direcciones, cada una es una dirección IP, no un nombre de host.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>No se pudieron configurar las demás direcciones ni la caché: por ahora, el sitio envía sus solicitudes a la primera dirección, sin caché.</target>
             </trans-unit>
         </body>
     </file>

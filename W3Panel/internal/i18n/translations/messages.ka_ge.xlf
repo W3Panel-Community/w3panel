@@ -10534,10 +10534,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Reverse proxy, დატვირთვის ბალანსირება, ქეში</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>ვიზიტორები დომენის სახელს ხსნიან, W3Panel კი მათ მოთხოვნებს თქვენს აპლიკაციას უგზავნის. რამდენიმე მისამართს შორის დატვირთვის ბალანსირება და ქეში საიტის ჩანართებში რეგულირდება, საიტის შექმნის შემდეგ.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>მისამართი, რომელზეც აპლიკაცია პასუხობს, http://-ით ან https://-ით და პორტით. 127.0.0.1 ეს სერვერია.</target>
@@ -10561,6 +10557,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>ამ ჯგუფში უკვე არსებული backend მითითებულია ჰოსტის სახელით, ხოლო რამდენიმე backend-ის ჯგუფი მხოლოდ IP მისამართებს იღებს. ჯერ ის backend შეცვალეთ.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>ვიზიტორები დომენის სახელს ხსნიან, W3Panel კი მათ მოთხოვნებს თქვენს აპლიკაციას უგზავნის. დანარჩენი მისამართების და ქეშის დაყენება მოგვიანებითაც შეიძლება, საიტის ჩანართებში.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>აპლიკაციის სხვა მისამართები</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>არასავალდებულო, თითო ხაზზე თითო: იგივე აპლიკაცია სხვა პორტებზე ან სხვა სერვერებზე. მოთხოვნები ყველა მისამართს შორის ნაწილდება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>შენახული პასუხები ხელახლა გაიცემა აპლიკაციის შეკითხვის გარეშე. მოთხოვნა, რომელსაც აქვს სესიის cookie ან Authorization სათაური, არასოდეს ინახება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>ყველა მისამართს აქვს იგივე პროტოკოლი და იგივე გზა, რაც პირველს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>რამდენიმე მისამართის შემთხვევაში თითოეული IP მისამართია და არა ჰოსტის სახელი.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>სხვა მისამართების და ქეშის დაყენება ვერ მოხერხდა: ამჟამად საიტი მოთხოვნებს პირველ მისამართზე აგზავნის, ქეშის გარეშე.</target>
             </trans-unit>
         </body>
     </file>

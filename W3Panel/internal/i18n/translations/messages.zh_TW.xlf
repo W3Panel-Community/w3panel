@@ -10534,10 +10534,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>反向代理、負載平衡、快取</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>訪客開啟網域名稱，W3Panel 會將他們的請求送往您的應用程式。多個位址之間的負載平衡與快取，於網站建立後在網站的分頁中設定。</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>應用程式回應的位址，包含 http:// 或 https:// 以及連接埠。127.0.0.1 就是這台伺服器。</target>
@@ -10561,6 +10557,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>此群組中現有的後端以主機名稱指定，而含有多個後端的群組只接受 IP 位址。請先變更該後端。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>訪客開啟網域名稱，W3Panel 會將他們的請求送往您的應用程式。其他位址與快取也可以稍後在網站的分頁中設定。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>應用程式的其他位址</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>選填，每行一個：在其他連接埠或其他伺服器上執行的同一個應用程式。請求會分配到所有位址。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>已快取的回應會直接再次提供，無須詢問應用程式。帶有工作階段 Cookie 或 Authorization 標頭的請求絕不快取。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>所有位址的通訊協定與路徑都必須與第一個位址相同。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>使用多個位址時，每個位址都必須是 IP 位址，而不是主機名稱。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>無法設定其他位址與快取：目前，網站會將請求送往第一個位址，不使用快取。</target>
             </trans-unit>
         </body>
     </file>

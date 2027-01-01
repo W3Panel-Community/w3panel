@@ -10534,10 +10534,6 @@
                 <source>Reverse proxy, load balancing, cache</source>
                 <target>Reverse proxy, load balancing, cache</target>
             </trans-unit>
-            <trans-unit id="w3panel-g494-010">
-                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. Load balancing between several addresses and the cache are set in the tabs of the site, once it is created.</source>
-                <target>De besøgende åbner domænenavnet, og W3Panel sender deres anmodninger til din applikation. Load balancing mellem flere adresser og cachen indstilles på webstedets faner, når det er oprettet.</target>
-            </trans-unit>
             <trans-unit id="w3panel-g494-011">
                 <source>Address where the application answers, with http:// or https:// and its port. 127.0.0.1 is this server.</source>
                 <target>Adresse, hvor applikationen svarer, med http:// eller https:// og port. 127.0.0.1 er denne server.</target>
@@ -10561,6 +10557,34 @@
             <trans-unit id="w3panel-g494-016">
                 <source>The backend already in this group is given by a host name, and a group of several backends takes only IP addresses. Change that backend first.</source>
                 <target>Den backend, der allerede er i denne gruppe, er angivet med et værtsnavn, og en gruppe med flere backends tager kun IP-adresser. Ret først den backend.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-001">
+                <source>Visitors ask for the domain name, and W3Panel sends their requests to your application. The other addresses and the cache can also be set later, in the tabs of the site.</source>
+                <target>De besøgende åbner domænenavnet, og W3Panel sender deres anmodninger til din applikation. De øvrige adresser og cachen kan også indstilles senere på webstedets faner.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-002">
+                <source>Other addresses of the application</source>
+                <target>Applikationens øvrige adresser</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-003">
+                <source>Optional, one per line: the same application on other ports or other servers. Requests are shared between all the addresses.</source>
+                <target>Valgfrit, én pr. linje: den samme applikation på andre porte eller andre servere. Anmodningerne fordeles mellem alle adresserne.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-004">
+                <source>Kept responses are served again without asking the application. A request that carries a session cookie or an Authorization header is never kept.</source>
+                <target>Gemte svar leveres igen uden at spørge applikationen. En anmodning med en sessionscookie eller en Authorization-header gemmes aldrig.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-005">
+                <source>Every address has the same protocol and the same path as the first one.</source>
+                <target>Alle adresser har samme protokol og samme sti som den første.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-006">
+                <source>With several addresses, each one is an IP address, not a host name.</source>
+                <target>Med flere adresser er hver af dem en IP-adresse, ikke et værtsnavn.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g495-007">
+                <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
+                <target>De øvrige adresser og cachen kunne ikke indstilles: indtil videre sender webstedet sine anmodninger til den første adresse, uden cache.</target>
             </trans-unit>
         </body>
     </file>
