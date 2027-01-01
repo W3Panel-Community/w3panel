@@ -6,6 +6,11 @@
 // « nginx -t », rechargement, ancien vhost remis en cas d'échec) et enregistre ensemble, en une
 // transaction, le modèle, la case du site pour le module et les écritures du module. Un site est
 // tenu quand cette case est cochée : elle ne change qu'ici.
+//
+// Cache (lot P3, G-483) : un vhost tenu peut citer la zone de cache du site. Ce paquet la déclare
+// avant d'écrire un vhost qui la cite, la retire après avoir écrit un vhost qui ne la cite plus,
+// et enregistre son existence (internal/pagecache, table w3panel_site_proxy_cache) dans la même
+// transaction. Le module ne nomme jamais la zone, ni son dossier : il les reçoit par un jeton.
 package siteproxy
 
 import (
@@ -16,6 +21,7 @@ import (
 	"strings"
 
 	"w3panel/internal/module"
+	"w3panel/internal/pagecache"
 	"w3panel/internal/site"
 	"w3panel/internal/sitecreate"
 	"w3panel/internal/sitedomain"
@@ -41,6 +47,10 @@ const (
 	MsgCustomVhost = "The vhost of this site is not the default vhost of a reverse proxy: it was changed by hand, or comes from an older version. An advanced proxy would replace it. Put the ReverseProxy template back in the Vhost tab of the site first."
 	MsgVhostFailed = "nginx refused the configuration. Nothing was changed."
 	MsgNoResolver  = "No DNS server is known on this server: a backend given by a name could not be reached. Give its IP address instead."
+	MsgCacheSize   = "The cache size is between 16 and 102400 MiB."
+	MsgNoCache     = "The cache of this site is disabled."
+	MsgPurgeHost   = "This address is not an address of the site."
+	MsgPurgePath   = "The address to remove from the cache is not valid."
 )
 
 func refusal(code, msg string) error { return &module.ProxyError{Code: code, Message: msg} }
@@ -98,6 +108,71 @@ func (s *Service) AccessLog(ctx context.Context, siteID int64, lines int) (strin
 	return sitelogs.Read(ctx, s.Ops.Run, st.User, "nginx", "access.log", lines)
 }
 
+// cache : zones de nginx (cache de pages et reverse proxys), écrites par la même commande de root.
+func (s *Service) cache() *pagecache.Service { return &pagecache.Service{Ops: s.Ops} }
+
+// CacheDefaultMiB : taille par défaut d'une zone de cache (réglage du cache de pages).
+func (s *Service) CacheDefaultMiB(ctx context.Context) (int, error) {
+	return s.cache().DefaultSize(ctx)
+}
+
+// maxPurgePath : longueur du chemin d'une adresse purgée.
+const maxPurgePath = 2048
+
+// validPurgePath : chemin demandé, tel que nginx le met dans la clé du cache : « / » en tête,
+// caractères imprimables de l'ASCII, sans espace. Il part en argument d'une commande de root,
+// qui le contrôle de nouveau.
+func validPurgePath(p string) bool {
+	if !strings.HasPrefix(p, "/") || len(p) > maxPurgePath {
+		return false
+	}
+	for i := 0; i < len(p); i++ {
+		if p[i] <= 0x20 || p[i] > 0x7e {
+			return false
+		}
+	}
+	return true
+}
+
+// PurgeCache vide le cache d'un site tenu par le module (host vide), ou en retire une adresse.
+// La commande de root est celle du cache de pages : même dossier, même forme de clé.
+func (s *Service) PurgeCache(ctx context.Context, siteID int64, host, path string) error {
+	st, err := s.load(ctx, siteID)
+	if err != nil {
+		return err
+	}
+	ps, err := s.Site(ctx, siteID)
+	if err != nil {
+		return err
+	}
+	if !ps.Held {
+		return refusal(module.ProxyNotHeld, MsgNotHeld)
+	}
+	zone, err := pagecache.ProxyZoneOf(ctx, s.Ops.DB, siteID)
+	if err != nil {
+		return err
+	}
+	if zone == nil {
+		return refusal(module.ProxyNoCache, MsgNoCache)
+	}
+	if host == "" {
+		_, err = s.Ops.Run.Run(ctx, system.CachePurge(st.FileKey()))
+		return err
+	}
+	served := false
+	for _, n := range ps.Names {
+		served = served || n == host
+	}
+	if !served {
+		return refusal(module.ProxyInvalid, MsgPurgeHost)
+	}
+	if !validPurgePath(path) {
+		return refusal(module.ProxyInvalid, MsgPurgePath)
+	}
+	_, err = s.Ops.Run.Run(ctx, system.CachePurgePage(st.FileKey(), host, path))
+	return err
+}
+
 // Sens d'un changement.
 const (
 	take = iota
@@ -120,6 +195,7 @@ func (s *Service) Release(ctx context.Context, siteID int64, url string, save fu
 	if msg := siteops.ValidateReverseProxyURL(url); msg != "" {
 		return refusal(module.ProxyInvalid, msg)
 	}
+	// Un site rendu n'a plus de cache : sa zone part après son vhost.
 	return s.change(ctx, siteID, release, module.ProxyChange{URL: url, Save: save})
 }
 
@@ -189,11 +265,71 @@ func (s *Service) change(ctx context.Context, siteID int64, way int, c module.Pr
 	if way != release && len(nvs.Resolvers) == 0 && strings.Contains(c.Template, vhost.ProxyResolverToken) {
 		return refusal(module.ProxyInvalid, MsgNoResolver)
 	}
+	// Zone de cache : celle que la base connaît (had), celle que le nouveau vhost cite (want).
+	// nginx refuse un vhost qui cite une zone inconnue : la zone est écrite avant le vhost qui
+	// s'en sert (zonesFirst : cache activé, ou taille changée), et retirée après le vhost qui ne
+	// s'en sert plus (zonesLast), avec ce qu'elle garde.
+	pc := s.cache()
+	had, err := pagecache.ProxyZoneOf(ctx, db, st.ID)
+	if err != nil {
+		return err
+	}
+	var want *pagecache.ProxyZone
+	if way != release && c.Cache != nil {
+		if c.Cache.SizeMiB != 0 && !pagecache.ValidSize(c.Cache.SizeMiB) {
+			return refusal(module.ProxyInvalid, MsgCacheSize)
+		}
+		want = &pagecache.ProxyZone{SizeMiB: c.Cache.SizeMiB}
+	}
+	zonesFirst := want != nil && (had == nil || *had != *want)
+	zonesLast := want == nil && had != nil
+	// restore remet ce qui a été fait avant un échec : les zones de la base, et l'ancien vhost
+	// (applied : le nouveau a été mis en service), dans l'ordre que nginx accepte.
+	restore := func(cause error, applied bool) error {
+		undoCtx, cancel := system.UndoContext(ctx)
+		defer cancel()
+		errs := []error{cause}
+		if zonesLast {
+			if rerr := pc.SyncZones(undoCtx); rerr != nil {
+				errs = append(errs, fmt.Errorf("remise de la zone de cache : %w", rerr))
+			}
+		}
+		if applied {
+			if rerr := s.Ops.ApplyVhost(undoCtx, st, vs); rerr != nil {
+				errs = append(errs, fmt.Errorf("remise de l'ancien vhost : %w", rerr))
+			}
+		}
+		if zonesFirst {
+			if rerr := pc.SyncZones(undoCtx); rerr != nil {
+				errs = append(errs, fmt.Errorf("remise des zones de cache : %w", rerr))
+			}
+		}
+		return errors.Join(errs...)
+	}
+	if zonesFirst {
+		zone, err := pc.ProxyCacheZone(ctx, st, want.SizeMiB)
+		if err != nil {
+			return err
+		}
+		if err := pc.SyncZonesWith(ctx, zone); err != nil {
+			return err // root a remis le fichier des zones
+		}
+	}
 	if err := s.Ops.ApplyVhost(ctx, &next, &nvs); err != nil {
+		// L'ancien vhost est déjà remis (ApplyVhost) ; restent les zones.
+		if zonesFirst {
+			err = restore(err, false)
+		}
 		if rerr := siteops.VhostRefusal(err); errors.Is(rerr, siteops.ErrInvalidVhost) {
 			return &module.ProxyError{Code: module.ProxyVhostFailed, Message: MsgVhostFailed, Detail: strings.TrimSpace(strings.TrimPrefix(rerr.Error(), siteops.ErrInvalidVhost.Error()+" :"))}
 		}
 		return err
+	}
+	if zonesLast {
+		if err := pc.SyncZonesWithout(ctx, st.FileKey()); err != nil {
+			zonesLast = false // la zone est restée : seul le vhost est à remettre
+			return restore(err, true)
+		}
 	}
 	now := store.FormatTime(s.Ops.Now())
 	err = db.InTx(ctx, func(tx *sql.Tx) error {
@@ -211,19 +347,19 @@ func (s *Service) change(ctx context.Context, siteID int64, way int, c module.Pr
 				return err
 			}
 		}
+		if zonesFirst || zonesLast {
+			if err := pagecache.SetProxyZone(ctx, tx, st.ID, want, s.Ops.Now()); err != nil {
+				return err
+			}
+		}
 		if c.Save != nil {
 			return c.Save(tx)
 		}
 		return nil
 	})
 	if err != nil {
-		// Base inchangée : le vhost d'avant est remis en service.
-		undoCtx, cancel := system.UndoContext(ctx)
-		defer cancel()
-		if rerr := s.Ops.ApplyVhost(undoCtx, st, vs); rerr != nil {
-			return errors.Join(err, fmt.Errorf("remise de l'ancien vhost : %w", rerr))
-		}
-		return err
+		// Base inchangée : les zones et le vhost d'avant sont remis en service.
+		return restore(err, true)
 	}
 	return nil
 }

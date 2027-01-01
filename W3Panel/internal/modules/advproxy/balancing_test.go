@@ -44,10 +44,12 @@ func TestBalanced(t *testing.T) {
 }
 
 // Vecteurs des lots P0 et P1 : aucun bloc « upstream », aucune requête rejouée. Leur rendu ne
-// change pas d'un octet avec le lot P2 (TestRenderVectors).
+// change pas d'un octet avec le lot P2 (TestRenderVectors). Les vecteurs du cache (lot P3) ont
+// leurs propres groupes ; ceux à backends seuls y sont écrits en direct eux aussi
+// (TestRenderCacheShape).
 func TestRenderSingleBackendsStayDirect(t *testing.T) {
 	for name, c := range vectors(t) {
-		if strings.HasPrefix(name, "lb-") {
+		if strings.HasPrefix(name, "lb-") || strings.HasPrefix(name, "cache-") {
 			continue
 		}
 		text, err := Render(c, vectorSite)

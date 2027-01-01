@@ -1271,6 +1271,20 @@ func TestNginxDefaultServerRejectsUnknownHosts(t *testing.T) {
 	}
 }
 
+// G-483 : table des erreurs du backend, citée par les vhosts d'un proxy avancé qui a un cache
+// (« proxy_no_cache ») : sans elle, nginx refuserait ces vhosts. Son contenu est fixé par
+// TestRenderedVariablesAreDeclared (internal/modules/advproxy).
+func TestNginxProxyCacheBadStatusMap(t *testing.T) {
+	conf := read(t, "system/nginx-w3panel.conf")
+	if strings.Count(conf, "map $upstream_status $wpanel_proxy_cache_bad_status {\n  default 0;\n") != 1 {
+		t.Error("nginx-w3panel.conf : table $wpanel_proxy_cache_bad_status absente, en double ou changée")
+	}
+	// La table du cache de pages reste la sienne : autre liste, autre valeur par défaut.
+	if !strings.Contains(conf, "map $upstream_status $wpanel_cache_bad_status {\n  default 1;\n") {
+		t.Error("nginx-w3panel.conf : table $wpanel_cache_bad_status du cache de pages changée")
+	}
+}
+
 // G-480 : format de journal des reverse proxys dont le vhost est écrit par un module. C'est le
 // format « w3panel » entier (la page Logs et fail2ban lisent le début de la ligne tel quel), suivi
 // du backend qui a servi, de son code, de son temps de réponse et de l'état du cache, que lit le

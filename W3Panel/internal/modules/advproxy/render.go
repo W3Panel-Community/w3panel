@@ -149,23 +149,75 @@ func writeUpstreams(b *strings.Builder, c *Config, site int64) {
 	}
 }
 
-// place : chemin distinct des règles, et règle qui y sert chaque domaine.
+// place : chemin distinct des règles de routage et du cache, règle de routage qui y sert chaque
+// domaine, et règle de cache qui y vaut (§8.4 : une location par chemin distinct, règles de
+// routage et règles de cache confondues).
 type place struct {
 	path string
 	// common : règle (indice) des domaines qui n'ont pas la leur à ce chemin.
 	common int
 	// own : règle des autres domaines, triés par nom.
 	own []ownRule
+	// cache : règle de cache (indice) qui vaut pour ce chemin ; -1 : rien n'y est gardé.
+	cache int
 }
+
+// variant : règle de routage telle qu'elle est écrite pour un chemin : seule (cache à -1), ou
+// avec la règle de cache qui vaut pour ce chemin.
+type variant struct{ rule, cache int }
+
+// variantOf : règle de routage rule, écrite pour le chemin de pl. Le cache ne vaut que pour une
+// règle en préréglage HTTP : une connexion WebSocket, un flux SSE et un appel gRPC ne se gardent
+// pas (§5.3).
+func variantOf(c *Config, rule int, pl place) variant {
+	v := variant{rule, -1}
+	if pl.cache >= 0 && c.Rules[rule].Preset == PresetHTTP {
+		v.cache = pl.cache
+	}
+	return v
+}
+
+// name : nom de la variante dans le vhost (location nommée, valeur d'une table) : « r2 », ou
+// « r2c1 » avec la première règle de cache.
+func (v variant) name() string {
+	if v.cache < 0 {
+		return fmt.Sprintf("r%d", v.rule+1)
+	}
+	return fmt.Sprintf("r%dc%d", v.rule+1, v.cache+1)
+}
+
+// describe : commentaire de la location d'une variante. path : chemin de la location quand elle
+// est écrite par chemin (vide pour une location nommée) ; il n'est dit que s'il n'est pas celui
+// de la règle de routage : la location vient alors d'une règle de cache ou d'un préfixe exclu.
+func describe(c *Config, path string, v variant) string {
+	r := &c.Rules[v.rule]
+	s := fmt.Sprintf("Rule %s: group %s", ruleName(r), r.Group)
+	other := path != "" && path != r.Path
+	if other {
+		s = fmt.Sprintf("Path %s: rule %s, group %s", path, ruleName(r), r.Group)
+	}
+	switch {
+	case v.cache >= 0 && c.Cache.Rules[v.cache].Force:
+		s += ", cached " + cacheDurations[c.Cache.Rules[v.cache].Duration] + " (imposed)"
+	case v.cache >= 0:
+		s += ", cached " + cacheDurations[c.Cache.Rules[v.cache].Duration]
+	case other:
+		s += ", not cached"
+	}
+	return s + "."
+}
+
+// sessionVar : variable de nginx qui vaut 1 quand la requête porte un cookie de session du site.
+func sessionVar(site int64) string { return fmt.Sprintf("$advproxy_%d_session", site) }
 
 type ownRule struct {
 	domain string
 	rule   int
 }
 
-// places : chemins distincts des règles, du plus long au plus court : c'est l'ordre dans lequel
-// nginx essaie les locations écrites par expression, la première qui correspond l'emporte. Le
-// chemin / vient donc en dernier.
+// places : chemins distincts des règles de routage et du cache (Config.cachePaths), du plus long
+// au plus court : c'est l'ordre dans lequel nginx essaie les locations écrites par expression, la
+// première qui correspond l'emporte. Le chemin / vient donc en dernier.
 func places(c *Config) (out []place, domains []string) {
 	seenPath, seenDomain := map[string]bool{}, map[string]bool{}
 	var paths []string
@@ -179,6 +231,12 @@ func places(c *Config) (out []place, domains []string) {
 			domains = append(domains, r.Domain)
 		}
 	}
+	for _, p := range c.cachePaths() {
+		if !seenPath[p] {
+			seenPath[p] = true
+			paths = append(paths, p)
+		}
+	}
 	sort.Slice(paths, func(i, j int) bool {
 		if len(paths[i]) != len(paths[j]) {
 			return len(paths[i]) > len(paths[j])
@@ -187,7 +245,7 @@ func places(c *Config) (out []place, domains []string) {
 	})
 	sort.Strings(domains)
 	for _, p := range paths {
-		pl := place{path: p, common: c.Match("", p)}
+		pl := place{path: p, common: c.Match("", p), cache: c.CacheRuleFor(p)}
 		for _, d := range domains {
 			if at := c.Match(d, p); at != pl.common {
 				pl.own = append(pl.own, ownRule{d, at})
@@ -196,6 +254,29 @@ func places(c *Config) (out []place, domains []string) {
 		out = append(out, pl)
 	}
 	return out, domains
+}
+
+// CacheRuleKeeps : la règle de cache d'indice i garde quelque chose : à un chemin au moins où elle
+// vaut, un domaine est servi par une règle de routage en préréglage HTTP. Faux quand tout ce
+// qu'elle désigne est servi en WebSocket, SSE ou gRPC (ou quand le cache est coupé) : la règle
+// est sans effet, et l'onglet Cache le dit. C'est le rendu qui répond : mêmes chemins, mêmes
+// variantes.
+func (c *Config) CacheRuleKeeps(i int) bool {
+	pls, _ := places(c)
+	for _, pl := range pls {
+		if pl.cache != i {
+			continue
+		}
+		if variantOf(c, pl.common, pl).cache >= 0 {
+			return true
+		}
+		for _, o := range pl.own {
+			if variantOf(c, o.rule, pl).cache >= 0 {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // locationOf : ouverture de la location d'un chemin. « /api » vaut pour « /api » et « /api/… »,
@@ -220,20 +301,45 @@ func ruleName(r *Rule) string { return r.Domain + r.Path }
 //
 // Un groupe de plusieurs backends (ou dont le backend a une limite de connexions) est un bloc
 // « upstream » du niveau du fichier, que ses règles nomment.
+//
+// Cache activé : chaque règle de cache et chaque préfixe exclu placé sous une règle a aussi sa
+// location. Elle sert la règle de routage au préfixe le plus long, avec la règle de cache au
+// préfixe le plus long, ou sans cache sous un préfixe exclu (Config.CacheRuleFor). Cache coupé,
+// ou document sans cache : le texte est celui des lots précédents, à l'octet près.
 func Render(c *Config, site int64) (string, error) {
 	if err := c.Validate(nil); err != nil {
 		return "", err
 	}
 	pls, domains := places(c)
+	// Variantes écrites : chaque règle de routage, avec chaque règle de cache sous laquelle un
+	// chemin la sert.
+	used := map[variant]bool{}
+	cached := false
+	for _, pl := range pls {
+		used[variantOf(c, pl.common, pl)] = true
+		for _, o := range pl.own {
+			used[variantOf(c, o.rule, pl)] = true
+		}
+	}
+	for v := range used {
+		cached = cached || v.cache >= 0
+	}
 	var b strings.Builder
 	writeUpstreams(&b, c, site)
+	// writeSession : table du niveau du fichier, lue par les locations qui gardent des réponses.
+	writeSession := func() {
+		if cached && len(c.Cache.Cookies) > 0 {
+			fmt.Fprintf(&b, "# Advanced Proxy: a request that carries a session cookie does not use the cache.\nmap $http_cookie %s {\n  default 0;\n  \"%s\" 1;\n}\n\n",
+				sessionVar(site), sessionPattern(c.Cache.Cookies))
+		}
+	}
 	if len(domains) == 0 {
+		writeSession()
 		b.WriteString(vhostHead)
 		for _, pl := range pls {
-			r := &c.Rules[pl.common]
-			g := c.Group(r.Group)
-			fmt.Fprintf(&b, "\n  # Rule %s: group %s.\n  %s {\n", ruleName(r), g.ID, locationOf(pl.path))
-			writeRule(&b, r, g, site, r.Path == "/")
+			v := variantOf(c, pl.common, pl)
+			fmt.Fprintf(&b, "\n  # %s\n  %s {\n", describe(c, pl.path, v), locationOf(pl.path))
+			writeRule(&b, c, v, site, pl.path == "/")
 			b.WriteString("  }\n")
 		}
 		b.WriteString("}\n")
@@ -249,15 +355,16 @@ func Render(c *Config, site int64) (string, error) {
 		n++
 		v := fmt.Sprintf("$advproxy_%d_%d", site, n)
 		vars[pl.path] = v
-		fmt.Fprintf(&b, "# Advanced Proxy: rule of each domain for the path %s.\nmap $host %s {\n  default r%d;\n", pl.path, v, pl.common+1)
+		fmt.Fprintf(&b, "# Advanced Proxy: rule of each domain for the path %s.\nmap $host %s {\n  default %s;\n", pl.path, v, variantOf(c, pl.common, pl).name())
 		for _, o := range pl.own {
-			fmt.Fprintf(&b, "  %s r%d;\n", o.domain, o.rule+1)
+			fmt.Fprintf(&b, "  %s %s;\n", o.domain, variantOf(c, o.rule, pl).name())
 		}
 		b.WriteString("}\n\n")
 	}
+	writeSession()
 	b.WriteString(vhostHead)
 	for _, pl := range pls {
-		target := fmt.Sprintf("r%d", pl.common+1)
+		target := variantOf(c, pl.common, pl).name()
 		if v := vars[pl.path]; v != "" {
 			target = v
 		}
@@ -267,11 +374,21 @@ func Render(c *Config, site int64) (string, error) {
 		// d'arrivée, une seule fois.
 		fmt.Fprintf(&b, "\n  # Path %s: to the rule of the domain.\n  %s {\n    recursive_error_pages on;\n    error_page 418 = @advproxy_%s;\n    return 418;\n  }\n", pl.path, locationOf(pl.path), target)
 	}
-	for i := range c.Rules {
-		r := &c.Rules[i]
-		g := c.Group(r.Group)
-		fmt.Fprintf(&b, "\n  # Rule %s: group %s.\n  location @advproxy_r%d {\n", ruleName(r), g.ID, i+1)
-		writeRule(&b, r, g, site, false)
+	// Une location nommée par variante, dans l'ordre des règles ; pour une règle, sans cache
+	// d'abord, puis dans l'ordre des règles de cache.
+	variants := make([]variant, 0, len(used))
+	for v := range used {
+		variants = append(variants, v)
+	}
+	sort.Slice(variants, func(i, j int) bool {
+		if variants[i].rule != variants[j].rule {
+			return variants[i].rule < variants[j].rule
+		}
+		return variants[i].cache < variants[j].cache
+	})
+	for _, v := range variants {
+		fmt.Fprintf(&b, "\n  # %s\n  location @advproxy_%s {\n", describe(c, "", v), v.name())
+		writeRule(&b, c, v, site, false)
 		b.WriteString("  }\n")
 	}
 	b.WriteString("}\n")
@@ -294,7 +411,11 @@ func targetOf(g *Group, site int64) (addr string, byName bool) {
 // annoncé, nginx n'envoie aucun nom vers une adresse IP ; vers un bloc « upstream », il enverrait
 // le nom du bloc (essayé sur nginx 1.28) : le nom TLS n'y est donc demandé qu'avec un nom
 // annoncé, et un groupe de plusieurs backends se comporte comme un groupe d'un seul.
-func writeRule(b *strings.Builder, r *Rule, g *Group, site int64, prefix bool) {
+//
+// Une variante avec une règle de cache reçoit en plus les directives du cache (writeCache).
+func writeRule(b *strings.Builder, c *Config, v variant, site int64, prefix bool) {
+	r := &c.Rules[v.rule]
+	g := c.Group(r.Group)
 	addr, byName := targetOf(g, site)
 	host := "$host"
 	if r.Host != "" {
@@ -323,7 +444,7 @@ func writeRule(b *strings.Builder, r *Rule, g *Group, site int64, prefix bool) {
     grpc_set_header X-Forwarded-Proto $scheme;
     grpc_set_header X-Forwarded-Host $host;
 `, host)
-		writeHeaders(b, r, "grpc")
+		writeHeaders(b, r, "grpc", false)
 		t := presetTimeout[r.Preset]
 		fmt.Fprintf(b, "    grpc_connect_timeout 60s;\n    grpc_send_timeout %ds;\n    grpc_read_timeout %ds;\n", t, t)
 		if g.Balanced() {
@@ -347,7 +468,7 @@ func writeRule(b *strings.Builder, r *Rule, g *Group, site int64, prefix bool) {
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $wpanel_connection;
 `, host)
-	writeHeaders(b, r, "proxy")
+	writeHeaders(b, r, "proxy", v.cache >= 0)
 	t := presetTimeout[r.Preset]
 	fmt.Fprintf(b, "    proxy_connect_timeout 60s;\n    proxy_send_timeout %ds;\n    proxy_read_timeout %ds;\n", t, t)
 	if g.Balanced() {
@@ -361,12 +482,58 @@ func writeRule(b *strings.Builder, r *Rule, g *Group, site int64, prefix bool) {
     proxy_buffers 4 256k;
     proxy_busy_buffers_size 256k;
 `)
+	if v.cache >= 0 {
+		writeCache(b, c.Cache, &c.Cache.Rules[v.cache], site)
+	}
+}
+
+// cacheStale : cas où une réponse périmée est servie à la place d'une erreur (Cache.Stale) : le
+// backend ne répond pas, ou répond 500, 502, 503 ou 504.
+const cacheStale = "error timeout http_500 http_502 http_503 http_504"
+
+// cacheBadStatus : variable de conf.d/w3panel.conf qui vaut 1 quand la réponse du backend est une
+// erreur 5xx (TestRenderedVariablesAreDeclared).
+const cacheBadStatus = "$wpanel_proxy_cache_bad_status"
+
+// writeCache écrit les directives du cache d'une location (essayées sur nginx 1.28, G-483).
+//
+//   - La zone est celle du site, nommée par le cœur ({{proxy_cache_zone}}) ; la clé a la forme de
+//     celle du cache de pages, que la purge du cœur sait retrouver.
+//   - La durée de la règle vaut pour une réponse 200, 301 ou 308 dont le backend ne dit rien ;
+//     sinon ses en-têtes sont suivis, sauf durée imposée. L'en-tête Set-Cookie n'est jamais
+//     ignoré : une réponse qui pose un cookie n'est pas gardée.
+//   - Ne lisent pas le cache et n'y écrivent pas : une requête qui n'est ni GET ni HEAD, ou qui
+//     porte un en-tête Authorization ($wpanel_cache_skip_request, conf.d/w3panel.conf) ; une
+//     demande de WebSocket (la réponse gardée d'une page lui serait servie) ; une requête qui
+//     porte un cookie de session.
+//   - Une erreur du backend (5xx) n'est jamais gardée, même s'il la dit gardable par ses
+//     en-têtes ($wpanel_proxy_cache_bad_status, conf.d/w3panel.conf) : lue à la réponse, elle ne
+//     vaut que pour l'écriture (au moment de lire le cache, aucun backend n'a encore répondu).
+//   - Un seul appel au backend par réponse absente (proxy_cache_lock).
+func writeCache(b *strings.Builder, k *Cache, cr *CacheRule, site int64) {
+	skip := "$wpanel_cache_skip_request $http_upgrade"
+	if len(k.Cookies) > 0 {
+		skip += " " + sessionVar(site)
+	}
+	fmt.Fprintf(b, "    proxy_cache {{proxy_cache_zone}};\n    proxy_cache_key \"$scheme$host$request_uri\";\n    proxy_cache_valid 200 301 308 %s;\n", cacheDurations[cr.Duration])
+	if cr.Force {
+		b.WriteString("    proxy_ignore_headers X-Accel-Expires Expires Cache-Control;\n")
+	}
+	fmt.Fprintf(b, "    proxy_cache_bypass %s;\n    proxy_no_cache %s %s;\n", skip, skip, cacheBadStatus)
+	if k.Stale {
+		fmt.Fprintf(b, "    proxy_cache_use_stale %s;\n", cacheStale)
+	}
+	b.WriteString("    proxy_cache_lock on;\n")
 }
 
 // writeHeaders écrit les lignes d'en-têtes d'une règle, dans l'ordre du document : envoyés au
 // backend, retirés de la réponse, ajoutés à la réponse. family : « proxy » ou « grpc ». Les
 // valeurs sont passées par validHeaderValue : aucune ne ferme la chaîne ni ne nomme de variable.
-func writeHeaders(b *strings.Builder, r *Rule, family string) {
+//
+// cacheStatus : la location garde des réponses ; l'en-tête X-Cache-Status dit alors ce que le
+// cache a fait de la requête (HIT, MISS, BYPASS, EXPIRED, STALE). Il n'est pas écrit pour une
+// requête que le cache ne traite pas (nginx n'envoie pas un en-tête vide).
+func writeHeaders(b *strings.Builder, r *Rule, family string, cacheStatus bool) {
 	for _, h := range r.Headers {
 		if h.Action == HeaderSend {
 			fmt.Fprintf(b, "    %s_set_header %s \"%s\";\n", family, h.Name, h.Value)
@@ -381,7 +548,7 @@ func writeHeaders(b *strings.Builder, r *Rule, family string) {
 			added[strings.ToLower(h.Name)] = true
 		}
 	}
-	if len(added) == 0 {
+	if len(added) == 0 && !cacheStatus {
 		return
 	}
 	// Un add_header dans une location annule ceux du bloc server : ils sont répétés ici.
@@ -394,6 +561,10 @@ func writeHeaders(b *strings.Builder, r *Rule, family string) {
 		if h.Action == HeaderAdd {
 			fmt.Fprintf(b, "    add_header %s \"%s\" always;\n", h.Name, h.Value)
 		}
+	}
+	// Une règle qui ajoute elle-même cet en-tête garde le sien.
+	if cacheStatus && !added["x-cache-status"] {
+		b.WriteString("    add_header X-Cache-Status $upstream_cache_status always;\n")
 	}
 }
 

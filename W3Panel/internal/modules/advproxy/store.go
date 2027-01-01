@@ -125,9 +125,15 @@ func (m *Module) Save(ctx context.Context, u module.UserRef, siteID int64, c *Co
 	if err := c.CheckDomains(s.Names); err != nil {
 		return refuseInvalid(err)
 	}
-	return m.host.Update(ctx, siteID, module.ProxyChange{Template: tpl, URL: c.SimpleURL(), Save: func(tx *sql.Tx) error {
+	change := module.ProxyChange{Template: tpl, URL: c.SimpleURL(), Save: func(tx *sql.Tx) error {
 		return write(ctx, tx, siteID, doc, u.Name, now())
-	}})
+	}}
+	// Cache activé : le cœur déclare la zone du site avant d'écrire le vhost ; coupé : il la
+	// retire après, avec ce qu'elle garde.
+	if k := c.Cache; k != nil && k.Enabled {
+		change.Cache = &module.ProxyCache{SizeMiB: k.SizeMiB}
+	}
+	return m.host.Update(ctx, siteID, change)
 }
 
 // CanEdit : l'utilisateur peut changer un proxy avancé (décision D1).

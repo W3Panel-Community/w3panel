@@ -4,7 +4,7 @@
 
 Le module `advproxy` fait d'un proxy inverse un **proxy avancé** : son vhost n'est plus écrit à la main, il est rendu par le module à partir d'un document JSON contrôlé. C'est un [module optionnel](doc_modules-optionnels.md) compilé dans W3Panel, désactivé par défaut.
 
-Cette version règle le **routage** (règles par domaine et par chemin, réécriture du chemin, en-têtes, nom annoncé au backend, préréglages HTTP, WebSocket, SSE et gRPC) et la **répartition** (plusieurs backends par groupe, méthode, poids, secours, limite de connexions, état observé de chaque backend). Le cache est coupé (voir [Limites](#12-limites)).
+Cette version règle le **routage** (règles par domaine et par chemin, réécriture du chemin, en-têtes, nom annoncé au backend, préréglages HTTP, WebSocket, SSE et gRPC), la **répartition** (plusieurs backends par groupe, méthode, poids, secours, limite de connexions, état observé de chaque backend) et le **cache** (réponses des backends gardées par nginx, par règle de chemin ; coupé par défaut). Ses limites sont en [section 13](#13-limites).
 
 ## Sommaire
 
@@ -14,12 +14,13 @@ Cette version règle le **routage** (règles par domaine et par chemin, réécri
 4. [Ce qui change sur le site](#4-ce-qui-change-sur-le-site)
 5. [Règles (onglet Routing)](#5-règles-onglet-routing)
 6. [Groupes (onglet Load Balancing)](#6-groupes-onglet-load-balancing)
-7. [Rendre le site au cœur](#7-rendre-le-site-au-cœur)
-8. [Droits](#8-droits)
-9. [Le document](#9-le-document)
-10. [Le vhost et le journal d'accès](#10-le-vhost-et-le-journal-daccès)
-11. [Fonctionnement interne](#11-fonctionnement-interne)
-12. [Limites](#12-limites)
+7. [Cache (onglet Cache)](#7-cache-onglet-cache)
+8. [Rendre le site au cœur](#8-rendre-le-site-au-cœur)
+9. [Droits](#9-droits)
+10. [Le document](#10-le-document)
+11. [Le vhost et le journal d'accès](#11-le-vhost-et-le-journal-daccès)
+12. [Fonctionnement interne](#12-fonctionnement-interne)
+13. [Limites](#13-limites)
 
 ## 1. Activer le module
 
@@ -77,7 +78,7 @@ Un commentaire ou un retrait ajouté à la main ne compte pas : la comparaison p
 | **Paramètres**, adresse du proxy | champ modifiable | une carte renvoie à l'onglet Routing |
 | onglet **Routing** | absent | les règles : tableau et formulaire |
 | onglet **Load Balancing** | absent | les groupes, leurs backends et l'état observé de chacun : cartes et formulaires |
-| onglet **Cache** | absent | dit que le cache est coupé |
+| onglet **Cache** | absent | l'interrupteur du cache, ses règles, les préfixes exclus, la purge et la répartition des états |
 | journal d'accès | format `w3panel` | format `w3panel_proxy` |
 
 Le reste est inchangé et reste géré par le cœur : domaines associés, certificats, protection (basic auth, adresses et robots bloqués, pare-feu applicatif, limite des connexions), suspension, journaux. Ces protections sont écrites au niveau du bloc `server` : elles valent pour toutes les règles.
@@ -221,7 +222,7 @@ Ces réglages sont fixes, et écrits d'office pour un groupe de plusieurs backen
 
 Le compte des échecs et des connexions est commun à tous les processus de nginx (zone de mémoire partagée du groupe).
 
-Un backend seul, sans limite de connexions, n'est jamais écarté : il garde la forme d'un proxy inverse simple (voir 10.3).
+Un backend seul, sans limite de connexions, n'est jamais écarté : il garde la forme d'un proxy inverse simple (voir 11.3).
 
 ### 6.4 État observé
 
@@ -241,18 +242,92 @@ La carte d'un groupe signale les requêtes récentes pour lesquelles nginx n'a t
 
 Si le journal ne peut pas être lu, la page s'affiche sans état et le dit.
 
-## 7. Rendre le site au cœur
+## 7. Cache (onglet Cache)
+
+nginx garde des réponses des backends et les sert de nouveau sans joindre un backend. Le cache est **coupé par défaut**. Activé, il ne garde que ce qu'une **règle de cache** désigne : sans règle, rien n'est gardé.
+
+### 7.1 Activer, couper
+
+**Enable the cache** déclare la zone de cache du site (un dossier de `/var/cache/nginx/w3panel/`, voir 12), puis écrit les règles dans le vhost. **Disable the cache** retire les directives du vhost, puis la zone **et tout ce qu'elle garde**. Les règles, les préfixes exclus et les réglages restent dans le document : ils attendent la prochaine activation.
+
+### 7.2 Règles de cache
+
+| Champ | Contenu |
+|---|---|
+| **Path** | préfixe de chemin : `/static` vaut pour `/static` et `/static/…`, pas pour `/statics` ; `/` vaut pour tout le site. Dix règles au plus |
+| **Duration** | 1 minute, 5 minutes, 1 heure (proposée), 1 jour ou 7 jours |
+| **Impose this duration**, sous « Advanced » | voir ci-dessous |
+
+Quand deux règles valent pour une adresse, celle au chemin le plus long l'emporte.
+
+**La durée vaut quand le backend ne dit rien.** Elle s'applique aux réponses 200, 301 et 308. Quand le backend envoie `Cache-Control` ou `Expires`, ses en-têtes sont suivis : `max-age=600` garde dix minutes ; `no-store`, `no-cache` et `private` ne gardent rien.
+
+**Durée imposée.** Les en-têtes `Cache-Control`, `Expires` et `X-Accel-Expires` du backend sont ignorés : une réponse 200, 301 ou 308 est gardée pour la durée de la règle, même si le backend la dit privée. À réserver à un backend dont les en-têtes ne peuvent pas être changés, sur des adresses identiques pour tous les visiteurs.
+
+**Règle sans effet.** Le cache ne traite jamais ce que sert une règle de routage en préréglage WebSocket, SSE ou gRPC. La règle par défaut d'un site converti est en WebSocket (voir 3) : tant qu'elle l'est, une règle de cache n'y garde rien. L'onglet marque « No effect » une règle de cache dont toutes les adresses sont servies ainsi, et nomme les règles de routage en cause. Passez-les au préréglage HTTP dans l'onglet Routing.
+
+### 7.3 Ce qui n'est jamais gardé
+
+D'office, sans réglage :
+
+- une requête autre que `GET` et `HEAD` ;
+- une requête qui porte un en-tête `Authorization` ;
+- une requête qui porte un cookie de session (voir 7.7) ;
+- une demande de WebSocket (en-tête `Upgrade`) ;
+- une réponse qui pose un cookie (`Set-Cookie`), même avec une durée imposée ;
+- une erreur du backend (codes 500 à 599), même s'il la dit gardable par ses en-têtes ;
+- ce que sert une règle de routage en préréglage WebSocket, SSE ou gRPC.
+
+Une requête qui porte `Authorization`, un cookie de session ou `Upgrade` ne lit pas non plus le cache : elle va toujours au backend.
+
+### 7.4 Préfixes exclus
+
+Rien n'est gardé sous un préfixe exclu, même à l'intérieur d'une règle : `/admin`, `/panier`, `/compte`. Dix au plus. `/` ne s'exclut pas : coupez le cache. Un préfixe qui couvrirait une règle de cache est refusé, comme une règle placée sous un préfixe exclu : l'une des deux serait sans effet.
+
+### 7.5 État du cache
+
+Chaque réponse traitée par le cache porte l'en-tête `X-Cache-Status` :
+
+| État | Sens |
+|---|---|
+| `HIT` | servie du cache, sans joindre un backend |
+| `MISS` | absente du cache : demandée à un backend, puis gardée si la réponse le permet |
+| `BYPASS` | cache non utilisé : cookie de session, en-tête `Authorization` ou demande de WebSocket |
+| `EXPIRED` | réponse gardée trop ancienne : redemandée à un backend |
+| `STALE` | réponse périmée servie parce que le backend était en erreur |
+
+Une adresse sans cet en-tête est hors du cache : aucune règle, préfixe exclu, `POST`, règle de routage en WebSocket, SSE ou gRPC. Une règle de routage qui ajoute elle-même un en-tête `X-Cache-Status` garde le sien.
+
+L'onglet montre la part de chaque état sur les 2000 dernières lignes du journal d'accès du site, lues à l'ouverture sous le compte du site, comme l'état des backends (voir 6.4). Les requêtes hors du cache ne comptent pas dans les parts. Si le journal ne peut pas être lu, la page s'affiche sans répartition et le dit.
+
+### 7.6 Vider le cache
+
+- **Empty the whole cache** : tout ce que la zone du site garde.
+- **Remove this address** : un chemin (`/static/app.css`) est retiré pour chaque domaine servi par le site ; une adresse complète (`https://www.example.com/static/app.css`) pour son domaine seul, qui doit être un domaine du site. L'adresse est celle qui a été demandée, arguments compris.
+
+La purge passe par la commande de root du cache de pages (`w3panel-root cache purge`). Elle ne réécrit ni le vhost ni la zone, et nginx n'est pas rechargé. La carte n'est montrée que cache activé.
+
+### 7.7 Sous « Advanced »
+
+| Réglage | Contenu |
+|---|---|
+| **Session cookies** | un nom par ligne, vingt au plus. Une requête qui porte un cookie dont le nom **commence** par l'un d'eux contourne le cache, sans égard à la casse. Liste préremplie : `JSESSIONID`, `PHPSESSID`, `connect.sid`, `laravel_session`, `sessionid`, `wordpress_logged_in_`. Les autres cookies (mesure d'audience) n'empêchent pas le cache. Liste vide : aucun cookie ne contourne le cache |
+| **Serve an expired response when the backend fails** | activé par défaut : quand le backend ne répond pas, ou répond 500, 502, 503 ou 504, le visiteur reçoit la dernière réponse gardée, même périmée, au lieu de l'erreur |
+| **Cache size (MiB)** | espace disque de la zone du site, de 16 à 102400 Mio. Vide : la taille par défaut du serveur, celle du cache de pages (256 Mio à l'installation) |
+
+## 8. Rendre le site au cœur
 
 Décocher le site (page Modules, ou `wpanelctl module:site:disable`) en refait un proxy inverse simple :
 
 - son vhost est celui du modèle `ReverseProxy` de la table des modèles, comme pour un site créé aujourd'hui ;
 - son adresse est celle du premier backend actif du groupe de la règle par défaut, suivie de son chemin de remplacement. Les autres règles et les autres backends ne sont plus servis ;
 - son bloc de redirection `www` est gardé ;
+- sa zone de cache est retirée, avec tout ce qu'elle garde : un proxy inverse simple n'a pas de cache ;
 - le document reste en base. La page Modules signale le site par la pastille « Data ».
 
-Recocher le site repart de son adresse : le document gardé passe en document précédent.
+Recocher le site repart de son adresse : le document gardé passe en document précédent, et le cache n'est pas repris.
 
-## 8. Droits
+## 9. Droits
 
 | Rôle | Lire les onglets | Modifier |
 |---|---|---|
@@ -260,11 +335,11 @@ Recocher le site repart de son adresse : le document gardé passe en document pr
 | Gestionnaire de sites | oui | oui |
 | Client (rôle Utilisateur) du site | oui, avec une mention de lecture seule | non |
 
-La règle est appliquée dans le module (`Module.Save` refuse tout autre rôle, code `read_only`), pas seulement dans les pages : un Client ne reçoit aucun formulaire, et un envoi fait à la main est refusé sans rien changer. Sur un proxy avancé, un Client ne change plus l'adresse du proxy dans Paramètres.
+La règle est appliquée dans le module (`Module.Save` refuse tout autre rôle, code `read_only`), pas seulement dans les pages : un Client ne reçoit aucun formulaire, et un envoi fait à la main est refusé sans rien changer. Sur un proxy avancé, un Client ne change plus l'adresse du proxy dans Paramètres. La purge du cache, qui ne passe pas par `Module.Save`, suit la même règle : le rôle est contrôlé avant tout formulaire de l'onglet.
 
 Confier un site au module ou le lui reprendre est réservé aux administrateurs (page Modules) et à root (`wpanelctl`).
 
-## 9. Le document
+## 10. Le document
 
 Un document JSON par site, table `w3panel_advproxy_site` (colonnes `document`, `previous`, `updated_by`). Exemple :
 
@@ -280,7 +355,13 @@ Un document JSON par site, table `w3panel_advproxy_site` (colonnes `document`, `
           {"domain":"","path":"/api","group":"g2","preset":"http","rewrite":{"mode":"strip"},
            "host":"backend.example.com",
            "headers":[{"action":"send","name":"X-Site","value":"main"},
-                      {"action":"remove","name":"Server"}]}]}
+                      {"action":"remove","name":"Server"}]}],
+ "cache":{"enabled":true,
+          "rules":[{"path":"/static","duration":86400},
+                   {"path":"/api/public","duration":60,"force":true}],
+          "exclude":["/static/private"],
+          "cookies":["PHPSESSID","wordpress_logged_in_"],
+          "stale":true,"size_mib":512}}
 ```
 
 | Champ | Valeurs acceptées |
@@ -305,21 +386,32 @@ Un document JSON par site, table `w3panel_advproxy_site` (colonnes `document`, `
 | `rules[].rewrite` | `keep` ; `strip` (pas sur `/`) ; `replace` avec `to`, un chemin de même forme, sans barre finale hors de la règle `/`. Une règle `grpc` garde `keep` |
 | `rules[].host` | absent, ou nom d'hôte en minuscules |
 | `rules[].headers` | 10 lignes au plus : `action` (`send`, `remove`, `add`), `name`, `value` (absente pour `remove`) |
+| `cache` | absent : cache coupé, réglages par défaut |
+| `cache.enabled` | `true`, `false` |
+| `cache.rules` | 10 règles au plus ; pas deux de même chemin ; aucune sous un préfixe exclu |
+| `cache.rules[].path` | même forme que `rules[].path` |
+| `cache.rules[].duration` | `60`, `300`, `3600`, `86400` ou `604800` secondes |
+| `cache.rules[].force` | absent, ou `true` (durée imposée) |
+| `cache.exclude` | 10 chemins au plus, de même forme ; jamais `/` ; sans doublon |
+| `cache.cookies` | 20 noms au plus : une lettre, un chiffre ou `_`, puis `[A-Za-z0-9._-]`, 64 caractères au plus ; sans doublon, casse ignorée |
+| `cache.stale` | `true`, `false` |
+| `cache.size_mib` | absent (taille par défaut du serveur), ou 16 à 102400 |
 
 Un champ inconnu, un texte après le document ou un document de plus de 64 Kio sont refusés. Chaque refus désigne la valeur en cause (`rules[1].headers[0].value`).
 
 Rien de ce qui entre dans le vhost ne vient tel quel d'une saisie : adresses, ports, chemins, noms et valeurs d'en-têtes sont contrôlés par une expression stricte, le reste est pris dans des listes fermées. Une valeur d'en-tête ne peut ni fermer la chaîne où elle est écrite, ni nommer une variable de nginx.
 
-`Config.Sort` range les règles à l'enregistrement (règles communes d'abord, puis par domaine, puis par chemin) : le même ensemble de règles donne le même document. Les champs `host`, `headers` et `max_conns` sont absents quand ils sont vides : un document d'avant ces champs garde son sens et son vhost, à l'octet près.
+`Config.Sort` range les règles à l'enregistrement (règles communes d'abord, puis par domaine, puis par chemin) : le même ensemble de règles donne le même document. Les champs `host`, `headers` et `max_conns` sont absents quand ils sont vides, et `cache` tant que le cache n'a jamais été réglé : un document d'avant ces champs garde son sens et son vhost, à l'octet près. Les listes du cache sont rangées elles aussi (règles et préfixes par chemin, cookies par nom).
 
-## 10. Le vhost et le journal d'accès
+## 11. Le vhost et le journal d'accès
 
-Le module rend les blocs `upstream` des groupes de plusieurs backends (voir 10.3) et les blocs `server` du site, avec les jetons du cœur (`{{server_name}}`, `{{root}}`, certificat, `{{nginx_error_log}}`, `{{settings}}`) et deux jetons réservés aux proxys inverses :
+Le module rend les blocs `upstream` des groupes de plusieurs backends (voir 11.3) et les blocs `server` du site, avec les jetons du cœur (`{{server_name}}`, `{{root}}`, certificat, `{{nginx_error_log}}`, `{{settings}}`) et trois jetons réservés aux proxys inverses :
 
 | Jeton | Rendu |
 |---|---|
 | `{{proxy_access_log}}` | `access_log /var/log/w3panel/nginx/<compte>/access.log w3panel_proxy;` |
 | `{{proxy_resolver}}` | `resolver <serveurs DNS> valid=30s;` ; vide sans serveur DNS |
+| `{{proxy_cache_zone}}` | nom de la zone de cache du site (`w3site_<compte>`) : le module ne nomme jamais une zone lui-même |
 
 Dans le modèle enregistré du site, le rendu du module est précédé du bloc de redirection `www` du site, s'il en a un, et d'une ligne de commentaire (`module.ProxyMarker`) :
 
@@ -327,7 +419,7 @@ Dans le modèle enregistré du site, le rendu du module est précédé du bloc d
 # W3Panel module advproxy: this vhost is generated. Changes made by hand are not kept.
 ```
 
-### 10.1 Deux formes
+### 11.1 Deux formes
 
 **Aucune règle propre à un domaine** : une location par règle. La règle par défaut est `location /`, comme dans un proxy inverse simple ; une autre règle est une location par expression ancrée, écrite du chemin le plus long au plus court, ordre dans lequel nginx les essaie :
 
@@ -368,7 +460,7 @@ server {
 
 `return 418` suivi de `error_page 418 = @…` est le renvoi de nginx vers une location nommée : méthode, corps et adresse de la requête sont gardés, et le code 418 ne sort jamais. Le nom de la variable porte l'identifiant du site (`$advproxy_<site>_<n>`) : il est unique sur le serveur. `rN` est le rang de la règle dans le document.
 
-### 10.2 Cible et réécriture
+### 11.2 Cible et réécriture
 
 | Règle | Backend | Forme |
 |---|---|---|
@@ -383,7 +475,7 @@ Un nom d'hôte est toujours résolu à la requête, jamais au chargement de ngin
 
 Une règle qui garde le chemin l'envoie tel qu'il a été reçu. Une règle qui le réécrit envoie le chemin décodé puis recodé par nginx : `%20` reste `%20`, `%2F` devient `/`.
 
-### 10.3 Groupes de plusieurs backends
+### 11.3 Groupes de plusieurs backends
 
 Un groupe est écrit dans un bloc `upstream` dès qu'il a plusieurs backends, ou un seul avec une limite de connexions (`Group.Balanced`). Les blocs sont en tête du rendu, un par groupe cité par une règle, dans l'ordre du document :
 
@@ -416,20 +508,20 @@ Une règle gRPC porte `grpc_next_upstream` et `grpc_next_upstream_tries`. Un gro
 
 **Nom TLS.** Vers un bloc `upstream`, `proxy_ssl_server_name on;` ferait envoyer à nginx le nom du bloc comme nom TLS (constaté sur nginx 1.28.3). Pour un groupe réparti en HTTPS, cette directive n'est donc écrite qu'avec un nom annoncé dans la règle, suivie de `proxy_ssl_name <nom>;`. Sans nom annoncé, aucun nom TLS n'est envoyé, comme vers un backend seul désigné par son adresse IP.
 
-### 10.4 Préréglages, nom et en-têtes
+### 11.4 Préréglages, nom et en-têtes
 
 - **HTTP, WebSocket, SSE** : directives du proxy inverse simple, avec `proxy_send_timeout` et `proxy_read_timeout` du préréglage ; SSE ajoute `proxy_buffering off;`.
-- **gRPC** : `grpc_pass grpc://…` (`grpcs://` pour un groupe en HTTPS), `grpc_ssl_server_name on;` (backend seul ; voir 10.3 pour un groupe réparti), `grpc_set_header` pour `Host`, `X-Real-IP` et `X-Forwarded-*`, délais `grpc_*_timeout`. Aucune directive `proxy_*`.
+- **gRPC** : `grpc_pass grpc://…` (`grpcs://` pour un groupe en HTTPS), `grpc_ssl_server_name on;` (backend seul ; voir 11.3 pour un groupe réparti), `grpc_set_header` pour `Host`, `X-Real-IP` et `X-Forwarded-*`, délais `grpc_*_timeout`. Aucune directive `proxy_*`.
 - **Nom annoncé** : `proxy_set_header Host <nom>;` et, pour un groupe en HTTPS, `proxy_ssl_name <nom>;` (`grpc_ssl_name` en gRPC).
 - **En-têtes** : `proxy_set_header Nom "valeur";`, `proxy_hide_header Nom;`, `add_header Nom "valeur" always;` (`grpc_set_header`, `grpc_hide_header` en gRPC). Un `add_header` dans une location annule ceux du bloc `server` : les en-têtes de sécurité du site y sont répétés.
 
-Le même document rend le même texte, à l'octet près : `internal/modules/advproxy/testdata` porte vingt et un vecteurs (document et vhost attendu) pour les combinaisons de domaine, de chemin, de réécriture, de préréglage, d'en-têtes, de méthode, de poids, de rôle et de limite de connexions ; ils sont relus par `TestRenderVectors` et passés au contrôle de root par `TestContractAdvancedProxyVectors`.
+Le même document rend le même texte, à l'octet près : `internal/modules/advproxy/testdata` porte vingt-neuf vecteurs (document et vhost attendu) pour les combinaisons de domaine, de chemin, de réécriture, de préréglage, d'en-têtes, de méthode, de poids, de rôle, de limite de connexions et de cache ; ils sont relus par `TestRenderVectors` et passés au contrôle de root par `TestContractAdvancedProxyVectors`.
 
-### 10.5 Limite des connexions et réécriture
+### 11.5 Limite des connexions et réécriture
 
 La limite des connexions du cœur compte les `POST` vers l'adresse de connexion du site. Sa clé est lue au niveau du bloc `server` (`set $wpanel_login_key …`, `vhost.LoginLimitDirective`), avant les réécritures des locations : un envoi vers une adresse qu'une règle réécrit est compté comme les autres (`TestLoginLimitRendering`).
 
-### 10.6 Journal d'accès
+### 11.6 Journal d'accès
 
 Le format `w3panel_proxy` (`/etc/nginx/conf.d/w3panel.conf`) est le format `w3panel` suivi de quatre champs :
 
@@ -439,16 +531,80 @@ up="10.0.0.5:8080" ust="200" urt="0.012" cache="-"
 
 `up` : backend essayé ; `ust` : son code ; `urt` : son temps de réponse ; `cache` : état du cache. Une requête rejouée vers un autre backend porte plusieurs valeurs, séparées par des virgules (`up="10.0.0.5:8080, 10.0.0.6:8080" ust="502, 200"`). Une connexion refusée par le backend s'écrit `ust="502"`. Quand nginx n'a trouvé aucun backend disponible dans un groupe, `up` porte le nom de son bloc (`up="advproxy_7_g1" ust="502"`). Un visiteur parti avant la réponse laisse `ust="-"`, avec le code 499. Le début de la ligne ne change pas : la page Logs et l'onglet Journaux la lisent comme avant. `advproxy.ParseAccessLog` lit ces champs (`TestParseRealAccessLog` : lignes écrites par nginx 1.28.3) ; `advproxy.Observe` en tire l'état des backends montré dans l'onglet Load Balancing (voir 6.4).
 
-## 11. Fonctionnement interne
+### 11.7 Cache
+
+Cache coupé, ou activé sans règle qui garde quelque chose : le texte est celui du même document sans cache, à l'octet près. Sinon :
+
+**Une location par chemin distinct**, règles de routage, règles de cache et préfixes exclus confondus. Chaque location sert la règle de routage au préfixe le plus long, et reçoit la règle de cache au préfixe le plus long (`Config.CacheRuleFor`) ; un préfixe exclu l'emporte sur toute règle. Le commentaire de la location le dit :
+
+```nginx
+  # Path /static: rule /, group g1, cached 1d.
+  location ~ ^/static(/|$) {
+    proxy_pass http://10.0.0.5:8080;
+    …
+    add_header X-Cache-Status $upstream_cache_status always;
+    proxy_cache w3site_exwww01;
+    proxy_cache_key "$scheme$host$request_uri";
+    proxy_cache_valid 200 301 308 1d;
+    proxy_cache_bypass $wpanel_cache_skip_request $http_upgrade $advproxy_7_session;
+    proxy_no_cache $wpanel_cache_skip_request $http_upgrade $advproxy_7_session $wpanel_proxy_cache_bad_status;
+    proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+    proxy_cache_lock on;
+  }
+
+  # Path /static/private: rule /, group g1, not cached.
+  location ~ ^/static/private(/|$) {
+    proxy_pass http://10.0.0.5:8080;
+    …
+  }
+```
+
+Avec des règles propres à un domaine, une location nommée porte chaque couple de règle de routage et de règle de cache (`@advproxy_r1c2`).
+
+| Directive | Rôle |
+|---|---|
+| `proxy_cache` | la zone du site, écrite par le cœur à la place de `{{proxy_cache_zone}}` |
+| `proxy_cache_key` | `$scheme$host$request_uri` : une réponse par domaine et par adresse exacte. C'est la forme de la clé du cache de pages, que la purge de root sait calculer |
+| `proxy_cache_valid 200 301 308` | la durée de la règle, quand le backend ne dit rien |
+| `proxy_ignore_headers X-Accel-Expires Expires Cache-Control` | durée imposée seulement. `Set-Cookie` n'est jamais ignoré |
+| `proxy_cache_bypass`, `proxy_no_cache` | `$wpanel_cache_skip_request` (méthode autre que `GET` et `HEAD`, en-tête `Authorization`), `$http_upgrade`, et la variable des cookies de session du site |
+| `proxy_no_cache … $wpanel_proxy_cache_bad_status` | une erreur 5xx du backend n'est jamais écrite au cache. La variable n'est lue qu'à l'écriture : à la lecture, aucun backend n'a encore répondu |
+| `proxy_cache_use_stale` | réponse périmée servie ; absent si le réglage est coupé |
+| `proxy_cache_lock on` | un seul appel au backend par réponse absente |
+| `add_header X-Cache-Status` | l'état du cache, avec les en-têtes de sécurité du site répétés (voir 11.4) |
+
+Les cookies de session sont une table du niveau du fichier, propre au site ; elle n'est écrite que si la liste n'est pas vide :
+
+```nginx
+map $http_cookie $advproxy_7_session {
+  default 0;
+  "~*(^|[; ])(PHPSESSID|wordpress_logged_in_)" 1;
+}
+```
+
+`$wpanel_cache_skip_request` et `$wpanel_proxy_cache_bad_status` sont déclarées dans `/etc/nginx/conf.d/w3panel.conf`, livré par le paquet (`TestRenderedVariablesAreDeclared`).
+
+**La zone** est déclarée hors du vhost, dans `/etc/nginx/conf.d/w3panel-cache.conf`, écrit par `w3panel-root cache zones` avec les zones du cache de pages :
+
+```nginx
+proxy_cache_path /var/cache/nginx/w3panel/exwww01 levels=1:2 keys_zone=w3site_exwww01:2m max_size=256m inactive=7d use_temp_path=off;
+```
+
+Le contrôle des vhosts par root n'accepte `proxy_cache` que suivi de `off` ou de la zone du site, écrite en toutes lettres ; il refuse la zone d'un autre site, une variable, `proxy_cache_path` et `proxy_cache_purge` (`TestVhostCacheZone`, `TestContractAdvancedProxyCacheZone`).
+
+## 12. Fonctionnement interne
 
 | Fichier | Rôle |
 |---|---|
-| `internal/module/proxy.go` | contrat : `ProxyModule` (`RegisterProxy`, `NewSiteCard`, `TakeSite`, `ReleaseSite`), `ProxyHost`, `ProxySite` (dont `Names`, les domaines servis), `ProxyChange`, `ProxyError` et ses codes, `VhostOwner`, `ProxyMarker` ; liste fermée `proxyModules` (`advproxy` seul) |
-| `internal/siteproxy` | mise en œuvre de `ProxyHost` par le cœur : `Site`, `Take`, `Update`, `Release` |
+| `internal/module/proxy.go` | contrat : `ProxyModule` (`RegisterProxy`, `NewSiteCard`, `TakeSite`, `ReleaseSite`), `ProxyHost`, `ProxySite` (dont `Names`, les domaines servis), `ProxyChange` (dont `Cache`, la zone demandée), `ProxyCache`, `ProxyError` et ses codes, `VhostOwner`, `ProxyMarker` ; liste fermée `proxyModules` (`advproxy` seul) |
+| `internal/siteproxy` | mise en œuvre de `ProxyHost` par le cœur : `Site`, `Take`, `Update`, `Release`, `AccessLog`, `CacheDefaultMiB`, `PurgeCache` |
+| `internal/pagecache/proxyzone.go` | zone de cache d'un proxy inverse : table `w3panel_site_proxy_cache`, `ProxyZoneOf`, `SetProxyZone`, `ProxyCacheZone` ; les zones sont écrites avec celles du cache de pages (`Zones`, `SyncZones`, `SyncZonesWith`, `SyncZonesWithout`) |
+| `internal/rootop/cache.go`, `vhost.go` | `w3panel-root cache zones` (ligne `<clé> - <taille> - proxy`), `cache purge` ; contrôle de `proxy_cache` dans un vhost |
 | `internal/modules/advproxy/config.go` | document : `Parse`, `Validate`, `CheckDomains`, `Match`, `Sort`, `Encode`, `FromSimpleURL`, `SimpleURL` |
 | `internal/modules/advproxy/render.go` | `Render` : du document au texte du vhost ; `UpstreamName` |
 | `internal/modules/advproxy/store.go` | `TakeSite`, `ReleaseSite`, `Save`, `Load`, `CanEdit` |
-| `internal/modules/advproxy/panel.go` | les trois onglets et leurs formulaires |
+| `internal/modules/advproxy/cache.go` | cache du document : `Cache`, `CacheRule`, contrôles, `CacheRuleFor`, `CacheStatsOf` |
+| `internal/modules/advproxy/panel.go`, `cache_panel.go` | les trois onglets et leurs formulaires |
 | `internal/modules/advproxy/accesslog.go` | lecteur du journal d'accès |
 | `internal/modules/advproxy/status.go` | `Observe` : état des backends tiré du journal d'accès |
 | `internal/panel/proxymodule.go` | carte et page de création, cases de la page Modules |
@@ -463,6 +619,14 @@ up="10.0.0.5:8080" ust="200" urt="0.012" cache="-"
 3. le modèle est assemblé : bloc de redirection, ligne du module, rendu du module ;
 4. `siteops.ApplyVhost` l'écrit par `w3panel-root`, lance `nginx -t`, recharge nginx, et remet l'ancien fichier en cas d'échec ;
 5. une transaction enregistre le modèle, l'adresse, la case du site et les écritures du module (`ProxyChange.Save`). Si elle échoue, le vhost d'avant est remis en service.
+
+**La zone de cache** suit le même chemin. `ProxyChange.Cache` dit la zone que le nouveau vhost cite ; la table `w3panel_site_proxy_cache` (une ligne par site, taille vide pour celle du serveur) dit celle que nginx connaît. nginx refuse un vhost qui cite une zone inconnue (`"proxy_cache" zone … is unknown`), d'où l'ordre :
+
+- cache activé, ou taille changée : la zone est écrite **avant** le vhost (`SyncZonesWith`, puis l'étape 4) ;
+- cache coupé, ou site rendu : le vhost est écrit d'abord, puis la zone est retirée avec son dossier (`SyncZonesWithout`) ;
+- la ligne de la table est écrite dans la transaction de l'étape 5.
+
+Un échec à n'importe quelle étape remet les zones de la base et le vhost d'avant, dans l'ordre que nginx accepte. La purge (`ProxyHost.PurgeCache`) ne vaut que pour un site tenu qui a une zone ; le nom demandé doit être un domaine servi par le site, et le chemin est contrôlé par le cœur puis par root. Un site supprimé perd sa ligne par la clé étrangère, et sa zone à la réécriture que lance la suppression.
 
 Le module ne touche à nginx que par ce chemin. Il n'importe que le contrat et `internal/store`.
 
@@ -480,11 +644,18 @@ Le module ne touche à nginx que par ce chemin. Il n'importe que le contrat et `
 | `POST /site/<domaine>/advproxy/balancing/delete` | `id` |
 | `POST /site/<domaine>/advproxy/balancing/backend` | `group`, `key` (`adresse:port` du backend modifié, vide pour un ajout), `host`, `port`, `weight`, `role`, `max_conns` |
 | `POST /site/<domaine>/advproxy/balancing/backend/delete` | `group`, `key` |
-| `GET /site/<domaine>/advproxy/cache` | — |
+| `GET /site/<domaine>/advproxy/cache` | `?rule=<chemin>` ouvre la règle de cache dans son formulaire |
+| `POST /site/<domaine>/advproxy/cache` | `enabled` (`1` active, autre valeur coupe) |
+| `POST /site/<domaine>/advproxy/cache/rule` | `key` (chemin de la règle modifiée, vide pour un ajout), `path`, `duration`, `force` |
+| `POST /site/<domaine>/advproxy/cache/rule/delete` | `key` |
+| `POST /site/<domaine>/advproxy/cache/exclude` | `path` |
+| `POST /site/<domaine>/advproxy/cache/exclude/delete` | `path` |
+| `POST /site/<domaine>/advproxy/cache/settings` | `cookies` (un nom par ligne), `stale`, `size` |
+| `POST /site/<domaine>/advproxy/cache/purge` | `address` (vide : tout le cache du site) |
 
 Chaque `POST` porte le jeton `_token` (identifiant `advproxy`) : sans lui, réponse 403. Réussite : retour à l'onglet (302). Refus : l'onglet, avec le motif (422).
 
-**Codes de refus** (`module.ProxyError`) : `not_reverse_proxy`, `already_held`, `not_held`, `custom_vhost`, `invalid_vhost` (refus de nginx, avec son message), `invalid_configuration`, `read_only`.
+**Codes de refus** (`module.ProxyError`) : `not_reverse_proxy`, `already_held`, `not_held`, `custom_vhost`, `invalid_vhost` (refus de nginx, avec son message), `invalid_configuration`, `read_only`, `no_cache` (purge d'un site sans zone).
 
 **Journal d'audit.**
 
@@ -498,12 +669,17 @@ Chaque `POST` porte le jeton `_token` (identifiant `advproxy`) : sans lui, répo
 | `ADVPROXY_GROUP_DELETE` | `site`, `group`, `name` |
 | `ADVPROXY_BACKEND` | `site`, `group`, `backend`, `weight`, `role`, `maxConns`, `new` |
 | `ADVPROXY_BACKEND_DELETE` | `site`, `group`, `backend` |
+| `ADVPROXY_CACHE` | `site`, et `enabled` (interrupteur) ou `cookies` (nombre), `stale`, `sizeMiB` (réglages) |
+| `ADVPROXY_CACHE_RULE` | `site`, `path`, `duration`, `force`, `new` |
+| `ADVPROXY_CACHE_RULE_DELETE` | `site`, `path` |
+| `ADVPROXY_CACHE_EXCLUDE`, `ADVPROXY_CACHE_EXCLUDE_DELETE` | `site`, `path` |
+| `ADVPROXY_CACHE_PURGE` | `site`, `all` ; pour une adresse : `path` (sans ses arguments) et `hosts` (nombre de domaines) |
 
-La valeur d'un en-tête n'est jamais écrite au journal d'audit.
+La valeur d'un en-tête, les noms des cookies de session et les arguments d'une adresse purgée ne sont jamais écrits au journal d'audit.
 
-Le module est dans le binaire `w3panel` seulement : ni route d'API, ni opération root, ni commande `wpanelctl` propre. Étiquette d'exclusion : `w3panel_noadvproxy`.
+Le module est dans le binaire `w3panel` seulement : ni route d'API, ni opération root, ni commande `wpanelctl` propre. Son cache passe par les opérations root du cache de pages, étendues par le cœur (`cache zones`, `cache purge`). Étiquette d'exclusion : `w3panel_noadvproxy`.
 
-**Essais.** `module_test.go`, `routing_test.go` et `balancing_forms_test.go` montent le module dans le vrai panneau, avec les vraies opérations du cœur ; seules les commandes du système sont simulées, et les vhosts sont vraiment écrits dans un dossier temporaire.
+**Essais.** `module_test.go`, `routing_test.go`, `balancing_forms_test.go` et `cache_forms_test.go` montent le module dans le vrai panneau, avec les vraies opérations du cœur ; seules les commandes du système sont simulées, et les vhosts sont vraiment écrits dans un dossier temporaire.
 
 | Garantie | Test |
 |---|---|
@@ -518,7 +694,16 @@ Le module est dans le binaire `w3panel` seulement : ni route d'API, ni opératio
 | requête rejouée et nom TLS d'un groupe réparti | `TestRenderRetry`, `TestRenderTLSNameOfBalancedGroups` |
 | formulaires des backends ; vingt backends au plus | `TestBackendForms`, `TestBackendLimit` |
 | état observé : chaque état, journal réel de nginx, page | `TestObserve`, `TestObserveWithoutRecentTraffic`, `TestObserveRealAccessLog`, `TestObservedStateInThePage` |
-| un Client ne modifie rien | `TestClientOnlyReads`, `TestRoutingRights` |
+| cache : valeurs refusées, bornes du cœur, règle qui vaut pour un chemin | `TestCacheDefaults`, `TestCacheValidateRefuses`, `TestCacheBoundsAreThoseOfTheCore`, `TestCacheRuleFor` |
+| le cache écrit dans le vhost est celui de `Config.CacheRuleFor` ; sans règle qui garde, le vhost est celui du document sans cache | `TestRenderCacheFollowsCacheRuleFor`, `TestRenderCacheShape`, `TestRenderCacheWithoutRuleKeepsNothing`, `TestCacheRuleKeeps` |
+| cookies de session ; variables de nginx déclarées par le paquet ; une erreur du backend jamais gardée | `TestSessionPattern`, `TestRenderedVariablesAreDeclared`, `TestNginxProxyCacheBadStatusMap` |
+| formulaires du cache : la zone avant le vhost à l'activation, après lui à la coupure ; un refus ne change rien | `TestCacheForms`, `TestCacheFormRefusals`, `TestCacheOnAConvertedSite` |
+| purge du site et d'une adresse, noms du site seulement, arguments hors du journal d'audit | `TestCachePurge`, `TestPurgeTarget` |
+| échec en cours de route (nginx, root, base) : zones et vhost d'avant | `TestCacheFailuresRestoreEverything` |
+| la zone part avec le site rendu ou supprimé ; celle d'un autre site reste | `TestCacheLeavesWithTheSite`, `TestProxyZones`, `TestProxyZoneNeverDoublesAKey`, `TestRebuildReverseProxyWithCache` |
+| un vhost ne cite que la zone de son site | `TestVhostCacheZone`, `TestContractAdvancedProxyCacheZone`, `TestCacheZonesProxy`, `TestCacheZonesRefused`, `TestProxyCacheZoneToken` |
+| répartition des états : calcul, journal réel de nginx, page | `TestCacheStatsOf`, `TestCacheStatsOfRealAccessLog`, `TestCacheStatusInThePage` |
+| un Client ne modifie rien | `TestClientOnlyReads`, `TestRoutingRights`, `TestCacheRights` |
 | vhost tenu en lecture seule pour tous | `TestHeldVhostIsReadOnlyForAdmins`, `TestHeldVhostIsNotEditedByHand` |
 | vhost modifié à la main non converti | `TestCustomVhostIsNotConverted` |
 | site rendu identique au proxy inverse simple d'avant, même après des règles ; vers le premier backend actif | `TestReleaseGivesTheSiteBack`, `TestRoutedSiteIsGivenBack`, `TestSimpleURLUsesTheFirstActiveBackend` |
@@ -543,7 +728,23 @@ Le module est dans le binaire `w3panel` seulement : ni route d'API, ni opératio
 
 Les 64 lignes du journal d'accès de cet essai sont dans `testdata/access-balancing.log` ; `TestObserveRealAccessLog` en tire l'état constaté pendant l'essai.
 
-## 12. Limites
+*Cache.* Les vhosts rendus pour les vingt-neuf vecteurs, chacun en service et suspendu, avec la zone déclarée telle que root l'écrit : les 58 sont acceptés par `nginx -t`. Sans la zone, un vhost du cache est refusé (`zone "w3site_example" is unknown`) et un vhost au cache coupé est accepté. Sur les vecteurs `cache-trial` et `cache-trial-domains`, servis en HTTPS avec de vrais backends :
+
+- `MISS` puis `HIT` sans joindre le backend ; `HEAD` servi du cache ; un `POST` va toujours au backend ;
+- adresse sans règle, préfixe exclu, préfixe voisin (`/staticfoo`), règle de routage en WebSocket malgré sa règle de cache : aucun en-tête `X-Cache-Status`, toujours le backend ;
+- cookie de session (par début de nom, sans égard à la casse), `Authorization`, demande de WebSocket : `BYPASS`, et rien n'est gardé de la réponse ; un autre cookie, ou un nom qui contient celui d'un cookie de session sans commencer par lui : `HIT` ;
+- `max-age` du backend suivi ; `no-store`, `private` et `Set-Cookie` jamais gardés ; durée imposée : `no-store` gardé, `Set-Cookie` toujours pas ;
+- 301 gardé, 404 non gardé ; une erreur 500 que le backend dit gardable dix minutes n'est pas gardée, et la réponse 200 suivante l'est ;
+- règle de cache sous une règle de routage qui retire son préfixe, règle avec un en-tête ajouté (en-têtes de sécurité répétés), groupe de deux backends ;
+- arguments : une réponse par adresse exacte ;
+- purge d'une adresse (le fichier que retire `w3panel-root cache purge`) : `MISS` puis `HIT`, les adresses voisines restent `HIT` ; purge du site : tout redevient `MISS` ;
+- réponse périmée : backend qui répond 500, puis arrêté : `STALE`, code 200 ; une entrée encore valable reste `HIT` ; une adresse absente reçoit 502 ; backend revenu : `EXPIRED` puis `HIT`. Réglage coupé : le visiteur reçoit 500 puis 502, et l'erreur n'est pas gardée ;
+- règles propres à un domaine : une entrée par domaine, chacune de son backend ; la purge d'une adresse pour un domaine laisse celle de l'autre ;
+- site suspendu : 503, sans cache.
+
+Les 71 lignes du journal d'accès de cet essai sont dans `testdata/access-cache.log` ; `TestCacheStatsOfRealAccessLog` en tire la répartition constatée.
+
+## 13. Limites
 
 - **État observé, pas surveillé.** W3Panel n'interroge pas les backends : l'état vient des requêtes des visiteurs, dans les 2000 dernières lignes du journal et le dernier quart d'heure. Un backend sans trafic récent est « No traffic », même en panne. Un backend désigné par un nom n'est pas observé. Un backend écarté par nginx n'est réessayé que toutes les 30 secondes : son état ne change qu'à ces essais. La même adresse dans deux groupes porte le même état dans les deux.
 - **Réglages de panne fixes.** 3 échecs, 30 secondes, une requête rejouée : pas réglables. nginx libre n'a pas de contrôle actif des backends.
@@ -553,7 +754,13 @@ Les 64 lignes du journal d'accès de cet essai sont dans `testdata/access-balanc
 - **IP hash.** Pas de secours. Les visiteurs d'un même /24 IPv4 vont au même backend. La répartition change quand un backend est ajouté ou retiré ; un backend désactivé garde sa place.
 - **Nom d'hôte.** Seulement dans un groupe d'un backend sans limite de connexions.
 - **Nom TLS d'un groupe réparti en HTTPS.** Aucun nom n'est envoyé sans nom annoncé dans la règle ; le nom annoncé vaut pour tous les backends du groupe.
-- **Pas de cache.** L'onglet Cache dit seulement qu'il est coupé.
+- **Cache d'un site converti.** Sa règle par défaut est en préréglage WebSocket : une règle de cache n'y garde rien tant qu'elle n'est pas passée en HTTP. L'onglet le signale (« No effect »).
+- **Une réponse par domaine.** La clé du cache porte le nom demandé : deux domaines du site ne partagent pas leurs réponses, même servis par la même règle.
+- **Purge d'une adresse.** Elle retire l'adresse exacte, arguments compris, dans leur ordre. Une réponse gardée en plusieurs variantes (en-tête `Vary`) n'en perd qu'une : videz tout le cache. Pas de purge par préfixe ni par motif.
+- **Durée imposée.** Elle garde une réponse que le backend dit privée ou à ne pas garder. Seuls `Set-Cookie`, les cookies de session, `Authorization` et les préfixes exclus protègent alors une page propre à un visiteur.
+- **Cookies de session.** La liste est celle du site ; un cookie de session d'un autre nom ne contourne pas le cache. La comparaison se fait sur le début du nom.
+- **Taille du cache.** C'est une limite souple : nginx la dépasse jusqu'au passage de son gestionnaire de cache. La mémoire des clés est fixe (2 Mio, de l'ordre de 16 000 réponses) ; une réponse non demandée pendant 7 jours est retirée. Couper le cache le vide.
+- **Répartition des états.** Elle porte sur les 2000 dernières lignes du journal, toutes règles confondues, sans durée ni détail par règle.
 - **Pas d'API ni de commande propre.** Le document ne se lit ni ne s'écrit par l'API ou `wpanelctl`.
 - **Libellés en anglais.** Les textes du module ne sont pas traduits.
 - **Règle d'un domaine retiré du site.** Elle bloque tout enregistrement tant qu'elle n'est pas changée ou supprimée (voir 5.5).
@@ -562,6 +769,6 @@ Les 64 lignes du journal d'accès de cet essai sont dans `testdata/access-balanc
 - **Vhost modifié à la main.** Il n'est pas converti. Remettez le modèle `ReverseProxy` dans l'onglet Vhost du site, ou créez le site par la carte.
 - **Backend désigné par un nom.** Il faut un serveur DNS dans `/etc/resolv.conf`. Si ces serveurs disparaissent après la conversion, le vhost suivant est écrit sans `resolver` et le backend répond 502 : donnez une adresse IP.
 - **Retour à une version sans le module.** Rendez d'abord les sites au cœur : une version antérieure ne connaît ni les jetons ni le format de journal `w3panel_proxy` des vhosts tenus. Pas essayé.
-- **Essais.** Le rendu a été essayé sur un vrai nginx, hors du panneau (voir 11). N'ont pas été essayés : le module installé sur un serveur, les formulaires dans un navigateur, l'état observé sur le journal d'un site en service, l'effet d'un rechargement de nginx sur le compte des échecs, un WebSocket ou un flux SSE tenu plus de 60 s, un vrai backend gRPC, Debian 13.
+- **Essais.** Le rendu a été essayé sur un vrai nginx, hors du panneau (voir 12). N'ont pas été essayés : le module installé sur un serveur (dont `w3panel-root cache zones` avec une zone de proxy, et le dossier de la zone à `www-data`), les formulaires dans un navigateur, l'état observé et la répartition du cache sur le journal d'un site en service, une requête partielle (`Range`) sur une réponse gardée, un cache plein, l'effet d'un rechargement de nginx sur le compte des échecs, un WebSocket ou un flux SSE tenu plus de 60 s, un vrai backend gRPC, Debian 13.
 
-Ces limites sont aussi dans [doc_limites-et-constats.md](../developpement/doc_limites-et-constats.md) (L407 à L414).
+Ces limites sont aussi dans [doc_limites-et-constats.md](../developpement/doc_limites-et-constats.md) (L407 à L416).

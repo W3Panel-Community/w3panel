@@ -16,7 +16,7 @@ This document describes how the code of `W3Panel/` is organized (Go module `w3pa
 |---|---|---|
 | `cmd/` | one folder per binary (`main.go`) and, for binaries with modules, `modules.go` and `modules_<name>.go` | binaries in `/usr/bin` and `/usr/lib/w3panel/libexec` |
 | `internal/` | 111 Go packages: all the business code, the HTTP server, the CLI, the API, the modules | in the binaries |
-| `internal/store/sql/` | SQLite migrations of the panel (`0001_base_schema.sql` to `0048_database_free_user.sql`) | embedded in the binary (`go:embed`) |
+| `internal/store/sql/` | SQLite migrations of the panel (`0001_base_schema.sql` to `0049_site_proxy_cache.sql`) | embedded in the binary (`go:embed`) |
 | `internal/i18n/translations/` | XLIFF: `messages` and `validators` in 33 languages, `security` | embedded in the binary |
 | `internal/frontend/dist/` | front end built by Vite (not versioned, except the `.keep` files) | embedded in the binary |
 | `web/` | front-end sources: `templates/` (gonja templates: `Admin/`, `Frontend/`, `Layout/`, `Module/`, `UI/`), `src/` (JS, CSS), `plugins/` (Vite plugin `w3panel-templates.js`), `public/` (images), `package.json` | no (built into the binary) |
@@ -237,7 +237,7 @@ a tool, except for the modules (`TestImportBoundaries`).
 | `stagingfiles` | copy of the files of a staging site, under the accounts of the sites | [staging.md](../modules/staging.md) |
 | `stagingname` | names of a staging site, reserved prefix | [staging.md](../modules/staging.md) |
 | `modules/advproxy` | Advanced Proxy module: document, rendering of the vhost, tabs and forms of an advanced proxy (rules, groups, backends), state of the backends read from the access log | [advanced-proxy.md](../modules/advanced-proxy.md) |
-| `siteproxy` | vhost of a reverse proxy held by a module: application, rollback, checkbox of the site | [advanced-proxy.md](../modules/advanced-proxy.md) |
+| `siteproxy` | vhost of a reverse proxy held by a module: application, rollback, checkbox of the site, cache zone and purge | [advanced-proxy.md](../modules/advanced-proxy.md) |
 | `extmodule` | external modules: manifest, package, signed catalog, versions | [external-modules.md](../modules/external-modules.md) |
 | `extmanage` | external modules on the panel and `wpanelctl` side: installation, update, removal, state in the database | [external-modules.md](../modules/external-modules.md) |
 | `extmodule/host` | capability socket: permissions, jobs, rollback | [external-modules.md](../modules/external-modules.md) |
@@ -377,7 +377,7 @@ ignored by Git), omitted here.
 | `sitemetrics` | `dashboard`, `store`, `system` |
 | `sitenames` | `pagecache`, `rootop`, `site`, `siteops`, `sitesecurity`, `system`, `vhost`, `waf` |
 | `siteops` | `backupexcludes`, `customdomain`, `module`, `phpfpm`, `psl`, `resources`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess` |
-| `siteproxy` | `module`, `resources`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |
+| `siteproxy` | `module`, `pagecache`, `resources`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |
 | `siteredis` | `site`, `store`, `system` |
 | `sitesecurity` | `htpasswd`, `site`, `siteops`, `store`, `system`, `validate`, `vhost` |
 | `siteshell` | `module` |

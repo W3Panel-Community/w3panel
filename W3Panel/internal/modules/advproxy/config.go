@@ -82,6 +82,9 @@ type Config struct {
 	Version int     `json:"version"`
 	Groups  []Group `json:"groups"`
 	Rules   []Rule  `json:"rules"`
+	// Cache : réglages du cache (lot P3, cache.go). Absent d'un document écrit avant ce lot : le
+	// cache est coupé, et le document garde son texte.
+	Cache *Cache `json:"cache,omitempty"`
 }
 
 // Group : backends qui rendent le même service.
@@ -297,6 +300,9 @@ func (c *Config) Validate(checkTarget func(rawURL string) string) error {
 	}
 	if !seen[[2]string{"", "/"}] {
 		return invalid("rules", "The default rule, on the path / for all the domains, cannot be removed.")
+	}
+	if c.Cache != nil {
+		return c.Cache.validate()
 	}
 	return nil
 }
@@ -563,6 +569,9 @@ func (c *Config) Sort() {
 		}
 		return a.Path < b.Path
 	})
+	if c.Cache != nil {
+		c.Cache.sort()
+	}
 }
 
 // Clone : copie du document, que l'on peut modifier sans toucher à l'original.
@@ -575,6 +584,9 @@ func (c *Config) Clone() *Config {
 	for i, r := range c.Rules {
 		r.Headers = append([]Header(nil), r.Headers...)
 		out.Rules[i] = r
+	}
+	if c.Cache != nil {
+		out.Cache = c.Cache.clone()
 	}
 	return out
 }

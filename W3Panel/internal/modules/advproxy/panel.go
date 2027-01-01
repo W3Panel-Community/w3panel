@@ -16,7 +16,8 @@ import (
 // Onglets Routing, Load Balancing et Cache d'un proxy avancé.
 //
 // L'onglet Routing règle les règles (lot P1) ; l'onglet Load Balancing règle les groupes et leurs
-// backends, et montre l'état observé de chaque backend (lot P2). Chaque formulaire modifie une
+// backends, et montre l'état observé de chaque backend (lot P2) ; l'onglet Cache est dans
+// cache_panel.go (lot P3). Chaque formulaire modifie une
 // copie du document enregistré et la rend à Module.Save : contrôle, rendu, « nginx -t »,
 // rechargement, retour arrière. Tous ceux qui ont accès au site lisent ; seuls les
 // administrateurs et les gestionnaires de sites changent (décision D1). Le navigateur n'envoie
@@ -102,7 +103,7 @@ func (m *Module) RegisterPanel(h module.PanelHost) {
 			}
 		})
 	})
-	h.HandleFunc("GET "+prefix+"/cache", func(w http.ResponseWriter, r *http.Request) { m.page(h, w, r, "cache", nil) })
+	m.registerCache(h, prefix)
 	h.HandleFunc("GET "+prefix, func(w http.ResponseWriter, r *http.Request) {
 		if s, ok := h.Site(w, r); ok {
 			http.Redirect(w, r, tabURL(s.Domain, "routing"), http.StatusFound)
@@ -132,6 +133,14 @@ type pageData struct {
 	siteID    int64
 	// observedAt : instant de la lecture du journal, d'où partent les anciennetés montrées.
 	observedAt time.Time
+	// Onglet Cache : règle de cache ouverte, réglages avancés et champs tels qu'ils ont été
+	// envoyés, répartition des états lue dans le journal, taille par défaut d'une zone.
+	cacheRule     *cacheRuleForm
+	cacheSettings *cacheSettingsForm
+	cacheExclude  string
+	cachePurge    string
+	cacheStats    CacheStats
+	cacheDefault  int
 	// failure : refus du dernier envoi, montré au-dessus du formulaire.
 	failure string
 }
@@ -196,10 +205,18 @@ func (m *Module) page(h module.PanelHost, w http.ResponseWriter, r *http.Request
 	if prepare != nil {
 		prepare(p)
 	}
-	if tab == "balancing" {
-		m.observe(r, p)
-	}
+	m.read(r, p, tab)
 	h.RenderSite(w, r, templateDir+tab+".html.twig", s, view(h, r, s, p))
+}
+
+// read : ce qu'un onglet lit en plus du document (journal d'accès du site).
+func (m *Module) read(r *http.Request, p *pageData, tab string) {
+	switch tab {
+	case "balancing":
+		m.observe(r, p)
+	case "cache":
+		m.observeCache(r, p)
+	}
 }
 
 // posted : contrôles communs aux formulaires (jeton, droit d'écrire). La réponse est écrite si ok
@@ -246,9 +263,7 @@ func (m *Module) refused(h module.PanelHost, w http.ResponseWriter, r *http.Requ
 		pe = &module.ProxyError{Message: "The change could not be applied."}
 	}
 	p.failure = pe.Text(func(msg string) string { return h.Translate(r, msg) })
-	if tab == "balancing" {
-		m.observe(r, p)
-	}
+	m.read(r, p, tab)
 	w.WriteHeader(http.StatusUnprocessableEntity)
 	h.RenderSite(w, r, templateDir+tab+".html.twig", s, view(h, r, s, p))
 }
@@ -773,6 +788,7 @@ func view(h module.PanelHost, r *http.Request, s module.SiteRef, p *pageData) ma
 	data["backendForm"] = map[string]any{"group": bf.Group, "groupName": groupName, "key": bf.Key, "editing": bf.Key != "", "groups": backendGroups,
 		"host": bf.Host, "port": bf.Port, "weight": bf.Weight, "maxConns": bf.MaxConns, "roles": choices(tr, roleOrder, roleLabels, bf.Role),
 		"advanced": bf.MaxConns != ""}
+	cacheView(h, r, s, p, data)
 	return data
 }
 

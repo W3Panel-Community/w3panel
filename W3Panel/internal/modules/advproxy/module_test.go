@@ -636,9 +636,8 @@ func TestClientOnlyReads(t *testing.T) {
 			if got := strings.Contains(body, "data-advproxy-read-only"); got != (who == "client") {
 				t.Errorf("%s, onglet %s : mention de lecture seule %v", who, tab, got)
 			}
-			// Formulaires (lot P1) : dans Routing et Load Balancing, jamais pour un Client, et
-			// pas encore dans Cache.
-			if got, want := regexp.MustCompile(`<form[^>]*action="[^"]*/`+Name).MatchString(body), who != "client" && tab != "cache"; got != want {
+			// Formulaires (lots P1 à P3) : dans les trois onglets, jamais pour un Client.
+			if got, want := regexp.MustCompile(`<form[^>]*action="[^"]*/`+Name).MatchString(body), who != "client"; got != want {
 				t.Errorf("%s, onglet %s : formulaire présent = %v", who, tab, got)
 			}
 		}

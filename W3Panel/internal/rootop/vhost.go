@@ -31,9 +31,11 @@ import (
 //     refusés ;
 //   - dossiers temporaires et de cache (*_temp_path, *_cache_path) : refusés ;
 //   - modsecurity*, perl*, js_*, lua et les directives du niveau principal : refusés ;
-//   - fastcgi_cache (et fastcgi_cache_purge) : « off » ou la zone du site seulement, écrite en
-//     toutes lettres (nginx accepte une variable, qui pourrait nommer la zone d'un autre site) ;
-//     proxy_cache, scgi_cache, uwsgi_cache : « off » (aucune zone de ces modules n'est déclarée).
+//   - fastcgi_cache (et fastcgi_cache_purge), proxy_cache : « off » ou la zone du site
+//     seulement, écrite en toutes lettres (nginx accepte une variable, qui pourrait nommer la
+//     zone d'un autre site). Une zone est déclarée pour l'un des deux modules, jamais les deux :
+//     cache de pages d'un site PHP, ou cache d'un reverse proxy tenu par un module (G-483) ;
+//     scgi_cache, uwsgi_cache : « off » (aucune zone de ces modules n'est déclarée).
 
 // Dossiers et fichiers cités par un vhost.
 // Dossier des données du panneau (G-313) : /opt/w3panel depuis la 0.8.0 ; avant, /home/wpanel,
@@ -242,7 +244,7 @@ func (r vhostRules) checkCert(name string, args []string) error {
 
 // checkCacheZone : zone de cache citée par un vhost (todo_cache-nginx.md, lot C1). Les zones
 // sont déclarées par « w3panel-root cache zones », une par site, nommées d'après le domaine :
-// un vhost ne peut lire ni remplir que la sienne. purge : forme « on|off [from …] » du module de
+// un vhost ne peut lire ni remplir que la sienne, par fastcgi_cache ou par proxy_cache. purge : forme « on|off [from …] » du module de
 // purge (zone du bloc, déjà contrôlée) ou « <zone> <clé> ».
 func (r vhostRules) checkCacheZone(name string, args []string, purge bool) error {
 	if len(args) == 0 {
@@ -251,10 +253,13 @@ func (r vhostRules) checkCacheZone(name string, args []string, purge bool) error
 	if args[0] == "off" || (purge && args[0] == "on") {
 		return nil
 	}
-	if r.domain != "" && strings.HasPrefix(name, "fastcgi_") && args[0] == CacheZoneName(r.domain) && (purge || len(args) == 1) {
+	// Modules dont une zone peut être déclarée : fastcgi (cache de pages) et proxy (reverse proxy
+	// tenu par un module, G-483). nginx libre n'a pas de purge pour le second.
+	zoned := strings.HasPrefix(name, "fastcgi_") || name == "proxy_cache"
+	if r.domain != "" && zoned && args[0] == CacheZoneName(r.domain) && (purge || len(args) == 1) {
 		return nil
 	}
-	if r.domain == "" || !strings.HasPrefix(name, "fastcgi_") {
+	if r.domain == "" || !zoned {
 		return fmt.Errorf("%s n'accepte que « off » dans ce vhost", name)
 	}
 	return fmt.Errorf("%s n'accepte que « off » ou la zone du site, %s", name, CacheZoneName(r.domain))

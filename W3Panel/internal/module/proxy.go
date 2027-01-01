@@ -76,9 +76,28 @@ type ProxyChange struct {
 	// RequireStandard (Take) : refuser, ProxyCustomVhost, si le vhost en service n'est pas celui
 	// que le cœur donne à un reverse proxy simple (modifié à la main, ou d'une ancienne version).
 	RequireStandard bool
+	// Cache : zone de cache que le vhost cite par le jeton {{proxy_cache_zone}} ; nil : le vhost
+	// n'a pas de cache. Le cœur déclare la zone avant d'écrire un vhost qui la cite, et la retire
+	// (avec ce qu'elle garde) une fois écrit un vhost qui ne la cite plus.
+	Cache *ProxyCache
 	// Save : écritures du module, dans la transaction qui enregistre le vhost et la case du site.
 	Save func(tx *sql.Tx) error
 }
+
+// ProxyCache : zone de cache d'un site tenu (G-483). Elle porte le nom et le dossier de la zone du
+// site, les seuls que root accepte dans son vhost ; sa clé est « $scheme$host$request_uri ».
+type ProxyCache struct {
+	// SizeMiB : taille de la zone, de ProxyCacheMinMiB à ProxyCacheMaxMiB ; 0 : taille par défaut
+	// du serveur (celle du cache de pages), qu'elle suit quand l'administrateur la change.
+	SizeMiB int
+}
+
+// Bornes de la taille d'une zone de cache, en Mio (celles de w3panel-root, rootop.CacheMinMiB et
+// rootop.CacheMaxMiB : égalité tenue par un test du module Advanced Proxy).
+const (
+	ProxyCacheMinMiB = 16
+	ProxyCacheMaxMiB = 102400
+)
 
 // ProxyHost : opérations du cœur prêtées à un ProxyModule.
 type ProxyHost interface {
@@ -100,6 +119,12 @@ type ProxyHost interface {
 	CheckTarget(rawURL string) string
 	// AccessLog : dernières lignes du journal d'accès du site (lines : valeur de LogLines).
 	AccessLog(ctx context.Context, siteID int64, lines int) (string, error)
+	// CacheDefaultMiB : taille par défaut d'une zone de cache sur ce serveur.
+	CacheDefaultMiB(ctx context.Context) (int, error)
+	// PurgeCache vide le cache d'un site tenu (host vide), ou en retire une adresse : host est un
+	// des noms servis par le site (ProxySite.Names), path le chemin demandé, arguments compris
+	// (« /page?x=1 »). *ProxyError ProxyNoCache si le site n'a pas de cache.
+	PurgeCache(ctx context.Context, siteID int64, host, path string) error
 }
 
 // Codes de ProxyError.
@@ -111,6 +136,7 @@ const (
 	ProxyVhostFailed = "invalid_vhost"
 	ProxyInvalid     = "invalid_configuration"
 	ProxyReadOnly    = "read_only"
+	ProxyNoCache     = "no_cache"
 )
 
 // ProxyError : refus ou échec à montrer à l'utilisateur. Message : en anglais, clé du catalogue

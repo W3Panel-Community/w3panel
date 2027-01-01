@@ -162,6 +162,18 @@ func (c *Creator) RebuildSite(ctx context.Context, s *site.Site, resume bool) er
 		if err := step("application", err); err != nil {
 			return err
 		}
+	case site.TypeReverseProxy:
+		// Cache d'un reverse proxy tenu par un module (G-483) : son vhost cite sa zone, écrite
+		// avant lui.
+		zone, err := pagecache.ProxyZoneOf(ctx, ops.DB, s.ID)
+		if err != nil {
+			return step("cache", err)
+		}
+		if zone != nil {
+			if err := step("cache", (&pagecache.Service{Ops: ops, ResourcesDir: c.ResourcesDir}).SyncZones(ctx)); err != nil {
+				return err
+			}
+		}
 	}
 	// 5. Vhost depuis la base (contrôlé par nginx -t).
 	vs, err := ops.VhostSite(ctx, s)

@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -158,6 +159,62 @@ func TestContractAdvancedProxyVectors(t *testing.T) {
 				accepted(t, h, path, string(system.EchoContent(vhost.Render(text, s))))
 			}
 		}
+	}
+}
+
+// Cache d'un proxy avancé (G-483) : le vhost rendu cite la zone de son site, par le jeton du
+// cœur, et root l'accepte (TestContractAdvancedProxyVectors). Le même texte, écrit dans le vhost
+// d'un autre site, citerait la zone du premier : root le refuse. Un vhost ne lit ni ne remplit
+// que le cache de son site, quel que soit le module qui l'écrit.
+func TestContractAdvancedProxyCacheZone(t *testing.T) {
+	h := contractHost(t)
+	// Second site, avec son compte : son vhost est accepté tant qu'il ne cite que sa zone.
+	os.WriteFile(h.PasswdFile, []byte("root:x:0:0::/root:/bin/bash\nwww-data:x:33:33::/var/www:/usr/sbin/nologin\nexample:x:1001:1001::/home/example:/bin/bash\nother01:x:1002:1002::/home/other01:/bin/bash\n"), 0o644)
+	os.WriteFile(h.GroupFile, []byte("root:x:0:\nwww-data:x:33:\nw3panel-sites:x:121:example,other01\nexample:x:1001:www-data\nother01:x:1002:www-data\n"), 0o644)
+	files, _ := filepath.Glob("../modules/advproxy/testdata/cache-*.vhost")
+	cited := 0
+	for _, f := range files {
+		tpl, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(tpl), "proxy_cache "+vhost.ProxyCacheZoneToken+";") {
+			continue // cache coupé : aucune directive de cache
+		}
+		cited++
+		for _, key := range []string{"", "example"} { // site non migré (zone par domaine), site au nom de son compte
+			s := &vhost.Site{Type: site.TypeReverseProxy, DomainName: "www.example.com", RegistrableDomain: "example.com", Subdomain: "www", User: "example",
+				RootDirectory: "www.example.com", ReverseProxyURL: "http://127.0.0.1:8000", Resolvers: []string{"192.0.2.53"}, FileKey: key}
+			own := "www.example.com"
+			if key != "" {
+				own = key
+			}
+			out := vhost.Render(module.ProxyMarker("advproxy")+string(tpl), s)
+			if !strings.Contains(out, "proxy_cache "+rootop.CacheZoneName(own)+";") || strings.Contains(out, "{{") {
+				t.Fatalf("%s : zone du site absente du rendu\n%s", f, out)
+			}
+			accepted(t, h, "/etc/nginx/sites-enabled/"+own+".conf", string(system.EchoContent(out)))
+			// Le certificat et les journaux d'un autre site le feraient refuser avant la zone : le
+			// texte est rendu pour l'autre site, et seule la zone est celle du premier.
+			for _, otherKey := range []string{"other.example.org", "other01"} {
+				o := *s
+				o.DomainName, o.RegistrableDomain, o.Subdomain, o.User, o.RootDirectory, o.FileKey = "other.example.org", "example.org", "other", "other01", "other.example.org", ""
+				if !strings.Contains(otherKey, ".") {
+					o.FileKey = otherKey
+				}
+				foreign := strings.ReplaceAll(string(tpl), vhost.ProxyCacheZoneToken, rootop.CacheZoneName(own))
+				text := vhost.Render(module.ProxyMarker("advproxy")+foreign, &o)
+				code, err := h.File([]string{"check", "/etc/nginx/sites-enabled/" + otherKey + ".conf"}, strings.NewReader(string(system.EchoContent(text))))
+				if code != rootop.CodeRefused || !errors.Is(err, rootop.ErrRefused) || !strings.Contains(err.Error(), "proxy_cache") {
+					t.Errorf("%s : zone de %s acceptée dans le vhost de %s : %d %v", f, own, otherKey, code, err)
+				}
+				// Rendu pour l'autre site sans rien changer : sa propre zone, acceptée.
+				accepted(t, h, "/etc/nginx/sites-enabled/"+otherKey+".conf", string(system.EchoContent(vhost.Render(module.ProxyMarker("advproxy")+string(tpl), &o))))
+			}
+		}
+	}
+	if cited < 4 {
+		t.Fatalf("%d vecteurs du cache citent une zone : vecteurs déplacés ?", cited)
 	}
 }
 

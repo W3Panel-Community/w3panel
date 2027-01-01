@@ -562,3 +562,25 @@ func TestProxyModuleTokens(t *testing.T) {
 		t.Errorf("site statique :\n%s", got)
 	}
 }
+
+// G-483 : jeton de la zone de cache d'un reverse proxy tenu par un module. Le nom rendu est celui
+// de la zone du site (compte, ou domaine d'un site non migré), le seul que root accepte dans son
+// vhost ; le module ne l'écrit jamais lui-même.
+func TestProxyCacheZoneToken(t *testing.T) {
+	if ProxyCacheZoneToken != "{{proxy_cache_zone}}" {
+		t.Error("nom du jeton changé : le module Advanced Proxy en dépend")
+	}
+	const tpl = "server {\n  location / {\n    proxy_cache {{proxy_cache_zone}};\n  }\n}\n"
+	byAccount := &Site{Type: TypeReverseProxy, RegistrableDomain: "example.com", User: "example", FileKey: "example"}
+	if got, want := Render(tpl, byAccount), "    proxy_cache "+CacheZoneName("example")+";\n"; !strings.Contains(got, want) || !strings.Contains(got, "proxy_cache w3site_example;") {
+		t.Errorf("site au nom de son compte : %q attendu\n%s", want, got)
+	}
+	byDomain := &Site{Type: TypeReverseProxy, DomainName: "www.example.com", RegistrableDomain: "example.com", User: "example"}
+	if got := Render(tpl, byDomain); !strings.Contains(got, "proxy_cache w3cache_www_example_com;") || strings.Contains(got, "{{") {
+		t.Errorf("site non migré :\n%s", got)
+	}
+	// Autre type de site : jeton inconnu, retiré ; nginx refuserait alors le vhost.
+	if got := Render(tpl, &Site{Type: TypeStatic, RegistrableDomain: "example.com", User: "example", FileKey: "example"}); strings.Contains(got, "w3site_") || strings.Contains(got, "{{") {
+		t.Errorf("site statique :\n%s", got)
+	}
+}

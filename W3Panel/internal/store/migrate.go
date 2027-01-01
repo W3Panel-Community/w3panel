@@ -198,6 +198,12 @@ var migration0047 string
 //go:embed sql/0048_database_free_user.sql
 var migration0048 string
 
+// Migration 49 : zone de cache d'un reverse proxy tenu par un module (todo_advanced-proxy.md,
+// lot P3, G-483).
+//
+//go:embed sql/0049_site_proxy_cache.sql
+var migration0049 string
+
 // Migrations propres au Go. Règle gardée (G-005) : uniquement des ajouts (tables, index),
 // jamais de suppression ni de renommage de colonne.
 var Migrations = []Migration{
@@ -247,6 +253,7 @@ var Migrations = []Migration{
 	{Version: 46, Name: "extmodule_job", SQL: migration0046},
 	{Version: 47, Name: "extmodule_job_api", SQL: migration0047},
 	{Version: 48, Name: "database_free_user", SQL: migration0048},
+	{Version: 49, Name: "site_proxy_cache", SQL: migration0049},
 }
 
 // Outcome décrit ce qui a été fait pour une migration.

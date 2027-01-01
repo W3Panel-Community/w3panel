@@ -18,7 +18,9 @@ import (
 
 // Cache de pages par nginx (todo_cache-nginx.md, lot C1 ; essai à la main G-324) :
 //
-//	cache zones                          (entrée : une ligne « <domaine> <taille Mio> <jeton> » par site)
+//	cache zones                          (entrée : une ligne « <clé> <domaine> <taille Mio> <jeton> » par
+//	                                      site au cache de pages, « <clé> - <taille Mio> - proxy » par
+//	                                      reverse proxy qui a un cache)
 //	cache purge <domaine>                (toute la zone du site)
 //	cache purge <domaine> <hôte> <chemin> (une page : clé « https<hôte><chemin> »)
 //
@@ -31,6 +33,11 @@ import (
 // Zone et dossier portent le nom du domaine, comme le certificat du site : w3panel-root ne lit
 // pas la base et ne connaît d'un vhost que son domaine (nom du fichier) ; le contrôle des vhosts
 // limite ainsi fastcgi_cache à la zone du site (cacheZoneDirective).
+//
+// Zone d'un reverse proxy (todo_advanced-proxy.md, lot P3, G-483) : même nom, même dossier, même
+// forme de clé, déclarée par proxy_cache_path au lieu de fastcgi_cache_path, sans jeton de purge
+// (un reverse proxy n'a pas de contrôleur PHP qui purge). Un site a l'une ou l'autre, jamais les
+// deux : nginx refuse qu'une zone déclarée pour un module serve à l'autre. La purge est la même.
 //
 // Dossiers : /var/cache/nginx et /var/cache/nginx/w3panel à root (755, jamais un lien), un
 // dossier par site à www-data en 700 : aucun compte ne lit le cache d'un site, pas même le
@@ -77,7 +84,13 @@ type CacheZone struct {
 	Domain  string
 	SizeMiB int
 	Token   string
+	// Proxy : zone d'un reverse proxy (proxy_cache_path), sans jeton de purge : Domain et Token
+	// ne comptent pas.
+	Proxy bool
 }
+
+// cacheProxyKind : dernier champ de la ligne d'une zone de reverse proxy.
+const cacheProxyKind = "proxy"
 
 // CacheZoneName : nom de la zone d'un site (même nom que vhost.CacheZoneName). Compte :
 // « w3site_<compte> » ; domaine d'un site non migré : « w3cache_<domaine> », points remplacés
@@ -92,6 +105,9 @@ func CacheZoneName(key string) string {
 
 // CacheZoneLine : ligne de l'entrée de « cache zones ».
 func CacheZoneLine(z CacheZone) string {
+	if z.Proxy {
+		return fmt.Sprintf("%s - %d - %s\n", z.Key, z.SizeMiB, cacheProxyKind)
+	}
 	return fmt.Sprintf("%s %s %d %s\n", z.Key, z.Domain, z.SizeMiB, z.Token)
 }
 
@@ -114,8 +130,13 @@ func parseCacheZones(r io.Reader) ([]CacheZone, error) {
 			continue
 		}
 		f := strings.Fields(line)
-		if len(f) != 4 {
-			return nil, refuse("cache zones, ligne %d : « <clé> <domaine> <taille Mio> <jeton> » attendu", n)
+		// Cinquième champ : zone d'un reverse proxy, sans domaine ni jeton.
+		proxy := len(f) == 5 && f[4] == cacheProxyKind
+		if len(f) != 4 && !proxy {
+			return nil, refuse("cache zones, ligne %d : « <clé> <domaine> <taille Mio> <jeton> » ou « <clé> - <taille Mio> - proxy » attendu", n)
+		}
+		if proxy && (f[1] != "-" || f[3] != "-") {
+			return nil, refuse("cache zones, ligne %d : une zone de reverse proxy n'a ni domaine ni jeton (« - »)", n)
 		}
 		if !cacheKeyRe.MatchString(f[0]) || len(f[0]) > 253 {
 			return nil, refuse("cache zones, ligne %d : clé %q", n, f[0])
@@ -132,13 +153,17 @@ func parseCacheZones(r io.Reader) ([]CacheZone, error) {
 		if err != nil || f[2] != strconv.Itoa(size) || size < CacheMinMiB || size > CacheMaxMiB {
 			return nil, refuse("cache zones, ligne %d : taille de %d à %d Mio attendue", n, CacheMinMiB, CacheMaxMiB)
 		}
-		if !cacheTokenRe.MatchString(f[3]) {
+		if !proxy && !cacheTokenRe.MatchString(f[3]) {
 			return nil, refuse("cache zones, ligne %d : jeton hexadécimal de 32 à 128 caractères attendu", n)
 		}
 		if len(zones) == cacheMaxZones {
 			return nil, refuse("cache zones : plus de %d zones", cacheMaxZones)
 		}
 		seen[f[0]], seen["\x00"+f[1]] = true, true
+		if proxy {
+			zones = append(zones, CacheZone{Key: f[0], Domain: "-", SizeMiB: size, Proxy: true})
+			continue
+		}
 		zones = append(zones, CacheZone{Key: f[0], Domain: f[1], SizeMiB: size, Token: f[3]})
 	}
 	if err := sc.Err(); err != nil {
@@ -154,12 +179,16 @@ func CacheZonesContent(zones []CacheZone) string {
 	b.WriteString("# Écrit par w3panel-root (cache de pages, todo_cache-nginx.md) : ne pas modifier à la main.\n")
 	b.WriteString("# En 600 root : porte le jeton de purge de chaque site (vhosts lisibles par tous).\n")
 	for _, z := range zones {
-		fmt.Fprintf(&b, "fastcgi_cache_path %s/%s levels=1:2 keys_zone=%s:%dm max_size=%dm inactive=7d use_temp_path=off;\n",
-			CacheRoot, z.Key, CacheZoneName(z.Key), cacheKeysZoneMiB, z.SizeMiB)
+		directive := "fastcgi_cache_path"
+		if z.Proxy {
+			directive = "proxy_cache_path"
+		}
+		fmt.Fprintf(&b, "%s %s/%s levels=1:2 keys_zone=%s:%dm max_size=%dm inactive=7d use_temp_path=off;\n",
+			directive, CacheRoot, z.Key, CacheZoneName(z.Key), cacheKeysZoneMiB, z.SizeMiB)
 	}
 	b.WriteString("map $host $wpanel_purge_token {\n  default \"\";\n")
 	for _, z := range zones {
-		if z.Domain != "-" {
+		if z.Domain != "-" && !z.Proxy {
 			fmt.Fprintf(&b, "  %s %q;\n", z.Domain, z.Token)
 		}
 	}

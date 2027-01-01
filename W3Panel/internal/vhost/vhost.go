@@ -257,6 +257,7 @@ func processorsFor(typ string) map[string]processor {
 			return fmt.Sprintf("access_log %s/access.log %s;", system.SiteNginxLogDir(s.User), ProxyLogFormat), true
 		}
 		p[ProxyResolverToken] = proxyResolver
+		p[ProxyCacheZoneToken] = func(s *Site) (string, bool) { return CacheZoneName(s.key()), true }
 	}
 	return p
 }
@@ -268,6 +269,12 @@ const ProxyLogFormat = "w3panel_proxy"
 
 // ProxyResolverToken : jeton de la directive resolver d'un vhost tenu par un module.
 const ProxyResolverToken = "{{proxy_resolver}}"
+
+// ProxyCacheZoneToken : jeton du nom de la zone de cache du site, dans un vhost tenu par un module
+// (« proxy_cache {{proxy_cache_zone}}; », G-483). Un module ne connaît pas ce nom : il suit le
+// compte du site, ou son domaine tant qu'il n'est pas migré (CacheZoneName), et c'est le seul que
+// le contrôle des vhosts par root accepte. La zone est déclarée par le cœur (internal/siteproxy).
+const ProxyCacheZoneToken = "{{proxy_cache_zone}}"
 
 // proxyResolver : directive resolver d'un vhost qui désigne un backend par son nom, résolu à
 // chaque requête (même forme que dynamicProxyPass, G-218). Sans serveur DNS connu : rien ; un

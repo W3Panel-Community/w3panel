@@ -129,3 +129,52 @@ func TestRebuildSite(t *testing.T) {
 		t.Fatalf("reprise sans compte : %v, %d commande(s)", err, len(f.fake.Calls))
 	}
 }
+
+// G-483 : reconstruction d'un reverse proxy dont le vhost, tenu par un module, cite sa zone de
+// cache : la zone est écrite avant le vhost (nginx -t refuse un vhost qui cite une zone inconnue).
+// Sans zone enregistrée, la commande des zones n'est pas lancée.
+func TestRebuildReverseProxyWithCache(t *testing.T) {
+	f := setup(t)
+	id, err := f.c.Create(ctx, &Request{Type: site.TypeReverseProxy, DomainName: "rp.example.com", SiteUser: "rpsite", ReverseProxyURL: "http://127.0.0.1:8000"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := site.Repo{DB: f.db}.ByID(ctx, id)
+	if err != nil || s == nil {
+		t.Fatal(err)
+	}
+	order := func() (zones, vhostWrite int, stdin string) {
+		zones, vhostWrite = -1, -1
+		for i, c := range f.fake.Calls {
+			if zones < 0 && c.Name == "zones du cache de pages" {
+				zones, stdin = i, string(c.Stdin)
+			}
+			if vhostWrite < 0 && strings.Contains(strings.Join(c.Args, " "), f.c.Ops.VhostFile("rpsite")) {
+				vhostWrite = i
+			}
+		}
+		return
+	}
+	f.fake.Calls = nil
+	if err := f.c.RebuildSite(ctx, s, false); err != nil {
+		t.Fatalf("reconstruction sans cache : %v", err)
+	}
+	if zones, vhostWrite, _ := order(); zones >= 0 || vhostWrite < 0 {
+		t.Errorf("sans cache : zones %d (aucune attendue), vhost %d", zones, vhostWrite)
+	}
+	if _, err := f.db.Exec(`INSERT INTO w3panel_site_proxy_cache (site_id, size_mib, updated_at) VALUES (?, 64, '2026-01-01 00:00:00')`, id); err != nil {
+		t.Fatal(err)
+	}
+	f.users["rpsite"] = true // compte recréé par la première reconstruction : reprise
+	f.fake.Calls = nil
+	if err := f.c.RebuildSite(ctx, s, true); err != nil {
+		t.Fatalf("reconstruction avec cache : %v", err)
+	}
+	zones, vhostWrite, stdin := order()
+	if zones < 0 || vhostWrite < 0 || zones > vhostWrite {
+		t.Errorf("zones du cache (%d) attendues avant le vhost (%d)", zones, vhostWrite)
+	}
+	if stdin != "rpsite - 64 - proxy\n" {
+		t.Errorf("zones écrites : %q", stdin)
+	}
+}

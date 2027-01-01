@@ -490,7 +490,7 @@ le retour arrière (L239, [doc_limites-et-constats.md](../developpement/doc_limi
 
 ### Migrations
 
-`w3panel db migrate` applique les migrations de `internal/store/sql/` non encore appliquées (ajouts seulement ; 0048
+`w3panel db migrate` applique les migrations de `internal/store/sql/` non encore appliquées (ajouts seulement ; 0049
 est la dernière à ce jour) puis celles des modules activés. Le panneau refuse de démarrer s'il reste une migration en
 attente ou si le schéma diffère de façon bloquante (`internal/app/app.go`, `store.Pending`, `store.Check`). Détail :
 `../donnees/doc_modele-donnees.md`.

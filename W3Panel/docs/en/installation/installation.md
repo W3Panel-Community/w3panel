@@ -490,7 +490,7 @@ the rollback (L239, [limits-and-findings.md](../development/limits-and-findings.
 
 ### Migrations
 
-`w3panel db migrate` applies the migrations of `internal/store/sql/` not yet applied (additions only; 0048
+`w3panel db migrate` applies the migrations of `internal/store/sql/` not yet applied (additions only; 0049
 is the latest to date) then those of the enabled modules. The panel refuses to start if a migration is still
 pending or if the schema differs in a blocking way (`internal/app/app.go`, `store.Pending`, `store.Check`). Details:
 `../data/data-model.md`.

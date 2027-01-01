@@ -171,7 +171,8 @@ func (m *Migrator) Migrate(ctx context.Context, s *site.Site) error {
 		}
 		for _, z := range zones {
 			if z.Key == oldKey {
-				zone = &rootop.CacheZone{Key: key, Domain: "-", SizeMiB: z.SizeMiB, Token: z.Token}
+				// Proxy : la zone d'un reverse proxy tenu par un module reste une zone de proxy.
+				zone = &rootop.CacheZone{Key: key, Domain: "-", SizeMiB: z.SizeMiB, Token: z.Token, Proxy: z.Proxy}
 			}
 		}
 		if zone != nil {

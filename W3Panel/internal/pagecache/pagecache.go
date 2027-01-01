@@ -226,7 +226,9 @@ func (s *Service) SetDefaultSize(ctx context.Context, mib int) error {
 	return s.SyncZones(ctx)
 }
 
-// Zones : zone de chaque site au cache actif, dans l'ordre des domaines.
+// Zones : zone de chaque site au cache de pages actif, dans l'ordre des domaines, puis zone de
+// chaque reverse proxy qui a un cache (proxyzone.go). Une clé n'y est qu'une fois : root
+// refuserait toute la liste, et nginx une zone déclarée deux fois.
 func (s *Service) Zones(ctx context.Context) ([]rootop.CacheZone, error) {
 	def, err := s.DefaultSize(ctx)
 	if err != nil {
@@ -252,7 +254,23 @@ func (s *Service) Zones(ctx context.Context) ([]rootop.CacheZone, error) {
 		}
 		out = append(out, z)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	proxies, err := s.proxyZones(ctx, def)
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	for _, z := range out {
+		seen[z.Key] = true
+	}
+	for _, z := range proxies {
+		if !seen[z.Key] {
+			out = append(out, z)
+		}
+	}
+	return out, nil
 }
 
 // SyncZones réécrit les zones de nginx depuis la base (w3panel-root cache zones, nginx -t),
@@ -262,13 +280,33 @@ func (s *Service) SyncZones(ctx context.Context) error {
 }
 
 // SyncZonesWith : SyncZones, avec des zones de plus (zone de transition d'un site dont les noms
-// changent, domaine « - » : déclarée sans jeton, G-359).
+// changent, domaine « - » : déclarée sans jeton, G-359). Une zone de plus qui porte la clé d'une
+// zone de la base la remplace (zone d'un reverse proxy dont la taille change, G-483).
 func (s *Service) SyncZonesWith(ctx context.Context, extra ...rootop.CacheZone) error {
+	return s.syncZones(ctx, func(zones []rootop.CacheZone) []rootop.CacheZone { return mergeZones(zones, extra) })
+}
+
+// SyncZonesWithout : SyncZones, sans la zone de clé key : zone d'un reverse proxy qui perd son
+// cache, retirée (avec ce qu'elle garde) après son vhost et avant que la base le dise (G-483).
+func (s *Service) SyncZonesWithout(ctx context.Context, key string) error {
+	return s.syncZones(ctx, func(zones []rootop.CacheZone) []rootop.CacheZone {
+		out := zones[:0]
+		for _, z := range zones {
+			if z.Key != key {
+				out = append(out, z)
+			}
+		}
+		return out
+	})
+}
+
+// syncZones écrit les zones de la base, passées par edit, puis recharge nginx.
+func (s *Service) syncZones(ctx context.Context, edit func([]rootop.CacheZone) []rootop.CacheZone) error {
 	zones, err := s.Zones(ctx)
 	if err != nil {
 		return err
 	}
-	zones = append(zones, extra...)
+	zones = edit(zones)
 	var b strings.Builder
 	for _, z := range zones {
 		b.WriteString(rootop.CacheZoneLine(z))

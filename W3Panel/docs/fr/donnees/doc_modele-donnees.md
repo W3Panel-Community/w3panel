@@ -99,6 +99,7 @@ $ runuser -u wpanel -- /usr/bin/w3panel --config /etc/w3panel/config.toml db mig
 migration 46 (extmodule_job) : appliquée
 migration 47 (extmodule_job_api) : appliquée
 migration 48 (database_free_user) : appliquée
+migration 49 (site_proxy_cache) : appliquée
 module git, migration 4 (publication) : appliquée
 ```
 
@@ -153,12 +154,13 @@ Base déjà à jour : `base à jour`.
 | 46 | `extmodule_job` | tables `w3panel_extmodule_job`, `w3panel_extmodule_site` |
 | 47 | `extmodule_job_api` | colonnes `api_key_id`, `api_key_name`, `secret_names` de `w3panel_extmodule_job` |
 | 48 | `database_free_user` | table `w3panel_database_free_user` (utilisateurs SQL sans base) |
+| 49 | `site_proxy_cache` | table `w3panel_site_proxy_cache` (zone de cache d'un proxy inverse tenu par un module) |
 
 Le commentaire en tête de chaque fichier `internal/store/sql/00NN_*.sql` décrit ses colonnes ; c'est la référence pour le sens exact d'une valeur.
 
 ### 3.3 Ajouter une migration
 
-D'après le code (`internal/store/migrate.go`) : créer `internal/store/sql/0048_<nom>.sql`, l'intégrer par une variable `//go:embed`, l'ajouter à la fin de `store.Migrations` avec le numéro suivant. Ne rien supprimer ni renommer. Le schéma de base (`0001_base_schema.sql`) ne se modifie pas : `db check` le compare à la base réelle.
+D'après le code (`internal/store/migrate.go`) : créer `internal/store/sql/0050_<nom>.sql`, l'intégrer par une variable `//go:embed`, l'ajouter à la fin de `store.Migrations` avec le numéro suivant. Ne rien supprimer ni renommer. Le schéma de base (`0001_base_schema.sql`) ne se modifie pas : `db check` le compare à la base réelle.
 
 ## 4. Contrôle du schéma : `db check`
 
@@ -244,6 +246,7 @@ erDiagram
     site ||--o{ w3panel_database_free_user : ""
     site ||--o{ cron_job : ""
     site ||--o{ w3panel_site_domain : "alias"
+    site ||--o| w3panel_site_proxy_cache : ""
     site ||--o| w3panel_site_access : ""
     site ||--o| w3panel_site_login : ""
     site ||--o{ w3panel_ftp_account : ""
@@ -287,6 +290,7 @@ Suppression d'un site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`) :
 | `w3panel_site_redis` | Redis activé | `site_id` PK → site (cascade) ; `max_memory_mb` INTEGER NN ; dates | sans ligne : Redis désactivé |
 | `w3panel_site_redis_limit` | limite Redis fixée par l'administrateur | `site_id` PK → site (cascade) ; `updated_at` ; `max_memory_mb` INTEGER NN | sans ligne : `config.redis_default_max_memory_mb` |
 | `w3panel_site_page_cache` | cache de pages de nginx | `site_id` PK → site (cascade) ; `controller` VARCHAR(32) NN ; `enabled` INTEGER NN DEFAULT 0 ; `purge_token` VARCHAR(128) NN ; `cache_lifetime` INTEGER NN (secondes) ; `excludes`, `excluded_params` TEXT NN DEFAULT '[]' (JSON) ; `size_mib` INTEGER ; `updated_at` | la base est la référence ; `~/.wpanel-cache/settings.json` en est une copie |
+| `w3panel_site_proxy_cache` | zone de cache d'un proxy inverse dont le vhost est tenu par un module (Advanced Proxy) | `site_id` PK → site (cascade) ; `size_mib` INTEGER (NULL : taille par défaut du serveur) ; `updated_at` DATETIME NN | une ligne quand le vhost du site cite sa zone ; écrite et retirée par le cœur (`internal/siteproxy`) dans la transaction du vhost, jamais par le module ; `w3panel-root cache zones` déclare la zone avec celles du cache de pages ([../modules/doc_advanced-proxy.md](../modules/doc_advanced-proxy.md)) |
 | `w3panel_site_action` | actions personnalisées | `site_id` → site (cascade) ; `label` VARCHAR(40) NN ; `directory` VARCHAR(1024) NN DEFAULT '' ; `commands` TEXT NN ; `last_state` VARCHAR(16) NN DEFAULT '' (`running`, `success`, `failure`) ; `last_started_at`, `last_finished_at` DATETIME ; `last_user` VARCHAR(255) NN DEFAULT '' ; `last_output` TEXT NN DEFAULT '' | index `site_id` |
 | `w3panel_site_operation` | dernière opération longue d'un site, par sorte | `site_id` → site (cascade) ; `kind` VARCHAR(32) NN (ex. `permissions-convert`) ; `status` VARCHAR(16) NN (`running`, `succeeded`, `failed`, `interrupted`) ; `lines`, `error` TEXT NN DEFAULT '' ; `user_name` VARCHAR(255) NN ; `created_at` ; `finished_at`, `dismissed_at` DATETIME | UNIQUE (`site_id`, `kind`) |
 | `w3panel_site_uptime` | sonde de disponibilité | `site_id` PK → site (cascade) ; `up` INTEGER NN DEFAULT 1 ; `failures` INTEGER NN DEFAULT 0 ; `last_code` INTEGER NN DEFAULT 0 ; `last_error` TEXT NN DEFAULT '' ; `down_since` DATETIME ; `alerted` INTEGER NN DEFAULT 0 ; `checked_at` DATETIME NN | écrite chaque minute par `uptime.Checker` |

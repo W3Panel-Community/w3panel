@@ -222,17 +222,40 @@ type served443 struct {
 
 type locBlock struct {
 	re     *regexp.Regexp // nil : « location / » ou location nommée
-	rule   string         // « domaine + chemin » du commentaire « # Rule … » qui précède
-	target string         // renvoi : « r3 » ou « $advproxy_7_2 » ; vide : la règle est écrite ici
+	rule   string         // « domaine + chemin » du commentaire « # Rule … » ou « # Path … » qui précède
+	target string         // renvoi : « r3 », « r3c1 » ou « $advproxy_7_2 » ; vide : la règle est écrite ici
 	body   []string
 }
 
+// cached : durée écrite par la location si elle garde des réponses (« 1h »), vide sinon.
+func (l *locBlock) cached() string {
+	for _, line := range l.body {
+		if m := cacheValidRe.FindStringSubmatch(line); m != nil {
+			return m[1]
+		}
+	}
+	return ""
+}
+
+// has : la location porte cette ligne.
+func (l *locBlock) has(line string) bool {
+	for _, b := range l.body {
+		if b == line {
+			return true
+		}
+	}
+	return false
+}
+
 var (
-	mapRe      = regexp.MustCompile(`(?m)^map \$host (\$advproxy_\d+_\d+) \{\n((?:  .+\n)+)\}`)
-	locOpenRe  = regexp.MustCompile(`^  location (?:~ (\^\S+)|(/)|@advproxy_(r\d+)) \{$`)
-	ruleNoteRe = regexp.MustCompile(`^  # Rule (\S+): group (g\d+)\.$`)
-	jumpRe     = regexp.MustCompile(`^error_page 418 = @advproxy_(\S+);$`)
-	rewriteRe  = regexp.MustCompile(`^rewrite (\S+) (\S+) break;$`)
+	mapRe     = regexp.MustCompile(`(?m)^map \$host (\$advproxy_\d+_\d+) \{\n((?:  .+\n)+)\}`)
+	locOpenRe = regexp.MustCompile(`^  location (?:~ (\^\S+)|(/)|@advproxy_(r\d+(?:c\d+)?)) \{$`)
+	// ruleNoteRe : commentaire d'une location : la règle servie, à son chemin (« Rule ») ou à
+	// celui d'une règle de cache ou d'un préfixe exclu (« Path »), puis ce que le cache y fait.
+	ruleNoteRe   = regexp.MustCompile(`^  # (?:Rule (\S+):|Path \S+: rule (\S+),) group (g\d+)(?:, (?:cached \S+(?: \(imposed\))?|not cached))?\.$`)
+	cacheValidRe = regexp.MustCompile(`^proxy_cache_valid 200 301 308 (\S+);$`)
+	jumpRe       = regexp.MustCompile(`^error_page 418 = @advproxy_(\S+);$`)
+	rewriteRe    = regexp.MustCompile(`^rewrite (\S+) (\S+) break;$`)
 )
 
 func read443(t *testing.T, c *Config) *served443 {
@@ -266,7 +289,8 @@ func read443(t *testing.T, c *Config) *served443 {
 			}
 			cur.body = append(cur.body, line)
 		case ruleNoteRe.MatchString(line):
-			note = ruleNoteRe.FindStringSubmatch(line)[1]
+			m := ruleNoteRe.FindStringSubmatch(line)
+			note = m[1] + m[2]
 		default:
 			m := locOpenRe.FindStringSubmatch(line)
 			if m == nil {
@@ -397,7 +421,7 @@ func TestRenderRewrites(t *testing.T) {
 func TestRenderShape(t *testing.T) {
 	tokenRe := regexp.MustCompile(`\{\{[a-z_]+\}\}`)
 	known := map[string]bool{"{{server_name}}": true, "{{root}}": true, "{{ssl_certificate}}": true, "{{ssl_certificate_key}}": true,
-		"{{proxy_access_log}}": true, "{{nginx_error_log}}": true, "{{settings}}": true, "{{proxy_resolver}}": true}
+		"{{proxy_access_log}}": true, "{{nginx_error_log}}": true, "{{settings}}": true, "{{proxy_resolver}}": true, "{{proxy_cache_zone}}": true}
 	staticPass := regexp.MustCompile(`^(?:proxy|grpc)_pass (?:https?|grpcs?)://(?:(?:\[[0-9a-f:]+\]|[0-9.]+):\d+|(advproxy_7_g\d+))(/\S*)?;$`)
 	for name, c := range vectors(t) {
 		text, err := Render(c, vectorSite)
@@ -412,7 +436,7 @@ func TestRenderShape(t *testing.T) {
 				t.Errorf("%s : jeton inconnu %s", name, tok)
 			}
 		}
-		for _, v := range regexp.MustCompile(`\$advproxy_\d+_\d+`).FindAllString(text, -1) {
+		for _, v := range regexp.MustCompile(`\$advproxy_\d+_(?:\d+|session)`).FindAllString(text, -1) {
 			if !strings.HasPrefix(v, "$advproxy_7_") {
 				t.Errorf("%s : variable %s sans l'identifiant du site", name, v)
 			}

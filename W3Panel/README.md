@@ -253,8 +253,8 @@ internal/modules/git/   module Git : onglet Git des sites, tables, historique de
 internal/modules/mcp/    module MCP : /mcp, jetons à trois accès, outils de fichiers, bases, journaux, vhost et réglages d'un site
 internal/modules/git/gitexec/  partie root du module Git : dossier vérifié sans lien, git durci sous le compte du site (systemd-run)
 internal/modules/staging/   module Staging : onglet, droits, lien entre les deux sites, suivi des copies (G-451)
-internal/modules/advproxy/  module Advanced Proxy : vhost d'un proxy inverse rendu depuis un document JSON contrôlé, conversion dans les deux sens, règles par domaine et par chemin, groupes de plusieurs backends et leur état observé (G-480 à G-482, docs/fr/modules/doc_advanced-proxy.md)
-internal/siteproxy/     vhost d'un proxy inverse tenu par un module : application, retour arrière, case du site (G-480), prêtés au module Advanced Proxy
+internal/modules/advproxy/  module Advanced Proxy : vhost d'un proxy inverse rendu depuis un document JSON contrôlé, conversion dans les deux sens, règles par domaine et par chemin, groupes de plusieurs backends et leur état observé, cache des réponses par règle de chemin (G-480 à G-483, docs/fr/modules/doc_advanced-proxy.md)
+internal/siteproxy/     vhost d'un proxy inverse tenu par un module : application, retour arrière, case du site (G-480), zone de cache et purge (G-483), prêtés au module Advanced Proxy
 internal/modules/console/   module Console : terminal Bash d'un site (onglet, WebSocket, sessions, terminal du panneau ; partie root : bash confiné par systemd-run --pty, sous le compte du site) (docs/fr/modules/doc_modules-optionnels.md)
 internal/siteredis/     Redis propre à chaque site (w3panel-redis@<compte>), limites mémoire
 internal/sitelogs/      journaux des sites

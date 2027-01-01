@@ -145,6 +145,73 @@ func TestCacheZones(t *testing.T) {
 	}
 }
 
+// Zone d'un reverse proxy tenu par un module (todo_advanced-proxy.md, lot P3, G-483) : même nom
+// et même dossier que le cache de pages, déclarée par proxy_cache_path, sans jeton de purge.
+// Les lignes du cache de pages ne changent pas.
+func TestCacheZonesProxy(t *testing.T) {
+	ok := true
+	h, root, owners, _ := cacheHost(t, &ok)
+	page := CacheZone{Key: "shop01", Domain: "shop.example.org", SizeMiB: 256, Token: cacheTokenA}
+	proxy := CacheZone{Key: "prox01", Domain: "proxy.example.org", SizeMiB: 64, Token: cacheTokenB, Proxy: true}
+	if got, want := CacheZoneLine(page), "shop01 shop.example.org 256 "+cacheTokenA+"\n"; got != want {
+		t.Errorf("ligne du cache de pages %q, %q attendue", got, want)
+	}
+	// Ni le domaine ni le jeton d'une zone de reverse proxy ne partent vers root.
+	if got, want := CacheZoneLine(proxy), "prox01 - 64 - proxy\n"; got != want {
+		t.Errorf("ligne d'un reverse proxy %q, %q attendue", got, want)
+	}
+	if code, err := h.Cache([]string{"zones"}, cacheZonesInput(page, proxy)); code != 0 || err != nil {
+		t.Fatalf("cache zones : %d %v", code, err)
+	}
+	got, _ := os.ReadFile(filepath.Join(root, CacheZonesConf))
+	want := "fastcgi_cache_path /var/cache/nginx/w3panel/shop01 levels=1:2 keys_zone=w3site_shop01:2m max_size=256m inactive=7d use_temp_path=off;\n" +
+		"proxy_cache_path /var/cache/nginx/w3panel/prox01 levels=1:2 keys_zone=w3site_prox01:2m max_size=64m inactive=7d use_temp_path=off;\n" +
+		"map $host $wpanel_purge_token {\n  default \"\";\n  shop.example.org \"" + cacheTokenA + "\";\n}\n"
+	if !strings.HasSuffix(string(got), want) {
+		t.Errorf("fichier des zones :\n%s\nfin attendue :\n%s", got, want)
+	}
+	if strings.Contains(string(got), cacheTokenB) || strings.Contains(string(got), "proxy.example.org") {
+		t.Errorf("jeton ou domaine d'un reverse proxy écrit :\n%s", got)
+	}
+	p := CacheRoot + "/prox01"
+	if st, err := os.Lstat(filepath.Join(root, p)); err != nil || !st.IsDir() || st.Mode().Perm() != 0o700 || owners[p] != [2]int{33, 33} {
+		t.Errorf("%s : %v %v %v, dossier de www-data en 700 attendu", p, st, err, owners[p])
+	}
+	// La purge est celle du cache de pages : même dossier, même forme de clé.
+	file := filepath.Join(root, p, CacheFile(CacheKeyPrefix+"proxy.example.org/static/a.css"))
+	other := filepath.Join(root, p, CacheFile(CacheKeyPrefix+"proxy.example.org/static/b.css"))
+	for _, f := range []string{file, other} {
+		os.MkdirAll(filepath.Dir(f), 0o700)
+		os.WriteFile(f, []byte("x"), 0o600)
+	}
+	if code, err := h.Cache([]string{"purge", "prox01", "proxy.example.org", "/static/a.css"}, strings.NewReader("")); code != 0 || err != nil {
+		t.Fatalf("purge d'une adresse : %d %v", code, err)
+	}
+	if _, err := os.Stat(file); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("adresse purgée gardée : %v", err)
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Errorf("autre adresse retirée : %v", err)
+	}
+	if code, err := h.Cache([]string{"purge", "prox01"}, strings.NewReader("")); code != 0 || err != nil {
+		t.Fatalf("purge du site : %d %v", code, err)
+	}
+	if entries, _ := os.ReadDir(filepath.Join(root, p)); len(entries) != 0 {
+		t.Errorf("zone non vidée : %v", entries)
+	}
+	// Le site n'a plus de cache : sa zone et son dossier partent, ceux des autres restent.
+	if code, err := h.Cache([]string{"zones"}, cacheZonesInput(page)); code != 0 || err != nil {
+		t.Fatalf("cache zones (sans le proxy) : %d %v", code, err)
+	}
+	got, _ = os.ReadFile(filepath.Join(root, CacheZonesConf))
+	if strings.Contains(string(got), "proxy_cache_path") || !strings.Contains(string(got), "keys_zone=w3site_shop01:2m") {
+		t.Errorf("fichier des zones après le retrait :\n%s", got)
+	}
+	if _, err := os.Lstat(filepath.Join(root, p)); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("dossier d'un reverse proxy sans zone gardé : %v", err)
+	}
+}
+
 // Entrée refusée : rien n'est écrit ni lancé.
 func TestCacheZonesRefused(t *testing.T) {
 	ok := true
@@ -165,6 +232,14 @@ func TestCacheZonesRefused(t *testing.T) {
 		"champ en trop":            "a.fr a.fr 256 " + cacheTokenA + " x",
 		"champ manquant":           "a.fr a.fr 256",
 		"ancien format à 3 champs": "a.fr 256 " + cacheTokenA,
+		// Zone d'un reverse proxy (G-483) : « <clé> - <taille> - proxy », rien d'autre.
+		"proxy avec un domaine":     "shop01 a.fr 256 - proxy",
+		"proxy avec un jeton":       "shop01 - 256 " + cacheTokenA + " proxy",
+		"genre inconnu":             "shop01 - 256 - scgi",
+		"proxy, champ en trop":      "shop01 - 256 - proxy x",
+		"proxy, taille trop petite": "shop01 - 8 - proxy",
+		"proxy, clé invalide":       "../etc - 256 - proxy",
+		"proxy et pages, même clé":  "shop01 a.fr 256 " + cacheTokenA + "\nshop01 - 256 - proxy",
 	} {
 		code, err := h.Cache([]string{"zones"}, strings.NewReader(in))
 		if code != CodeRefused || !errors.Is(err, ErrRefused) {
@@ -336,6 +411,9 @@ func TestVhostCacheZone(t *testing.T) {
 		"location ~ ^/x(/.*)$ { fastcgi_cache_purge " + own + " \"https$host$1\"; }",
 		"location /p { fastcgi_cache_purge on from 127.0.0.1; }",
 		"proxy_cache off;",
+		// Cache d'un reverse proxy tenu par un module (G-483) : la zone du site, et elle seule.
+		"proxy_cache " + own + ";",
+		"location ~ ^/static(/|$) { proxy_cache " + own + "; proxy_cache_key \"$scheme$host$request_uri\"; proxy_cache_valid 200 301 308 1h; proxy_cache_bypass $http_upgrade; }",
 	} {
 		if err := checkVhost([]byte(in(d)), r); err != nil {
 			t.Errorf("%q refusé : %v", d, err)
@@ -348,7 +426,13 @@ func TestVhostCacheZone(t *testing.T) {
 		"fastcgi_cache " + own + " extra;",
 		"fastcgi_cache;",
 		"fastcgi_cache_purge " + CacheZoneName("shop.example.org") + " \"https$host$1\";",
-		"proxy_cache " + own + ";",
+		"proxy_cache " + CacheZoneName("shop.example.org") + ";",
+		"proxy_cache $zone;",
+		"proxy_cache " + own + "_x;",
+		"proxy_cache " + own + " extra;",
+		"proxy_cache;",
+		"proxy_cache_purge " + own + " k;",
+		"proxy_cache_path /var/cache/nginx/w3panel/x keys_zone=" + own + ":2m;",
 		"scgi_cache " + own + ";",
 		"uwsgi_cache_purge " + own + " k;",
 	} {
@@ -359,6 +443,9 @@ func TestVhostCacheZone(t *testing.T) {
 	panel := vhostRules{panelCert: true}
 	if err := checkVhost([]byte(in("fastcgi_cache "+own+";")), panel); !errors.Is(err, ErrRefused) {
 		t.Errorf("zone d'un site acceptée dans le vhost du panneau : %v", err)
+	}
+	if err := checkVhost([]byte(in("proxy_cache "+own+";")), panel); !errors.Is(err, ErrRefused) {
+		t.Errorf("zone d'un site acceptée par proxy_cache dans le vhost du panneau : %v", err)
 	}
 	if err := checkVhost([]byte(in("fastcgi_cache off;")), panel); err != nil {
 		t.Errorf("fastcgi_cache off refusé dans le vhost du panneau : %v", err)
