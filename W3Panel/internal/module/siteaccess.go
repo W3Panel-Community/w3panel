@@ -4,12 +4,15 @@ package module
 // l'utilisateur) : un module à onglet de site n'est utilisable sur un site que s'il est activé
 // et coché pour ce site dans Paramètres > Modules. La case vaut pour tout le monde, administrateur
 // compris ; sans case, le module répond comme désactivé (404) sur ce site : pages, onglets, API,
-// commandes. Ses données sur le site sont gardées. Aucun site n'est coché par défaut.
+// commandes. Ses données sur le site sont gardées. Aucun site n'est coché par défaut, sauf les
+// nouveaux sites d'un module dont le réglage « nouveaux sites » est mis (G-477).
 
 import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
+	"strings"
 	"time"
 
 	"w3panel/internal/store"
@@ -93,6 +96,81 @@ func SetSiteAllowed(ctx context.Context, db *store.DB, name string, siteID int64
 	}
 	_, err := db.ExecContext(ctx, `DELETE FROM `+SiteAccessTable+` WHERE module = ? AND site_id = ?`, name, siteID)
 	return err
+}
+
+// TypeReverseProxy : type de site (site.TypeReverseProxy, que le contrat ne peut pas importer) qui
+// n'a ni fichiers ni application à lui : aucun module n'y est permis d'office (G-477).
+const TypeReverseProxy = "reverse-proxy"
+
+// AppliesTo : le module a un onglet pour ce type de site.
+func AppliesTo(m Module, siteType string) bool {
+	tm, ok := m.(SiteTabsModule)
+	if !ok {
+		return false
+	}
+	for _, t := range tm.SiteTabs() {
+		if len(t.Types) == 0 || slices.Contains(t.Types, siteType) {
+			return true
+		}
+	}
+	return false
+}
+
+// NewSitesKey : clé de la table config du réglage « nouveaux sites » d'un module (« 1 » : permis
+// d'office sur les sites créés ensuite, G-477).
+func NewSitesKey(name string) string { return "module." + name + ".new_sites" }
+
+// NewSitesWarner : module qui avertit, à côté du réglage « nouveaux sites », de ce qu'il ouvre.
+type NewSitesWarner interface {
+	Module
+	NewSitesWarning() string
+}
+
+// NewSites : le module est permis d'office sur les nouveaux sites.
+func NewSites(ctx context.Context, db *store.DB, name string) (bool, error) {
+	v, err := store.ConfigValue(ctx, db, NewSitesKey(name))
+	if err != nil {
+		return false, err
+	}
+	return strings.TrimSpace(v) == "1", nil
+}
+
+// SetNewSites règle l'accès d'office des nouveaux sites. Les sites existants ne changent pas.
+func SetNewSites(ctx context.Context, db *store.DB, name string, on bool) error {
+	v := "0"
+	if on {
+		v = "1"
+	}
+	return setConfig(ctx, db, NewSitesKey(name), v)
+}
+
+// AllowNewSite permet sur un site qui vient d'être créé les modules activés dont le réglage
+// « nouveaux sites » est mis et qui ont un onglet pour son type ; jamais sur un reverse proxy
+// (décision de l'utilisateur, G-477). reg nil : Default. Un module en échec n'empêche pas les autres.
+func AllowNewSite(ctx context.Context, db *store.DB, reg *Registry, siteID int64, siteType string, now time.Time) error {
+	if siteType == TypeReverseProxy {
+		return nil
+	}
+	if reg == nil {
+		reg = Default
+	}
+	var errs []error
+	for _, m := range reg.All() {
+		if !AppliesTo(m, siteType) {
+			continue
+		}
+		on, err := Enabled(ctx, db, m.Name())
+		if err == nil && on {
+			on, err = NewSites(ctx, db, m.Name())
+		}
+		if err == nil && on {
+			err = SetSiteAllowed(ctx, db, m.Name(), siteID, true, now)
+		}
+		if err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // ReplaceSiteAccess : pour chaque module de want, les sites permis deviennent exactement ceux

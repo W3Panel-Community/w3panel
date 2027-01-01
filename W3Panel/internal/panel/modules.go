@@ -36,6 +36,8 @@ const (
 	EventModuleDisable = "MODULE_DISABLE"
 	// EventModuleSiteAccess : modules permis site par site changés (G-350).
 	EventModuleSiteAccess = "MODULE_SITE_ACCESS"
+	// EventModuleNewSites : accès d'office des nouveaux sites changé (G-477).
+	EventModuleNewSites = "MODULE_NEW_SITES"
 )
 
 // modules : registre des modules (Panel.Modules, sinon celui du binaire).
@@ -353,7 +355,20 @@ func (p *Panel) adminModules(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, row := range rows {
 		m := row.(map[string]any)
-		m["access"] = access[m["name"].(string)]
+		name := m["name"].(string)
+		m["access"] = access[name]
+		// Accès d'office des nouveaux sites (G-477) : mêmes modules que l'accordéon « Sites ».
+		if access[name] == nil {
+			continue
+		}
+		if m["newSites"], err = module.NewSites(r.Context(), p.DB, name); err != nil {
+			p.renderInternalError(w, r, err)
+			return
+		}
+		m["newSitesWarning"] = ""
+		if nw, ok := p.modules().Get(name).(module.NewSitesWarner); ok {
+			m["newSitesWarning"] = tr(nw.NewSitesWarning())
+		}
 	}
 	// open : accordéon rouvert après un enregistrement (G-418).
 	p.render(w, r, "Admin/Modules/index.html.twig", map[string]any{"modules": rows, "csrfId": modulesCSRF, "external": p.ExtModules != nil, "open": r.URL.Query().Get("open")})
@@ -534,7 +549,32 @@ func (p *Panel) adminModulesSites(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, back, http.StatusFound)
 }
 
-// adminModulesAction : name et action (enable, disable) ; le module garde ses données quand il
+// adminModulesNewSites : accès d'office des nouveaux sites à un module activé à onglet de site
+// (G-477). Les sites existants ne changent pas.
+func (p *Panel) adminModulesNewSites(w http.ResponseWriter, r *http.Request, name string) {
+	defer func() { http.Redirect(w, r, modulesPage+"#module-"+name, http.StatusFound) }()
+	enabled, err := module.Enabled(r.Context(), p.DB, name)
+	if err != nil {
+		p.actionFailed(r, err)
+		return
+	}
+	if !enabled || !module.PerSite(p.modules().Get(name)) {
+		return
+	}
+	on := r.PostFormValue("new_sites") == "1"
+	if err := module.SetNewSites(r.Context(), p.DB, name, on); err != nil {
+		p.actionFailed(r, err)
+		return
+	}
+	p.audit(r, EventModuleNewSites, map[string]any{"module": name, "enabled": on})
+	msg := "The module will not be enabled on new sites."
+	if on {
+		msg = "The module will be enabled on new sites."
+	}
+	session.From(r.Context()).AddFlash("success", p.translator(r)(msg))
+}
+
+// adminModulesAction : name et action (enable, disable, sites, new-sites) ; le module garde ses données quand il
 // est désactivé.
 func (p *Panel) adminModulesAction(w http.ResponseWriter, r *http.Request) {
 	s := session.From(r.Context())
@@ -554,6 +594,9 @@ func (p *Panel) adminModulesAction(w http.ResponseWriter, r *http.Request) {
 	}
 	mgr := p.moduleManager()
 	switch r.PostFormValue("action") {
+	case "new-sites":
+		p.adminModulesNewSites(w, r, name)
+		return
 	case "enable":
 		applied, err := mgr.Enable(r.Context(), name)
 		var miss *module.MissingError

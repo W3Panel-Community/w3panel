@@ -6,7 +6,8 @@
 //                                     « lp:confirmed » au lieu d'être suivi (action en JavaScript)
 //   data-copy                         clic : copie le texte (ou data-copy="valeur")
 //   data-theme-toggle                 bascule clair/sombre (cookie theme=dark, lu par le serveur)
-//   data-auto-submit                  <select> : envoie son formulaire au changement
+//   data-auto-submit                  <select> ou case à cocher : envoie son formulaire au
+//                                     changement
 //   data-generate-password="id"       remplit le champ #id d'un mot de passe aléatoire
 //   data-announcement-close           ferme l'annonce et la marque lue (POST, jeton CSRF)
 //   data-generate-password + data-autofill : remplit le champ au chargement s'il est vide
@@ -86,6 +87,13 @@ export function progressLabel(label, seconds) {
 
 // passwordLength : longueur du mot de passe généré, lue sur data-password-length (réglage des
 // comptes des sites, G-130), 20 par défaut, bornée à 20..128.
+// autoSubmits : liste ou case à cocher marquée data-auto-submit, dans un formulaire (G-477 pour
+// les cases).
+export function autoSubmits(el) {
+  const kind = el?.tagName === 'SELECT' || (el?.tagName === 'INPUT' && el.type === 'checkbox');
+  return Boolean(kind && el.hasAttribute('data-auto-submit') && el.form);
+}
+
 // busyButton : bouton à marquer « en cours » pour cet envoi (G-393), ou null : envoi arrêté par
 // un autre comportement (confirmation, passphrase, envoi en JavaScript), formulaire de fenêtre
 // (method="dialog"), envoi vers un autre onglet, envoi sans bouton (data-auto-submit), formulaire
@@ -527,7 +535,7 @@ export function installBehaviors(doc) {
 
   doc.addEventListener('change', (ev) => {
     const el = ev.target;
-    if (el instanceof win.HTMLSelectElement && el.hasAttribute('data-auto-submit') && el.form) el.form.requestSubmit();
+    if (autoSubmits(el)) el.form.requestSubmit();
     if (el instanceof win.HTMLSelectElement) {
       // Modèle de tâche cron (« */5 * * * * ») : remplit minute, heure, jour, mois, jour de semaine.
       for (const box of doc.querySelectorAll(`[data-cron-template-from="${el.id}"]`)) {

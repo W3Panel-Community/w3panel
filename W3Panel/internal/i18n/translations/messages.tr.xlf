@@ -9390,6 +9390,26 @@
                 <source>Debug</source>
                 <target>Hata ayıklama</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>Yeni sitelerde etkinleştir</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>Bir site oluşturulduğunda otomatik olarak işaretlenir; Reverse Proxy ve Staging kopyaları hariç. Mevcut siteler değişmez.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>Yeni bir siteye erişimi olan herkes tarayıcıda bir terminal elde eder.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>Modül yeni sitelerde etkinleştirilecek.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>Modül yeni sitelerde etkinleştirilmeyecek.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

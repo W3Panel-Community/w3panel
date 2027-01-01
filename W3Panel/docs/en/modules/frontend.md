@@ -245,7 +245,7 @@ Alpine is the CSP build (`@alpinejs/csp`): no expression is evaluated. Template 
 | `data-confirm-event` | after confirmation, the element receives the `lp:confirmed` event (bubbling) instead of being followed: this is how `services.js`, `phpversions.js`, `postgresql.js` take over |
 | `data-copy` / `data-copy="value"` | copy to the clipboard, `data-copied` set for 1.5 s |
 | `data-theme-toggle` | toggles the `dark` class of `<html>` and writes the `theme=dark` cookie (180 days, `SameSite=Lax`, `Secure` over HTTPS, `themeCookie`); the server reads it (`isDarkMode`) |
-| `data-auto-submit` (on `<select>`) | submits the form on change (language selector) |
+| `data-auto-submit` (on `<select>` or a checkbox) | submits the form on change (language selector, "Enable on new sites" of the modules) |
 | `data-generate-password="id"` (+ `data-password-length`, `data-autofill`) | random password (`generatePassword`: `crypto.getRandomValues`, rejection sampling over an alphabet without ambiguous characters, length bounded to 20..128) |
 | `data-announcement-close` | `POST` to `data-url` (`/announcement/read`) with `announcementId` and `_token` (`data-token`, token `announcement-read`), then removes the announcement |
 | `data-append-to="id"` + `data-append-value` | adds a value to an "a,b" list without duplicates ("add my IP") |

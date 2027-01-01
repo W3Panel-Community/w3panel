@@ -976,6 +976,18 @@ func TestLogLabelsTranslated(t *testing.T) {
 	if len(labels) < 60 {
 		t.Fatalf("%d libellés trouvés", len(labels))
 	}
+	labelsTranslated(t, labels)
+}
+
+// G-477 : réglage « nouveaux sites » des modules traduit dans toutes les langues.
+func TestNewSitesLabelsTranslated(t *testing.T) {
+	labelsTranslated(t, []string{"Enable on new sites", "Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.",
+		"Everyone who has access to a new site gets a terminal in the browser.", "The module will be enabled on new sites.", "The module will not be enabled on new sites."})
+}
+
+// labelsTranslated : libellés présents dans le catalogue de chaque langue, anglais excepté.
+func labelsTranslated(t *testing.T, labels []string) {
+	t.Helper()
 	for _, l := range Locales {
 		if l.Code == "en" {
 			continue

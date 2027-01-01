@@ -111,6 +111,9 @@ func moduleSiteSet(ctx context.Context, e *Env, in *Input, allowed bool) int {
 	if s == nil {
 		return e.Error(fmt.Sprintf("Site \"%s\" does not exist.", domain))
 	}
+	if allowed && !module.AppliesTo(e.modules().Get(name), s.Type) {
+		return e.Error(fmt.Sprintf("Module \"%s\" is not available for a site of type %s.", name, s.Type))
+	}
 	now := time.Now
 	if e.Now != nil {
 		now = e.Now

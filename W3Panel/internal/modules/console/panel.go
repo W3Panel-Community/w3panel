@@ -26,9 +26,14 @@ const (
 	roleAdmin = "ROLE_ADMIN"
 )
 
-// SiteTabs : onglet Console de chaque site.
+// SiteTabs : onglet Console de chaque site, sauf un reverse proxy (G-478).
 func (m *Module) SiteTabs() []module.Tab {
-	return []module.Tab{{Key: "console", Label: "Console", Icon: "terminal", Page: "console"}}
+	return []module.Tab{{Key: "console", Label: "Console", Icon: "terminal", Page: "console", Types: []string{"php", "static", "nodejs", "python"}}}
+}
+
+// NewSitesWarning : à côté du réglage « nouveaux sites » (G-477).
+func (m *Module) NewSitesWarning() string {
+	return "Everyone who has access to a new site gets a terminal in the browser."
 }
 
 // RegisterPanel : onglet, WebSocket, fermeture d'une session.

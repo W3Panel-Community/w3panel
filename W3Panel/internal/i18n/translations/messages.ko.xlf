@@ -9390,6 +9390,26 @@
                 <source>Debug</source>
                 <target>디버그</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>새 사이트에서 활성화</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>사이트를 만들 때 자동으로 선택됩니다(리버스 프록시와 스테이징 사본 제외). 기존 사이트는 변경되지 않습니다.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>새 사이트에 접근할 수 있는 모든 사람이 브라우저에서 터미널을 사용할 수 있게 됩니다.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>새 사이트에서 모듈이 활성화됩니다.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>새 사이트에서 모듈이 활성화되지 않습니다.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

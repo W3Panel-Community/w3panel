@@ -259,3 +259,40 @@ func TestCreateWithoutFTPSPasswordSyncsFTPUsers(t *testing.T) {
 		t.Fatal("fichier des comptes FTPS pas réécrit à la création")
 	}
 }
+
+// G-478 : un reverse proxy naît avec le FTP fermé, même si les nouveaux sites l'ouvrent ; SSH/SFTP
+// suit le défaut ; un mot de passe FTPS est refusé. Un changement du défaut ne le rouvre pas.
+func TestReverseProxyFTPClosed(t *testing.T) {
+	f := setup(t)
+	svc := &siteusers.Service{DB: f.db, Run: f.fake}
+	def := siteusers.Access{SSH: true, SFTP: true, FTP: siteusers.FTPModeFTPS}
+	if err := svc.SaveDefaultSiteAccess(ctx, def); err != nil {
+		t.Fatal(err)
+	}
+	req := func(domain, user string) *Request {
+		return &Request{Type: site.TypeReverseProxy, DomainName: domain, SiteUser: user, ReverseProxyURL: "http://127.0.0.1:8000"}
+	}
+	bad := req("bad.example.com", "badsite")
+	bad.Login.FTPPassword = "Un-Mot-De-Passe-2027!"
+	if v, err := f.c.Validate(ctx, bad); err != nil || len(v["ftpPassword"]) == 0 {
+		t.Fatalf("mot de passe FTPS accepté : %v %v", v, err)
+	}
+	id, err := f.c.Create(ctx, req("rp.example.com", "rpsite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := f.c.Create(ctx, &Request{Type: site.TypeStatic, DomainName: "st.example.com", SiteUser: "stsite"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	def.FTP = siteusers.FTPModePlain
+	if err := svc.SaveDefaultSiteAccess(ctx, def); err != nil {
+		t.Fatal(err)
+	}
+	if a, err := svc.SiteAccess(ctx, id); err != nil || a != (siteusers.Access{SSH: true, SFTP: true, FTP: siteusers.FTPModeOff}) {
+		t.Fatalf("reverse proxy : %+v %v", a, err)
+	}
+	if a, err := svc.SiteAccess(ctx, other); err != nil || a.FTP != siteusers.FTPModeFTPS {
+		t.Fatalf("site statique : %+v %v", a, err)
+	}
+}

@@ -1,7 +1,7 @@
 // Tests des comportements transverses (npm test).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appendToList, fetchHtmlInto, generatePassword, hashValue, passwordLength, progressLabel, siteNavCookie, siteNavFit, siteNavShown, themeCookie, applyDisableUnless, showWhenVisible, needsPassphrase, filterRows, checkColumn, busyButton, markBusy, clearBusy, fileTooLarge } from './behaviors.js';
+import { appendToList, autoSubmits, fetchHtmlInto, generatePassword, hashValue, passwordLength, progressLabel, siteNavCookie, siteNavFit, siteNavShown, themeCookie, applyDisableUnless, showWhenVisible, needsPassphrase, filterRows, checkColumn, busyButton, markBusy, clearBusy, fileTooLarge } from './behaviors.js';
 
 test('mot de passe : longueur, alphabet sans caractères ambigus', () => {
   for (const n of [1, 20, 64]) {
@@ -222,6 +222,16 @@ const fakeEl = (tagName, attrs = {}, children = []) => {
   for (const c of children) c.parent = el;
   return el;
 };
+
+test('envoi au changement (G-477) : liste et case à cocher marquées, dans un formulaire', () => {
+  const el = (tagName, type, attrs, form = {}) => ({ tagName, type, form, hasAttribute: (n) => attrs.includes(n) });
+  assert.equal(autoSubmits(el('SELECT', 'select-one', ['data-auto-submit'])), true);
+  assert.equal(autoSubmits(el('INPUT', 'checkbox', ['data-auto-submit'])), true);
+  assert.equal(autoSubmits(el('INPUT', 'checkbox', [])), false);
+  assert.equal(autoSubmits(el('INPUT', 'text', ['data-auto-submit'])), false);
+  assert.equal(autoSubmits(el('SELECT', 'select-one', ['data-auto-submit'], null)), false);
+  assert.equal(autoSubmits(null), false);
+});
 
 test('envoi (G-393) : bouton marqué seulement pour un vrai envoi de page', () => {
   const ev = (form, submitter, defaultPrevented = false) => ({ target: form, submitter, defaultPrevented });

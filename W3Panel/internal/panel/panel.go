@@ -472,6 +472,7 @@ func (p *Panel) request(r *http.Request) *view.Request {
 	vr.Controller = func(name string) (string, error) { return p.subRequest(r, vr, name) }
 	vr.ModuleTabs = p.moduleSiteTabs(r)
 	vr.SiteActions = p.siteActionsMenu(r)
+	vr.HiddenTabs = p.hiddenSiteTabs(r)
 	return vr
 }
 

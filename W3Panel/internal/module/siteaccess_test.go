@@ -1,6 +1,7 @@
 package module
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -60,5 +61,65 @@ func TestSiteAccess(t *testing.T) {
 	db.Exec(`DELETE FROM site WHERE id = ?`, ids[1])
 	if got, _ = SitesAllowed(ctx, db, "git"); len(got) != 1 {
 		t.Fatalf("ligne d'un site supprimé : %v", got)
+	}
+}
+
+// typed : module à onglet réservé à certains types de sites.
+type typed struct {
+	fake
+	types []string
+}
+
+func (m typed) SiteTabs() []Tab {
+	return []Tab{{Key: "x", Label: "X", Icon: "list", Page: "x", Types: m.types}}
+}
+
+// G-477 : module permis d'office sur un nouveau site seulement s'il est activé, réglé pour les
+// nouveaux sites et à onglet pour ce type ; jamais sur un reverse proxy, même sans liste de types.
+func TestAllowNewSite(t *testing.T) {
+	db := openDB(t)
+	reg := &Registry{}
+	for _, m := range []Module{&tabbed{fake{name: "every"}}, &tabbed{fake{name: "unset"}}, &tabbed{fake{name: "stopped"}},
+		&typed{fake{name: "phponly"}, []string{"php"}}, &fake{name: "plain"}} {
+		if err := reg.Add(m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, n := range []string{"every", "unset", "phponly", "plain"} {
+		if err := setConfig(ctx, db, EnabledKey(n), "1"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, n := range []string{"every", "stopped", "phponly", "plain"} {
+		if err := SetNewSites(ctx, db, n, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for typ, want := range map[string]string{"php": "every phponly", "static": "every", TypeReverseProxy: ""} {
+		res, err := db.Exec(`INSERT INTO site (created_at, updated_at, type, domain_name, root_directory, user, page_speed_enabled, vhost_template, allow_traffic_from_cloudflare_only, varnish_cache)
+			VALUES ('2027-01-01 00:00:00', '2027-01-01 00:00:00', ?, ?, '', ?, 0, '', 0, 0)`, typ, typ+".test", typ)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := res.LastInsertId()
+		if err := AllowNewSite(ctx, db, reg, id, typ, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, n := range []string{"every", "phponly", "plain", "stopped", "unset"} {
+			if ok, _ := SiteAllowed(ctx, db, n, id); ok {
+				got = append(got, n)
+			}
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s : %v, attendu %q", typ, got, want)
+		}
+	}
+	// Réglage retiré : plus rien pour les sites suivants.
+	if err := SetNewSites(ctx, db, "every", false); err != nil {
+		t.Fatal(err)
+	}
+	if on, err := NewSites(ctx, db, "every"); on || err != nil {
+		t.Fatalf("réglage retiré : %v %v", on, err)
 	}
 }

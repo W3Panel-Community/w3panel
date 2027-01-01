@@ -177,6 +177,9 @@ func (s *Service) readers(ctx context.Context, sc Scope, f Filter) ([]reader, er
 	// dossier du site, il est lu sous son compte.
 	root, own := base, base
 	root.Account, root.Names = sc.Site.User, names
+	if sc.Site.Type == site.TypeReverseProxy {
+		return []reader{{req: root}}, nil // pas de PHP (G-478)
+	}
 	own.Sources = []string{"site-php-error"}
 	return []reader{{req: root}, {account: sc.Site.User, req: own}}, nil
 }

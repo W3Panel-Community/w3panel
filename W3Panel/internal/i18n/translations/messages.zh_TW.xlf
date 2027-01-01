@@ -9390,6 +9390,26 @@
                 <source>Debug</source>
                 <target>偵錯</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>在新網站上啟用</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>建立網站時自動勾選，反向代理和 Staging 副本除外。現有網站不會變更。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>有權存取新網站的每個人都會獲得瀏覽器中的終端機。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>模組將在新網站上啟用。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>模組不會在新網站上啟用。</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

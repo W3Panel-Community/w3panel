@@ -9390,6 +9390,26 @@
                 <source>Debug</source>
                 <target>Fejlsøgning</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>Aktivér på nye websteder</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>Markeres automatisk, når et websted oprettes, undtagen for reverse proxyer og staging-kopier. Eksisterende websteder ændres ikke.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>Alle med adgang til et nyt websted får en terminal i browseren.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>Modulet aktiveres på nye websteder.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>Modulet aktiveres ikke på nye websteder.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -61,9 +61,9 @@ func (m *Module) Migrations() []module.Migration {
 		{Version: 3, Name: "commands", SQL: migration0003}, {Version: 4, Name: "publication", SQL: migration0004}}
 }
 
-// SiteTabs : onglet Git de chaque site.
+// SiteTabs : onglet Git de chaque site, sauf un reverse proxy, qui n'a pas de fichiers (G-478).
 func (m *Module) SiteTabs() []module.Tab {
-	return []module.Tab{{Key: "git", Label: "Git", Icon: "branch", Page: "git"}}
+	return []module.Tab{{Key: "git", Label: "Git", Icon: "branch", Page: "git", Types: []string{"php", "static", "nodejs", "python"}}}
 }
 
 // RootOps : « w3panel-root module git run » (gitexec.Serve).

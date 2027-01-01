@@ -216,7 +216,7 @@ func logPeriodChoices() (out []any) {
 // logForm : filtres de l'adresse et services proposés (only : ceux d'un site).
 func (p *Panel) logForm(r *http.Request, only *site.Site) (form map[string]any, services []any) {
 	for _, s := range logevents.Sources() {
-		if (only == nil || s.Scope == logevents.Site) && s.Service != "" && s.ID != "module" && !slices.Contains(services, any(s.Service)) {
+		if (only == nil || s.Scope == logevents.Site) && s.Service != "" && s.ID != "module" && (only == nil || only.Type != site.TypeReverseProxy || s.Service != "php") && !slices.Contains(services, any(s.Service)) {
 			services = append(services, s.Service)
 		}
 	}

@@ -46,7 +46,7 @@ func (p *Panel) newSiteIndex(w http.ResponseWriter, r *http.Request) {
 // creator renvoie le service de création de sites.
 func (p *Panel) creator() *sitecreate.Creator {
 	return &sitecreate.Creator{Ops: p.siteOperations(), ResourcesDir: p.ResourcesDir, BinDir: p.BinDir, HTTP3: p.HTTP3, KeyBits: p.SiteKeyBits,
-		LockFile: p.SiteCreateLock}
+		LockFile: p.SiteCreateLock, Modules: p.modules()}
 }
 
 // newSiteSpec : préfixe du formulaire, gabarit, événement d'audit, type de site et id de
@@ -139,7 +139,7 @@ func (p *Panel) newSiteForm(r *http.Request, kind string) (*form.Form, error) {
 		f.Add(u)
 	}
 	f.Add(siteUserField())
-	p.siteLoginFields(r, f)
+	p.siteLoginFields(r, f, newSiteSpec[kind].siteType)
 	f.Add(&form.Field{Name: "submit", Kind: form.Submit, Label: "Create", Attr: []form.Attr{{Key: "class", Value: "btn btn-lg btn-blue"}}})
 	return f, nil
 }
@@ -150,9 +150,9 @@ func (p *Panel) newSiteForm(r *http.Request, kind string) (*form.Form, error) {
 // ouvert aux nouveaux sites (demande de l'utilisateur du 25 nov. 2026) ; le mot de passe FTPS,
 // distinct, si leur FTP est ouvert. Un champ absent n'est jamais lu : une valeur envoyée quand
 // même est ignorée. Rend les réglages.
-func (p *Panel) siteLoginFields(r *http.Request, f *form.Form) siteusers.Settings {
+func (p *Panel) siteLoginFields(r *http.Request, f *form.Form, siteType string) siteusers.Settings {
 	st := p.accountSettings(r)
-	a := p.newSiteAccess(r)
+	a := p.newSiteAccess(r, siteType)
 	if siteusers.LoginMode(a, true) != system.SiteLoginOff {
 		f.Add(&form.Field{Name: "sshKeys", Kind: form.Textarea, Label: "SSH Keys",
 			Attr: append(largeInputAttributes(), form.Attr{Key: "rows", Value: "3"}, form.Attr{Key: "placeholder", Value: "ssh-ed25519 AAAA... name@computer"})})
@@ -171,19 +171,19 @@ func (p *Panel) siteLoginFields(r *http.Request, f *form.Form) siteusers.Setting
 }
 
 // newSiteAccess : accès par défaut des nouveaux sites (Paramètres > SSH / SFTP) ; illisible :
-// celui d'usine, la création refera le contrôle.
-func (p *Panel) newSiteAccess(r *http.Request) siteusers.Access {
+// celui d'usine, la création refera le contrôle. Reverse proxy : FTP fermé (G-478).
+func (p *Panel) newSiteAccess(r *http.Request, siteType string) siteusers.Access {
 	a, err := p.siteUsersService().DefaultSiteAccess(r.Context())
 	if err != nil {
-		return siteusers.DefaultAccess()
+		a = siteusers.DefaultAccess()
 	}
-	return a
+	return siteusers.NewSiteAccess(a, siteType)
 }
 
 // newSiteSSHClosed : SSH/SFTP est fermé pour les nouveaux sites (ni clés ni mot de passe SSH/SFTP
 // dans le formulaire de création).
 func (p *Panel) newSiteSSHClosed(r *http.Request) bool {
-	return siteusers.LoginMode(p.newSiteAccess(r), true) == system.SiteLoginOff
+	return siteusers.LoginMode(p.newSiteAccess(r, ""), true) == system.SiteLoginOff
 }
 
 // siteLoginInput : clés et mot de passe envoyés par le formulaire (mot de passe vide si le
@@ -302,7 +302,7 @@ func (p *Panel) createSite(w http.ResponseWriter, r *http.Request, f *form.Form,
 	// Une clé ou un mot de passe donnés : on arrive sur la page SSH / FTP du site, qui montre les
 	// informations de connexion de son compte (le mot de passe une seule fois).
 	if given {
-		if kind := revealKind(p.newSiteAccess(r)); kind != "" {
+		if kind := revealKind(p.newSiteAccess(r, req.Type)); kind != "" {
 			p.rememberAccount(r, accountReveal{Site: req.DomainName, Kind: kind, UserName: req.SiteUser, Password: req.Login.Password, FTPPassword: req.Login.FTPPassword})
 		}
 		http.Redirect(w, r, "/site/"+req.DomainName+"/users", http.StatusFound)

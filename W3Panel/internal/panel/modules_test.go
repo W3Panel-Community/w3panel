@@ -388,3 +388,70 @@ func TestModulesMenuEntry(t *testing.T) {
 		t.Fatal("entrée Modules montrée à un client")
 	}
 }
+
+// warnModule : otherModule avec un avertissement à côté du réglage « nouveaux sites ».
+type warnModule struct{ otherModule }
+
+func (warnModule) NewSitesWarning() string { return "Avertissement du module." }
+
+// G-477 : interrupteur « Enable on new sites » d'un module activé à onglet de site, enregistré
+// seul ; les sites existants ne changent pas ; module désactivé ou inconnu : rien.
+func TestModulesNewSites(t *testing.T) {
+	reg := &module.Registry{}
+	for _, m := range []module.Module{&testModule{}, warnModule{}} {
+		if err := reg.Add(m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e := setupWith(t, func(p *Panel) {
+		p.Modules = reg
+		p.ModuleExecutable = func(string) bool { return true }
+	})
+	id := e.seedSite(t)
+	e.addUser(t, "admin", "admin123!", account.RoleAdmin, false, "ABCDEFGHIJKLMNOP")
+	e.login(t, "admin", "admin123!")
+	_, body := e.get(t, modulesPage)
+	tok := regexp.MustCompile(`name="_token" value="([^"]+)"`).FindStringSubmatch(body)[1]
+	post := func(name, token, on string) *http.Response {
+		r, _ := e.postForm(t, modulesPage, url.Values{"_token": {token}, "action": {"new-sites"}, "name": {name}, "new_sites": {on}})
+		return r
+	}
+	set := func(name string) bool {
+		on, err := module.NewSites(t.Context(), e.p.DB, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return on
+	}
+	// Module désactivé : ni interrupteur, ni enregistrement.
+	if post("demo", tok, "1"); strings.Contains(body, "data-module-new-sites") || set("demo") {
+		t.Fatal("réglage d'un module désactivé")
+	}
+	for _, name := range []string{"demo", "other"} {
+		if _, err := e.p.moduleManager().Enable(t.Context(), name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, body = e.get(t, modulesPage)
+	if !strings.Contains(body, `data-module-new-sites="demo"`) || strings.Contains(body, `aria-describedby="new_sites_help_demo" checked`) || strings.Count(body, "Avertissement du module.") != 1 {
+		t.Fatalf("interrupteur décoché :\n%s", body)
+	}
+	if r := post("demo", "faux", "1"); r.StatusCode != http.StatusForbidden || set("demo") {
+		t.Fatalf("CSRF : %d", r.StatusCode)
+	}
+	if r := post("demo", tok, "1"); r.Header.Get("Location") != "/admin/modules#module-demo" || !set("demo") || set("other") || eventCount(e, EventModuleNewSites) != 1 {
+		t.Fatalf("enregistrement : %s", r.Header.Get("Location"))
+	}
+	if ok, _ := module.SiteAllowed(t.Context(), e.p.DB, "demo", id); ok {
+		t.Fatal("site existant modifié")
+	}
+	if _, body = e.get(t, modulesPage); !strings.Contains(body, `aria-describedby="new_sites_help_demo" checked`) || !strings.Contains(body, "The module will be enabled on new sites.") {
+		t.Fatalf("interrupteur coché :\n%s", body)
+	}
+	if post("demo", tok, ""); set("demo") {
+		t.Fatal("réglage non retiré")
+	}
+	if r := post("absent", tok, "1"); r.Header.Get("Location") != modulesPage {
+		t.Fatalf("module inconnu : %s", r.Header.Get("Location"))
+	}
+}

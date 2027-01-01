@@ -9390,6 +9390,26 @@
                 <source>Debug</source>
                 <target>ดีบัก</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>เปิดใช้งานบนเว็บไซต์ใหม่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>ถูกเลือกโดยอัตโนมัติเมื่อสร้างเว็บไซต์ ยกเว้น Reverse Proxy และสำเนา Staging เว็บไซต์ที่มีอยู่จะไม่เปลี่ยนแปลง</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>ทุกคนที่เข้าถึงเว็บไซต์ใหม่ได้จะมีเทอร์มินัลในเบราว์เซอร์</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>โมดูลจะถูกเปิดใช้งานบนเว็บไซต์ใหม่</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>โมดูลจะไม่ถูกเปิดใช้งานบนเว็บไซต์ใหม่</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

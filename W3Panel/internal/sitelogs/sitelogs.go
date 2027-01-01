@@ -21,12 +21,21 @@ import (
 	"strings"
 	"time"
 
+	"w3panel/internal/site"
 	"w3panel/internal/system"
 )
 
 // Services : services de journaux lisibles (libellé, identifiant) ; dossier donné par
 // logDirectory.
 var Services = [][2]string{{"NGINX", "nginx"}, {"PHP-FPM", "php"}}
+
+// ServicesOf : services proposés pour un type de site. Un reverse proxy n'a pas de PHP (G-478).
+func ServicesOf(siteType string) [][2]string {
+	if siteType == site.TypeReverseProxy {
+		return Services[:1]
+	}
+	return Services
+}
 
 // LineChoices : nombres de lignes proposés (seules valeurs acceptées par Read).
 var LineChoices = []int{10, 25, 50, 100, 250, 500, 1000, 2000, 5000, 10000}

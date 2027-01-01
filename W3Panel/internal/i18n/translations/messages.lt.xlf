@@ -9391,6 +9391,26 @@
                 <source>Debug</source>
                 <target>Derinimas</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>Įjungti naujose svetainėse</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>Pažymima automatiškai kuriant svetainę, išskyrus Reverse Proxy ir Staging kopijas. Esamos svetainės nekeičiamos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>Kiekvienas, turintis prieigą prie naujos svetainės, gauna terminalą naršyklėje.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>Modulis bus įjungiamas naujose svetainėse.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>Modulis nebus įjungiamas naujose svetainėse.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

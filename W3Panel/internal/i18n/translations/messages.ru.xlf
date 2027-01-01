@@ -9390,6 +9390,26 @@
                 <source>Debug</source>
                 <target>Отладка</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>Включать на новых сайтах</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>Отмечается автоматически при создании сайта, кроме Reverse Proxy и копий Staging. Существующие сайты не меняются.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>Каждый, у кого есть доступ к новому сайту, получает терминал в браузере.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>Модуль будет включаться на новых сайтах.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>Модуль не будет включаться на новых сайтах.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

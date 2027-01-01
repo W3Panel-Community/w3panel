@@ -80,6 +80,9 @@ type Request struct {
 	// ModuleTabs : moduleSiteTabs(domaine, type) des gabarits, onglets des modules activés d'un
 	// site (lot M0, G-332) ; nil : aucun.
 	ModuleTabs func(domain, typ string) [][]any
+	// HiddenTabs : hiddenSiteTabs(domaine, type) des gabarits, onglets cachés d'un site (reverse
+	// proxy, G-478) ; nil : aucun.
+	HiddenTabs func(domain, typ string) []string
 	// SiteActions : siteActions(domaine) des gabarits, actions personnalisées d'un site (menu
 	// burger et tuiles de sa page, G-404) ; nil : aucune.
 	SiteActions func(domain string) []map[string]any
@@ -267,6 +270,12 @@ func (e *Engine) globals(r *Request) map[string]any {
 				return [][]any{}
 			}
 			return r.ModuleTabs(domain, typ)
+		},
+		"hiddenSiteTabs": func(domain, typ string) []string {
+			if r.HiddenTabs == nil {
+				return []string{}
+			}
+			return r.HiddenTabs(domain, typ)
 		},
 		"siteActions": func(domain string) []map[string]any {
 			if r.SiteActions == nil {

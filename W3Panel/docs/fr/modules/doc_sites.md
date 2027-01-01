@@ -391,6 +391,28 @@ refuse les adresses lien-local (169.254.0.0/16, fe80::/10), multidiffusion, non 
 80, 443, 8080, 6081, 8443, 8444 sur l'adresse de bouclage. Pour un Client
 (`ValidateReverseProxyURLForClient`), toute adresse privée, de bouclage, `localhost` et tout nom d'hôte sont refusés.
 
+Un proxy inverse n'a ni fichiers ni application à lui (G-478). Ses pages sont réduites à ce qui sert :
+
+| Élément | Règle | Code |
+|---|---|---|
+| onglet File Manager | caché | `hiddenSiteTabs`, `internal/panel/reverseproxy.go` |
+| onglet Databases | caché, sauf s'il a une base, un utilisateur SQL gardé ou un fichier SQLite lié | idem |
+| onglet Cron Jobs | caché, sauf s'il a une tâche | idem |
+| onglet SSH / FTP | caché, sauf s'il a une clé, un mot de passe ou un compte | idem |
+| carte Redis | cachée, sauf si Redis est activé | `settingsForms`, `internal/panel/sitesettings.go` |
+| carte Custom actions | cachée, sauf s'il a une action | idem |
+| journaux | nginx seulement, dans « Log files » et « Errors » | `sitelogs.ServicesOf`, `logview.readers` |
+| modules Git, Console et Staging | pas d'onglet pour ce type | `Tab.Types` |
+
+Seul l'affichage change. Les pages répondent toujours à leur adresse, et leur onglet est alors affiché ; l'API et
+`wpanelctl` ne refusent ni base ni tâche cron, comme pour un site statique. La page SSH / FTP d'un proxy sans
+connexion s'ouvre depuis Paramètres > SSH / FTP (lien sur le domaine).
+
+À sa création, le FTP est fermé quel que soit l'accès par défaut des nouveaux sites (`siteusers.NewSiteAccess`) :
+le formulaire n'a pas de mot de passe FTPS, et l'API refuse `ftpPassword` (422). SSH et SFTP ne font qu'un accès
+(G-245) et suivent l'accès par défaut ; sans clé ni mot de passe, personne ne peut se connecter. Les proxys
+existants gardent leurs accès.
+
 **Limites.** `Limits{MemoryMiB, CPUPercent, Tasks, DiskMiB}`. Défaut : 1024 Mio, 100 %, 200 tâches, disque
 illimité (`DefaultSiteLimits`), remplaçable dans Paramètres > Resources (clés `site_limits_default_memory_mb`,
 `site_limits_default_cpu_percent`, `site_limits_default_tasks`, `site_limits_default_disk_mb`). Bornes : mémoire
@@ -604,7 +626,7 @@ par des comptes virtuels de ProFTPD rattachés à son UID.
 | Fichier | Contenu |
 |---|---|
 | `sitelogin.go` | `SiteLogin`, `LoginInput` (clés, mot de passe SSH/SFTP, mot de passe FTPS distincts), `ValidateLogin`, `OpenLogin`, `ApplyShell`, `ApplySiteLogin`, `RecordLogin` (table `w3panel_site_login`), `SaveSiteLogin`, `SaveFTPPassword`, `SyncFTPUsers` (fichier `/etc/proftpd/w3panel-ftp.passwd` réécrit depuis la base), `SyncSiteLogins`, `SiteKeysFile`, `FTPUserName` (`<compte>.ftp`) ; hachages bcrypt coût 12 |
-| `access.go` | `Access{SSH, SFTP, FTP}`, accès par défaut des nouveaux sites (`DefaultSiteAccess`, `SaveDefaultSiteAccess`), accès d'un site (`SiteAccess`, `SetAccess`, table `w3panel_site_access`), modes FTP `ftps`, `plain`, `off` |
+| `access.go` | `Access{SSH, SFTP, FTP}`, accès par défaut des nouveaux sites (`DefaultSiteAccess`, `SaveDefaultSiteAccess`, `NewSiteAccess` selon le type), accès d'un site (`SiteAccess`, `SetAccess`, table `w3panel_site_access`), modes FTP `ftps`, `plain`, `off` |
 | `ftpaccounts.go` | comptes FTPS supplémentaires `<compte>.<nom>` (`MaxFTPAccounts`), dossier limité au site, `RevokeSiteFTP` (appelé en premier par la suppression) |
 | `passwordlimit.go` | 5 changements de mot de passe par minute et par site (`PasswordChecksPerMinute`), une comparaison bcrypt à la fois par processus |
 | `sshkeys.go`, `sshdpassword.go` | contrôle des clés saisies ; lecture de `PasswordAuthentication` dans la configuration de sshd |

@@ -9394,6 +9394,26 @@
                 <source>Debug</source>
                 <target>Depanare</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>Activează pe site-urile noi</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>Bifat automat la crearea unui site, cu excepția reverse proxy-urilor și a copiilor de Staging. Site-urile existente nu se modifică.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>Oricine are acces la un site nou primește un terminal în browser.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>Modulul va fi activat pe site-urile noi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>Modulul nu va fi activat pe site-urile noi.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

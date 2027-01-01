@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"w3panel/internal/module"
 	"w3panel/internal/pagecache"
 	"w3panel/internal/phpfpm"
 	"w3panel/internal/phpversions"
@@ -181,6 +182,9 @@ type Creator struct {
 	// LockFile : verrou des créations de site, commun au panneau, à l'API et à wpanelctl
 	// (AM-22) ; vide : pas de verrou.
 	LockFile string
+	// Modules : modules compilés, dont ceux permis d'office sur les nouveaux sites (G-477) ;
+	// nil : module.Default.
+	Modules *module.Registry
 }
 
 // LockFileName : nom du verrou des créations, dans le dossier de la base du panneau.
@@ -381,6 +385,7 @@ func (c *Creator) Validate(ctx context.Context, r *Request) (Violations, error) 
 	if err != nil {
 		return nil, err
 	}
+	access = siteusers.NewSiteAccess(access, r.Type)
 	login, lv, err := users.ValidateLogin(ctx, r.Login, access, siteusers.SiteLogin{})
 	if err != nil {
 		return nil, err
@@ -789,6 +794,7 @@ func (c *Creator) Create(ctx context.Context, r *Request) (int64, error) {
 	if err != nil {
 		return fail(err)
 	}
+	access = siteusers.NewSiteAccess(access, r.Type)
 	// Hachages calculés avant toute commande (API N-02) ; persist les reprend.
 	if r.Login, err = r.Login.HashPasswords(); err != nil {
 		return fail(err)
@@ -801,7 +807,7 @@ func (c *Creator) Create(ctx context.Context, r *Request) (int64, error) {
 		return fail(err)
 	}
 	// 10. Enregistrement (texte du modèle avec noms rendus, Creator : rendu partiel).
-	id, err := c.persist(ctx, r, newSite, vhost.RenderNames(vhostText, vs), tpl.Name, poolPort, cert, sealedKey, cacheSet, now)
+	id, err := c.persist(ctx, r, newSite, vhost.RenderNames(vhostText, vs), tpl.Name, poolPort, cert, sealedKey, cacheSet, access, now)
 	if err != nil {
 		return fail(err)
 	}
@@ -824,6 +830,13 @@ func (c *Creator) Create(ctx context.Context, r *Request) (int64, error) {
 	// Au mieux, comme le pare-feu : un échec laisse le site sans limite, inscrit au journal.
 	if err := c.applyDefaultLoginLimit(ctx, r.DomainName, tpl.Name); err != nil {
 		slog.Default().Warn("limite des tentatives de connexion du nouveau site non appliquée", "site", r.DomainName, "erreur", err)
+	}
+	// 13. Modules permis d'office sur les nouveaux sites (G-477) : jamais sur un reverse proxy ni
+	// sur une copie de Staging. Au mieux : un échec laisse le module décoché pour ce site.
+	if r.staging == nil {
+		if err := module.AllowNewSite(ctx, ops.DB, c.Modules, id, r.Type, now); err != nil {
+			slog.Default().Warn("modules des nouveaux sites non appliqués", "site", r.DomainName, "erreur", err)
+		}
 	}
 	return id, nil
 }
@@ -957,7 +970,7 @@ func runUnlessFailed(ctx context.Context, run system.Runner, cm system.Cmd, err 
 
 // persist enregistre le site créé en base (site, réglages, certificat, application) ; sealedKey :
 // clé du certificat chiffrée (secret.Seal).
-func (c *Creator) persist(ctx context.Context, r *Request, s *site.Site, vhostText, application string, poolPort int, cert *Certificate, sealedKey string, cacheSet *pagecache.Settings, now time.Time) (int64, error) {
+func (c *Creator) persist(ctx context.Context, r *Request, s *site.Site, vhostText, application string, poolPort int, cert *Certificate, sealedKey string, cacheSet *pagecache.Settings, access siteusers.Access, now time.Time) (int64, error) {
 	ts := store.FormatTime(now)
 	var id int64
 	err := c.Ops.DB.InTx(ctx, func(tx *sql.Tx) error {
@@ -1021,6 +1034,12 @@ func (c *Creator) persist(ctx context.Context, r *Request, s *site.Site, vhostTe
 		}
 		// Connexion du compte du site (G-241). Ses accès restent ceux par défaut tant qu'ils ne
 		// sont pas réglés ; un changement du défaut les fige d'abord (SaveDefaultSiteAccess).
+		// Reverse proxy : FTP fermé, quel que soit le défaut (G-478).
+		if r.Type == site.TypeReverseProxy {
+			if err := siteusers.RecordAccess(ctx, tx, id, access); err != nil {
+				return err
+			}
+		}
 		return siteusers.RecordLogin(ctx, tx, id, r.Login, ts)
 	})
 	return id, err

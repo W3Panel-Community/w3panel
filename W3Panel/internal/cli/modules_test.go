@@ -130,6 +130,15 @@ func (m *demoTools) SiteTabs() []module.Tab {
 	return []module.Tab{{Key: "demo", Label: "Demo", Icon: "list", Page: "demo"}}
 }
 
+// phpTools : module à onglet réservé aux sites PHP (G-478).
+type phpTools struct{ demoTools }
+
+func (m *phpTools) Name() string { return "phptools" }
+func (m *phpTools) SiteTabs() []module.Tab {
+	return []module.Tab{{Key: "phptools", Label: "PHP", Icon: "list", Page: "phptools", Types: []string{"php"}}}
+}
+func (m *phpTools) Commands() []module.Command { return nil }
+
 func (m *demoTools) Commands() []module.Command {
 	return []module.Command{{Name: "site:demo:tools", Description: "wpanelctl site:demo:tools --domainName=x", Options: []module.Option{{Name: "domainName", Required: true}},
 		Run: func(ctx context.Context, c *module.CLIRequest) int {
@@ -157,6 +166,9 @@ func TestModuleCommandTools(t *testing.T) {
 	if err := reg.Add(&demoTools{}); err != nil {
 		t.Fatal(err)
 	}
+	if err := reg.Add(&phpTools{}); err != nil {
+		t.Fatal(err)
+	}
 	(&module.Manager{DB: h.db, Registry: reg, Executable: func(string) bool { return true }}).Enable(ctx, "demo")
 	cipher, _ := secret.New([]byte("cli-test-secret"))
 	fake := &system.Fake{Responses: map[string]system.FakeResponse{"module demo run": {Result: system.Result{Stdout: []byte("root-ok")}}}}
@@ -174,6 +186,12 @@ func TestModuleCommandTools(t *testing.T) {
 	if code, out := run("module:site:enable", "--name=demo", "--domainName=shop.example.test"); code != 0 || !strings.Contains(out, `Module "demo" is enabled for the site shop.example.test.`) {
 		t.Fatalf("module:site:enable : %d %q", code, out)
 	}
+	// Type de site sans onglet du module (G-478) : refusé ; retirer reste possible.
+	h.db.Exec(`UPDATE site SET type = 'reverse-proxy'`)
+	if code, out := run("module:site:enable", "--name=phptools", "--domainName=shop.example.test"); code != 1 || !strings.Contains(out, `Module "phptools" is not available for a site of type reverse-proxy.`) {
+		t.Fatalf("type sans onglet : %d %q", code, out)
+	}
+	h.db.Exec(`UPDATE site SET type = 'php'`)
 	if code, out := run("module:site:list", "--name=demo"); code != 0 || !strings.Contains(out, "shop.example.test\n") || !strings.Contains(out, "enabled for 1 of 1 site(s)") {
 		t.Fatalf("module:site:list : %d %q", code, out)
 	}

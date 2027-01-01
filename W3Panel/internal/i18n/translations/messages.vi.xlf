@@ -9390,6 +9390,26 @@
                 <source>Debug</source>
                 <target>Gỡ lỗi</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>Bật trên các trang web mới</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>Được chọn tự động khi tạo trang web, trừ Reverse Proxy và bản sao Staging. Các trang web hiện có không thay đổi.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>Mọi người có quyền truy cập trang web mới đều có một terminal trong trình duyệt.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>Mô-đun sẽ được bật trên các trang web mới.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>Mô-đun sẽ không được bật trên các trang web mới.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

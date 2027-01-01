@@ -9390,6 +9390,26 @@
                 <source>Debug</source>
                 <target>Debugowanie</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>Włącz na nowych stronach</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>Zaznaczane automatycznie przy tworzeniu strony, z wyjątkiem Reverse Proxy i kopii Staging. Istniejące strony się nie zmieniają.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>Każdy, kto ma dostęp do nowej strony, otrzymuje terminal w przeglądarce.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>Moduł będzie włączany na nowych stronach.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>Moduł nie będzie włączany na nowych stronach.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

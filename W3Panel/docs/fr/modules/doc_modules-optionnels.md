@@ -25,7 +25,8 @@ Ces règles sont écrites en tête de `internal/module/module.go` et vérifiées
 - **Le contrat n'importe que la bibliothèque standard et `internal/store`** : tout le cœur peut l'importer sans cycle.
 - **Un module n'importe que le contrat, ses propres paquets et quelques paquets feuilles** : `internal/store`, `internal/secret`, `internal/sitelock`, `internal/validate`, `internal/taskstate`, `internal/siteshell`, `internal/addrkey` (liste `moduleAllowed` du test).
 - **Un module compilé est toujours enregistré, mais n'agit que s'il est activé.** L'état est la clé `module.<nom>.enabled` de la table `config` (`"1"` : activé ; absente : désactivé). Chaque page, route d'API et commande passe par une garde qui relit cet état à chaque appel, sans redémarrage. Désactivé, le module ne lance rien et ne touche à aucune table ; ses données restent.
-- **Un module à onglet de site est permis site par site.** Il n'est utilisable sur un site que s'il est activé **et** coché pour ce site (table `w3panel_module_site`). Sans case, il répond comme désactivé (404) pour tout le monde, administrateur compris. Aucun site n'est coché par défaut.
+- **Un module à onglet de site est permis site par site.** Il n'est utilisable sur un site que s'il est activé **et** coché pour ce site (table `w3panel_module_site`). Sans case, il répond comme désactivé (404) pour tout le monde, administrateur compris. Aucun site existant n'est coché par défaut.
+- **Un module peut être permis d'office sur les nouveaux sites** (G-477, interrupteur « Enable on new sites », coupé par défaut, clé `module.<nom>.new_sites`). Il est alors coché à la création d'un site, par le panneau, `wpanelctl`, l'API ou un module externe, s'il est activé et s'il a un onglet pour ce type. Jamais sur un reverse proxy ni sur une copie de Staging. Les sites existants ne changent pas. Au mieux : un échec laisse la case vide et s'inscrit au journal.
 
 ## 2. Le contrat : internal/module
 
@@ -35,7 +36,7 @@ Ces règles sont écrites en tête de `internal/module/module.go` et vérifiées
 |---|---|
 | `module.go` | interfaces du contrat, types d'échange, registre (`Registry`, `Default`, `Register`), contrôles de nommage (`Check…`) |
 | `state.go` | activation et migrations : `Manager`, `Enabled`, `EnabledKey`, `Migrate`, `MissingError`, `Info`, `Applied` |
-| `siteaccess.go` | modules permis par site : `PerSite`, `SiteAllowed`, `SiteUsable`, `SiteUsableByDomain`, `SitesAllowed`, `SetSiteAllowed`, `ReplaceSiteAccess`, `SiteDataModule` |
+| `siteaccess.go` | modules permis par site : `PerSite`, `SiteAllowed`, `SiteUsable`, `SiteUsableByDomain`, `SitesAllowed`, `SetSiteAllowed`, `ReplaceSiteAccess`, `SiteDataModule` ; nouveaux sites : `NewSites`, `SetNewSites`, `AllowNewSite` (appelé par `sitecreate.Creator.Create`), `AppliesTo`, `NewSitesWarner` |
 | `root.go` | `RootDispatch` (aiguillage de `w3panel-root module <nom> <op>`) et `RootRefused = 2` |
 
 ### Interface de base
@@ -62,6 +63,7 @@ Le cœur détecte chaque capacité par une assertion de type.
 | `SiteTabsModule` | `SiteTabs() []Tab` | onglets des sites ; rend le module **permis site par site** (`PerSite`) |
 | `SettingsModule` | `HasSettings() bool` | lien vers `/admin/modules/<nom>` depuis la page Modules |
 | `SiteDataModule` | `SitesWithData(ctx, db) (map[int64]bool, error)` | la page Modules signale les sites qui ont déjà des données du module |
+| `NewSitesWarner` | `NewSitesWarning() string` | avertissement affiché à côté de « Enable on new sites » (Console) |
 | `APIModule` | `Scopes() []string`, `APIRoutes() []APIRoute` | routes de l'API REST sous `/api/v1` |
 | `CLIModule` | `Commands() []Command` | commandes `wpanelctl` |
 | `RootModule` | `RootOps() map[string]RootOp` | opérations de `w3panel-root module <nom> <op>` |
@@ -128,7 +130,7 @@ Les tables des modules vivent dans la base du panneau, à côté de celles du c�
 
 ### Page Modules et commandes
 
-- **Page** `/admin/modules` (administrateurs, `internal/panel/modules.go`) : liste, activation, désactivation, accordéon « Sites » des modules `PerSite`. L'ancienne adresse `/admin/settings/modules` redirige en 301. Événements d'audit : `MODULE_ENABLE`, `MODULE_DISABLE`, `MODULE_SITE_ACCESS`.
+- **Page** `/admin/modules` (administrateurs, `internal/panel/modules.go`) : liste, activation, désactivation, accordéon « Sites » et interrupteur « Enable on new sites » des modules `PerSite`. L'ancienne adresse `/admin/settings/modules` redirige en 301. Événements d'audit : `MODULE_ENABLE`, `MODULE_DISABLE`, `MODULE_SITE_ACCESS`, `MODULE_NEW_SITES`. `module:site:enable` refuse un site dont le type n'a pas l'onglet du module.
 - **wpanelctl** (root, `internal/cli/modules.go`) :
 
 ```sh

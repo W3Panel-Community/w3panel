@@ -9390,6 +9390,26 @@
                 <source>Debug</source>
                 <target>გამართვა</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>ახალ საიტებზე ჩართვა</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>ავტომატურად მოინიშნება საიტის შექმნისას, გარდა Reverse Proxy-ებისა და Staging ასლებისა. არსებული საიტები არ იცვლება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>ყველა, ვისაც ახალ საიტზე წვდომა აქვს, ბრაუზერში ტერმინალს მიიღებს.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>მოდული ახალ საიტებზე ჩაირთვება.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>მოდული ახალ საიტებზე არ ჩაირთვება.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

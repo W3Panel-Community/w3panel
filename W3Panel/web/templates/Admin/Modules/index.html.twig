@@ -55,6 +55,18 @@
         compris). Aucun site n'est coché par défaut ; décocher garde les données du module sur le
         site. Accordéon natif (details), replié ; rouvert après un enregistrement. -#}
     {% if m.access %}
+    {#- Nouveaux sites (G-477) : module permis d'office à la création, quel que soit le chemin
+        (panneau, wpanelctl, API) ; enregistré dès le changement. -#}
+    <form method="post" action="/admin/modules" class="border-t border-gray-200 px-5 py-4 dark:border-gray-800" data-module-new-sites="{{ m.name }}">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfId) }}">
+      <input type="hidden" name="action" value="new-sites">
+      <input type="hidden" name="name" value="{{ m.name }}">
+      <div class="switch flex items-center gap-3">
+        <input type="checkbox" id="new_sites_{{ m.name }}" name="new_sites" value="1" data-auto-submit aria-describedby="new_sites_help_{{ m.name }}"{% if m.newSites %} checked{% endif %}>
+        <label for="new_sites_{{ m.name }}" class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ t("Enable on new sites") }}</label>
+      </div>
+      <p id="new_sites_help_{{ m.name }}" class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ t("Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.") }}{% if m.newSitesWarning %} <span class="text-amber-700 dark:text-amber-400" data-new-sites-warning>{{ m.newSitesWarning }}</span>{% endif %}</p>
+    </form>
     <details class="group border-t border-gray-200 dark:border-gray-800" data-site-access="{{ m.name }}"{% if open == m.name %} open{% endif %}>
       <summary class="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden justify-between gap-2 px-5 py-3 text-sm font-medium text-gray-900 dark:text-gray-100" data-site-access-summary>
         <span>{{ t("Sites: %count% of %total%", {'%count%': m.access.count, '%total%': m.access.total}) }}</span>

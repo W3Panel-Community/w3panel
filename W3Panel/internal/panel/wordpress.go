@@ -9,6 +9,7 @@ import (
 
 	"w3panel/internal/form"
 	"w3panel/internal/session"
+	"w3panel/internal/site"
 	"w3panel/internal/sitecreate"
 )
 
@@ -41,7 +42,7 @@ func (p *Panel) wordPressForm(r *http.Request) *form.Form {
 	email.Kind = form.Email
 	f.Add(email)
 	f.Add(selectField("multiSite", "Multisite", "0", [][2]string{{"0", "No"}, {"1", "Yes"}}))
-	p.siteLoginFields(r, f) // connexion du compte du site (G-241)
+	p.siteLoginFields(r, f, site.TypePHP) // connexion du compte du site (G-241)
 	f.Add(&form.Field{Name: "submit", Kind: form.Submit, Label: "Create", Attr: []form.Attr{{Key: "class", Value: "btn btn-lg btn-blue"}}})
 	return f
 }

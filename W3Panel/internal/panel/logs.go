@@ -27,7 +27,7 @@ func (p *Panel) siteLogs(w http.ResponseWriter, r *http.Request) {
 	}
 	f := form.New("site_logs", "/site/"+s.DomainName+"/logs")
 	svc := &form.Field{Name: "service", Kind: form.Choice, Required: true, Attr: []form.Attr{{Key: "class", Value: "form-select"}}, Value: "nginx"}
-	for _, v := range sitelogs.Services {
+	for _, v := range sitelogs.ServicesOf(s.Type) {
 		svc.Options = append(svc.Options, form.Option{Value: v[1], Label: v[0]})
 	}
 	f.Add(svc)

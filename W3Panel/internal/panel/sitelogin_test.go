@@ -68,6 +68,7 @@ func permitPasswords(t *testing.T, e *env) {
 // Les six formulaires de création suivent les accès par défaut des nouveaux sites (Paramètres >
 // SSH / FTP) : champ des clés seulement si SSH/SFTP leur est ouvert (demande du 25 nov. 2026),
 // mot de passe SSH/SFTP s'il est en plus permis, mot de passe FTPS si leur FTP est ouvert.
+// Le reverse proxy n'a jamais de mot de passe FTPS (G-478).
 func TestNewSiteFormsHaveLoginFields(t *testing.T) {
 	e := setup(t)
 	e.newSiteSetup(t)
@@ -88,7 +89,8 @@ func TestNewSiteFormsHaveLoginFields(t *testing.T) {
 			if got := strings.Contains(body, `name="`+prefix+`[password]"`); got != password {
 				t.Errorf("%s, %s : champ du mot de passe %v", step, kind, got)
 			}
-			if got := strings.Contains(body, `name="`+prefix+`[ftpPassword]"`); got != ftp {
+			// Reverse proxy : FTP fermé à la création, jamais de mot de passe FTPS (G-478).
+			if got := strings.Contains(body, `name="`+prefix+`[ftpPassword]"`); got != (ftp && kind != "reverse-proxy") {
 				t.Errorf("%s, %s : champ du mot de passe FTP %v", step, kind, got)
 			}
 			if got := strings.Contains(body, "data-site-login-ssh-closed"); got != closed {

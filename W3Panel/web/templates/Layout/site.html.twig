@@ -13,17 +13,19 @@
 {% block body %}
 {% from 'UI/ui.html.twig' import icon %}
 {% set tab = self.siteTab()|trim %}
-{#- Entrées : [onglet, adresse, libellé, icône, affichée]. -#}
+{#- Entrées : [onglet, adresse, libellé, icône, affichée]. Onglets cachés d'un reverse proxy
+    (G-478) : celui de la page ouverte reste affiché. -#}
+{% set hidden = hiddenSiteTabs(site.domainName, site.type) %}
 {% set siteTabs = [
   ['settings', path('wpanel_site_settings', {'domainName': site.domainName}), t("Settings"), 'settings', true],
   ['vhost', path('wpanel_site_vhost', {'domainName': site.domainName}), t("Vhost"), 'sites', true],
-  ['databases', path('wpanel_site_databases', {'domainName': site.domainName}), t("Databases"), 'database', site.type != constant('App\\Entity\\Site::TYPE_STATIC')],
+  ['databases', path('wpanel_site_databases', {'domainName': site.domainName}), t("Databases"), 'database', site.type != constant('App\\Entity\\Site::TYPE_STATIC') and ('databases' not in hidden or tab == 'databases')],
   ['cache', path('wpanel_site_page_cache', {'domainName': site.domainName}), t("Page Cache"), 'gauge', site.type == constant('App\\Entity\\Site::TYPE_PHP') and site.varnishCache == true],
   ['certificates', path('wpanel_site_certificates', {'domainName': site.domainName}), t("SSL/TLS"), 'lock', true],
   ['protection', '/site/' ~ site.domainName ~ '/protection', t("Protection"), 'shield', true],
-  ['users', path('wpanel_site_users', {'domainName': site.domainName}), t("SSH / FTP"), 'terminal', true],
-  ['file-manager', path('wpanel_site_file_manager', {'domainName': site.domainName}), t("File Manager"), 'folder', true],
-  ['cron-jobs', path('wpanel_site_cron_jobs', {'domainName': site.domainName}), t("Cron Jobs"), 'events', true],
+  ['users', path('wpanel_site_users', {'domainName': site.domainName}), t("SSH / FTP"), 'terminal', 'users' not in hidden or tab == 'users'],
+  ['file-manager', path('wpanel_site_file_manager', {'domainName': site.domainName}), t("File Manager"), 'folder', 'file-manager' not in hidden or tab == 'file-manager'],
+  ['cron-jobs', path('wpanel_site_cron_jobs', {'domainName': site.domainName}), t("Cron Jobs"), 'events', 'cron-jobs' not in hidden or tab == 'cron-jobs'],
   ['logs', path('wpanel_site_logs', {'domainName': site.domainName}), t("Logs"), 'logs', true]
 ] %}
 {#- Onglets des modules activés (lot M0, G-332), même format, après ceux du cœur. -#}

@@ -100,6 +100,7 @@
 
 {#- Bloc « Compte UNIX » déplacé dans l'onglet SSH / FTP (demande de l'utilisateur, 25 nov. 2026). -#}
 {#- Redis propre au site (G-083) : instance w3panel-redis@<compte>, socket Unix seulement. -#}
+{% if redisSettingsForm is defined %}
 {{ form_start(redisSettingsForm) }}
 <details class="card form-modern group" id="redis" data-settings-accordion="redis"{% if openSection == 'redisSettingsForm' %} open{% endif %}>
   <summary class="card-header cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden"><h2 class="card-title">Redis {% if redis.enabled %}<span class="badge badge-green">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}</h2>{{ icon('chevron-down', 'size-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180 dark:text-gray-400') }}</summary>
@@ -131,6 +132,7 @@ define('WP_REDIS_PATH', '{{ redis.socket }}');</pre>
   <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">{{ form_widget(redisSettingsForm.submit) }}</div>
 </details>
 {{ form_end(redisSettingsForm) }}
+{% endif %}
 
 {% if nodejsSettingsForm is defined %}
 <div data-submit-progress="{{ t("Saving") }}">

@@ -245,7 +245,7 @@ Alpine est la version CSP (`@alpinejs/csp`) : aucune expression n'est évaluée.
 | `data-confirm-event` | après confirmation, l'élément reçoit l'événement `lp:confirmed` (bouillonnant) au lieu d'être suivi : c'est ainsi que `services.js`, `phpversions.js`, `postgresql.js` prennent la main |
 | `data-copy` / `data-copy="valeur"` | copie dans le presse-papiers, `data-copied` posé 1,5 s |
 | `data-theme-toggle` | bascule la classe `dark` de `<html>` et écrit le cookie `theme=dark` (180 jours, `SameSite=Lax`, `Secure` en HTTPS, `themeCookie`) ; le serveur le lit (`isDarkMode`) |
-| `data-auto-submit` (sur `<select>`) | envoie le formulaire au changement (sélecteur de langue) |
+| `data-auto-submit` (sur `<select>` ou une case à cocher) | envoie le formulaire au changement (sélecteur de langue, « Enable on new sites » des modules) |
 | `data-generate-password="id"` (+ `data-password-length`, `data-autofill`) | mot de passe aléatoire (`generatePassword` : `crypto.getRandomValues`, tirage par rejet sur un alphabet sans caractères ambigus, longueur bornée à 20..128) |
 | `data-announcement-close` | `POST` vers `data-url` (`/announcement/read`) avec `announcementId` et `_token` (`data-token`, jeton `announcement-read`), puis retire l'annonce |
 | `data-append-to="id"` + `data-append-value` | ajoute une valeur à une liste « a,b » sans doublon (« ajouter mon IP ») |

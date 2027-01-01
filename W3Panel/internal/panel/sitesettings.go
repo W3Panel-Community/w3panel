@@ -87,7 +87,10 @@ func (p *Panel) settingsForms(r *http.Request, s *site.Site) (map[string]any, er
 	if err != nil {
 		return nil, err
 	}
-	data["redisSettingsForm"], data["redis"] = redisForm, redisInfo
+	// Reverse proxy (G-478) : Redis et actions personnalisées cachés, sauf s'ils servent déjà.
+	if s.Type != site.TypeReverseProxy || redisInfo["enabled"] == true {
+		data["redisSettingsForm"], data["redis"] = redisForm, redisInfo
+	}
 	// Domaines associés (G-345) : carte Domains, formulaires propres (route /domains).
 	if data["domains"], err = p.domainsCard(r, s); err != nil {
 		return nil, err
@@ -95,6 +98,9 @@ func (p *Panel) settingsForms(r *http.Request, s *site.Site) (map[string]any, er
 	// Actions personnalisées (G-404) : carte des gestionnaires (nil pour un client).
 	if data["siteActionsCard"], err = p.siteActionsCard(r, s, nil); err != nil {
 		return nil, err
+	}
+	if c, ok := data["siteActionsCard"].(map[string]any); ok && s.Type == site.TypeReverseProxy && c["count"] == 0 {
+		data["siteActionsCard"] = nil
 	}
 
 	switch s.Type {

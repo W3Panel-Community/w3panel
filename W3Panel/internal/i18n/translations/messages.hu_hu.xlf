@@ -9398,6 +9398,26 @@
                 <source>Debug</source>
                 <target>Hibakeresés</target>
             </trans-unit>
+            <trans-unit id="w3panel-g477-001">
+                <source>Enable on new sites</source>
+                <target>Bekapcsolás az új webhelyeken</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-002">
+                <source>Checked automatically when a site is created, except for reverse proxies and staging copies. Existing sites are not changed.</source>
+                <target>Webhely létrehozásakor automatikusan bejelölődik, kivéve a fordított proxykat és a Staging-másolatokat. A meglévő webhelyek nem változnak.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-003">
+                <source>Everyone who has access to a new site gets a terminal in the browser.</source>
+                <target>Mindenki, akinek hozzáférése van egy új webhelyhez, terminált kap a böngészőben.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-004">
+                <source>The module will be enabled on new sites.</source>
+                <target>A modul be lesz kapcsolva az új webhelyeken.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g477-005">
+                <source>The module will not be enabled on new sites.</source>
+                <target>A modul nem lesz bekapcsolva az új webhelyeken.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

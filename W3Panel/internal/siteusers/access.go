@@ -37,6 +37,23 @@ type Access struct {
 // Jusqu'à G-240 : FTPS seulement.
 func DefaultAccess() Access { return Access{SSH: true, SFTP: true, FTP: FTPModeOff} }
 
+// NewSiteAccess : accès d'un nouveau site de ce type, d'après l'accès par défaut. Un reverse proxy
+// n'a pas de fichiers à déposer : son FTP naît fermé (décision de l'utilisateur, G-478). SSH et
+// SFTP, qui ne font qu'un accès (G-245), suivent le défaut.
+func NewSiteAccess(def Access, siteType string) Access {
+	if siteType == site.TypeReverseProxy {
+		def.FTP = FTPModeOff
+	}
+	return def
+}
+
+// RecordAccess enregistre, dans la transaction de création d'un site, un accès qui n'est pas celui
+// par défaut.
+func RecordAccess(ctx context.Context, tx *sql.Tx, siteID int64, a Access) error {
+	_, err := tx.ExecContext(ctx, `INSERT INTO w3panel_site_access (site_id, ssh, sftp, ftp, password) VALUES (?, ?, ?, ?, ?)`, siteID, a.SSH, a.SFTP, a.FTP, a.Password)
+	return err
+}
+
 // Réglage de l'accès par défaut des nouveaux sites (table config ; absent : DefaultAccess).
 const (
 	ConfigDefaultSSH  = "site_access_default_ssh"

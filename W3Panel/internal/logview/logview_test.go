@@ -276,6 +276,19 @@ func TestPartialFailure(t *testing.T) {
 	}
 }
 
+// G-478 : un reverse proxy n'a pas de PHP : son compte n'est pas interrogé.
+func TestReverseProxyHasNoPHPLog(t *testing.T) {
+	m := newMachine(t)
+	m.nginx(base.Add(-time.Minute), "error", "vu", "shop.test")
+	x := m.site("shop.test")
+	x.Type = site.TypeReverseProxy
+	m.fail["shop"] = errors.New("compte interrogé")
+	p, err := m.Query(context.Background(), Scope{System: true, Site: x}, Filter{Since: base.Add(-time.Hour)})
+	if err != nil || len(p.Events) != 1 || len(p.Failed) != 0 {
+		t.Errorf("%+v %v", p, err)
+	}
+}
+
 // Compteurs : tous les niveaux quel que soit le filtre de niveau, repris pendant countTTL.
 func TestCounts(t *testing.T) {
 	m := newMachine(t)
