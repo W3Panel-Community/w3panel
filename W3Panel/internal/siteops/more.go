@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"w3panel/internal/module"
 	"w3panel/internal/site"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
@@ -101,10 +100,10 @@ func (o *Ops) UpdateReverseProxyURL(ctx context.Context, s *site.Site, url strin
 		return err
 	}
 	defer unlock()
-	// Vhost tenu par un module (G-480) : il ne lit plus cette adresse.
-	if owner, err := module.VhostOwner(ctx, o.DB, s.ID); err != nil {
+	// Reverse proxy configuré (G-488) : son vhost ne lit plus cette adresse.
+	if configured, err := (site.Repo{DB: o.DB}).ProxyConfigured(ctx, s.ID); err != nil {
 		return err
-	} else if owner != "" {
+	} else if configured {
 		return ErrProxyManaged
 	}
 	vs, err := o.VhostSite(ctx, s)

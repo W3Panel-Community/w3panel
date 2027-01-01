@@ -168,8 +168,8 @@ func TestAliasNginxRefused(t *testing.T) {
 
 // G-345 : variante HTTP/3 du bloc de redirection quand le vhost du site écoute en QUIC.
 func TestAliasRedirectHTTP3(t *testing.T) {
-	if redirectTemplate("server {\n  listen 443 quic;\n}") == redirectTemplate("server {\n  listen 443 ssl;\n}") ||
-		!strings.Contains(redirectTemplate("  listen [::]:443 quic reuseport;\n"), "quic") {
+	if RedirectTemplate("server {\n  listen 443 quic;\n}") == RedirectTemplate("server {\n  listen 443 ssl;\n}") ||
+		!strings.Contains(RedirectTemplate("  listen [::]:443 quic reuseport;\n"), "quic") {
 		t.Error("variante HTTP/3 non choisie")
 	}
 }

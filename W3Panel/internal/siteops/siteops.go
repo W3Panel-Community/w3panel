@@ -56,9 +56,9 @@ type Ops struct {
 // quicListenRe : directive « listen … quic » (vhost servi en HTTP/3).
 var quicListenRe = regexp.MustCompile(`(?m)^\s*listen\s+[^;]*\bquic\b`)
 
-// redirectTemplate : bloc de redirection des alias redirigés (G-345) ; variante HTTP/3 si le
+// RedirectTemplate : bloc de redirection www d'un site et de ses alias redirigés (G-345) ; variante HTTP/3 si le
 // vhost du site écoute déjà en QUIC (APP_HTTP3 à sa création).
-func redirectTemplate(vhostTemplate string) string {
+func RedirectTemplate(vhostTemplate string) string {
 	if quicListenRe.MatchString(vhostTemplate) {
 		return resources.RedirectVhostHTTP3
 	}

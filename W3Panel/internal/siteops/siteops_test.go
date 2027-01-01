@@ -706,7 +706,7 @@ func TestHeldVhostIsNotEditedByHand(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.site, _ = site.Repo{DB: f.ops.DB}.ByID(ctx, f.site.ID)
-	if err := module.SetSiteAllowed(ctx, f.ops.DB, "advproxy", f.site.ID, true, f.ops.Now()); err != nil {
+	if _, err := f.ops.DB.Exec(`INSERT INTO w3panel_site_proxy (site_id, document, created_at, updated_at) VALUES (?, '{}', '2027-01-01 00:00:00', '2027-01-01 00:00:00')`, f.site.ID); err != nil {
 		t.Fatal(err)
 	}
 	var rej ErrVhostRejected
@@ -724,11 +724,11 @@ func TestHeldVhostIsNotEditedByHand(t *testing.T) {
 	if tplNow != held || urlNow != "http://192.0.2.10:8080" {
 		t.Fatalf("base modifiée : %q %q", tplNow, urlNow)
 	}
-	// La case d'un autre module ne tient pas le vhost.
-	if err := module.SetSiteAllowed(ctx, f.ops.DB, "advproxy", f.site.ID, false, f.ops.Now()); err != nil {
+	// La case d'un module ne tient pas le vhost : seule la configuration enregistrée compte.
+	if _, err := f.ops.DB.Exec(`DELETE FROM w3panel_site_proxy WHERE site_id = ?`, f.site.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := module.SetSiteAllowed(ctx, f.ops.DB, "git", f.site.ID, true, f.ops.Now()); err != nil {
+	if err := module.SetSiteAllowed(ctx, f.ops.DB, "advproxy", f.site.ID, true, f.ops.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ops.UpdateReverseProxyURL(ctx, f.site, "http://192.0.2.77:9000"); err != nil {

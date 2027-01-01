@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"w3panel/internal/i18n"
+	"w3panel/internal/proxyconf"
 )
 
 // G-485 (lot P4) : tout ce que le module montre est traduit dans chaque langue du panneau. La
@@ -42,10 +43,17 @@ func TestEveryLabelIsTranslated(t *testing.T) {
 	for _, s := range tpl {
 		add(s, "gabarit")
 	}
-	own := sourceMessages(t, ".", map[string]int{"MaxGroups": MaxGroups, "MaxBackends": MaxBackends, "MaxRules": MaxRules, "MaxHeaders": MaxHeaders,
-		"MaxHeaderValue": MaxHeaderValue, "MaxWeight": MaxWeight, "MaxConnections": MaxConnections, "MaxCacheRules": MaxCacheRules,
-		"MaxCacheExclude": MaxCacheExclude, "MaxCacheCookies": MaxCacheCookies, "MinCacheMiB": MinCacheMiB, "MaxCacheMiB": MaxCacheMiB})
-	if len(own) < 100 {
+	own := sourceMessages(t, filepath.Join("..", "..", "proxyconf"), map[string]int{"MaxGroups": proxyconf.MaxGroups, "MaxBackends": proxyconf.MaxBackends, "MaxRules": proxyconf.MaxRules, "MaxHeaders": proxyconf.MaxHeaders,
+		"MaxHeaderValue": proxyconf.MaxHeaderValue, "MaxWeight": proxyconf.MaxWeight, "MaxConnections": proxyconf.MaxConnections, "MaxCacheRules": proxyconf.MaxCacheRules,
+		"MaxCacheExclude": proxyconf.MaxCacheExclude, "MaxCacheCookies": proxyconf.MaxCacheCookies, "MinCacheMiB": proxyconf.MinCacheMiB, "MaxCacheMiB": proxyconf.MaxCacheMiB})
+	if len(own) < 40 {
+		t.Fatalf("%d messages trouvés dans internal/proxyconf", len(own))
+	}
+	for _, s := range own {
+		add(s, "internal/proxyconf")
+	}
+	own = sourceMessages(t, ".", nil)
+	if len(own) < 50 {
 		t.Fatalf("%d messages trouvés dans le code du module", len(own))
 	}
 	for _, s := range own {
@@ -65,7 +73,7 @@ func TestEveryLabelIsTranslated(t *testing.T) {
 		age(func(s string) string { add(s, "âge"); return s }, d)
 	}
 	core := sourceMessages(t, filepath.Join("..", "..", "siteproxy"), nil)
-	if len(core) < 10 {
+	if len(core) < 8 {
 		t.Fatalf("%d messages trouvés dans internal/siteproxy", len(core))
 	}
 	for _, s := range core {

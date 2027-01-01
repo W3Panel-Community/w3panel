@@ -3,7 +3,6 @@ package module
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 	"time"
 )
@@ -126,27 +125,6 @@ func TestProxyModuleKeepsRunningWhileItHoldsSites(t *testing.T) {
 	}
 	if on, _ := Enabled(ctx, db, "advproxy"); on {
 		t.Fatal("module resté activé")
-	}
-}
-
-// La ligne du module sépare, dans le modèle enregistré, le bloc de redirection du site de ce que
-// le module écrit : une seule ligne, en commentaire nginx, propre à chaque module.
-func TestProxyMarker(t *testing.T) {
-	m := ProxyMarker("advproxy")
-	if !strings.HasPrefix(m, "# ") || strings.Count(m, "\n") != 1 || !strings.HasSuffix(m, "\n") || !strings.Contains(m, "advproxy") || m == ProxyMarker("other") {
-		t.Fatalf("ligne du module : %q", m)
-	}
-}
-
-// Un refus se dit dans la langue de l'utilisateur, suivi du détail technique tel quel.
-func TestProxyErrorText(t *testing.T) {
-	e := &ProxyError{Code: ProxyVhostFailed, Message: "nginx refused.", Detail: "line 12"}
-	tr := func(s string) string { return "[" + s + "]" }
-	if e.Error() != "nginx refused. line 12" || e.Text(tr) != "[nginx refused.] line 12" || e.Text(nil) != e.Error() {
-		t.Fatalf("texte du refus : %q %q", e.Error(), e.Text(tr))
-	}
-	if e := (&ProxyError{Message: "m"}); e.Error() != "m" || e.Text(tr) != "[m]" {
-		t.Fatal("refus sans détail")
 	}
 }
 

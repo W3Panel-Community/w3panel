@@ -250,7 +250,7 @@ groups: [installation.md](../installation/installation.md#systemd-services).
 |---|---|
 | `/etc/w3panel/config.toml` | configuration ([configuration.md](../configuration/configuration.md)) |
 | `/etc/w3panel/app_secret` | application secret (0640, root:wpanel) |
-| `/opt/w3panel/htdocs/app/data/db.sq3` | panel database (49 migrations in `internal/store/sql/`) |
+| `/opt/w3panel/htdocs/app/data/db.sq3` | panel database (50 migrations in `internal/store/sql/`) |
 | `/opt/w3panel/htdocs/app/data/w3panel-api.sq3` | API database |
 | `/opt/w3panel/services/nginx/ssl-certificates/` | certificate of the panel and of the panel domain |
 | `/usr/lib/w3panel/libexec/` | root programs allowed by the sudoers file |

@@ -25,6 +25,7 @@ import (
 	"w3panel/internal/databases"
 	"w3panel/internal/module"
 	"w3panel/internal/panel"
+	"w3panel/internal/proxyconf"
 	"w3panel/internal/secret"
 	"w3panel/internal/session"
 	"w3panel/internal/site"
@@ -267,7 +268,7 @@ func (b *bench) state(id int64) state {
 	if s.held, err = module.SiteAllowed(context.Background(), b.db, Name, id); err != nil {
 		b.t.Fatal(err)
 	}
-	if err := b.db.QueryRow(`SELECT document, previous FROM w3panel_advproxy_site WHERE site_id = ?`, id).Scan(&s.document, &s.previous); err != nil && !strings.Contains(err.Error(), "no rows") {
+	if err := b.db.QueryRow(`SELECT document, previous FROM w3panel_site_proxy WHERE site_id = ?`, id).Scan(&s.document, &s.previous); err != nil && !strings.Contains(err.Error(), "no rows") {
 		b.t.Fatal(err)
 	}
 	return s
@@ -395,7 +396,7 @@ func (b *bench) events() string {
 
 // codeOf : code d'un refus du module ou du cœur (vide pour une autre erreur).
 func codeOf(err error) string {
-	var pe *module.ProxyError
+	var pe *proxyconf.Error
 	if errors.As(err, &pe) {
 		return pe.Code
 	}
@@ -403,13 +404,13 @@ func codeOf(err error) string {
 }
 
 // other : autre document valide, vers un autre backend.
-func other(t *testing.T) *Config {
+func other(t *testing.T) *proxyconf.Config {
 	t.Helper()
-	c, err := FromSimpleURL("http://192.0.2.99:9000")
+	c, err := proxyconf.FromSimpleURL("http://192.0.2.99:9000")
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.Rules[0].Preset = PresetHTTP
+	c.Rules[0].Preset = proxyconf.PresetHTTP
 	return c
 }
 
@@ -468,19 +469,19 @@ func TestTakeFromModulesPage(t *testing.T) {
 	}
 	// Modèle : bloc de redirection www gardé, puis la ligne du module, puis son rendu.
 	redirect := vhost.RenderNames(resources.RedirectVhost, b.vhostSite(www))
-	tpl, err := Render(mustLoad(t, b, www).Config, www)
+	tpl, err := proxyconf.Render(mustLoad(t, b, www).Config, www)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if after.template != redirect+module.ProxyMarker(Name)+tpl {
+	if after.template != redirect+proxyconf.Marker+tpl {
 		t.Errorf("modèle enregistré inattendu\n%s", after.template)
 	}
 	if after.url != before.url {
 		t.Errorf("adresse du reverse proxy simple : %q", after.url)
 	}
 	c := mustLoad(t, b, www).Config
-	if len(c.Groups) != 1 || c.Groups[0].Backends[0].Address() != "192.0.2.10:8080" || c.Groups[0].Scheme != SchemeHTTP ||
-		c.DefaultRule().Preset != PresetWebSocket || c.DefaultRule().Rewrite != (Rewrite{Mode: RewriteReplace, To: "/app/"}) {
+	if len(c.Groups) != 1 || c.Groups[0].Backends[0].Address() != "192.0.2.10:8080" || c.Groups[0].Scheme != proxyconf.SchemeHTTP ||
+		c.DefaultRule().Preset != proxyconf.PresetWebSocket || c.DefaultRule().Rewrite != (proxyconf.Rewrite{Mode: proxyconf.RewriteReplace, To: "/app/"}) {
 		t.Errorf("document tiré de l'adresse : %s", after.document)
 	}
 	// Le site non coché et le site d'un autre type : rien.
@@ -501,7 +502,7 @@ func TestTakeFromModulesPage(t *testing.T) {
 	b.unchanged("site déjà tenu", www, after)
 
 	// Un changement sur un site non coché est refusé avant toute commande.
-	if err := b.mod.Save(context.Background(), adminRef, app, other(t)); codeOf(err) != module.ProxyNotHeld {
+	if err := b.mod.Save(context.Background(), adminRef, app, other(t)); codeOf(err) != proxyconf.CodeNotHeld {
 		t.Errorf("Save sur un site non coché : %v", err)
 	}
 	if got := b.commands(); got != "" {
@@ -510,13 +511,14 @@ func TestTakeFromModulesPage(t *testing.T) {
 	b.unchanged("Save sur un site non coché", app, untouched)
 }
 
-func mustLoad(t *testing.T, b *bench, id int64) *Stored {
+// mustLoad : reverse proxy configuré, lu par le cœur.
+func mustLoad(t *testing.T, b *bench, id int64) *proxyconf.Proxy {
 	t.Helper()
-	st, err := Load(context.Background(), b.db, id)
-	if err != nil || st == nil {
-		t.Fatalf("document du site %d : %v", id, err)
+	p, err := (&siteproxy.Service{Ops: b.ops, Module: Name}).Read(context.Background(), id)
+	if err != nil || p.Mode != proxyconf.ModeConfigured {
+		t.Fatalf("document du site %d : %+v %v", id, p, err)
 	}
-	return st
+	return p
 }
 
 // Critère du lot P0 : le retour arrière remet l'état d'avant quand « nginx -t » refuse. Pareil
@@ -572,15 +574,15 @@ func TestRefusalRestoresEverything(t *testing.T) {
 	}
 	b.run.refuse = nginxRefuses
 	err := b.mod.Save(ctx, adminRef, id, other(t))
-	var pe *module.ProxyError
-	if !errors.As(err, &pe) || pe.Code != module.ProxyVhostFailed || pe.Message != siteproxy.MsgVhostFailed || pe.Detail != nginxComplaint {
+	var pe *proxyconf.Error
+	if !errors.As(err, &pe) || pe.Code != proxyconf.CodeVhostFailed || pe.Message != siteproxy.MsgVhostFailed || pe.Detail != nginxComplaint {
 		t.Fatalf("Save refusé par nginx : %#v", err)
 	}
 	b.unchanged("document refusé par nginx", id, held)
 
 	// La base refuse l'enregistrement après que nginx a accepté : le vhost d'avant est remis.
 	b.run.refuse = nil
-	b.exec(`ALTER TABLE w3panel_advproxy_site RENAME TO advproxy_away`)
+	b.exec(`CREATE TRIGGER refuse BEFORE UPDATE ON w3panel_site_proxy BEGIN SELECT RAISE(ABORT, 'base'); END`)
 	b.run.Reset()
 	if err := b.mod.Save(ctx, adminRef, id, other(t)); err == nil {
 		t.Fatal("enregistrement impossible accepté")
@@ -588,7 +590,7 @@ func TestRefusalRestoresEverything(t *testing.T) {
 	if got := b.commands(); got != "écriture de exapp01.conf | nginx -t | systemctl reload nginx | écriture de exapp01.conf | nginx -t | systemctl reload nginx" {
 		t.Errorf("commandes : %s", got)
 	}
-	b.exec(`ALTER TABLE advproxy_away RENAME TO w3panel_advproxy_site`)
+	b.exec(`DROP TRIGGER refuse`)
 	b.unchanged("enregistrement impossible", id, held)
 
 	// Et quand tout va bien, le document et le vhost changent ensemble.
@@ -667,10 +669,10 @@ func TestClientOnlyReads(t *testing.T) {
 	}
 
 	// Le module refuse un Client, quoi qu'il envoie.
-	if err := b.mod.Save(ctx, clientRef, id, other(t)); codeOf(err) != module.ProxyReadOnly {
+	if err := b.mod.Save(ctx, clientRef, id, other(t)); codeOf(err) != proxyconf.CodeReadOnly {
 		t.Errorf("Save par un Client : %v", err)
 	}
-	if err := b.mod.Save(ctx, module.UserRef{Name: "x", Role: ""}, id, other(t)); codeOf(err) != module.ProxyReadOnly {
+	if err := b.mod.Save(ctx, module.UserRef{Name: "x", Role: ""}, id, other(t)); codeOf(err) != proxyconf.CodeReadOnly {
 		t.Errorf("Save sans rôle : %v", err)
 	}
 
@@ -730,7 +732,7 @@ func TestHeldVhostIsReadOnlyForAdmins(t *testing.T) {
 
 	code, body = b.get(admin, "/site/app.example.test/vhost")
 	if code != 200 || !strings.Contains(body, "data-vhost-managed") || strings.Contains(body, `name="vhost-template"`) || strings.Contains(body, "save-vhost-template") ||
-		!strings.Contains(body, "this vhost is generated") {
+		!strings.Contains(body, "Generated by W3Panel from the reverse proxy settings.") {
 		t.Errorf("éditeur d'un vhost tenu : %d", code)
 	}
 	if code, loc := b.post(admin, "/site/app.example.test/vhost", url.Values{"token": {tok}, "vhost-template": {"server { listen 80; }"}}); code != http.StatusFound || !strings.HasSuffix(loc, "/site/app.example.test/vhost") {
@@ -772,14 +774,14 @@ func TestCustomVhostIsNotConverted(t *testing.T) {
 	admin := b.login("admin")
 	b.run.Reset()
 	page := b.check(admin, id)
-	if !strings.Contains(page, "www.example.test: "+siteproxy.MsgCustomVhost[:60]) {
+	if !strings.Contains(page, "www.example.test: "+siteproxy.MsgManualVhost[:60]) {
 		t.Error("refus du vhost modifié à la main non dit")
 	}
 	if got := b.commands(); got != "" {
 		t.Errorf("commandes : %s", got)
 	}
 	b.unchanged("vhost modifié à la main", id, custom)
-	if err := b.mod.TakeSite(ctx, id, false); codeOf(err) != module.ProxyCustomVhost {
+	if err := b.mod.TakeSite(ctx, id, false); codeOf(err) != proxyconf.CodeManualVhost {
 		t.Errorf("code du refus : %v", err)
 	}
 	// Site tout juste créé : pris tel quel.
@@ -789,9 +791,10 @@ func TestCustomVhostIsNotConverted(t *testing.T) {
 	if got := b.state(id); !got.held || strings.Contains(got.file, "client_max_body_size 2G;") {
 		t.Errorf("site créé par la carte : %+v", got.held)
 	}
-	// Déjà tenu : refusé.
-	if err := b.mod.TakeSite(ctx, id, false); codeOf(err) != module.ProxyHeld {
-		t.Errorf("site déjà tenu : %v", err)
+	// Déjà tenu : rien à faire, aucune commande.
+	b.run.Reset()
+	if err := b.mod.TakeSite(ctx, id, false); err != nil || b.commands() != "" {
+		t.Errorf("site déjà tenu : %v, commandes %s", err, b.commands())
 	}
 }
 
@@ -807,15 +810,15 @@ func TestWhatIsNotTaken(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.run.Reset()
-	if err := b.mod.TakeSite(ctx, static, true); codeOf(err) != module.ProxyNotProxy {
+	if err := b.mod.TakeSite(ctx, static, true); codeOf(err) != proxyconf.CodeNotProxy {
 		t.Errorf("site statique : %v", err)
 	}
 	query := b.addProxy("query.example.test", "exquer01", "http://192.0.2.10:8080/app?x=1")
 	before := b.state(query)
 	b.run.Reset()
 	err := b.mod.TakeSite(ctx, query, false)
-	var pe *module.ProxyError
-	if !errors.As(err, &pe) || pe.Code != module.ProxyInvalid || pe.Message != MsgNotConvertible {
+	var pe *proxyconf.Error
+	if !errors.As(err, &pe) || pe.Code != proxyconf.CodeInvalid || pe.Message != siteproxy.MsgNotConvertible {
 		t.Errorf("adresse avec des arguments : %v", err)
 	}
 	b.unchanged("adresse avec des arguments", query, before)
@@ -828,7 +831,7 @@ func TestWhatIsNotTaken(t *testing.T) {
 	}
 	b.fixedHost(func() []string { return nil })
 	b.run.Reset()
-	if err := b.mod.TakeSite(ctx, named, true); !errors.As(err, &pe) || pe.Code != module.ProxyInvalid || pe.Message != siteproxy.MsgNoResolver {
+	if err := b.mod.TakeSite(ctx, named, true); !errors.As(err, &pe) || pe.Code != proxyconf.CodeInvalid || pe.Message != siteproxy.MsgNoResolver {
 		t.Errorf("backend par son nom sans serveur DNS : %v", err)
 	}
 	if got := b.commands(); got != "" {
@@ -848,7 +851,7 @@ func TestWhatIsNotTaken(t *testing.T) {
 
 // Décocher rend le site au cœur : il redevient le reverse proxy simple d'avant, au caractère près
 // tant que rien n'a été réglé, et vers le premier backend du groupe par défaut ensuite. Le document
-// est gardé ; reprendre le site repart de son adresse, l'ancien document passe en précédent.
+// est effacé (G-488) ; reprendre le site repart de son adresse.
 func TestReleaseGivesTheSiteBack(t *testing.T) {
 	b := setup(t)
 	ctx := context.Background()
@@ -862,7 +865,7 @@ func TestReleaseGivesTheSiteBack(t *testing.T) {
 		t.Fatal("sites non confiés au module")
 	}
 
-	// Décoché sans réglage : le modèle, le fichier et l'adresse d'avant ; le document reste.
+	// Décoché sans réglage : le modèle, le fichier et l'adresse d'avant ; le document est effacé.
 	b.run.Reset()
 	page := b.check(admin, app)
 	if !strings.Contains(page, "Access to the modules by site has been saved.") {
@@ -872,10 +875,8 @@ func TestReleaseGivesTheSiteBack(t *testing.T) {
 		t.Errorf("commandes : %s", got)
 	}
 	back := b.state(www)
-	want := simpleWWW
-	want.document = heldWWW.document
-	if back != want {
-		t.Errorf("site rendu différent du reverse proxy simple d'avant\n--- avant\n%+v\n--- après\n%+v", want, back)
+	if back != simpleWWW {
+		t.Errorf("site rendu différent du reverse proxy simple d'avant\n--- avant\n%+v\n--- après\n%+v", simpleWWW, back)
 	}
 	b.unchanged("site resté coché", app, heldApp)
 	if ev := b.events(); !strings.Contains(ev, `"disabled":["www.example.test"]`) {
@@ -888,16 +889,11 @@ func TestReleaseGivesTheSiteBack(t *testing.T) {
 	if _, body := b.get(admin, "/site/www.example.test/vhost"); !strings.Contains(body, `name="vhost-template"`) {
 		t.Error("éditeur de vhost d'un site rendu")
 	}
-	// La page Modules signale le site qui garde des réglages.
-	if have, err := b.mod.SitesWithData(ctx, b.db); err != nil || !have[www] || !have[app] {
-		t.Errorf("sites qui ont un document : %v %v", have, err)
-	}
-
-	// Repris : document refait d'après l'adresse, l'ancien en précédent.
+	// Repris : document refait d'après l'adresse.
 	if err := b.mod.TakeSite(ctx, www, false); err != nil {
 		t.Fatal(err)
 	}
-	if again := b.state(www); again.previous != heldWWW.document || again.file != heldWWW.file || again.template != heldWWW.template {
+	if again := b.state(www); again != heldWWW {
 		t.Errorf("site repris : %+v", again)
 	}
 
@@ -915,7 +911,7 @@ func TestReleaseGivesTheSiteBack(t *testing.T) {
 	}
 	// Rendu deux fois : refusé, sans commande.
 	b.run.Reset()
-	if err := b.mod.ReleaseSite(ctx, app); codeOf(err) != module.ProxyNotHeld {
+	if err := b.mod.ReleaseSite(ctx, app); codeOf(err) != proxyconf.CodeNotHeld {
 		t.Errorf("site rendu deux fois : %v", err)
 	}
 	if got := b.commands(); got != "" {
@@ -967,15 +963,12 @@ func TestModuleStaysEnabledWhileItHoldsSites(t *testing.T) {
 	if on, _ := module.Enabled(ctx, b.db, Name); on {
 		t.Fatal("module resté activé")
 	}
-	// Désactivé : ni carte, ni page de création, ni onglets ; le document reste.
+	// Désactivé : ni carte, ni page de création.
 	if _, body := b.get(admin, "/site/new"); strings.Contains(body, "data-proxy-card") {
 		t.Error("carte d'un module désactivé")
 	}
 	if code, _ := b.get(admin, "/site/new/"+Name); code != http.StatusNotFound {
 		t.Errorf("page de création d'un module désactivé : %d", code)
-	}
-	if st := mustLoad(t, b, id); st.Config.SimpleURL() != "http://192.0.2.20:3000" {
-		t.Error("document perdu à la désactivation")
 	}
 }
 
@@ -1012,7 +1005,7 @@ func TestCreateByTheCard(t *testing.T) {
 	id := create("www.example.test", "exwww01", "http://192.0.2.10:8080")
 	got := b.state(id)
 	redirect := vhost.RenderNames(resources.RedirectVhost, b.vhostSite(id))
-	if !got.held || !strings.HasPrefix(got.template, redirect+module.ProxyMarker(Name)) || got.url != "http://192.0.2.10:8080" ||
+	if !got.held || !strings.HasPrefix(got.template, redirect+proxyconf.Marker) || got.url != "http://192.0.2.10:8080" ||
 		!strings.Contains(got.file, "proxy_pass http://192.0.2.10:8080;") || !strings.Contains(got.file, "access.log "+vhost.ProxyLogFormat+";") ||
 		!strings.Contains(got.file, "return 301 https://www.example.test$request_uri;") {
 		t.Errorf("site créé par la carte : %+v", got)
@@ -1039,7 +1032,7 @@ func TestCreateByTheCard(t *testing.T) {
 	b.run.refuse = nil
 	got = b.state(id)
 	if got.held || got.document != "" || !strings.Contains(got.file, "proxy_pass http://192.0.2.20:3000;") || strings.Contains(got.file, vhost.ProxyLogFormat) ||
-		strings.Contains(got.template, module.ProxyMarker(Name)) {
+		strings.Contains(got.template, proxyconf.Marker) {
 		t.Errorf("site que le module n'a pas pu prendre : %+v", got)
 	}
 	_, home := b.get(admin, "/")
@@ -1108,9 +1101,7 @@ func TestCommandLine(t *testing.T) {
 	if code, out := run(disable...); code != 0 || !strings.Contains(out, "it is a simple reverse proxy again. Its data is kept.") {
 		t.Fatalf("module:site:disable : %d %q", code, out)
 	}
-	back := simple
-	back.document = held.document
-	b.unchanged("wpanelctl, site rendu", id, back)
+	b.unchanged("wpanelctl, site rendu", id, simple)
 	if ev := b.events(); strings.Count(ev, `MODULE_SITE_ACCESS {"allowed":`) != 2 {
 		t.Errorf("journal d'audit : %s", ev)
 	}
@@ -1122,7 +1113,7 @@ func TestCommandLine(t *testing.T) {
 	if code, out := run(enable...); code != 1 || b.commands() != "" {
 		t.Errorf("module désactivé : %d %q, commandes %s", code, out, b.commands())
 	}
-	b.unchanged("module désactivé", id, back)
+	b.unchanged("module désactivé", id, simple)
 }
 
 // Un site supprimé emporte sa case et son document : rien ne reste qui tiendrait le module activé
@@ -1136,7 +1127,7 @@ func TestDocumentGoesWithTheSite(t *testing.T) {
 	}
 	b.exec(`DELETE FROM site WHERE id = ?`, id)
 	var docs, rows int
-	if err := b.db.QueryRow(`SELECT (SELECT COUNT(*) FROM w3panel_advproxy_site), (SELECT COUNT(*) FROM `+module.SiteAccessTable+` WHERE module = ?)`, Name).Scan(&docs, &rows); err != nil {
+	if err := b.db.QueryRow(`SELECT (SELECT COUNT(*) FROM w3panel_site_proxy), (SELECT COUNT(*) FROM `+module.SiteAccessTable+` WHERE module = ?)`, Name).Scan(&docs, &rows); err != nil {
 		t.Fatal(err)
 	}
 	if docs != 0 || rows != 0 {
@@ -1145,4 +1136,22 @@ func TestDocumentGoesWithTheSite(t *testing.T) {
 	if err := b.manager().Disable(ctx, Name); err != nil {
 		t.Fatalf("module tenu par un site supprimé : %v", err)
 	}
+}
+
+// served : directives d'un vhost rendu, sans commentaire, ligne vide ni retrait ; format du journal
+// d'accès et port par défaut d'une cible ramenés à une seule écriture. Deux vhosts de même texte
+// servent la même chose.
+func served(text string) string {
+	var out []string
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		line = strings.Replace(line, "access.log "+vhost.ProxyLogFormat+";", "access.log w3panel;", 1)
+		out = append(out, regexp.MustCompile(`^(proxy_pass (?:http://[^/;]*?):80|proxy_pass (?:https://[^/;]*?):443)([/$;])`).ReplaceAllStringFunc(line, func(m string) string {
+			return strings.Replace(strings.Replace(m, ":443", "", 1), ":80", "", 1)
+		}))
+	}
+	return strings.Join(out, "\n")
 }

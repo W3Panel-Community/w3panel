@@ -236,7 +236,7 @@ func setAliases(vs *vhost.Site, list []sitedomain.Alias, template string) {
 		}
 	}
 	if len(vs.RedirectAliases) > 0 {
-		vs.RedirectTemplate = redirectTemplate(template)
+		vs.RedirectTemplate = RedirectTemplate(template)
 	}
 }
 

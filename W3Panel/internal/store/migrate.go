@@ -204,6 +204,11 @@ var migration0048 string
 //go:embed sql/0049_site_proxy_cache.sql
 var migration0049 string
 
+// Migration 50 : configuration d'un reverse proxy (todo_reverse-proxy-natif.md, lot R0, G-488).
+//
+//go:embed sql/0050_site_proxy.sql
+var migration0050 string
+
 // Migrations propres au Go. Règle gardée (G-005) : uniquement des ajouts (tables, index),
 // jamais de suppression ni de renommage de colonne.
 var Migrations = []Migration{
@@ -254,6 +259,7 @@ var Migrations = []Migration{
 	{Version: 47, Name: "extmodule_job_api", SQL: migration0047},
 	{Version: 48, Name: "database_free_user", SQL: migration0048},
 	{Version: 49, Name: "site_proxy_cache", SQL: migration0049},
+	{Version: 50, Name: "site_proxy", SQL: migration0050},
 }
 
 // Outcome décrit ce qui a été fait pour une migration.

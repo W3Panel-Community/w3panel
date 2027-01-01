@@ -13,6 +13,8 @@ import (
 
 	"w3panel/internal/cli"
 	"w3panel/internal/module"
+	"w3panel/internal/proxyconf"
+	"w3panel/internal/siteproxy"
 )
 
 // G-484 (lot P4, décision D7) : l'API et les commandes wpanelctl du module, sur le banc du module
@@ -160,20 +162,20 @@ func TestAPIReadsAndWritesTheDocument(t *testing.T) {
 	// Document modifié : second backend, règle /api, cache activé. Les règles envoyées dans le
 	// désordre sont rendues rangées, comme elles sont enregistrées.
 	next := mustLoad(t, b, id).Config.Clone()
-	next.Groups[0].Backends = append(next.Groups[0].Backends, Backend{Host: "192.0.2.11", Port: 8080, Weight: 3, Role: RoleActive})
-	next.Rules = append([]Rule{{Path: "/api", Group: DefaultGroup, Preset: PresetHTTP, Rewrite: Rewrite{Mode: RewriteStrip}}}, next.Rules...)
-	next.Cache = &Cache{Enabled: true, Rules: []CacheRule{{Path: "/static", Duration: 300}}, Exclude: []string{}, Cookies: []string{"PHPSESSID"}, Stale: true}
+	next.Groups[0].Backends = append(next.Groups[0].Backends, proxyconf.Backend{Host: "192.0.2.11", Port: 8080, Weight: 3, Role: proxyconf.RoleActive})
+	next.Rules = append([]proxyconf.Rule{{Path: "/api", Group: proxyconf.DefaultGroup, Preset: proxyconf.PresetHTTP, Rewrite: proxyconf.Rewrite{Mode: proxyconf.RewriteStrip}}}, next.Rules...)
+	next.Cache = &proxyconf.Cache{Enabled: true, Rules: []proxyconf.CacheRule{{Path: "/static", Duration: 300}}, Exclude: []string{}, Cookies: []string{"PHPSESSID"}, Stale: true}
 	b.run.Reset()
 	v, events, err = b.apiCall("PUT", "", id, cacheSite, jsonOf(t, next))
 	if err != nil {
 		t.Fatal(err)
 	}
 	st := b.state(id)
-	got, ok := v.(*Config)
+	got, ok := v.(*proxyconf.Config)
 	if !ok || jsonOf(t, got) != st.document || got.Rules[len(got.Rules)-1].Path != "/api" && got.Rules[0].Path != "/api" {
 		t.Fatalf("réponse du PUT : %s\nenregistré : %s", jsonOf(t, v), st.document)
 	}
-	for _, want := range []string{"upstream advproxy_", "server 192.0.2.11:8080 weight=3", "^/api(/|$)", "proxy_cache " + "w3site_exwww01;", "proxy_cache_valid 200 301 308 5m;"} {
+	for _, want := range []string{"upstream rproxy_", "server 192.0.2.11:8080 weight=3", "^/api(/|$)", "proxy_cache " + "w3site_exwww01;", "proxy_cache_valid 200 301 308 5m;"} {
 		if !strings.Contains(st.file, want) {
 			t.Errorf("vhost : %q absent", want)
 		}
@@ -189,7 +191,7 @@ func TestAPIReadsAndWritesTheDocument(t *testing.T) {
 		t.Errorf("journal d'audit : %v", events)
 	}
 	var by string
-	if err := b.db.QueryRow(`SELECT updated_by FROM w3panel_advproxy_site WHERE site_id = ?`, id).Scan(&by); err != nil || by != "api:essai@admin" {
+	if err := b.db.QueryRow(`SELECT updated_by FROM w3panel_site_proxy WHERE site_id = ?`, id).Scan(&by); err != nil || by != "api:essai@admin" {
 		t.Errorf("auteur du document : %q %v", by, err)
 	}
 	// Relu par GET : le document enregistré.
@@ -206,7 +208,7 @@ func TestAPIRefusalsChangeNothing(t *testing.T) {
 	before := b.state(id)
 	base := mustLoad(t, b, id).Config
 
-	mutate := func(f func(c *Config)) string {
+	mutate := func(f func(c *proxyconf.Config)) string {
 		c := base.Clone()
 		f(c)
 		return jsonOf(t, c)
@@ -214,15 +216,17 @@ func TestAPIRefusalsChangeNothing(t *testing.T) {
 	for name, tc := range map[string]struct {
 		body, code, inMessage string
 	}{
-		"poids nul":             {mutate(func(c *Config) { c.Groups[0].Backends[0].Weight = 0 }), codeInvalid, "The weight of a backend is between 1 and 100."},
-		"groupe inconnu":        {mutate(func(c *Config) { c.Rules[0].Group = "g9" }), codeInvalid, "The rule names a group that does not exist."},
-		"sans règle par défaut": {mutate(func(c *Config) { c.Rules[0].Path = "/app" }), codeInvalid, ""},
-		"domaine d'un autre": {mutate(func(c *Config) {
-			c.Rules = append(c.Rules, Rule{Domain: "other.example.test", Path: "/", Group: DefaultGroup, Preset: PresetHTTP, Rewrite: Rewrite{Mode: RewriteKeep}})
+		"poids nul":             {mutate(func(c *proxyconf.Config) { c.Groups[0].Backends[0].Weight = 0 }), codeInvalid, "The weight of a backend is between 1 and 100."},
+		"groupe inconnu":        {mutate(func(c *proxyconf.Config) { c.Rules[0].Group = "g9" }), codeInvalid, "The rule names a group that does not exist."},
+		"sans règle par défaut": {mutate(func(c *proxyconf.Config) { c.Rules[0].Path = "/app" }), codeInvalid, ""},
+		"domaine d'un autre": {mutate(func(c *proxyconf.Config) {
+			c.Rules = append(c.Rules, proxyconf.Rule{Domain: "other.example.test", Path: "/", Group: proxyconf.DefaultGroup, Preset: proxyconf.PresetHTTP, Rewrite: proxyconf.Rewrite{Mode: proxyconf.RewriteKeep}})
 		}), codeInvalid, "This domain is not served by the site."},
-		"lien local":     {mutate(func(c *Config) { c.Groups[0].Backends[0].Host = "169.254.169.254" }), codeInvalid, ""},
-		"durée de cache": {mutate(func(c *Config) { c.Cache = &Cache{Enabled: true, Rules: []CacheRule{{Path: "/", Duration: 42}}} }), codeInvalid, "This cache duration is not available."},
-		"format":         {mutate(func(c *Config) { c.Version = 2 }), codeInvalid, "This configuration format is not supported."},
+		"lien local": {mutate(func(c *proxyconf.Config) { c.Groups[0].Backends[0].Host = "169.254.169.254" }), codeInvalid, ""},
+		"durée de cache": {mutate(func(c *proxyconf.Config) {
+			c.Cache = &proxyconf.Cache{Enabled: true, Rules: []proxyconf.CacheRule{{Path: "/", Duration: 42}}}
+		}), codeInvalid, "This cache duration is not available."},
+		"format": {mutate(func(c *proxyconf.Config) { c.Version = 2 }), codeInvalid, "This configuration format is not supported."},
 	} {
 		b.run.Reset()
 		v, events, err := b.apiCall("PUT", "", id, cacheSite, tc.body)
@@ -244,7 +248,7 @@ func TestAPIRefusalsChangeNothing(t *testing.T) {
 
 	// nginx refuse : son message est rendu, l'ancien vhost est remis.
 	b.run.refuse = nginxRefuses
-	_, events, err := b.apiCall("PUT", "", id, cacheSite, mutate(func(c *Config) { c.Groups[0].Backends[0].Port = 9090 }))
+	_, events, err := b.apiCall("PUT", "", id, cacheSite, mutate(func(c *proxyconf.Config) { c.Groups[0].Backends[0].Port = 9090 }))
 	if code, status := apiCode(err); code != codeVhostRefused || status != http.StatusUnprocessableEntity || !strings.Contains(err.Error(), nginxComplaint) || len(events) != 0 {
 		t.Errorf("refus de nginx : %v (%s %d), audit %v", err, code, status, events)
 	}
@@ -253,7 +257,7 @@ func TestAPIRefusalsChangeNothing(t *testing.T) {
 
 	// Panne au rechargement : erreur interne (aucun code du module), et tout est remis.
 	b.run.refuse = reloadFails()
-	_, _, err = b.apiCall("PUT", "", id, cacheSite, mutate(func(c *Config) { c.Groups[0].Backends[0].Port = 9090 }))
+	_, _, err = b.apiCall("PUT", "", id, cacheSite, mutate(func(c *proxyconf.Config) { c.Groups[0].Backends[0].Port = 9090 }))
 	if code, _ := apiCode(err); err == nil || code != "" {
 		t.Errorf("panne au rechargement : %v (%s)", err, code)
 	}
@@ -261,7 +265,7 @@ func TestAPIRefusalsChangeNothing(t *testing.T) {
 	b.unchanged("panne au rechargement", id, before)
 
 	// Site sans document (base abîmée) : refus net, pas de document inventé.
-	b.exec(`DELETE FROM w3panel_advproxy_site WHERE site_id = ?`, id)
+	b.exec(`DELETE FROM w3panel_site_proxy WHERE site_id = ?`, id)
 	if _, _, err := b.apiCall("GET", "", id, cacheSite, ""); func() string { c, _ := apiCode(err); return c }() != codeNotHeld {
 		t.Errorf("site sans document : %v", err)
 	}
@@ -366,7 +370,7 @@ func TestCommandsReadAndWriteTheDocument(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("show : %d %q", code, shown)
 	}
-	c, err := Parse([]byte(shown))
+	c, err := proxyconf.Parse([]byte(shown))
 	if err != nil || jsonOf(t, c) != before.document || !strings.Contains(shown, "\n  \"groups\": [") {
 		t.Fatalf("show : document illisible ou différent (%v)\n%s", err, shown)
 	}
@@ -384,7 +388,7 @@ func TestCommandsReadAndWriteTheDocument(t *testing.T) {
 	}
 
 	// Document modifié à la main.
-	c.Groups[0].Backends = append(c.Groups[0].Backends, Backend{Host: "192.0.2.12", Port: 8081, Weight: 1, Role: RoleBackup})
+	c.Groups[0].Backends = append(c.Groups[0].Backends, proxyconf.Backend{Host: "192.0.2.12", Port: 8081, Weight: 1, Role: proxyconf.RoleBackup})
 	edited, _ := c.Indented()
 	if code, out := run(string(edited), "site:advproxy:apply", domain); code != 0 {
 		t.Fatalf("apply du document modifié : %d %q", code, out)
@@ -394,7 +398,7 @@ func TestCommandsReadAndWriteTheDocument(t *testing.T) {
 		t.Errorf("document modifié non appliqué :\n%s", st.file)
 	}
 	var by string
-	if err := b.db.QueryRow(`SELECT updated_by FROM w3panel_advproxy_site WHERE site_id = ?`, id).Scan(&by); err != nil || by != "wpanelctl:root" {
+	if err := b.db.QueryRow(`SELECT updated_by FROM w3panel_site_proxy WHERE site_id = ?`, id).Scan(&by); err != nil || by != "wpanelctl:root" {
 		t.Errorf("auteur du document : %q %v", by, err)
 	}
 	if ev := b.events(); strings.Count(ev, EventDocument+" ") != 2 || !strings.Contains(ev, `"site":"`+cacheSite+`"`) {
@@ -411,7 +415,7 @@ func TestCommandsReadAndWriteTheDocument(t *testing.T) {
 		"entrée vide":      {"", "The configuration is not valid JSON of the expected form."},
 		"champ inconnu":    {`{"version":1,"groups":[],"rules":[],"include":"/etc/passwd"}`, "The configuration is not valid JSON of the expected form."},
 		"méthode inconnue": {string(badDoc), "This balancing method is not available."},
-		"trop grand":       {`{"version":1,"groups":[],"rules":[],"cache":null}` + strings.Repeat(" ", MaxDocument), "The configuration is too large."},
+		"trop grand":       {`{"version":1,"groups":[],"rules":[],"cache":null}` + strings.Repeat(" ", proxyconf.MaxDocument), "The configuration is too large."},
 	} {
 		b.run.Reset()
 		if code, out := run(tc.stdin, "site:advproxy:apply", domain); code != 1 || !strings.Contains(out, tc.want) || b.commands() != "" {
@@ -430,7 +434,7 @@ func TestCommandsReadAndWriteTheDocument(t *testing.T) {
 	b.unchanged("refus de nginx", id, held)
 
 	// Purge : refusée cache coupé, puis le site entier et une adresse.
-	if code, out := run("", "site:advproxy:cache:purge", domain); code != 1 || !strings.Contains(out, MsgCacheOff) {
+	if code, out := run("", "site:advproxy:cache:purge", domain); code != 1 || !strings.Contains(out, siteproxy.MsgNoCache) {
 		t.Errorf("purge, cache coupé : %d %q", code, out)
 	}
 	b.enableCache(admin)
@@ -445,7 +449,7 @@ func TestCommandsReadAndWriteTheDocument(t *testing.T) {
 	if got := b.purges(); len(got) != 3 || got[0] != key || got[1] != key+" www.example.test /page?x=1" || got[2] != key+" app.example.test /page?x=1" {
 		t.Errorf("purges : %q", got)
 	}
-	if code, out := run("", "site:advproxy:cache:purge", domain, "--address=https://other.example.test/"); code != 1 || !strings.Contains(out, MsgCachePurgeHost) {
+	if code, out := run("", "site:advproxy:cache:purge", domain, "--address=https://other.example.test/"); code != 1 || !strings.Contains(out, proxyconf.MsgPurgeHost) {
 		t.Errorf("purge d'un autre nom : %d %q", code, out)
 	}
 

@@ -15,7 +15,7 @@ Ce document décrit l'organisation du code de `W3Panel/` (module Go `w3panel` de
 | Répertoire | Contenu | Livré sur le serveur |
 |---|---|---|
 | `cmd/` | un dossier par binaire (`main.go`) et, pour les binaires à modules, `modules.go` et `modules_<nom>.go` | binaires dans `/usr/bin` et `/usr/lib/w3panel/libexec` |
-| `internal/` | 111 paquets Go : tout le code métier, le serveur HTTP, la CLI, l'API, les modules | dans les binaires |
+| `internal/` | 118 paquets Go : tout le code métier, le serveur HTTP, la CLI, l'API, les modules | dans les binaires |
 | `internal/store/sql/` | migrations SQLite du panneau (`0001_base_schema.sql` à `0049_site_proxy_cache.sql`) | intégrées au binaire (`go:embed`) |
 | `internal/i18n/translations/` | XLIFF : `messages` et `validators` en 33 langues, `security` | intégrées au binaire |
 | `internal/frontend/dist/` | front compilé par Vite (non versionné, sauf les `.keep`) | intégré au binaire |
@@ -236,8 +236,9 @@ un outil, sauf pour les modules (`TestImportBoundaries`).
 | `sitestaging` | cœur du Staging : création du site isolé, copie des fichiers et de la base | [doc_staging.md](../modules/doc_staging.md) |
 | `stagingfiles` | copie des fichiers d'un Staging, sous le compte des sites | [doc_staging.md](../modules/doc_staging.md) |
 | `stagingname` | noms d'un Staging, préfixe réservé | [doc_staging.md](../modules/doc_staging.md) |
-| `modules/advproxy` | module Advanced Proxy : document, rendu du vhost, onglets et formulaires d'un proxy avancé (règles, groupes, backends), état des backends lu dans le journal d'accès | [doc_advanced-proxy.md](../modules/doc_advanced-proxy.md) |
-| `siteproxy` | vhost d'un proxy inverse tenu par un module : application, retour arrière, case du site, zone de cache et purge | [doc_advanced-proxy.md](../modules/doc_advanced-proxy.md) |
+| `modules/advproxy` | module Advanced Proxy : onglets, formulaires, routes d'API et commandes d'un proxy avancé | [doc_advanced-proxy.md](../modules/doc_advanced-proxy.md) |
+| `proxyconf` | configuration d'un proxy inverse : document et contrôle, rendu du vhost, état des backends et du cache lu dans le journal d'accès | [doc_advanced-proxy.md](../modules/doc_advanced-proxy.md) |
+| `siteproxy` | proxys inverses : les trois états, enregistrement du document, mise en service du vhost et retour arrière, zone de cache et purge | [doc_advanced-proxy.md](../modules/doc_advanced-proxy.md) |
 | `extmodule` | modules externes : manifeste, paquet, catalogue signé, versions | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
 | `extmanage` | modules externes côté panneau et `wpanelctl` : installation, mise à jour, retrait, état en base | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
 | `extmodule/host` | socket des capacités : permissions, tâches, retour arrière | [doc_modules-externes.md](../modules/doc_modules-externes.md) |
@@ -336,8 +337,8 @@ ignoré par Git), omis ici.
 | `loginprotection` | `auth`, `store`, `system` |
 | `metrics` | `store` |
 | `modtool` | `extmodule` |
-| `module` | `store` |
-| `modules/advproxy` | `module`, `store` |
+| `module` | `proxyconf`, `store` |
+| `modules/advproxy` | `module`, `proxyconf` |
 | `modules/console` | `module`, `store` |
 | `modules/git` | `module`, `modules/git/gitexec`, `modules/git/keys`, `modules/git/provider`, `sitelock`, `siteshell`, `store` |
 | `modules/git/gitexec` | `module`, `siteshell` |
@@ -351,12 +352,13 @@ ignoré par Git), omis ici.
 | `packaging` | — (tests seuls) |
 | `packaging/systemd` | — |
 | `pagecache` | `psl`, `rootop`, `site`, `siteops`, `store`, `system`, `validate` |
-| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `logevents`, `loginprotection`, `logview`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqldump`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
+| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `logevents`, `loginprotection`, `logview`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `proxyconf`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqldump`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
 | `pgadmin` | `sqlserver` |
 | `pginstall` | `phpversions`, `site`, `sqlserver`, `store`, `system` |
 | `phpfpm` | `resources` |
 | `phpjson` | — |
 | `phpversions` | `appupgrade`, `appversions`, `site`, `store`, `system` |
+| `proxyconf` | — |
 | `psl` | — |
 | `qrcode` | — |
 | `remotebackup` | `backupexcludes`, `notify`, `phpjson`, `restorefiles`, `rootop`, `secret`, `site`, `sitelock`, `store`, `system`, `taskstate`, `validate`, `waf`, `webaccess` |
@@ -376,8 +378,8 @@ ignoré par Git), omis ici.
 | `sitelogs` | `system` |
 | `sitemetrics` | `dashboard`, `store`, `system` |
 | `sitenames` | `pagecache`, `rootop`, `site`, `siteops`, `sitesecurity`, `system`, `vhost`, `waf` |
-| `siteops` | `backupexcludes`, `customdomain`, `module`, `phpfpm`, `psl`, `resources`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess` |
-| `siteproxy` | `module`, `pagecache`, `resources`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |
+| `siteops` | `backupexcludes`, `customdomain`, `phpfpm`, `psl`, `resources`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess` |
+| `siteproxy` | `module`, `pagecache`, `proxyconf`, `resources`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |
 | `siteredis` | `site`, `store`, `system` |
 | `sitesecurity` | `htpasswd`, `site`, `siteops`, `store`, `system`, `validate`, `vhost` |
 | `siteshell` | `module` |
@@ -409,8 +411,8 @@ Seule la première règle est vérifiée par un test ; les autres sont constaté
 
 1. **Le cœur n'importe jamais un module** (`TestImportBoundaries`, `internal/module/imports_test.go`) : seuls les
    fichiers `cmd/<binaire>/modules_<nom>.go` importent `internal/modules/…`. Le contrat `internal/module` n'importe
-   que la bibliothèque standard et `internal/store`. Un module n'importe que le contrat, ses propres paquets et
-   `store`, `secret`, `sitelock`, `validate`, `taskstate`, `siteshell`, `addrkey`.
+   que la bibliothèque standard, `internal/store` et `internal/proxyconf`. Un module n'importe que le contrat, ses propres paquets et
+   `store`, `secret`, `sitelock`, `validate`, `taskstate`, `siteshell`, `addrkey`, `proxyconf`.
 2. **Les entrées ne sont importées que par l'assemblage** : `panel` et `cli` ne sont importés que par `app` ;
    `api/routes` par `app` et `panel` (le panneau construit un serveur d'API vide, `routes.Register(s, &routes.Deps{})`,
    pour lister les points d'accès par portée et servir `/api/docs/` : `internal/panel/apiendpoints.go`).
@@ -426,12 +428,12 @@ Seule la première règle est vérifiée par un test ; les autres sont constaté
 6. **Socle HTTP sans métier** : `httpserver` n'importe que `lifecycle`, `web` que `frontend`, `view` que `form`,
    `frontend`, `i18n`, `qrcode`, `routes`.
 7. **Paquets feuilles** (aucun import du module) : `appproxy`, `appupgrade`, `auth`, `chowntree`, `clamrelay`,
-   `config`, `fastcgi`, `form`, `frontend`, `htpasswd`, `i18n`, `instance`, `lifecycle`, `logevents`, `phpjson`, `psl`, `qrcode`,
+   `config`, `fastcgi`, `form`, `frontend`, `htpasswd`, `i18n`, `instance`, `lifecycle`, `logevents`, `phpjson`, `proxyconf`, `psl`, `qrcode`,
    `repos`, `restorefiles`, `routes`, `secret`, `sitelock`, `sqlserver`, `store`, `system`, `tlsconf`, `validate`,
    `versioncheck`, `modules/git/keys`, `modules/git/provider`. Les binaires les plus exposés n'embarquent que des
    feuilles : `w3panel-restore-files` (`restorefiles`), `w3panel-chown-tree` (`chowntree`, `rootop`).
-8. **Paquets les plus partagés** (nombre de paquets et binaires importateurs) : `store` (55), `system` (34),
-   `site` (23), `notify` (14), `sitelock` (13). Toute modification de leur API touche les trois entrées.
+8. **Paquets les plus partagés** (nombre de paquets et binaires importateurs) : `store` (61), `system` (38),
+   `site` (29), `notify` (16), `sitelock` (16). Toute modification de leur API touche les trois entrées.
 9. **Dépendances métier entre domaines** : `siteops` est le pivot des opérations de site (importé par `sitecreate`,
    `sitesecurity`, `waf`, `pagecache`, `sitenames`, `services`, `panel`, `cli`, `api/routes`) ; il importe aussi
    `customdomain`, seulement pour le chemin du vhost du domaine du panneau (`customdomain.DefaultVhost`, dans

@@ -18,8 +18,8 @@ import (
 	"w3panel/internal/customdomain"
 	"w3panel/internal/htpasswd"
 	"w3panel/internal/loginprotection"
-	"w3panel/internal/module"
 	"w3panel/internal/phpfpm"
+	"w3panel/internal/proxyconf"
 	"w3panel/internal/remotebackup"
 	"w3panel/internal/rootop"
 	"w3panel/internal/site"
@@ -123,12 +123,12 @@ func TestContractVhostTemplates(t *testing.T) {
 }
 
 // Vhosts écrits par le module Advanced Proxy (G-480) : chaque vecteur de rendu du module
-// (internal/modules/advproxy/testdata/*.vhost), posé dans le modèle d'un site comme le fait le
+// (internal/proxyconf/testdata/*.vhost), posé dans le modèle d'un site comme le fait le
 // cœur (bloc de redirection www, ligne du module), passe le contrôle root, avec toutes les
 // options du site. Un rendu du module que root refuserait se voit ici, pas sur un serveur.
 func TestContractAdvancedProxyVectors(t *testing.T) {
 	h := contractHost(t)
-	files, _ := filepath.Glob("../modules/advproxy/testdata/*.vhost")
+	files, _ := filepath.Glob("../proxyconf/testdata/*.vhost")
 	if len(files) < 6 {
 		t.Fatalf("%d vecteurs du module Advanced Proxy trouvés", len(files))
 	}
@@ -148,7 +148,7 @@ func TestContractAdvancedProxyVectors(t *testing.T) {
 				s.LoginLimit = &vhost.LoginLimit{Path: "/login", Attempts: 5}
 				s.Aliases = []string{"app.example.net"}
 			}
-			text := vhost.RenderNames(redirectTemplate(t), s) + module.ProxyMarker("advproxy") + string(tpl)
+			text := vhost.RenderNames(redirectTemplate(t), s) + proxyconf.Marker + string(tpl)
 			out := vhost.Render(text, s)
 			if strings.Contains(out, "{{") || !strings.Contains(out, "access.log "+vhost.ProxyLogFormat+";") {
 				t.Errorf("%s : rendu incomplet\n%s", f, out)
@@ -171,7 +171,7 @@ func TestContractAdvancedProxyCacheZone(t *testing.T) {
 	// Second site, avec son compte : son vhost est accepté tant qu'il ne cite que sa zone.
 	os.WriteFile(h.PasswdFile, []byte("root:x:0:0::/root:/bin/bash\nwww-data:x:33:33::/var/www:/usr/sbin/nologin\nexample:x:1001:1001::/home/example:/bin/bash\nother01:x:1002:1002::/home/other01:/bin/bash\n"), 0o644)
 	os.WriteFile(h.GroupFile, []byte("root:x:0:\nwww-data:x:33:\nw3panel-sites:x:121:example,other01\nexample:x:1001:www-data\nother01:x:1002:www-data\n"), 0o644)
-	files, _ := filepath.Glob("../modules/advproxy/testdata/cache-*.vhost")
+	files, _ := filepath.Glob("../proxyconf/testdata/cache-*.vhost")
 	cited := 0
 	for _, f := range files {
 		tpl, err := os.ReadFile(f)
@@ -189,7 +189,7 @@ func TestContractAdvancedProxyCacheZone(t *testing.T) {
 			if key != "" {
 				own = key
 			}
-			out := vhost.Render(module.ProxyMarker("advproxy")+string(tpl), s)
+			out := vhost.Render(proxyconf.Marker+string(tpl), s)
 			if !strings.Contains(out, "proxy_cache "+rootop.CacheZoneName(own)+";") || strings.Contains(out, "{{") {
 				t.Fatalf("%s : zone du site absente du rendu\n%s", f, out)
 			}
@@ -203,13 +203,13 @@ func TestContractAdvancedProxyCacheZone(t *testing.T) {
 					o.FileKey = otherKey
 				}
 				foreign := strings.ReplaceAll(string(tpl), vhost.ProxyCacheZoneToken, rootop.CacheZoneName(own))
-				text := vhost.Render(module.ProxyMarker("advproxy")+foreign, &o)
+				text := vhost.Render(proxyconf.Marker+foreign, &o)
 				code, err := h.File([]string{"check", "/etc/nginx/sites-enabled/" + otherKey + ".conf"}, strings.NewReader(string(system.EchoContent(text))))
 				if code != rootop.CodeRefused || !errors.Is(err, rootop.ErrRefused) || !strings.Contains(err.Error(), "proxy_cache") {
 					t.Errorf("%s : zone de %s acceptée dans le vhost de %s : %d %v", f, own, otherKey, code, err)
 				}
 				// Rendu pour l'autre site sans rien changer : sa propre zone, acceptée.
-				accepted(t, h, "/etc/nginx/sites-enabled/"+otherKey+".conf", string(system.EchoContent(vhost.Render(module.ProxyMarker("advproxy")+string(tpl), &o))))
+				accepted(t, h, "/etc/nginx/sites-enabled/"+otherKey+".conf", string(system.EchoContent(vhost.Render(proxyconf.Marker+string(tpl), &o))))
 			}
 		}
 	}

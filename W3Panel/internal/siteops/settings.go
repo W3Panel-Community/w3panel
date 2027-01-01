@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"strings"
 
-	"w3panel/internal/module"
 	"w3panel/internal/phpfpm"
 	"w3panel/internal/site"
 	"w3panel/internal/store"
@@ -347,11 +346,11 @@ func (o *Ops) UpdateVhostTemplate(ctx context.Context, s *site.Site, template st
 		return "", err
 	}
 	defer unlock()
-	// Vhost tenu par un module (G-480) : il se règle par les pages du module, qui le réécrit en
+	// Reverse proxy configuré (G-488) : son vhost est tiré de sa configuration, qui le réécrit en
 	// entier. Contrôlé sous le verrou, pour le panneau, l'API et le point d'entrée MCP.
-	if owner, err := module.VhostOwner(ctx, o.DB, s.ID); err != nil {
+	if configured, err := (site.Repo{DB: o.DB}).ProxyConfigured(ctx, s.ID); err != nil {
 		return "", err
-	} else if owner != "" {
+	} else if configured {
 		return "", ErrVhostRejected{MsgVhostManaged}
 	}
 	vs, err := o.VhostSite(ctx, s)

@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"w3panel/internal/module"
-	"w3panel/internal/store"
+	"w3panel/internal/proxyconf"
 )
 
 // API et commandes wpanelctl du module (todo_advanced-proxy.md, lot P4, G-484, décision D7) : lire
@@ -52,17 +52,17 @@ var apiErrors = map[string]int{
 
 // proxyCodes : code de l'API pour chaque refus du module ou du cœur.
 var proxyCodes = map[string]string{
-	module.ProxyInvalid:     codeInvalid,
-	module.ProxyVhostFailed: codeVhostRefused,
-	module.ProxyNoCache:     codeCacheDisabled,
-	module.ProxyNotHeld:     codeNotHeld,
-	module.ProxyNotProxy:    codeNotHeld,
+	proxyconf.CodeInvalid:     codeInvalid,
+	proxyconf.CodeVhostFailed: codeVhostRefused,
+	proxyconf.CodeNoCache:     codeCacheDisabled,
+	proxyconf.CodeNotHeld:     codeNotHeld,
+	proxyconf.CodeNotProxy:    codeNotHeld,
 }
 
 // apiError : refus rendu à l'API avec son code ; le message est celui des pages, en anglais, avec
 // le champ en cause ou le message de nginx. Une panne reste une erreur interne, sans détail.
 func apiError(err error) error {
-	var pe *module.ProxyError
+	var pe *proxyconf.Error
 	if errors.As(err, &pe) {
 		if code, ok := proxyCodes[pe.Code]; ok {
 			return &module.Error{Status: apiErrors[code], Code: code, Message: pe.Error()}
@@ -89,12 +89,12 @@ func (m *Module) APIRoutes() []module.APIRoute {
 	return []module.APIRoute{
 		{Method: "GET", Path: base, Summary: "Configuration of an advanced proxy",
 			Description: "The document of the site: backend groups, routing rules and cache, as it is stored. Sending it back with PUT changes nothing.",
-			Scope:       ScopeRead, Access: module.AccessUser, Response: Config{}, Errors: apiErrors, Handle: m.apiGet},
+			Scope:       ScopeRead, Access: module.AccessUser, Response: proxyconf.Config{}, Errors: apiErrors, Handle: m.apiGet},
 		{Method: "PUT", Path: base, Summary: "Replace the configuration of an advanced proxy",
 			Description: "The whole document is replaced. It is checked like the forms of the panel, rendered into the vhost of the site, checked by `nginx -t`, then nginx is reloaded; " +
 				"if anything is refused, the vhost and the document stay as they were. Enabling the cache declares its zone, disabling it empties it. " +
 				"Administrators and site managers only.",
-			Scope: ScopeWrite, Access: module.AccessManager, Request: Config{}, Response: Config{}, Errors: apiErrors, Handle: m.apiPut},
+			Scope: ScopeWrite, Access: module.AccessManager, Request: proxyconf.Config{}, Response: proxyconf.Config{}, Errors: apiErrors, Handle: m.apiPut},
 		{Method: "POST", Path: base + "/cache/purge", Summary: "Empty the cache of an advanced proxy",
 			Description: "The whole cache of the site (no body, or an empty address), or one address. The configuration is not changed. Administrators and site managers only.",
 			Scope:       ScopeWrite, Access: module.AccessManager, Request: APIPurge{}, Response: APIPurged{}, Errors: apiErrors, Handle: m.apiPurge},
@@ -104,30 +104,20 @@ func (m *Module) APIRoutes() []module.APIRoute {
 // errNoHost : opérations du cœur absentes (programme qui ne les a pas prêtées au module).
 var errNoHost = errors.New("advproxy : opérations de site indisponibles")
 
-// document : document d'un site tenu par le module. Le cadre n'appelle une route ou une commande
-// que pour un site coché ; un site coché sans document ne se voit pas hors d'une base abîmée.
-func document(ctx context.Context, db *store.DB, siteID int64) (*Config, error) {
-	st, err := Load(ctx, db, siteID)
-	if err != nil {
-		return nil, err
-	}
-	if st == nil {
-		return nil, refusal(module.ProxyNotHeld, MsgNoDocument)
-	}
-	return st.Config, nil
-}
-
 func (m *Module) apiGet(c *module.APIRequest) (any, error) {
 	s, err := c.Site()
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := document(c.R.Context(), c.DB, s.ID)
-	return cfg, apiError(err)
+	p, err := m.proxy(c.R.Context(), s.ID)
+	if err != nil {
+		return nil, apiError(err)
+	}
+	return p.Config, nil
 }
 
 func (m *Module) apiPut(c *module.APIRequest) (any, error) {
-	var cfg Config
+	var cfg proxyconf.Config
 	if err := c.Decode(&cfg); err != nil {
 		return nil, err
 	}
@@ -144,10 +134,7 @@ func (m *Module) apiPut(c *module.APIRequest) (any, error) {
 }
 
 // replace enregistre le document entier d'un site et l'écrit au journal d'audit.
-func (m *Module) replace(ctx context.Context, by string, s module.SiteRef, cfg *Config, audit func(string, map[string]any)) error {
-	if m.host == nil {
-		return errNoHost
-	}
+func (m *Module) replace(ctx context.Context, by string, s module.SiteRef, cfg *proxyconf.Config, audit func(string, map[string]any)) error {
 	if err := m.save(ctx, by, s.ID, cfg); err != nil {
 		return err
 	}
@@ -167,24 +154,16 @@ func (m *Module) apiPurge(c *module.APIRequest) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	out, err := m.purgeSite(context.WithoutCancel(c.R.Context()), c.DB, s, in.Address, c.Audit)
+	out, err := m.purgeSite(context.WithoutCancel(c.R.Context()), s, in.Address, c.Audit)
 	return out, apiError(err)
 }
 
 // purgeSite vide le cache d'un site, ou en retire une adresse, et l'écrit au journal d'audit.
-func (m *Module) purgeSite(ctx context.Context, db *store.DB, s module.SiteRef, address string, audit func(string, map[string]any)) (*APIPurged, error) {
-	if m.host == nil {
-		return nil, errNoHost
-	}
-	cfg, err := document(ctx, db, s.ID)
-	if err != nil {
+func (m *Module) purgeSite(ctx context.Context, s module.SiteRef, address string, audit func(string, map[string]any)) (*APIPurged, error) {
+	if _, err := m.proxy(ctx, s.ID); err != nil {
 		return nil, err
 	}
-	ps, err := m.host.Site(ctx, s.ID)
-	if err != nil {
-		return nil, err
-	}
-	hosts, path, err := m.purge(ctx, s.ID, cfg.Cache, ps.Names, strings.TrimSpace(address))
+	hosts, path, err := m.purge(ctx, s.ID, strings.TrimSpace(address))
 	if err != nil {
 		return nil, err
 	}
@@ -224,11 +203,11 @@ func (m *Module) cliShow(ctx context.Context, c *module.CLIRequest) int {
 	if err != nil {
 		return cliFail(c, err)
 	}
-	cfg, err := document(ctx, c.DB, s.ID)
+	p, err := m.proxy(ctx, s.ID)
 	if err != nil {
 		return cliFail(c, err)
 	}
-	doc, err := cfg.Indented()
+	doc, err := p.Config.Indented()
 	if err != nil {
 		return cliFail(c, err)
 	}
@@ -242,13 +221,13 @@ func (m *Module) cliApply(ctx context.Context, c *module.CLIRequest) int {
 		return cliFail(c, err)
 	}
 	// Un octet de plus que la borne : un document trop grand est refusé par Parse, pas coupé.
-	raw, err := io.ReadAll(io.LimitReader(c.In, MaxDocument+1))
+	raw, err := io.ReadAll(io.LimitReader(c.In, proxyconf.MaxDocument+1))
 	if err != nil {
 		return cliFail(c, err)
 	}
-	cfg, err := Parse(raw)
+	cfg, err := proxyconf.Parse(raw)
 	if err != nil {
-		return cliFail(c, refuseInvalid(err))
+		return cliFail(c, proxyconf.Refused(err))
 	}
 	if err := m.replace(context.WithoutCancel(ctx), cliBy(c), s, cfg, c.Audit); err != nil {
 		return cliFail(c, err)
@@ -262,7 +241,7 @@ func (m *Module) cliPurge(ctx context.Context, c *module.CLIRequest) int {
 	if err != nil {
 		return cliFail(c, err)
 	}
-	out, err := m.purgeSite(context.WithoutCancel(ctx), c.DB, s, c.Opt("address"), c.Audit)
+	out, err := m.purgeSite(context.WithoutCancel(ctx), s, c.Opt("address"), c.Audit)
 	if err != nil {
 		return cliFail(c, err)
 	}

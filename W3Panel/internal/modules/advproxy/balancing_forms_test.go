@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"w3panel/internal/proxyconf"
 	"w3panel/internal/system"
 )
 
@@ -42,7 +43,7 @@ func TestBackendForms(t *testing.T) {
 	const domain = "www.example.test"
 	const tab = "/site/" + domain + "/" + Name + "/balancing"
 	admin := b.login("admin")
-	up := UpstreamName(id, "g1")
+	up := proxyconf.UpstreamName(id, "g1")
 
 	// Un backend seul : écrit en direct, pas de bouton de retrait, un lien d'ajout.
 	_, page := b.get(admin, tab)
@@ -79,7 +80,7 @@ func TestBackendForms(t *testing.T) {
 	}
 
 	// Secours avec poids et limite ; adresse IPv6 saisie entre crochets, en majuscules ; poids vide.
-	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "", "192.0.2.12", 8080), "weight", "5", "role", RoleBackup, "max_conns", "50"))
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "", "192.0.2.12", 8080), "weight", "5", "role", proxyconf.RoleBackup, "max_conns", "50"))
 	b.saved("secours", code, body, domain, "balancing")
 	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "", "[2001:DB8::12]", 8080), "weight", ""))
 	b.saved("IPv6", code, body, domain, "balancing")
@@ -90,8 +91,8 @@ func TestBackendForms(t *testing.T) {
 		}
 	}
 	g := mustLoad(t, b, id).Config.Group("g1")
-	if len(g.Backends) != 4 || g.Backends[2] != (Backend{Host: "192.0.2.12", Port: 8080, Weight: 5, Role: RoleBackup, MaxConns: 50}) ||
-		g.Backends[3] != (Backend{Host: "2001:db8::12", Port: 8080, Weight: 1, Role: RoleActive}) {
+	if len(g.Backends) != 4 || g.Backends[2] != (proxyconf.Backend{Host: "192.0.2.12", Port: 8080, Weight: 5, Role: proxyconf.RoleBackup, MaxConns: 50}) ||
+		g.Backends[3] != (proxyconf.Backend{Host: "2001:db8::12", Port: 8080, Weight: 1, Role: proxyconf.RoleActive}) {
 		t.Fatalf("backends : %+v", g.Backends)
 	}
 
@@ -121,14 +122,14 @@ func TestBackendForms(t *testing.T) {
 	}
 
 	// Modification : désactivé (« down », sans perdre sa ligne), puis autre adresse à la même place.
-	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.11:8080", "192.0.2.11", 8080), "role", RoleDisabled, "weight", "3"))
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.11:8080", "192.0.2.11", 8080), "role", proxyconf.RoleDisabled, "weight", "3"))
 	b.saved("désactivé", code, body, domain, "balancing")
 	if st = b.state(id); !strings.Contains(st.file, "  server 192.0.2.11:8080 weight=3 down;\n") {
 		t.Error("désactivé : « down » absent du vhost")
 	}
 	code, body = b.send(admin, domain, "balancing", "/backend", backend("g1", "192.0.2.11:8080", "192.0.2.21", 9090))
 	b.saved("autre adresse", code, body, domain, "balancing")
-	if g = mustLoad(t, b, id).Config.Group("g1"); len(g.Backends) != 4 || g.Backends[1] != (Backend{Host: "192.0.2.21", Port: 9090, Weight: 1, Role: RoleActive}) {
+	if g = mustLoad(t, b, id).Config.Group("g1"); len(g.Backends) != 4 || g.Backends[1] != (proxyconf.Backend{Host: "192.0.2.21", Port: 9090, Weight: 1, Role: proxyconf.RoleActive}) {
 		t.Fatalf("autre adresse : %+v", g.Backends)
 	}
 
@@ -143,14 +144,14 @@ func TestBackendForms(t *testing.T) {
 		form   url.Values
 		want   string
 	}{
-		"nom d'hôte parmi plusieurs backends": {"/backend", backend("g1", "", "backend.example.com", 443), MsgNameInBalancedGroup},
-		"localhost parmi plusieurs backends":  {"/backend", backend("g1", "", "localhost", 3000), MsgNameInBalancedGroup},
-		"adresse IP ajoutée à côté d'un nom":  {"/backend", backend("g2", "", "192.0.2.30", 443), MsgNameInBalancedGroup},
-		"limite sur un nom d'hôte":            {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "max_conns", "5"), MsgNameInBalancedGroup},
-		"adresse déjà dans le groupe":         {"/backend", backend("g1", "", "192.0.2.10", 8080), MsgDuplicateBackend},
-		"modification vers une adresse prise": {"/backend", backend("g1", "192.0.2.21:9090", "192.0.2.10", 8080), MsgDuplicateBackend},
-		"plus aucun actif":                    {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "role", RoleBackup), MsgNoActiveBackend},
-		"dernier actif désactivé":             {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "role", RoleDisabled), MsgNoActiveBackend},
+		"nom d'hôte parmi plusieurs backends": {"/backend", backend("g1", "", "backend.example.com", 443), proxyconf.MsgNameInBalancedGroup},
+		"localhost parmi plusieurs backends":  {"/backend", backend("g1", "", "localhost", 3000), proxyconf.MsgNameInBalancedGroup},
+		"adresse IP ajoutée à côté d'un nom":  {"/backend", backend("g2", "", "192.0.2.30", 443), proxyconf.MsgNameInBalancedGroup},
+		"limite sur un nom d'hôte":            {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "max_conns", "5"), proxyconf.MsgNameInBalancedGroup},
+		"adresse déjà dans le groupe":         {"/backend", backend("g1", "", "192.0.2.10", 8080), proxyconf.MsgDuplicateBackend},
+		"modification vers une adresse prise": {"/backend", backend("g1", "192.0.2.21:9090", "192.0.2.10", 8080), proxyconf.MsgDuplicateBackend},
+		"plus aucun actif":                    {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "role", proxyconf.RoleBackup), proxyconf.MsgNoActiveBackend},
+		"dernier actif désactivé":             {"/backend", with(backend("g2", "backend.example.com:443", "backend.example.com", 443), "role", proxyconf.RoleDisabled), proxyconf.MsgNoActiveBackend},
 		"poids nul":                           {"/backend", with(backend("g1", "", "192.0.2.40", 80), "weight", "0"), MsgWeightNotNumber},
 		"poids trop grand":                    {"/backend", with(backend("g1", "", "192.0.2.40", 80), "weight", "101"), MsgWeightNotNumber},
 		"poids qui n'est pas un nombre":       {"/backend", with(backend("g1", "", "192.0.2.40", 80), "weight", "2 down"), MsgWeightNotNumber},
@@ -170,7 +171,7 @@ func TestBackendForms(t *testing.T) {
 		"retrait d'un backend absent":         {"/backend/delete", url.Values{"group": {"g1"}, "key": {"192.0.2.99:1"}}, MsgBackendGone},
 		"retrait dans un groupe absent":       {"/backend/delete", url.Values{"group": {"g9"}, "key": {"192.0.2.10:8080"}}, MsgGroupGone},
 		"retrait du dernier backend":          {"/backend/delete", url.Values{"group": {"g2"}, "key": {"backend.example.com:443"}}, MsgBackendLast},
-		"par adresse avec un secours":         {"", with(group("Application", "http", "", 0), "id", "g1", "method", MethodIPHash), MsgIPHashBackup},
+		"par adresse avec un secours":         {"", with(group("Application", "http", "", 0), "id", "g1", "method", proxyconf.MethodIPHash), proxyconf.MsgIPHashBackup},
 	} {
 		code, body := b.send(admin, domain, "balancing", tc.action, tc.form)
 		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-advproxy-failure") || !strings.Contains(body, tc.want) {
@@ -195,19 +196,19 @@ func TestBackendForms(t *testing.T) {
 	// Retrait du secours : la répartition par adresse devient possible, et refuse ensuite un secours.
 	code, body = b.send(admin, domain, "balancing", "/backend/delete", url.Values{"group": {"g1"}, "key": {"192.0.2.12:8080"}})
 	b.saved("retrait du secours", code, body, domain, "balancing")
-	code, body = b.send(admin, domain, "balancing", "", with(group("Application", "http", "", 0), "id", "g1", "method", MethodIPHash))
+	code, body = b.send(admin, domain, "balancing", "", with(group("Application", "http", "", 0), "id", "g1", "method", proxyconf.MethodIPHash))
 	b.saved("par adresse", code, body, domain, "balancing")
 	if st = b.state(id); !strings.Contains(st.file, "  zone "+up+" 128k;\n  ip_hash;\n  server 192.0.2.10:8080 ") || strings.Contains(st.file, "192.0.2.12") {
 		t.Error("par adresse : « ip_hash » absent du vhost, ou secours encore écrit")
 	}
 	held = b.state(id)
-	if code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "", "192.0.2.12", 8080), "role", RoleBackup)); code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgIPHashBackup) {
+	if code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "", "192.0.2.12", 8080), "role", proxyconf.RoleBackup)); code != http.StatusUnprocessableEntity || !strings.Contains(body, proxyconf.MsgIPHashBackup) {
 		t.Errorf("secours avec la répartition par adresse : %d", code)
 	}
 	b.unchanged("secours avec la répartition par adresse", id, held)
 
 	// Le premier backend désactivé : l'adresse rendue au cœur est celle du premier actif.
-	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.10:8080", "192.0.2.10", 8080), "role", RoleDisabled))
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.10:8080", "192.0.2.10", 8080), "role", proxyconf.RoleDisabled))
 	b.saved("premier désactivé", code, body, domain, "balancing")
 	if got := b.site(id).ReverseProxyURL; got != "http://192.0.2.21:9090" {
 		t.Errorf("adresse rendue au cœur, premier backend désactivé : %q", got)
@@ -254,16 +255,19 @@ func TestBackendLimit(t *testing.T) {
 	const domain = "www.example.test"
 	admin := b.login("admin")
 	c := mustLoad(t, b, id).Config.Clone()
-	c.Groups[0].Backends = backends(MaxBackends)
+	c.Groups[0].Backends = nil
+	for i := 0; i < proxyconf.MaxBackends; i++ {
+		c.Groups[0].Backends = append(c.Groups[0].Backends, proxyconf.Backend{Host: "192.0.2." + strconv.Itoa(101+i), Port: 8080, Weight: 1, Role: proxyconf.RoleActive})
+	}
 	if err := b.mod.Save(context.Background(), adminRef, id, c); err != nil {
 		t.Fatal(err)
 	}
 	held := b.state(id)
-	if n := strings.Count(held.file, "\n  server 192.0.2."); n != MaxBackends {
+	if n := strings.Count(held.file, "\n  server 192.0.2."); n != proxyconf.MaxBackends {
 		t.Fatalf("%d backends dans le vhost", n)
 	}
 	_, page := b.get(admin, "/site/"+domain+"/"+Name+"/balancing")
-	if card := groupCard(t, page, "g1"); strings.Contains(card, "data-advproxy-add-backend") || strings.Count(card, "data-advproxy-backend=") != MaxBackends {
+	if card := groupCard(t, page, "g1"); strings.Contains(card, "data-advproxy-add-backend") || strings.Count(card, "data-advproxy-backend=") != proxyconf.MaxBackends {
 		t.Error("groupe plein : ajout encore proposé, ou backends absents")
 	}
 	code, body := b.send(admin, domain, "balancing", "/backend", backend("g1", "", "192.0.2.200", 8080))
@@ -272,7 +276,7 @@ func TestBackendLimit(t *testing.T) {
 	}
 	b.unchanged("vingt et unième backend", id, held)
 	// Un backend d'un groupe plein se modifie encore.
-	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.101:8080", "192.0.2.101", 8080), "weight", strconv.Itoa(MaxWeight)))
+	code, body = b.send(admin, domain, "balancing", "/backend", with(backend("g1", "192.0.2.101:8080", "192.0.2.101", 8080), "weight", strconv.Itoa(proxyconf.MaxWeight)))
 	b.saved("modification dans un groupe plein", code, body, domain, "balancing")
 }
 
@@ -302,10 +306,10 @@ func TestObservedStateInThePage(t *testing.T) {
 	const tab = "/site/www.example.test/" + Name + "/balancing"
 	c := mustLoad(t, b, id).Config.Clone()
 	c.Groups[0].Backends = append(c.Groups[0].Backends,
-		Backend{Host: "192.0.2.11", Port: 8080, Weight: 1, Role: RoleActive},
-		Backend{Host: "192.0.2.12", Port: 8080, Weight: 1, Role: RoleBackup},
-		Backend{Host: "192.0.2.13", Port: 8080, Weight: 1, Role: RoleDisabled})
-	c.Groups = append(c.Groups, Group{ID: "g2", Name: "External", Scheme: SchemeHTTPS, Method: MethodRoundRobin, Backends: []Backend{{Host: "backend.example.com", Port: 443, Weight: 1, Role: RoleActive}}})
+		proxyconf.Backend{Host: "192.0.2.11", Port: 8080, Weight: 1, Role: proxyconf.RoleActive},
+		proxyconf.Backend{Host: "192.0.2.12", Port: 8080, Weight: 1, Role: proxyconf.RoleBackup},
+		proxyconf.Backend{Host: "192.0.2.13", Port: 8080, Weight: 1, Role: proxyconf.RoleDisabled})
+	c.Groups = append(c.Groups, proxyconf.Group{ID: "g2", Name: "External", Scheme: proxyconf.SchemeHTTPS, Method: proxyconf.MethodRoundRobin, Backends: []proxyconf.Backend{{Host: "backend.example.com", Port: 443, Weight: 1, Role: proxyconf.RoleActive}}})
 	if err := b.mod.Save(context.Background(), adminRef, id, c); err != nil {
 		t.Fatal(err)
 	}
@@ -330,7 +334,7 @@ func TestObservedStateInThePage(t *testing.T) {
 	}
 
 	// Le premier actif est arrêté : ses requêtes sont rejouées vers le second, le visiteur est servi.
-	up := UpstreamName(id, "g1")
+	up := proxyconf.UpstreamName(id, "g1")
 	b.accessLog(
 		logLine(2*time.Hour+10*time.Minute, 200, "192.0.2.12:8080", "200", "0.008"),
 		logLine(5*time.Minute, 200, "192.0.2.10:8080", "200", "0.010"),
@@ -379,7 +383,7 @@ func TestObservedStateInThePage(t *testing.T) {
 		logLine(2*time.Minute, 502, "192.0.2.10:8080, 192.0.2.11:8080", "502, 502", "0.000, 0.000"),
 		logLine(70*time.Second, 502, up, "502", "0.000"),
 		logLine(65*time.Second, 502, up, "502", "0.000"),
-		logLine(30*time.Second, 502, UpstreamName(id+1, "g1"), "502", "0.000"),
+		logLine(30*time.Second, 502, proxyconf.UpstreamName(id+1, "g1"), "502", "0.000"),
 	)
 	_, page = b.get(admin, tab)
 	card := groupCard(t, page, "g1")

@@ -1273,7 +1273,7 @@ func TestNginxDefaultServerRejectsUnknownHosts(t *testing.T) {
 
 // G-483 : table des erreurs du backend, citée par les vhosts d'un proxy avancé qui a un cache
 // (« proxy_no_cache ») : sans elle, nginx refuserait ces vhosts. Son contenu est fixé par
-// TestRenderedVariablesAreDeclared (internal/modules/advproxy).
+// TestRenderedVariablesAreDeclared (internal/proxyconf).
 func TestNginxProxyCacheBadStatusMap(t *testing.T) {
 	conf := read(t, "system/nginx-w3panel.conf")
 	if strings.Count(conf, "map $upstream_status $wpanel_proxy_cache_bad_status {\n  default 0;\n") != 1 {

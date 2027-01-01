@@ -2,26 +2,16 @@
 // Il ajoute à un reverse proxy trois fonctions : Routing, Load Balancing et Cache.
 //
 // Le site garde le type « reverse-proxy ». Il est un proxy avancé quand il est coché pour le
-// module : son vhost est alors écrit par le module, à partir d'un document JSON contrôlé, et ne
-// se modifie plus à la main. Le module ne touche à nginx que par le cœur (module.ProxyHost) :
-// contrôle par root, « nginx -t », rechargement et retour arrière sont ceux de tous les vhosts.
-//
-// Lot P0, le socle : conversion d'un reverse proxy simple dans les deux sens, carte de création,
-// document, validation, rendu d'un groupe et de la règle par défaut, lecteur du journal d'accès,
-// trois onglets qui montrent la configuration. Les réglages viennent avec les lots P1 à P3.
+// module. Depuis le lot R0 de todo_reverse-proxy-natif.md (G-488), ce module n'est plus qu'une
+// façade : document, contrôle et rendu sont dans internal/proxyconf, enregistrement, mise en
+// service et cache dans internal/siteproxy. Il garde les pages, les routes de l'API et les
+// commandes, jusqu'à ce que celles du cœur les remplacent (lots R1 à R3).
 package advproxy
 
-import (
-	_ "embed"
-
-	"w3panel/internal/module"
-)
+import "w3panel/internal/module"
 
 // Name : nom du module.
 const Name = "advproxy"
-
-//go:embed migrations/0001_advproxy.sql
-var migration0001 string
 
 // Module : module Advanced Proxy.
 type Module struct {
@@ -39,9 +29,8 @@ func (m *Module) Description() string {
 // Requirements : aucun programme de plus que ceux de W3Panel (le nginx de la distribution).
 func (m *Module) Requirements() []module.Requirement { return nil }
 
-func (m *Module) Migrations() []module.Migration {
-	return []module.Migration{{Version: 1, Name: "advproxy", SQL: migration0001}}
-}
+// Migrations : aucune table, la configuration est au cœur (w3panel_site_proxy, G-488).
+func (m *Module) Migrations() []module.Migration { return nil }
 
 // Onglets : adresses sous /site/<domaine>/advproxy.
 const (

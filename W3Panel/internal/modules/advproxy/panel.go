@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"w3panel/internal/module"
+	"w3panel/internal/proxyconf"
 )
 
 // Onglets Routing, Load Balancing et Cache d'un proxy avancé.
@@ -64,7 +65,6 @@ var (
 	_ module.ProxyModule    = (*Module)(nil)
 	_ module.PanelModule    = (*Module)(nil)
 	_ module.SiteTabsModule = (*Module)(nil)
-	_ module.SiteDataModule = (*Module)(nil)
 )
 
 func tabURL(domain, tab string) string { return "/site/" + domain + "/" + Name + "/" + tab }
@@ -99,7 +99,7 @@ func (m *Module) RegisterPanel(h module.PanelHost) {
 					}
 				}
 			} else if g := p.config.Group(q.Get("group")); g != nil {
-				p.backend = &backendForm{Group: g.ID, Weight: "1", Role: RoleActive}
+				p.backend = &backendForm{Group: g.ID, Weight: "1", Role: proxyconf.RoleActive}
 			}
 		})
 	})
@@ -119,7 +119,7 @@ func (m *Module) RegisterPanel(h module.PanelHost) {
 
 // pageData : ce qu'un onglet montre.
 type pageData struct {
-	config  *Config
+	config  *proxyconf.Config
 	names   []string // domaines servis par le site
 	canEdit bool
 	// rule, group, backend : formulaire ouvert (nil : formulaire d'ajout vide).
@@ -128,7 +128,7 @@ type pageData struct {
 	backend *backendForm
 	// status : état observé des backends, par groupe (onglet Load Balancing) ; logUnread : le
 	// journal d'accès n'a pas pu être lu.
-	status    map[string]GroupStatus
+	status    map[string]proxyconf.GroupStatus
 	logUnread bool
 	siteID    int64
 	// observedAt : instant de la lecture du journal, d'où partent les anciennetés montrées.
@@ -139,7 +139,7 @@ type pageData struct {
 	cacheSettings *cacheSettingsForm
 	cacheExclude  string
 	cachePurge    string
-	cacheStats    CacheStats
+	cacheStats    proxyconf.CacheStats
 	cacheDefault  int
 	// failure : refus du dernier envoi, montré au-dessus du formulaire.
 	failure string
@@ -151,27 +151,22 @@ func (m *Module) load(h module.PanelHost, w http.ResponseWriter, r *http.Request
 	if !ok {
 		return s, nil, false
 	}
-	st, err := Load(r.Context(), h.DB(), s.ID)
-	if err != nil || st == nil {
+	p, err := m.proxy(r.Context(), s.ID)
+	if err != nil {
 		// Site coché sans document lisible : rien à montrer, et rien à deviner.
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return s, nil, false
 	}
-	ps, err := m.host.Site(r.Context(), s.ID)
-	if err != nil {
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return s, nil, false
-	}
-	return s, &pageData{config: st.Config, names: ps.Names, canEdit: CanEdit(h.User(r)), siteID: s.ID}, true
+	return s, &pageData{config: p.Config, names: p.Names, canEdit: CanEdit(h.User(r)), siteID: s.ID}, true
 }
 
 // observe lit l'état des backends dans le journal d'accès du site (onglet Load Balancing). Un
 // journal illisible ou absent ne coûte pas la page : les backends sont montrés sans état.
 func (m *Module) observe(r *http.Request, p *pageData) {
-	content, err := m.host.AccessLog(r.Context(), p.siteID, statusLines)
+	content, err := m.host.AccessLog(r.Context(), p.siteID, proxyconf.StatusLines)
 	p.logUnread = err != nil
 	p.observedAt = now()
-	p.status = Observe(p.config, p.siteID, ParseAccessLog(content), p.observedAt)
+	p.status = proxyconf.Observe(p.config, p.siteID, proxyconf.ParseAccessLog(content), p.observedAt)
 }
 
 // age : ancienneté d'un instant, en clair (« 3 min ago »). Une page de module ne reçoit pas le
@@ -241,7 +236,7 @@ func (m *Module) posted(h module.PanelHost, w http.ResponseWriter, r *http.Reque
 
 // apply enregistre le document modifié. Refus : l'onglet est rendu de nouveau avec le formulaire
 // tel qu'il a été envoyé et le message, et rien n'a changé. Réussite : retour à l'onglet.
-func (m *Module) apply(h module.PanelHost, w http.ResponseWriter, r *http.Request, s module.SiteRef, p *pageData, tab string, next *Config, done string, event string, audit map[string]any) {
+func (m *Module) apply(h module.PanelHost, w http.ResponseWriter, r *http.Request, s module.SiteRef, p *pageData, tab string, next *proxyconf.Config, done string, event string, audit map[string]any) {
 	// Sans l'annulation de la requête : un vhost en cours d'écriture va au bout, ou revient en
 	// arrière, même si le navigateur part.
 	err := m.Save(context.WithoutCancel(r.Context()), h.User(r), s.ID, next)
@@ -257,10 +252,10 @@ func (m *Module) apply(h module.PanelHost, w http.ResponseWriter, r *http.Reques
 
 // refused rend l'onglet avec le refus.
 func (m *Module) refused(h module.PanelHost, w http.ResponseWriter, r *http.Request, s module.SiteRef, p *pageData, tab string, err error) {
-	var pe *module.ProxyError
+	var pe *proxyconf.Error
 	if !errors.As(err, &pe) {
 		// Panne (base, commande root) : pas de détail technique dans la page.
-		pe = &module.ProxyError{Message: "The change could not be applied."}
+		pe = &proxyconf.Error{Message: "The change could not be applied."}
 	}
 	p.failure = pe.Text(func(msg string) string { return h.Translate(r, msg) })
 	m.read(r, p, tab)
@@ -277,12 +272,12 @@ type ruleForm struct {
 	Key                                 string
 	Domain, Path, Group, Preset         string
 	RewriteMode, RewriteTo, Host        string
-	HeaderAction, HeaderName, HeaderVal [MaxHeaders]string
+	HeaderAction, HeaderName, HeaderVal [proxyconf.MaxHeaders]string
 }
 
-func ruleKey(r *Rule) string { return r.Domain + "|" + r.Path }
+func ruleKey(r *proxyconf.Rule) string { return r.Domain + "|" + r.Path }
 
-func ruleByKey(c *Config, key string) int {
+func ruleByKey(c *proxyconf.Config, key string) int {
 	domain, path, ok := strings.Cut(key, "|")
 	if !ok {
 		return -1
@@ -290,10 +285,10 @@ func ruleByKey(c *Config, key string) int {
 	return c.Rule(domain, path)
 }
 
-func ruleFormOf(r *Rule) *ruleForm {
+func ruleFormOf(r *proxyconf.Rule) *ruleForm {
 	f := &ruleForm{Key: ruleKey(r), Domain: r.Domain, Path: r.Path, Group: r.Group, Preset: r.Preset, RewriteMode: r.Rewrite.Mode, RewriteTo: r.Rewrite.To, Host: r.Host}
 	for i, h := range r.Headers {
-		if i < MaxHeaders {
+		if i < proxyconf.MaxHeaders {
 			f.HeaderAction[i], f.HeaderName[i], f.HeaderVal[i] = h.Action, h.Name, h.Value
 		}
 	}
@@ -305,7 +300,7 @@ func readRuleForm(r *http.Request) *ruleForm {
 	v := func(name string) string { return strings.TrimSpace(r.PostFormValue(name)) }
 	f := &ruleForm{Key: r.PostFormValue("key"), Domain: v("domain"), Path: v("path"), Group: v("group"), Preset: v("preset"),
 		RewriteMode: v("rewrite"), RewriteTo: v("rewrite_to"), Host: v("host")}
-	for i := 0; i < MaxHeaders; i++ {
+	for i := 0; i < proxyconf.MaxHeaders; i++ {
 		n := strconv.Itoa(i)
 		f.HeaderAction[i], f.HeaderName[i], f.HeaderVal[i] = v("header_action_"+n), v("header_name_"+n), v("header_value_"+n)
 	}
@@ -326,13 +321,13 @@ func trimSlashes(p string) string {
 // rule : règle du formulaire. Seules des mises en forme sans risque sont faites ici (barre
 // finale, casse d'un nom d'hôte, lignes d'en-têtes vides) ; tout le reste est jugé par
 // Config.Validate. old : règle modifiée (nil pour un ajout).
-func (f *ruleForm) rule(old *Rule) Rule {
-	r := Rule{Domain: strings.ToLower(f.Domain), Path: trimSlashes(f.Path), Group: f.Group, Preset: f.Preset,
-		Rewrite: Rewrite{Mode: f.RewriteMode}, Host: strings.ToLower(f.Host)}
+func (f *ruleForm) rule(old *proxyconf.Rule) proxyconf.Rule {
+	r := proxyconf.Rule{Domain: strings.ToLower(f.Domain), Path: trimSlashes(f.Path), Group: f.Group, Preset: f.Preset,
+		Rewrite: proxyconf.Rewrite{Mode: f.RewriteMode}, Host: strings.ToLower(f.Host)}
 	if old != nil && old.Domain == "" && old.Path == "/" {
 		r.Domain, r.Path = "", "/" // la règle par défaut garde son domaine et son chemin
 	}
-	if r.Rewrite.Mode == RewriteReplace {
+	if r.Rewrite.Mode == proxyconf.RewriteReplace {
 		to := f.RewriteTo
 		switch {
 		case r.Path != "/":
@@ -346,12 +341,12 @@ func (f *ruleForm) rule(old *Rule) Rule {
 		}
 		r.Rewrite.To = to
 	}
-	for i := 0; i < MaxHeaders; i++ {
+	for i := 0; i < proxyconf.MaxHeaders; i++ {
 		if f.HeaderName[i] == "" && f.HeaderVal[i] == "" {
 			continue
 		}
-		h := Header{Action: f.HeaderAction[i], Name: f.HeaderName[i], Value: f.HeaderVal[i]}
-		if h.Action == HeaderRemove {
+		h := proxyconf.Header{Action: f.HeaderAction[i], Name: f.HeaderName[i], Value: f.HeaderVal[i]}
+		if h.Action == proxyconf.HeaderRemove {
 			h.Value = ""
 		}
 		r.Headers = append(r.Headers, h)
@@ -367,7 +362,7 @@ func (m *Module) saveRule(h module.PanelHost, w http.ResponseWriter, r *http.Req
 	f := readRuleForm(r)
 	p.rule = f
 	next := p.config.Clone()
-	var rule Rule
+	var rule proxyconf.Rule
 	if f.Key == "" {
 		rule = f.rule(nil)
 		next.Rules = append(next.Rules, rule)
@@ -375,7 +370,7 @@ func (m *Module) saveRule(h module.PanelHost, w http.ResponseWriter, r *http.Req
 		i := ruleByKey(next, f.Key)
 		if i < 0 {
 			p.rule = nil
-			m.refused(h, w, r, s, p, "routing", &module.ProxyError{Code: module.ProxyInvalid, Message: MsgRuleGone})
+			m.refused(h, w, r, s, p, "routing", &proxyconf.Error{Code: proxyconf.CodeInvalid, Message: MsgRuleGone})
 			return
 		}
 		rule = f.rule(&next.Rules[i])
@@ -394,10 +389,10 @@ func (m *Module) deleteRule(h module.PanelHost, w http.ResponseWriter, r *http.R
 	i := ruleByKey(next, r.PostFormValue("key"))
 	switch {
 	case i < 0:
-		m.refused(h, w, r, s, p, "routing", &module.ProxyError{Code: module.ProxyInvalid, Message: MsgRuleGone})
+		m.refused(h, w, r, s, p, "routing", &proxyconf.Error{Code: proxyconf.CodeInvalid, Message: MsgRuleGone})
 		return
 	case next.Rules[i].Domain == "" && next.Rules[i].Path == "/":
-		m.refused(h, w, r, s, p, "routing", &module.ProxyError{Code: module.ProxyInvalid, Message: MsgRuleDefault})
+		m.refused(h, w, r, s, p, "routing", &proxyconf.Error{Code: proxyconf.CodeInvalid, Message: MsgRuleDefault})
 		return
 	}
 	gone := next.Rules[i]
@@ -415,7 +410,7 @@ type groupForm struct {
 	Name, Scheme, Method, Host, Port string
 }
 
-func groupFormOf(g *Group) *groupForm {
+func groupFormOf(g *proxyconf.Group) *groupForm {
 	return &groupForm{ID: g.ID, Name: g.Name, Scheme: g.Scheme, Method: g.Method}
 }
 
@@ -438,7 +433,7 @@ func backendHost(raw string) string {
 }
 
 func invalidForm(msg string) error {
-	return &module.ProxyError{Code: module.ProxyInvalid, Message: msg}
+	return &proxyconf.Error{Code: proxyconf.CodeInvalid, Message: msg}
 }
 
 func (m *Module) saveGroup(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
@@ -461,8 +456,8 @@ func (m *Module) saveGroup(h module.PanelHost, w http.ResponseWriter, r *http.Re
 			m.refused(h, w, r, s, p, "balancing", invalidForm(MsgGroupsFull))
 			return
 		}
-		backend := Backend{Host: backendHost(f.Host), Port: port, Weight: 1, Role: RoleActive}
-		next.Groups = append(next.Groups, Group{ID: id, Name: f.Name, Scheme: f.Scheme, Method: f.Method, Backends: []Backend{backend}})
+		backend := proxyconf.Backend{Host: backendHost(f.Host), Port: port, Weight: 1, Role: proxyconf.RoleActive}
+		next.Groups = append(next.Groups, proxyconf.Group{ID: id, Name: f.Name, Scheme: f.Scheme, Method: f.Method, Backends: []proxyconf.Backend{backend}})
 		audit["backend"] = backend.Address()
 	} else {
 		g := next.Group(id)
@@ -514,7 +509,7 @@ type backendForm struct {
 	Host, Port, Weight, Role, MaxConns string
 }
 
-func backendFormOf(g *Group, b *Backend) *backendForm {
+func backendFormOf(g *proxyconf.Group, b *proxyconf.Backend) *backendForm {
 	f := &backendForm{Group: g.ID, Key: b.Address(), Host: b.Host, Port: strconv.Itoa(b.Port), Weight: strconv.Itoa(b.Weight), Role: b.Role}
 	if b.MaxConns > 0 {
 		f.MaxConns = strconv.Itoa(b.MaxConns)
@@ -528,7 +523,7 @@ func readBackendForm(r *http.Request) *backendForm {
 }
 
 // backendByKey : indice du backend d'adresse key dans le groupe, -1 s'il n'y est pas.
-func backendByKey(g *Group, key string) int {
+func backendByKey(g *proxyconf.Group, key string) int {
 	for i, b := range g.Backends {
 		if b.Address() == key {
 			return i
@@ -540,8 +535,8 @@ func backendByKey(g *Group, key string) int {
 // backend : backend du formulaire. Seuls les nombres sont lus ici (un champ qui n'en est pas un
 // est refusé avec la règle du champ) ; poids vide : 1 ; limite vide : aucune. Le reste est jugé
 // par Config.Validate.
-func (f *backendForm) backend() (Backend, error) {
-	b := Backend{Host: backendHost(f.Host), Role: f.Role, Weight: 1}
+func (f *backendForm) backend() (proxyconf.Backend, error) {
+	b := proxyconf.Backend{Host: backendHost(f.Host), Role: f.Role, Weight: 1}
 	var err error
 	if b.Port, err = strconv.Atoi(f.Port); err != nil {
 		return b, invalidForm(MsgPortNotNumber)
@@ -580,7 +575,7 @@ func (m *Module) saveBackend(h module.PanelHost, w http.ResponseWriter, r *http.
 		return
 	}
 	if f.Key == "" {
-		if len(g.Backends) >= MaxBackends {
+		if len(g.Backends) >= proxyconf.MaxBackends {
 			m.refused(h, w, r, s, p, "balancing", invalidForm(MsgBackendsFull))
 			return
 		}
@@ -627,29 +622,29 @@ func (m *Module) deleteBackend(h module.PanelHost, w http.ResponseWriter, r *htt
 
 // Libellés des valeurs des listes fermées (anglais, traduits par le catalogue).
 var (
-	presetLabels = map[string]string{PresetHTTP: "HTTP", PresetWebSocket: "WebSocket", PresetSSE: "SSE", PresetGRPC: "gRPC"}
+	presetLabels = map[string]string{proxyconf.PresetHTTP: "HTTP", proxyconf.PresetWebSocket: "WebSocket", proxyconf.PresetSSE: "SSE", proxyconf.PresetGRPC: "gRPC"}
 	presetHints  = map[string]string{
-		PresetHTTP:      "Pages and API calls: the backend has 60 seconds to answer.",
-		PresetWebSocket: "Long connections: up to one hour without traffic.",
-		PresetSSE:       "Event stream: each event is sent as soon as it arrives, up to one hour without traffic.",
-		PresetGRPC:      "gRPC calls and streams, over HTTP/2. The path is never rewritten.",
+		proxyconf.PresetHTTP:      "Pages and API calls: the backend has 60 seconds to answer.",
+		proxyconf.PresetWebSocket: "Long connections: up to one hour without traffic.",
+		proxyconf.PresetSSE:       "Event stream: each event is sent as soon as it arrives, up to one hour without traffic.",
+		proxyconf.PresetGRPC:      "gRPC calls and streams, over HTTP/2. The path is never rewritten.",
 	}
-	presetOrder   = []string{PresetHTTP, PresetWebSocket, PresetSSE, PresetGRPC}
-	rewriteLabels = map[string]string{RewriteKeep: "Keep the path", RewriteStrip: "Remove the path of the rule", RewriteReplace: "Replace the path of the rule"}
-	rewriteOrder  = []string{RewriteKeep, RewriteStrip, RewriteReplace}
-	headerLabels  = map[string]string{HeaderSend: "Send to the backend", HeaderRemove: "Remove from the response", HeaderAdd: "Add to the response"}
-	headerOrder   = []string{HeaderSend, HeaderRemove, HeaderAdd}
-	methodLabels  = map[string]string{MethodRoundRobin: "Round robin", MethodLeastConn: "Least connections", MethodIPHash: "IP hash"}
+	presetOrder   = []string{proxyconf.PresetHTTP, proxyconf.PresetWebSocket, proxyconf.PresetSSE, proxyconf.PresetGRPC}
+	rewriteLabels = map[string]string{proxyconf.RewriteKeep: "Keep the path", proxyconf.RewriteStrip: "Remove the path of the rule", proxyconf.RewriteReplace: "Replace the path of the rule"}
+	rewriteOrder  = []string{proxyconf.RewriteKeep, proxyconf.RewriteStrip, proxyconf.RewriteReplace}
+	headerLabels  = map[string]string{proxyconf.HeaderSend: "Send to the backend", proxyconf.HeaderRemove: "Remove from the response", proxyconf.HeaderAdd: "Add to the response"}
+	headerOrder   = []string{proxyconf.HeaderSend, proxyconf.HeaderRemove, proxyconf.HeaderAdd}
+	methodLabels  = map[string]string{proxyconf.MethodRoundRobin: "Round robin", proxyconf.MethodLeastConn: "Least connections", proxyconf.MethodIPHash: "IP hash"}
 	methodHints   = map[string]string{
-		MethodRoundRobin: "Each backend in turn, according to its weight.",
-		MethodLeastConn:  "The backend with the fewest requests in progress: for requests of unequal length.",
-		MethodIPHash:     "A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.",
+		proxyconf.MethodRoundRobin: "Each backend in turn, according to its weight.",
+		proxyconf.MethodLeastConn:  "The backend with the fewest requests in progress: for requests of unequal length.",
+		proxyconf.MethodIPHash:     "A visitor always reaches the same backend while it answers: for an application that keeps its sessions in memory. No backup backend with this method.",
 	}
-	methodOrder = []string{MethodRoundRobin, MethodLeastConn, MethodIPHash}
-	roleLabels  = map[string]string{RoleActive: "Active", RoleBackup: "Backup", RoleDisabled: "Disabled"}
-	roleOrder   = []string{RoleActive, RoleBackup, RoleDisabled}
-	stateLabels = map[string]string{StateOnline: "Online", StateFailing: "Failing", StateIdle: "No traffic", StateDisabled: "Disabled", StateUnobserved: "Not observed"}
-	stateBadges = map[string]string{StateOnline: "badge-green", StateFailing: "badge-red", StateIdle: "badge-gray", StateDisabled: "badge-gray", StateUnobserved: "badge-gray"}
+	methodOrder = []string{proxyconf.MethodRoundRobin, proxyconf.MethodLeastConn, proxyconf.MethodIPHash}
+	roleLabels  = map[string]string{proxyconf.RoleActive: "Active", proxyconf.RoleBackup: "Backup", proxyconf.RoleDisabled: "Disabled"}
+	roleOrder   = []string{proxyconf.RoleActive, proxyconf.RoleBackup, proxyconf.RoleDisabled}
+	stateLabels = map[string]string{proxyconf.StateOnline: "Online", proxyconf.StateFailing: "Failing", proxyconf.StateIdle: "No traffic", proxyconf.StateDisabled: "Disabled", proxyconf.StateUnobserved: "Not observed"}
+	stateBadges = map[string]string{proxyconf.StateOnline: "badge-green", proxyconf.StateFailing: "badge-red", proxyconf.StateIdle: "badge-gray", proxyconf.StateDisabled: "badge-gray", proxyconf.StateUnobserved: "badge-gray"}
 )
 
 // choices : options d'une liste, dans l'ordre, celle de valeur selected cochée.
@@ -695,7 +690,7 @@ func view(h module.PanelHost, r *http.Request, s module.SiteRef, p *pageData) ma
 		}
 		groups = append(groups, map[string]any{"id": g.ID, "name": g.Name, "scheme": g.Scheme, "method": tr(methodLabels[g.Method]), "backends": backends,
 			"rules": strconv.Itoa(used[g.ID]), "used": used[g.ID] > 0, "balanced": g.Balanced(), "single": len(g.Backends) == 1,
-			"full": len(g.Backends) >= MaxBackends, "count": strconv.Itoa(len(g.Backends)),
+			"full": len(g.Backends) >= proxyconf.MaxBackends, "count": strconv.Itoa(len(g.Backends)),
 			"unavailable": strconv.Itoa(gs.Unavailable), "unavailableRecent": gs.UnavailableRecent, "lastUnavailable": age(tr, p.observedAt.Sub(gs.LastUnavailable)),
 			"editUrl": tabURL(s.Domain, "balancing") + "?edit=" + g.ID + "#group-form",
 			"addUrl":  tabURL(s.Domain, "balancing") + "?group=" + g.ID + "#backend-form"})
@@ -708,23 +703,23 @@ func view(h module.PanelHost, r *http.Request, s module.SiteRef, p *pageData) ma
 			name = g.Name
 		}
 		rules = append(rules, map[string]any{"key": ruleKey(ru), "domain": ru.Domain, "path": ru.Path, "group": name, "preset": tr(presetLabels[ru.Preset]),
-			"timeout": strconv.Itoa(presetTimeout[ru.Preset]), "rewrite": ru.Rewrite.Mode, "rewriteTo": ru.Rewrite.To, "host": ru.Host,
+			"timeout": strconv.Itoa(proxyconf.PresetTimeout[ru.Preset]), "rewrite": ru.Rewrite.Mode, "rewriteTo": ru.Rewrite.To, "host": ru.Host,
 			"headers": strconv.Itoa(len(ru.Headers)), "hasHeaders": len(ru.Headers) > 0, "isDefault": ru.Domain == "" && ru.Path == "/",
 			"stale":   ru.Domain != "" && !served[ru.Domain],
 			"editUrl": tabURL(s.Domain, "routing") + "?edit=" + ruleKeyQuery(ru) + "#rule-form"})
 	}
 	data := map[string]any{"groups": groups, "rules": rules, "canEdit": p.canEdit, "csrfId": csrfID, "failure": p.failure,
 		"routingUrl": tabURL(s.Domain, "routing"), "balancingUrl": tabURL(s.Domain, "balancing"),
-		"rulesFull": len(c.Rules) >= MaxRules, "groupsFull": len(c.Groups) >= MaxGroups,
-		"maxRules": strconv.Itoa(MaxRules), "maxGroups": strconv.Itoa(MaxGroups), "maxHeaders": strconv.Itoa(MaxHeaders),
-		"maxBackends": strconv.Itoa(MaxBackends), "maxWeight": strconv.Itoa(MaxWeight), "maxConnections": strconv.Itoa(MaxConnections),
-		"logUnread": p.logUnread, "maxFails": strconv.Itoa(maxFails), "failTimeout": strconv.Itoa(failTimeout),
-		"statusLines": strconv.Itoa(statusLines), "statusMinutes": strconv.Itoa(int(statusRecent.Minutes()))}
+		"rulesFull": len(c.Rules) >= proxyconf.MaxRules, "groupsFull": len(c.Groups) >= proxyconf.MaxGroups,
+		"maxRules": strconv.Itoa(proxyconf.MaxRules), "maxGroups": strconv.Itoa(proxyconf.MaxGroups), "maxHeaders": strconv.Itoa(proxyconf.MaxHeaders),
+		"maxBackends": strconv.Itoa(proxyconf.MaxBackends), "maxWeight": strconv.Itoa(proxyconf.MaxWeight), "maxConnections": strconv.Itoa(proxyconf.MaxConnections),
+		"logUnread": p.logUnread, "MaxFails": strconv.Itoa(proxyconf.MaxFails), "FailTimeout": strconv.Itoa(proxyconf.FailTimeout),
+		"StatusLines": strconv.Itoa(proxyconf.StatusLines), "statusMinutes": strconv.Itoa(int(proxyconf.StatusRecent.Minutes()))}
 
 	// Formulaire d'une règle : celui envoyé ou ouvert, sinon un ajout vide.
 	rf := p.rule
 	if rf == nil {
-		rf = &ruleForm{Group: c.Groups[0].ID, Preset: PresetHTTP, RewriteMode: RewriteKeep}
+		rf = &ruleForm{Group: c.Groups[0].ID, Preset: proxyconf.PresetHTTP, RewriteMode: proxyconf.RewriteKeep}
 	}
 	isDefault := rf.Key == "|/"
 	domains := []any{map[string]any{"value": "", "label": tr("All domains"), "selected": rf.Domain == ""}}
@@ -746,11 +741,11 @@ func view(h module.PanelHost, r *http.Request, s module.SiteRef, p *pageData) ma
 		presetChoices = append(presetChoices, map[string]any{"value": k, "label": tr(presetLabels[k]), "hint": tr(presetHints[k]), "selected": k == rf.Preset})
 	}
 	rows := []any{}
-	advanced := rf.RewriteMode != RewriteKeep && rf.RewriteMode != "" || rf.Host != ""
-	for i := 0; i < MaxHeaders; i++ {
+	advanced := rf.RewriteMode != proxyconf.RewriteKeep && rf.RewriteMode != "" || rf.Host != ""
+	for i := 0; i < proxyconf.MaxHeaders; i++ {
 		action := rf.HeaderAction[i]
 		if action == "" {
-			action = HeaderSend
+			action = proxyconf.HeaderSend
 		}
 		advanced = advanced || rf.HeaderName[i] != "" || rf.HeaderVal[i] != ""
 		rows = append(rows, map[string]any{"n": strconv.Itoa(i), "number": strconv.Itoa(i + 1), "actions": choices(tr, headerOrder, headerLabels, action),
@@ -762,20 +757,20 @@ func view(h module.PanelHost, r *http.Request, s module.SiteRef, p *pageData) ma
 
 	gf := p.group
 	if gf == nil {
-		gf = &groupForm{Scheme: SchemeHTTP, Method: MethodRoundRobin}
+		gf = &groupForm{Scheme: proxyconf.SchemeHTTP, Method: proxyconf.MethodRoundRobin}
 	}
 	methodChoices := []any{}
 	for _, k := range methodOrder {
 		methodChoices = append(methodChoices, map[string]any{"value": k, "label": tr(methodLabels[k]), "hint": tr(methodHints[k]), "selected": k == gf.Method})
 	}
 	data["groupForm"] = map[string]any{"id": gf.ID, "editing": gf.ID != "", "name": gf.Name, "host": gf.Host, "port": gf.Port, "methods": methodChoices,
-		"schemes": []any{map[string]any{"value": SchemeHTTP, "label": "HTTP", "selected": gf.Scheme != SchemeHTTPS},
-			map[string]any{"value": SchemeHTTPS, "label": "HTTPS", "selected": gf.Scheme == SchemeHTTPS}}}
+		"schemes": []any{map[string]any{"value": proxyconf.SchemeHTTP, "label": "HTTP", "selected": gf.Scheme != proxyconf.SchemeHTTPS},
+			map[string]any{"value": proxyconf.SchemeHTTPS, "label": "HTTPS", "selected": gf.Scheme == proxyconf.SchemeHTTPS}}}
 
 	// Formulaire d'un backend : celui envoyé ou ouvert, sinon un ajout vide au premier groupe.
 	bf := p.backend
 	if bf == nil {
-		bf = &backendForm{Group: c.Groups[0].ID, Weight: "1", Role: RoleActive}
+		bf = &backendForm{Group: c.Groups[0].ID, Weight: "1", Role: proxyconf.RoleActive}
 	}
 	backendGroups := []any{}
 	groupName := bf.Group
@@ -794,4 +789,4 @@ func view(h module.PanelHost, r *http.Request, s module.SiteRef, p *pageData) ma
 
 // ruleKeyQuery : clé d'une règle dans une adresse (« | » et « / » n'y ont pas besoin de codage ;
 // domaine et chemin sont contrôlés).
-func ruleKeyQuery(r *Rule) string { return strings.ReplaceAll(ruleKey(r), "|", "%7C") }
+func ruleKeyQuery(r *proxyconf.Rule) string { return strings.ReplaceAll(ruleKey(r), "|", "%7C") }

@@ -22,6 +22,7 @@ import (
 	"w3panel/internal/config"
 	"w3panel/internal/module"
 	"w3panel/internal/modules/advproxy"
+	"w3panel/internal/proxyconf"
 	"w3panel/internal/services"
 	"w3panel/internal/store"
 	"w3panel/internal/system"
@@ -230,9 +231,9 @@ func TestAdvancedProxyAPI(t *testing.T) {
 
 	// Lecture : administrateur, gestionnaire, et Client qui a le site.
 	alice, bob := e.userToken("alice"), e.userToken("bob")
-	var c advproxy.Config
+	var c proxyconf.Config
 	for who, tok := range map[string]string{"admin": e.admin, "bob": bob, "alice": alice, "portée de lecture": e.token(advproxy.ScopeRead)} {
-		c = advproxy.Config{}
+		c = proxyconf.Config{}
 		e.data("GET", doc, tok, "", 200, &c)
 		if c.Version != 1 || len(c.Groups) != 1 || c.Groups[0].Backends[0].Host != "192.0.2.10" || len(c.Rules) != 1 {
 			t.Fatalf("GET par %s : %+v", who, c)
@@ -246,8 +247,8 @@ func TestAdvancedProxyAPI(t *testing.T) {
 	}
 
 	// Écriture : ni un Client, ni une clé en lecture.
-	c.Groups[0].Backends = append(c.Groups[0].Backends, advproxy.Backend{Host: "192.0.2.11", Port: 8080, Weight: 2, Role: advproxy.RoleActive})
-	c.Rules[0].Preset = advproxy.PresetHTTP
+	c.Groups[0].Backends = append(c.Groups[0].Backends, proxyconf.Backend{Host: "192.0.2.11", Port: 8080, Weight: 2, Role: proxyconf.RoleActive})
+	c.Rules[0].Preset = proxyconf.PresetHTTP
 	raw, _ := json.Marshal(c)
 	body := string(raw)
 	e.fake.Reset()
@@ -263,7 +264,7 @@ func TestAdvancedProxyAPI(t *testing.T) {
 	}
 
 	// Gestionnaire de sites : le document est appliqué (nginx -t, rechargement) et enregistré.
-	var saved advproxy.Config
+	var saved proxyconf.Config
 	e.data("PUT", doc, bob, body, 200, &saved)
 	var tpl string
 	e.panel.QueryRow(`SELECT vhost_template FROM site WHERE id = ?`, id).Scan(&tpl)
@@ -275,7 +276,7 @@ func TestAdvancedProxyAPI(t *testing.T) {
 	}
 	// Refus du module, et lecture stricte du corps.
 	bad := c
-	bad.Groups = []advproxy.Group{c.Groups[0]}
+	bad.Groups = []proxyconf.Group{c.Groups[0]}
 	bad.Groups[0].Method = "fastest"
 	raw, _ = json.Marshal(bad)
 	if code, env := e.call("PUT", doc, bob, string(raw)); code != 422 || errCode(env) != "ADVPROXY_INVALID" || !strings.Contains(string(env["error"]), "This balancing method is not available.") {
@@ -289,7 +290,7 @@ func TestAdvancedProxyAPI(t *testing.T) {
 	if code, env := e.call("POST", purge, bob, ""); code != 409 || errCode(env) != "ADVPROXY_CACHE_DISABLED" {
 		t.Errorf("purge, cache coupé : %d %s", code, errCode(env))
 	}
-	saved.Cache = &advproxy.Cache{Enabled: true, Rules: []advproxy.CacheRule{{Path: "/", Duration: 300}}, Exclude: []string{}, Cookies: []string{}, Stale: true}
+	saved.Cache = &proxyconf.Cache{Enabled: true, Rules: []proxyconf.CacheRule{{Path: "/", Duration: 300}}, Exclude: []string{}, Cookies: []string{}, Stale: true}
 	raw, _ = json.Marshal(saved)
 	e.data("PUT", doc, bob, string(raw), 200, nil)
 	e.fake.Reset()

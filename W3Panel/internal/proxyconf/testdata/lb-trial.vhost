@@ -1,0 +1,458 @@
+# Reverse proxy: backends of the group g1.
+upstream rproxy_7_g1 {
+  zone rproxy_7_g1 128k;
+  server 127.0.0.1:19101 max_fails=3 fail_timeout=30s;
+  server 127.0.0.1:19102 max_fails=3 fail_timeout=30s;
+  server 127.0.0.1:19103 max_fails=3 fail_timeout=30s backup;
+}
+
+# Reverse proxy: backends of the group g2.
+upstream rproxy_7_g2 {
+  zone rproxy_7_g2 128k;
+  server 127.0.0.1:19102 max_fails=3 fail_timeout=30s max_conns=1;
+}
+
+# Reverse proxy: backends of the group g3.
+upstream rproxy_7_g3 {
+  zone rproxy_7_g3 128k;
+  server 127.0.0.1:19104 max_fails=3 fail_timeout=30s;
+  server 127.0.0.1:19105 max_fails=3 fail_timeout=30s;
+}
+
+# Reverse proxy: backends of the group g4.
+upstream rproxy_7_g4 {
+  zone rproxy_7_g4 128k;
+  ip_hash;
+  server 127.0.0.1:19102 max_fails=3 fail_timeout=30s;
+  server 127.0.0.1:19103 max_fails=3 fail_timeout=30s;
+  server 127.0.0.1:19101 down;
+}
+
+# Reverse proxy: backends of the group g5.
+upstream rproxy_7_g5 {
+  zone rproxy_7_g5 128k;
+  server 127.0.0.1:19102 weight=3 max_fails=3 fail_timeout=30s;
+  server 127.0.0.1:19103 max_fails=3 fail_timeout=30s;
+}
+
+# Reverse proxy: backends of the group g6.
+upstream rproxy_7_g6 {
+  zone rproxy_7_g6 128k;
+  least_conn;
+  server 127.0.0.1:19102 max_fails=3 fail_timeout=30s;
+  server 127.0.0.1:19103 max_fails=3 fail_timeout=30s;
+}
+
+# Reverse proxy: backends of the group g8.
+upstream rproxy_7_g8 {
+  zone rproxy_7_g8 128k;
+  server 127.0.0.1:19108 max_fails=3 fail_timeout=30s;
+  server 127.0.0.1:19109 max_fails=3 fail_timeout=30s;
+}
+
+# Reverse proxy: rule of each domain for the path /tls-named.
+map $host $rproxy_7_1 {
+  default r9;
+  api.example.com r10;
+}
+
+# Reverse proxy: rule of each domain for the path /weighted.
+map $host $rproxy_7_2 {
+  default r5;
+  api.example.com r10;
+}
+
+# Reverse proxy: rule of each domain for the path /limited.
+map $host $rproxy_7_3 {
+  default r2;
+  api.example.com r10;
+}
+
+# Reverse proxy: rule of each domain for the path /direct.
+map $host $rproxy_7_4 {
+  default r7;
+  api.example.com r10;
+}
+
+# Reverse proxy: rule of each domain for the path /sticky.
+map $host $rproxy_7_5 {
+  default r4;
+  api.example.com r10;
+}
+
+# Reverse proxy: rule of each domain for the path /least.
+map $host $rproxy_7_6 {
+  default r6;
+  api.example.com r10;
+}
+
+# Reverse proxy: rule of each domain for the path /dead.
+map $host $rproxy_7_7 {
+  default r3;
+  api.example.com r10;
+}
+
+# Reverse proxy: rule of each domain for the path /tls.
+map $host $rproxy_7_8 {
+  default r8;
+  api.example.com r10;
+}
+
+# Reverse proxy: rule of each domain for the path /ws.
+map $host $rproxy_7_9 {
+  default r1;
+  api.example.com r11;
+}
+
+# Reverse proxy: rule of each domain for the path /.
+map $host $rproxy_7_10 {
+  default r1;
+  api.example.com r10;
+}
+
+server {
+  listen 80;
+  listen [::]:80;
+  {{server_name}}
+  {{root}}
+
+  # ACME HTTP-01 challenge (Let's Encrypt), served over HTTP without authentication.
+  location ^~ /.well-known/acme-challenge/ {
+    allow all;
+    auth_basic off;
+    default_type text/plain;
+    try_files $uri =404;
+  }
+
+  location / {
+    return 301 https://$host$request_uri;
+  }
+}
+
+server {
+  listen 443 ssl http2;
+  listen [::]:443 ssl http2;
+  {{ssl_certificate_key}}
+  {{ssl_certificate}}
+  {{server_name}}
+  {{root}}
+  {{proxy_access_log}}
+  {{nginx_error_log}}
+
+{{settings}}
+
+  # Security headers of the site. An add_header in a location cancels them: a location that adds
+  # a header repeats them.
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+  add_header X-Frame-Options "SAMEORIGIN" always;
+
+  client_max_body_size 512M;
+
+  location ~ /\.(?!well-known/) {
+    deny all;
+  }
+
+  # Path /tls-named: to the rule of the domain.
+  location ~ ^/tls-named(/|$) {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_1;
+    return 418;
+  }
+
+  # Path /weighted: to the rule of the domain.
+  location ~ ^/weighted(/|$) {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_2;
+    return 418;
+  }
+
+  # Path /limited: to the rule of the domain.
+  location ~ ^/limited(/|$) {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_3;
+    return 418;
+  }
+
+  # Path /direct: to the rule of the domain.
+  location ~ ^/direct(/|$) {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_4;
+    return 418;
+  }
+
+  # Path /sticky: to the rule of the domain.
+  location ~ ^/sticky(/|$) {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_5;
+    return 418;
+  }
+
+  # Path /least: to the rule of the domain.
+  location ~ ^/least(/|$) {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_6;
+    return 418;
+  }
+
+  # Path /dead: to the rule of the domain.
+  location ~ ^/dead(/|$) {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_7;
+    return 418;
+  }
+
+  # Path /tls: to the rule of the domain.
+  location ~ ^/tls(/|$) {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_8;
+    return 418;
+  }
+
+  # Path /ws: to the rule of the domain.
+  location ~ ^/ws(/|$) {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_9;
+    return 418;
+  }
+
+  # Path /: to the rule of the domain.
+  location / {
+    recursive_error_pages on;
+    error_page 418 = @rproxy_$rproxy_7_10;
+    return 418;
+  }
+
+  # Rule /: group g1.
+  location @rproxy_r1 {
+    proxy_pass http://rproxy_7_g1;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule /limited: group g2.
+  location @rproxy_r2 {
+    proxy_pass http://rproxy_7_g2;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule /dead: group g3.
+  location @rproxy_r3 {
+    proxy_pass http://rproxy_7_g3;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule /sticky: group g4.
+  location @rproxy_r4 {
+    proxy_pass http://rproxy_7_g4;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule /weighted: group g5.
+  location @rproxy_r5 {
+    proxy_pass http://rproxy_7_g5;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule /least: group g6.
+  location @rproxy_r6 {
+    proxy_pass http://rproxy_7_g6;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule /direct: group g7.
+  location @rproxy_r7 {
+    rewrite ^/direct/?(.*)$ /$1 break;
+    proxy_pass http://127.0.0.1:19103;
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule /tls: group g8.
+  location @rproxy_r8 {
+    proxy_pass https://rproxy_7_g8;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule /tls-named: group g8.
+  location @rproxy_r9 {
+    proxy_pass https://rproxy_7_g8;
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_ssl_name backend.example.com;
+    proxy_set_header Host backend.example.com;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule api.example.com/: group g5.
+  location @rproxy_r10 {
+    proxy_pass http://rproxy_7_g5;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule api.example.com/ws: group g1.
+  location @rproxy_r11 {
+    proxy_pass http://rproxy_7_g1;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 3600s;
+    proxy_read_timeout 3600s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+}

@@ -1,0 +1,90 @@
+# Reverse proxy: backends of the group g1.
+upstream rproxy_7_g1 {
+  zone rproxy_7_g1 128k;
+  server 10.0.0.5:8080 max_fails=3 fail_timeout=30s max_conns=20;
+}
+
+server {
+  listen 80;
+  listen [::]:80;
+  {{server_name}}
+  {{root}}
+
+  # ACME HTTP-01 challenge (Let's Encrypt), served over HTTP without authentication.
+  location ^~ /.well-known/acme-challenge/ {
+    allow all;
+    auth_basic off;
+    default_type text/plain;
+    try_files $uri =404;
+  }
+
+  location / {
+    return 301 https://$host$request_uri;
+  }
+}
+
+server {
+  listen 443 ssl http2;
+  listen [::]:443 ssl http2;
+  {{ssl_certificate_key}}
+  {{ssl_certificate}}
+  {{server_name}}
+  {{root}}
+  {{proxy_access_log}}
+  {{nginx_error_log}}
+
+{{settings}}
+
+  # Security headers of the site. An add_header in a location cancels them: a location that adds
+  # a header repeats them.
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+  add_header X-Frame-Options "SAMEORIGIN" always;
+
+  client_max_body_size 512M;
+
+  location ~ /\.(?!well-known/) {
+    deny all;
+  }
+
+  # Rule /plain: group g2.
+  location ~ ^/plain(/|$) {
+    proxy_pass http://10.0.0.6:8080;
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  # Rule /: group g1.
+  location / {
+    proxy_pass http://rproxy_7_g1;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $wpanel_connection;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_next_upstream error timeout http_502 http_503 http_504;
+    proxy_next_upstream_tries 2;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+}

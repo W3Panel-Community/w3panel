@@ -154,7 +154,8 @@ Database already up to date: `base à jour`.
 | 46 | `extmodule_job` | `w3panel_extmodule_job` and `w3panel_extmodule_site` tables |
 | 47 | `extmodule_job_api` | `api_key_id`, `api_key_name`, `secret_names` columns of `w3panel_extmodule_job` |
 | 48 | `database_free_user` | `w3panel_database_free_user` table (SQL users without a database) |
-| 49 | `site_proxy_cache` | `w3panel_site_proxy_cache` table (cache zone of a reverse proxy held by a module) |
+| 49 | `site_proxy_cache` | `w3panel_site_proxy_cache` table (cache zone of a configured reverse proxy) |
+| 50 | `site_proxy` | `w3panel_site_proxy` table (configuration of a reverse proxy, one document per site) |
 
 The comment at the top of each `internal/store/sql/00NN_*.sql` file describes its columns; it is the reference for the exact meaning of a value.
 
@@ -247,6 +248,7 @@ erDiagram
     site ||--o{ cron_job : ""
     site ||--o{ w3panel_site_domain : "alias"
     site ||--o| w3panel_site_proxy_cache : ""
+    site ||--o| w3panel_site_proxy : ""
     site ||--o| w3panel_site_access : ""
     site ||--o| w3panel_site_login : ""
     site ||--o{ w3panel_ftp_account : ""
@@ -290,7 +292,8 @@ Deleting a site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`): `DELET
 | `w3panel_site_redis` | Redis enabled | `site_id` PK → site (cascade); `max_memory_mb` INTEGER NN; dates | no row: Redis disabled |
 | `w3panel_site_redis_limit` | Redis limit set by the administrator | `site_id` PK → site (cascade); `updated_at`; `max_memory_mb` INTEGER NN | no row: `config.redis_default_max_memory_mb` |
 | `w3panel_site_page_cache` | nginx page cache | `site_id` PK → site (cascade); `controller` VARCHAR(32) NN; `enabled` INTEGER NN DEFAULT 0; `purge_token` VARCHAR(128) NN; `cache_lifetime` INTEGER NN (seconds); `excludes`, `excluded_params` TEXT NN DEFAULT '[]' (JSON); `size_mib` INTEGER; `updated_at` | the database is the reference; `~/.wpanel-cache/settings.json` is a copy of it |
-| `w3panel_site_proxy_cache` | cache zone of a reverse proxy whose vhost is held by a module (Advanced Proxy) | `site_id` PK → site (cascade); `size_mib` INTEGER (NULL: default size of the server); `updated_at` DATETIME NN | one row when the vhost of the site names its zone; written and removed by the core (`internal/siteproxy`) in the transaction of the vhost, never by the module; `w3panel-root cache zones` declares the zone with those of the page cache ([../modules/advanced-proxy.md](../modules/advanced-proxy.md)) |
+| `w3panel_site_proxy_cache` | cache zone of a configured reverse proxy | `site_id` PK → site (cascade); `size_mib` INTEGER (NULL: default size of the server); `updated_at` DATETIME NN | one row when the vhost of the site names its zone; written and removed by the core (`internal/siteproxy`) in the transaction of the vhost; `w3panel-root cache zones` declares the zone with those of the page cache ([../modules/advanced-proxy.md](../modules/advanced-proxy.md)) |
+| `w3panel_site_proxy` | configuration of a reverse proxy, from which W3Panel takes the vhost (G-488) | `site_id` PK → site (cascade); `document` TEXT NN (JSON in service); `previous` TEXT NN DEFAULT '' (previous document); `updated_by` VARCHAR(180) NN DEFAULT ''; `created_at`, `updated_at` DATETIME NN | no row: simple reverse proxy or manual vhost, nothing to read here; written and erased by `internal/siteproxy` in the transaction of the vhost; while it exists, the vhost and the address of the site cannot be changed by hand ([../modules/advanced-proxy.md](../modules/advanced-proxy.md)) |
 | `w3panel_site_action` | custom actions | `site_id` → site (cascade); `label` VARCHAR(40) NN; `directory` VARCHAR(1024) NN DEFAULT ''; `commands` TEXT NN; `last_state` VARCHAR(16) NN DEFAULT '' (`running`, `success`, `failure`); `last_started_at`, `last_finished_at` DATETIME; `last_user` VARCHAR(255) NN DEFAULT ''; `last_output` TEXT NN DEFAULT '' | index `site_id` |
 | `w3panel_site_operation` | a site's last long-running operation, per kind | `site_id` → site (cascade); `kind` VARCHAR(32) NN (e.g. `permissions-convert`); `status` VARCHAR(16) NN (`running`, `succeeded`, `failed`, `interrupted`); `lines`, `error` TEXT NN DEFAULT ''; `user_name` VARCHAR(255) NN; `created_at`; `finished_at`, `dismissed_at` DATETIME | UNIQUE (`site_id`, `kind`) |
 | `w3panel_site_uptime` | uptime probe | `site_id` PK → site (cascade); `up` INTEGER NN DEFAULT 1; `failures` INTEGER NN DEFAULT 0; `last_code` INTEGER NN DEFAULT 0; `last_error` TEXT NN DEFAULT ''; `down_since` DATETIME; `alerted` INTEGER NN DEFAULT 0; `checked_at` DATETIME NN | written every minute by `uptime.Checker` |
@@ -389,7 +392,6 @@ Created by the module migrations (§5), only once the module has been enabled at
 | `w3panel_mcp_log` | mcp | tool calls (90 days) | `site_id` → site (cascade); `token_public_id` VARCHAR(16) NN; `token_name` VARCHAR(64) NN; `user_name` VARCHAR(180) NN; `tool` VARCHAR(64) NN; `path` VARCHAR(4096) NN DEFAULT ''; `result` VARCHAR(64) NN; `ip` VARCHAR(45) NN DEFAULT ''; `created_at` | index (`site_id`, `created_at`) |
 | `w3panel_staging` | staging | staging site of a site (one per production) | `production_id` PK → site (cascade); `staging_id` NN → site (cascade); `excludes` TEXT NN DEFAULT '[]' (excluded directories, JSON); `result` TEXT NN DEFAULT '' (report of the last copy, JSON, no password); `created_by` VARCHAR(180) NN; `created_at` DATETIME NN; `copied_at` DATETIME | UNIQUE `staging_id` |
 | `w3panel_staging_operation` | staging | last operation of each production site | `production_id` PK → site (cascade); `kind`, `status` VARCHAR(16) NN; `error`, `detail` TEXT NN DEFAULT ''; `user_name` VARCHAR(180) NN; `started_at` DATETIME NN; `finished_at` DATETIME | — |
-| `w3panel_advproxy_site` | advproxy | configuration of an advanced proxy (one document per site) | `site_id` PK → site (cascade); `document` TEXT NN (JSON in service, or last in service for an unchecked site); `previous` TEXT NN DEFAULT '' (previous document); `updated_by` VARCHAR(180) NN DEFAULT ''; `created_at`, `updated_at` DATETIME NN | — |
 
 Revoking an MCP token (state on disk, G-428): `mcp.Store.Revoke` deletes the row; the log keeps the public ID and the name. Details: [../modules/optional-modules.md](../modules/optional-modules.md), [../modules/optional-modules.md](../modules/optional-modules.md).
 

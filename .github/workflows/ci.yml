@@ -122,7 +122,7 @@ jobs:
         # des vhosts acceptés est exigé : l'essai s'ignore de lui-même sans nginx.
         run: |
           out=$(runuser -u ci -- env PATH="$PATH" HOME=/home/ci GOFLAGS=-buildvcs=false \
-            go test -count=1 -v -run '^TestVectorsPassNginxCheck$' ./internal/modules/advproxy/) || { echo "$out"; exit 1; }
+            go test -count=1 -v -run '^TestVectorsPassNginxCheck$' ./internal/proxyconf/) || { echo "$out"; exit 1; }
           echo "$out"
           echo "$out" | grep -q 'vhosts acceptés par nginx -t'
 

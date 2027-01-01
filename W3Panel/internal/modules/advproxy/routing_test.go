@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"w3panel/internal/module"
+	"w3panel/internal/proxyconf"
 	"w3panel/internal/siteproxy"
 	"w3panel/internal/vhost"
 )
@@ -50,16 +50,16 @@ func (b *bench) saved(step string, code int, body, domain, tab string) {
 }
 
 func group(name, scheme, host string, port int) url.Values {
-	return url.Values{"id": {""}, "name": {name}, "scheme": {scheme}, "method": {MethodRoundRobin}, "host": {host}, "port": {strconv.Itoa(port)}}
+	return url.Values{"id": {""}, "name": {name}, "scheme": {scheme}, "method": {proxyconf.MethodRoundRobin}, "host": {host}, "port": {strconv.Itoa(port)}}
 }
 
 // backend : formulaire d'un backend du groupe ; key vide : ajout.
 func backend(group, key, host string, port int) url.Values {
-	return url.Values{"group": {group}, "key": {key}, "host": {host}, "port": {strconv.Itoa(port)}, "weight": {"1"}, "role": {RoleActive}, "max_conns": {""}}
+	return url.Values{"group": {group}, "key": {key}, "host": {host}, "port": {strconv.Itoa(port)}, "weight": {"1"}, "role": {proxyconf.RoleActive}, "max_conns": {""}}
 }
 
 func rule(domain, path, group, preset string) url.Values {
-	return url.Values{"key": {""}, "domain": {domain}, "path": {path}, "group": {group}, "preset": {preset}, "rewrite": {RewriteKeep}}
+	return url.Values{"key": {""}, "domain": {domain}, "path": {path}, "group": {group}, "preset": {preset}, "rewrite": {proxyconf.RewriteKeep}}
 }
 
 func with(form url.Values, pairs ...string) url.Values {
@@ -99,7 +99,7 @@ func TestRoutingForms(t *testing.T) {
 	}
 
 	// Règle de chemin : « /api/ » saisi avec sa barre finale, préfixe retiré.
-	code, body = b.send(admin, domain, "routing", "", with(rule("", "/api/", "g2", PresetHTTP), "rewrite", RewriteStrip))
+	code, body = b.send(admin, domain, "routing", "", with(rule("", "/api/", "g2", proxyconf.PresetHTTP), "rewrite", proxyconf.RewriteStrip))
 	b.saved("règle de chemin", code, body, domain, "routing")
 	st := b.state(id)
 	for _, want := range []string{"location ~ ^/api(/|$) {", "rewrite ^/api/?(.*)$ /$1 break;", "proxy_pass https://192.0.2.20:8443;", "proxy_pass http://192.0.2.10:8080;"} {
@@ -107,15 +107,15 @@ func TestRoutingForms(t *testing.T) {
 			t.Errorf("règle de chemin : %q absent du vhost", want)
 		}
 	}
-	if strings.Contains(st.file, "map $host") || strings.Contains(st.file, "@advproxy_") {
+	if strings.Contains(st.file, "map $host") || strings.Contains(st.file, "@rproxy_") {
 		t.Error("règle de chemin : renvoi par domaine écrit sans règle de domaine")
 	}
 
 	// Règle propre à un domaine : SSE, nom annoncé, en-têtes (dont une ligne vide, ignorée).
-	code, body = b.send(admin, domain, "routing", "", with(rule("api.example.test", "/", "g2", PresetSSE), "host", "Backend.Example.com",
-		"header_action_0", HeaderSend, "header_name_0", "X-Env", "header_value_0", "prod a'b #c",
-		"header_action_2", HeaderRemove, "header_name_2", "X-Powered-By", "header_value_2", "ignored",
-		"header_action_3", HeaderAdd, "header_name_3", "X-Frame-Options", "header_value_3", "DENY"))
+	code, body = b.send(admin, domain, "routing", "", with(rule("api.example.test", "/", "g2", proxyconf.PresetSSE), "host", "Backend.Example.com",
+		"header_action_0", proxyconf.HeaderSend, "header_name_0", "X-Env", "header_value_0", "prod a'b #c",
+		"header_action_2", proxyconf.HeaderRemove, "header_name_2", "X-Powered-By", "header_value_2", "ignored",
+		"header_action_3", proxyconf.HeaderAdd, "header_name_3", "X-Frame-Options", "header_value_3", "DENY"))
 	b.saved("règle de domaine", code, body, domain, "routing")
 	before := st
 	st = b.state(id)
@@ -126,11 +126,11 @@ func TestRoutingForms(t *testing.T) {
 	if len(c.Rules) != 3 || c.Rules[0].Path != "/" || c.Rules[1].Path != "/api" || c.Rules[2].Domain != "api.example.test" {
 		t.Fatalf("document : %+v", c.Rules)
 	}
-	if r := c.Rules[2]; r.Host != "backend.example.com" || r.Preset != PresetSSE || len(r.Headers) != 3 || r.Headers[1] != (Header{Action: HeaderRemove, Name: "X-Powered-By"}) {
+	if r := c.Rules[2]; r.Host != "backend.example.com" || r.Preset != proxyconf.PresetSSE || len(r.Headers) != 3 || r.Headers[1] != (proxyconf.Header{Action: proxyconf.HeaderRemove, Name: "X-Powered-By"}) {
 		t.Errorf("règle de domaine : %+v", r)
 	}
 	site := strconv.FormatInt(id, 10)
-	for _, want := range []string{"map $host $advproxy_" + site + "_1 {", "  api.example.test r3;", "error_page 418 = @advproxy_$advproxy_" + site + "_1;", "location @advproxy_r3 {",
+	for _, want := range []string{"map $host $rproxy_" + site + "_1 {", "  api.example.test r3;", "error_page 418 = @rproxy_$rproxy_" + site + "_1;", "location @rproxy_r3 {",
 		"proxy_set_header Host backend.example.com;", "proxy_ssl_name backend.example.com;", `proxy_set_header X-Env "prod a'b #c";`, "proxy_hide_header X-Powered-By;",
 		`add_header X-Frame-Options "DENY" always;`, "proxy_buffering off;", "server_name www.example.test api.example.test;"} {
 		if !strings.Contains(st.file, want) {
@@ -141,11 +141,11 @@ func TestRoutingForms(t *testing.T) {
 		t.Error("règle de domaine : le fichier en service n'est pas le rendu du modèle enregistré")
 	}
 	// Le rendu du module est celui du document : rien d'autre n'a été écrit.
-	tpl, _ := Render(c, id)
-	if !strings.HasSuffix(st.template, module.ProxyMarker(Name)+tpl) {
+	tpl, _ := proxyconf.Render(c, id)
+	if !strings.HasSuffix(st.template, proxyconf.Marker+tpl) {
 		t.Error("règle de domaine : le modèle enregistré n'est pas le rendu du document")
 	}
-	if ps, _ := b.mod.host.Site(context.Background(), id); strings.Join(ps.Names, " ") != "www.example.test api.example.test" {
+	if ps, _ := b.mod.host.Read(context.Background(), id); strings.Join(ps.Names, " ") != "www.example.test api.example.test" {
 		t.Errorf("domaines servis vus par le module : %v", ps.Names)
 	}
 
@@ -165,10 +165,10 @@ func TestRoutingForms(t *testing.T) {
 	}
 
 	// Modification : la règle /api passe en WebSocket, préfixe remplacé.
-	code, body = b.send(admin, domain, "routing", "", with(rule("", "/api", "g2", PresetWebSocket), "key", "|/api", "rewrite", RewriteReplace, "rewrite_to", "/v2/"))
+	code, body = b.send(admin, domain, "routing", "", with(rule("", "/api", "g2", proxyconf.PresetWebSocket), "key", "|/api", "rewrite", proxyconf.RewriteReplace, "rewrite_to", "/v2/"))
 	b.saved("modification", code, body, domain, "routing")
 	c = mustLoad(t, b, id).Config
-	if r := c.Rules[1]; len(c.Rules) != 3 || r.Preset != PresetWebSocket || r.Rewrite != (Rewrite{Mode: RewriteReplace, To: "/v2"}) {
+	if r := c.Rules[1]; len(c.Rules) != 3 || r.Preset != proxyconf.PresetWebSocket || r.Rewrite != (proxyconf.Rewrite{Mode: proxyconf.RewriteReplace, To: "/v2"}) {
 		t.Errorf("règle modifiée : %+v", c.Rules)
 	}
 	if st = b.state(id); !strings.Contains(st.file, "rewrite ^/api(/.*)?$ /v2$1 break;") {
@@ -177,10 +177,10 @@ func TestRoutingForms(t *testing.T) {
 
 	// Règle par défaut : son domaine et son chemin ne changent pas, quoi qu'on envoie ; un chemin
 	// de remplacement saisi sans barre finale la reçoit.
-	code, body = b.send(admin, domain, "routing", "", with(rule("api.example.test", "/elsewhere", "g1", PresetHTTP), "key", "|/", "rewrite", RewriteReplace, "rewrite_to", "/app"))
+	code, body = b.send(admin, domain, "routing", "", with(rule("api.example.test", "/elsewhere", "g1", proxyconf.PresetHTTP), "key", "|/", "rewrite", proxyconf.RewriteReplace, "rewrite_to", "/app"))
 	b.saved("règle par défaut", code, body, domain, "routing")
 	c = mustLoad(t, b, id).Config
-	if r := c.DefaultRule(); r == nil || len(c.Rules) != 3 || r.Preset != PresetHTTP || r.Rewrite.To != "/app/" {
+	if r := c.DefaultRule(); r == nil || len(c.Rules) != 3 || r.Preset != proxyconf.PresetHTTP || r.Rewrite.To != "/app/" {
 		t.Errorf("règle par défaut : %+v", c.Rules)
 	}
 	if got := b.site(id).ReverseProxyURL; got != "http://192.0.2.10:8080/app/" {
@@ -201,7 +201,7 @@ func TestRoutingForms(t *testing.T) {
 	if code, body = b.send(admin, domain, "routing", "/delete", url.Values{"key": {"|/gone"}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgRuleGone) {
 		t.Errorf("retrait d'une règle absente : %d", code)
 	}
-	if code, body = b.send(admin, domain, "routing", "", with(rule("", "/x", "g1", PresetHTTP), "key", "|/gone")); code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgRuleGone) {
+	if code, body = b.send(admin, domain, "routing", "", with(rule("", "/x", "g1", proxyconf.PresetHTTP), "key", "|/gone")); code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgRuleGone) {
 		t.Errorf("modification d'une règle absente : %d", code)
 	}
 	b.unchanged("refus", id, held)
@@ -230,58 +230,58 @@ func TestRoutingFormRefusals(t *testing.T) {
 	otherSite := b.addProxy("shop.example.test", "exshop01", "http://192.0.2.30:8080")
 	const domain = "www.example.test"
 	admin := b.login("admin")
-	code, body := b.send(admin, domain, "routing", "", rule("", "/api", "g1", PresetHTTP))
+	code, body := b.send(admin, domain, "routing", "", rule("", "/api", "g1", proxyconf.PresetHTTP))
 	b.saved("règle de départ", code, body, domain, "routing")
 	held, untouched := b.state(id), b.state(otherSite)
 	b.run.Reset()
 
 	header := func(action, name, value string) url.Values {
-		return with(rule("", "/h", "g1", PresetHTTP), "header_action_0", action, "header_name_0", name, "header_value_0", value)
+		return with(rule("", "/h", "g1", proxyconf.PresetHTTP), "header_action_0", action, "header_name_0", name, "header_value_0", value)
 	}
 	for name, tc := range map[string]struct {
 		form url.Values
 		want string
 	}{
-		"chemin avec espace":                 {rule("", "/a b", "g1", PresetHTTP), "The path starts with /"},
-		"chemin avec accolade":               {rule("", "/a{", "g1", PresetHTTP), "The path starts with /"},
-		"chemin avec point-virgule":          {rule("", "/a;return 200", "g1", PresetHTTP), "The path starts with /"},
-		"chemin sans barre":                  {rule("", "api", "g1", PresetHTTP), "The path starts with /"},
-		"chemin vide":                        {rule("", "", "g1", PresetHTTP), "The path starts with /"},
-		"chemin qui remonte":                 {rule("", "/a/../b", "g1", PresetHTTP), "The path starts with /"},
-		"règle en double":                    {rule("", "/api", "g1", PresetHTTP), "Two rules have the same domain and the same path."},
-		"seconde règle par défaut":           {rule("", "/", "g1", PresetHTTP), "Two rules have the same domain and the same path."},
-		"domaine d'un autre site":            {rule("shop.example.test", "/", "g1", PresetHTTP), MsgDomainNotServed},
-		"domaine inconnu":                    {rule("nobody.example.test", "/x", "g1", PresetHTTP), MsgDomainNotServed},
-		"domaine avec point-virgule":         {rule("api.example.test;", "/x", "g1", PresetHTTP), "The domain of the rule is not valid."},
-		"groupe inconnu":                     {rule("", "/x", "g9", PresetHTTP), "The rule names a group that does not exist."},
+		"chemin avec espace":                 {rule("", "/a b", "g1", proxyconf.PresetHTTP), "The path starts with /"},
+		"chemin avec accolade":               {rule("", "/a{", "g1", proxyconf.PresetHTTP), "The path starts with /"},
+		"chemin avec point-virgule":          {rule("", "/a;return 200", "g1", proxyconf.PresetHTTP), "The path starts with /"},
+		"chemin sans barre":                  {rule("", "api", "g1", proxyconf.PresetHTTP), "The path starts with /"},
+		"chemin vide":                        {rule("", "", "g1", proxyconf.PresetHTTP), "The path starts with /"},
+		"chemin qui remonte":                 {rule("", "/a/../b", "g1", proxyconf.PresetHTTP), "The path starts with /"},
+		"règle en double":                    {rule("", "/api", "g1", proxyconf.PresetHTTP), "Two rules have the same domain and the same path."},
+		"seconde règle par défaut":           {rule("", "/", "g1", proxyconf.PresetHTTP), "Two rules have the same domain and the same path."},
+		"domaine d'un autre site":            {rule("shop.example.test", "/", "g1", proxyconf.PresetHTTP), proxyconf.MsgDomainNotServed},
+		"domaine inconnu":                    {rule("nobody.example.test", "/x", "g1", proxyconf.PresetHTTP), proxyconf.MsgDomainNotServed},
+		"domaine avec point-virgule":         {rule("api.example.test;", "/x", "g1", proxyconf.PresetHTTP), "The domain of the rule is not valid."},
+		"groupe inconnu":                     {rule("", "/x", "g9", proxyconf.PresetHTTP), "The rule names a group that does not exist."},
 		"préréglage inconnu":                 {rule("", "/x", "g1", "tcp"), "This preset is not available."},
-		"réécriture inconnue":                {with(rule("", "/x", "g1", PresetHTTP), "rewrite", "regex"), "This way of rewriting the path is not available."},
-		"remplacement sans chemin":           {with(rule("", "/x", "g1", PresetHTTP), "rewrite", RewriteReplace), "The path starts with /"},
-		"remplacement avec variable":         {with(rule("", "/x", "g1", PresetHTTP), "rewrite", RewriteReplace, "rewrite_to", "/$1"), "The path starts with /"},
-		"remplacement avec arguments":        {with(rule("", "/x", "g1", PresetHTTP), "rewrite", RewriteReplace, "rewrite_to", "/a?b=1"), "The path starts with /"},
-		"gRPC avec réécriture":               {with(rule("", "/x", "g1", PresetGRPC), "rewrite", RewriteStrip), "A gRPC rule keeps the path of the visitor."},
-		"nom annoncé avec point-virgule":     {with(rule("", "/x", "g1", PresetHTTP), "host", "a.example.test; proxy_pass http://192.0.2.66"), "The name given to the backend is a host name."},
-		"nom annoncé avec variable":          {with(rule("", "/x", "g1", PresetHTTP), "host", "$proxy_host"), "The name given to the backend is a host name."},
-		"en-tête avec guillemet":             {header(HeaderSend, "X-Env", `a"; proxy_pass http://192.0.2.66; #`), "The value of a header takes"},
-		"en-tête avec variable":              {header(HeaderSend, "X-Env", "$http_cookie"), "The value of a header takes"},
-		"en-tête avec point-virgule":         {header(HeaderAdd, "X-Env", "a; b"), "The value of a header takes"},
-		"en-tête avec accolade":              {header(HeaderAdd, "X-Env", "a } b"), "The value of a header takes"},
-		"en-tête avec antislash":             {header(HeaderSend, "X-Env", `a\`), "The value of a header takes"},
-		"en-tête avec saut de ligne":         {header(HeaderSend, "X-Env", "a\nproxy_pass http://192.0.2.66;"), "The value of a header takes"},
-		"en-tête hors de l'ASCII":            {header(HeaderSend, "X-Env", "é"), "The value of a header takes"},
-		"en-tête sans valeur":                {header(HeaderSend, "X-Env", ""), "The value of a header takes"},
-		"valeur sans nom":                    {header(HeaderSend, "", "v"), "The name of a header takes"},
-		"nom d'en-tête avec deux-points":     {header(HeaderSend, "X-Env:", "v"), "The name of a header takes"},
-		"nom d'en-tête avec espace":          {header(HeaderRemove, "X Env; deny all", ""), "The name of a header takes"},
-		"en-tête Host":                       {header(HeaderSend, "Host", "evil.example.test"), "This header is managed by W3Panel."},
-		"en-tête X-Forwarded-For":            {header(HeaderSend, "x-forwarded-for", "192.0.2.1"), "This header is managed by W3Panel."},
-		"en-tête X-Real-IP":                  {header(HeaderSend, "X-Real-IP", "192.0.2.1"), "This header is managed by W3Panel."},
-		"en-tête Connection":                 {header(HeaderRemove, "Connection", ""), "This header is managed by W3Panel."},
-		"en-tête Content-Length":             {header(HeaderAdd, "Content-Length", "0"), "This header is managed by W3Panel."},
+		"réécriture inconnue":                {with(rule("", "/x", "g1", proxyconf.PresetHTTP), "rewrite", "regex"), "This way of rewriting the path is not available."},
+		"remplacement sans chemin":           {with(rule("", "/x", "g1", proxyconf.PresetHTTP), "rewrite", proxyconf.RewriteReplace), "The path starts with /"},
+		"remplacement avec variable":         {with(rule("", "/x", "g1", proxyconf.PresetHTTP), "rewrite", proxyconf.RewriteReplace, "rewrite_to", "/$1"), "The path starts with /"},
+		"remplacement avec arguments":        {with(rule("", "/x", "g1", proxyconf.PresetHTTP), "rewrite", proxyconf.RewriteReplace, "rewrite_to", "/a?b=1"), "The path starts with /"},
+		"gRPC avec réécriture":               {with(rule("", "/x", "g1", proxyconf.PresetGRPC), "rewrite", proxyconf.RewriteStrip), "A gRPC rule keeps the path of the visitor."},
+		"nom annoncé avec point-virgule":     {with(rule("", "/x", "g1", proxyconf.PresetHTTP), "host", "a.example.test; proxy_pass http://192.0.2.66"), "The name given to the backend is a host name."},
+		"nom annoncé avec variable":          {with(rule("", "/x", "g1", proxyconf.PresetHTTP), "host", "$proxy_host"), "The name given to the backend is a host name."},
+		"en-tête avec guillemet":             {header(proxyconf.HeaderSend, "X-Env", `a"; proxy_pass http://192.0.2.66; #`), "The value of a header takes"},
+		"en-tête avec variable":              {header(proxyconf.HeaderSend, "X-Env", "$http_cookie"), "The value of a header takes"},
+		"en-tête avec point-virgule":         {header(proxyconf.HeaderAdd, "X-Env", "a; b"), "The value of a header takes"},
+		"en-tête avec accolade":              {header(proxyconf.HeaderAdd, "X-Env", "a } b"), "The value of a header takes"},
+		"en-tête avec antislash":             {header(proxyconf.HeaderSend, "X-Env", `a\`), "The value of a header takes"},
+		"en-tête avec saut de ligne":         {header(proxyconf.HeaderSend, "X-Env", "a\nproxy_pass http://192.0.2.66;"), "The value of a header takes"},
+		"en-tête hors de l'ASCII":            {header(proxyconf.HeaderSend, "X-Env", "é"), "The value of a header takes"},
+		"en-tête sans valeur":                {header(proxyconf.HeaderSend, "X-Env", ""), "The value of a header takes"},
+		"valeur sans nom":                    {header(proxyconf.HeaderSend, "", "v"), "The name of a header takes"},
+		"nom d'en-tête avec deux-points":     {header(proxyconf.HeaderSend, "X-Env:", "v"), "The name of a header takes"},
+		"nom d'en-tête avec espace":          {header(proxyconf.HeaderRemove, "X Env; deny all", ""), "The name of a header takes"},
+		"en-tête Host":                       {header(proxyconf.HeaderSend, "Host", "evil.example.test"), "This header is managed by W3Panel."},
+		"en-tête X-Forwarded-For":            {header(proxyconf.HeaderSend, "x-forwarded-for", "192.0.2.1"), "This header is managed by W3Panel."},
+		"en-tête X-Real-IP":                  {header(proxyconf.HeaderSend, "X-Real-IP", "192.0.2.1"), "This header is managed by W3Panel."},
+		"en-tête Connection":                 {header(proxyconf.HeaderRemove, "Connection", ""), "This header is managed by W3Panel."},
+		"en-tête Content-Length":             {header(proxyconf.HeaderAdd, "Content-Length", "0"), "This header is managed by W3Panel."},
 		"action d'en-tête inconnue":          {header("exec", "X-Env", "v"), "This header action is not available."},
-		"deux lignes pour le même en-tête":   {with(header(HeaderSend, "X-Env", "a"), "header_action_1", HeaderSend, "header_name_1", "x-env", "header_value_1", "b"), "Two header lines do the same thing to the same header."},
-		"modification vers un chemin pris":   {with(rule("", "/", "g1", PresetHTTP), "key", "|/api"), "Two rules have the same domain and the same path."},
-		"modification vers un autre domaine": {with(rule("shop.example.test", "/api", "g1", PresetHTTP), "key", "|/api"), MsgDomainNotServed},
+		"deux lignes pour le même en-tête":   {with(header(proxyconf.HeaderSend, "X-Env", "a"), "header_action_1", proxyconf.HeaderSend, "header_name_1", "x-env", "header_value_1", "b"), "Two header lines do the same thing to the same header."},
+		"modification vers un chemin pris":   {with(rule("", "/", "g1", proxyconf.PresetHTTP), "key", "|/api"), "Two rules have the same domain and the same path."},
+		"modification vers un autre domaine": {with(rule("shop.example.test", "/api", "g1", proxyconf.PresetHTTP), "key", "|/api"), proxyconf.MsgDomainNotServed},
 	} {
 		code, body := b.send(admin, domain, "routing", "", tc.form)
 		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-advproxy-failure") || !strings.Contains(body, tc.want) {
@@ -299,7 +299,7 @@ func TestRoutingFormRefusals(t *testing.T) {
 
 	// Sans jeton, ou avec un jeton d'ailleurs : refusé avant tout.
 	for _, tok := range []string{"", "x"} {
-		form := rule("", "/csrf", "g1", PresetHTTP)
+		form := rule("", "/csrf", "g1", proxyconf.PresetHTTP)
 		form.Set("_token", tok)
 		if code, _ := b.post(admin, "/site/"+domain+"/"+Name+"/routing", form); code != http.StatusForbidden {
 			t.Errorf("jeton %q : %d", tok, code)
@@ -308,12 +308,14 @@ func TestRoutingFormRefusals(t *testing.T) {
 
 	// Vingt règles au plus : la vingt et unième est refusée, et le formulaire d'ajout disparaît.
 	full := mustLoad(t, b, id).Config.Clone()
-	addRules(full, MaxRules-len(full.Rules))
+	for i := len(full.Rules); i < proxyconf.MaxRules; i++ {
+		full.Rules = append(full.Rules, proxyconf.Rule{Path: "/p" + strings.Repeat("x", i), Group: "g1", Preset: proxyconf.PresetHTTP, Rewrite: proxyconf.Rewrite{Mode: proxyconf.RewriteKeep}})
+	}
 	if err := b.mod.Save(context.Background(), adminRef, id, full); err != nil {
 		t.Fatal(err)
 	}
 	held = b.state(id)
-	if code, body := b.send(admin, domain, "routing", "", rule("", "/one-too-many", "g1", PresetHTTP)); code != http.StatusUnprocessableEntity || !strings.Contains(body, "between 1 and 20 rules") {
+	if code, body := b.send(admin, domain, "routing", "", rule("", "/one-too-many", "g1", proxyconf.PresetHTTP)); code != http.StatusUnprocessableEntity || !strings.Contains(body, "between 1 and 20 rules") {
 		t.Errorf("vingt et unième règle : %d", code)
 	}
 	if _, page := b.get(admin, "/site/"+domain+"/"+Name+"/routing"); !strings.Contains(page, "data-advproxy-rules-full") || strings.Contains(page, `name="path"`) {
@@ -324,7 +326,7 @@ func TestRoutingFormRefusals(t *testing.T) {
 	// nginx refuse la configuration : l'ancien vhost et l'ancien document restent, et le message
 	// de nginx est montré.
 	b.run.refuse = nginxRefuses
-	code, body = b.send(admin, domain, "routing", "", with(rule("", "/pxxxxxxxxxxxxxxxxxx", "g1", PresetSSE), "key", "|/pxxxxxxxxxxxxxxxxxx"))
+	code, body = b.send(admin, domain, "routing", "", with(rule("", "/pxxxxxxxxxxxxxxxxxx", "g1", proxyconf.PresetSSE), "key", "|/pxxxxxxxxxxxxxxxxxx"))
 	if code != http.StatusUnprocessableEntity || !strings.Contains(body, siteproxy.MsgVhostFailed) || !strings.Contains(body, "proxy_nope") {
 		t.Errorf("refus de nginx : %d", code)
 	}
@@ -367,7 +369,7 @@ func TestRoutingRights(t *testing.T) {
 		tab, action string
 		form        url.Values
 	}{
-		{"routing", "", rule("", "/api", "g1", PresetHTTP)},
+		{"routing", "", rule("", "/api", "g1", proxyconf.PresetHTTP)},
 		{"routing", "/delete", url.Values{"key": {"|/"}}},
 		{"balancing", "", group("Other", "http", "192.0.2.77", 80)},
 		{"balancing", "/delete", url.Values{"id": {"g1"}}},
@@ -381,7 +383,7 @@ func TestRoutingRights(t *testing.T) {
 			t.Errorf("Client sans jeton, %s%s : %d", try.tab, try.action, code)
 		}
 	}
-	if err := b.mod.Save(context.Background(), clientRef, id, other(t)); codeOf(err) != module.ProxyReadOnly {
+	if err := b.mod.Save(context.Background(), clientRef, id, other(t)); codeOf(err) != proxyconf.CodeReadOnly {
 		t.Errorf("Save par un Client : %v", err)
 	}
 	b.unchanged("Client", id, held)
@@ -392,7 +394,7 @@ func TestRoutingRights(t *testing.T) {
 
 	code, body := b.send(manager, domain, "balancing", "", group("API", "http", "192.0.2.20", 9000))
 	b.saved("gestionnaire, groupe", code, body, domain, "balancing")
-	code, body = b.send(manager, domain, "routing", "", rule("", "/api", "g2", PresetHTTP))
+	code, body = b.send(manager, domain, "routing", "", rule("", "/api", "g2", proxyconf.PresetHTTP))
 	b.saved("gestionnaire, règle", code, body, domain, "routing")
 	if c := mustLoad(t, b, id); len(c.Config.Rules) != 2 || c.UpdatedBy != "manager" {
 		t.Errorf("gestionnaire : %+v par %q", c.Config.Rules, c.UpdatedBy)
@@ -416,7 +418,7 @@ func TestGroupForms(t *testing.T) {
 	code, body = b.send(admin, domain, "balancing", "", group("Six", "http", "[2001:DB8::10]", 8080))
 	b.saved("IPv6", code, body, domain, "balancing")
 	c := mustLoad(t, b, id).Config
-	if len(c.Groups) != 3 || c.Groups[1].ID != "g2" || c.Groups[1].Backends[0].Host != "backend.example.com" || c.Groups[2].Backends[0].Host != "2001:db8::10" || c.Groups[2].Method != MethodRoundRobin {
+	if len(c.Groups) != 3 || c.Groups[1].ID != "g2" || c.Groups[1].Backends[0].Host != "backend.example.com" || c.Groups[2].Backends[0].Host != "2001:db8::10" || c.Groups[2].Method != proxyconf.MethodRoundRobin {
 		t.Fatalf("groupes : %+v", c.Groups)
 	}
 	// Un groupe sans règle n'écrit rien dans le vhost.
@@ -424,10 +426,10 @@ func TestGroupForms(t *testing.T) {
 		t.Error("groupe sans règle écrit dans le vhost")
 	}
 	// Règle de chemin vers le backend désigné par un nom : résolu à chaque requête.
-	code, body = b.send(admin, domain, "routing", "", with(rule("", "/ext", "g2", PresetHTTP), "rewrite", RewriteStrip))
+	code, body = b.send(admin, domain, "routing", "", with(rule("", "/ext", "g2", proxyconf.PresetHTTP), "rewrite", proxyconf.RewriteStrip))
 	b.saved("règle vers un nom", code, body, domain, "routing")
 	st := b.state(id)
-	for _, want := range []string{"resolver 192.0.2.53 valid=30s;", `set $advproxy_backend "backend.example.com:8443";`, "proxy_pass https://$advproxy_backend;", "rewrite ^/ext/?(.*)$ /$1 break;"} {
+	for _, want := range []string{"resolver 192.0.2.53 valid=30s;", `set $rproxy_backend "backend.example.com:8443";`, "proxy_pass https://$rproxy_backend;", "rewrite ^/ext/?(.*)$ /$1 break;"} {
 		if !strings.Contains(st.file, want) {
 			t.Errorf("règle vers un nom : %q absent du vhost", want)
 		}
@@ -476,9 +478,9 @@ func TestGroupForms(t *testing.T) {
 		strings.Contains(form, `name="port"`) || !strings.Contains(form, `<option value="round_robin" selected`) || !strings.Contains(form, `<option value="ip_hash"`) {
 		t.Error("formulaire de modification d'un groupe : valeurs absentes, ou champ d'adresse proposé")
 	}
-	code, body = b.send(admin, domain, "balancing", "", with(group("Main", "https", "192.0.2.11", 443), "id", "g1", "method", MethodLeastConn))
+	code, body = b.send(admin, domain, "balancing", "", with(group("Main", "https", "192.0.2.11", 443), "id", "g1", "method", proxyconf.MethodLeastConn))
 	b.saved("modification du groupe", code, body, domain, "balancing")
-	if g := mustLoad(t, b, id).Config.Group("g1"); g.Name != "Main" || g.Scheme != SchemeHTTPS || g.Method != MethodLeastConn || len(g.Backends) != 1 || g.Backends[0].Address() != "192.0.2.10:8080" {
+	if g := mustLoad(t, b, id).Config.Group("g1"); g.Name != "Main" || g.Scheme != proxyconf.SchemeHTTPS || g.Method != proxyconf.MethodLeastConn || len(g.Backends) != 1 || g.Backends[0].Address() != "192.0.2.10:8080" {
 		t.Errorf("modification du groupe : %+v", g)
 	}
 	if got := b.site(id).ReverseProxyURL; got != "https://192.0.2.10:8080" {
@@ -507,11 +509,11 @@ func TestGroupForms(t *testing.T) {
 		t.Errorf("retrait : %+v", c.Groups)
 	}
 	// Le premier identifiant libre est repris ; dix groupes au plus.
-	for i := len(c.Groups); i < MaxGroups; i++ {
+	for i := len(c.Groups); i < proxyconf.MaxGroups; i++ {
 		code, body = b.send(admin, domain, "balancing", "", group("Extra "+strconv.Itoa(i), "http", "192.0.2.60", 8000+i))
 		b.saved("groupe de plus", code, body, domain, "balancing")
 	}
-	if c = mustLoad(t, b, id).Config; len(c.Groups) != MaxGroups || c.Groups[2].ID != "g3" {
+	if c = mustLoad(t, b, id).Config; len(c.Groups) != proxyconf.MaxGroups || c.Groups[2].ID != "g3" {
 		t.Errorf("dix groupes : %+v", c.Groups)
 	}
 	held = b.state(id)
@@ -535,7 +537,7 @@ func TestRuleOfARemovedDomain(t *testing.T) {
 	b.alias(id, "api.example.test", false)
 	const domain = "www.example.test"
 	admin := b.login("admin")
-	code, body := b.send(admin, domain, "routing", "", rule("api.example.test", "/", "g1", PresetWebSocket))
+	code, body := b.send(admin, domain, "routing", "", rule("api.example.test", "/", "g1", proxyconf.PresetWebSocket))
 	b.saved("règle du domaine", code, body, domain, "routing")
 
 	// Le domaine quitte le site ; le cœur réécrit le vhost avec ses noms, sans le module.
@@ -555,47 +557,47 @@ func TestRuleOfARemovedDomain(t *testing.T) {
 	if _, page = b.get(admin, "/site/"+domain+"/"+Name+"/routing?edit=api.example.test%7C/"); !strings.Contains(page, `<option value="api.example.test" selected`) {
 		t.Error("règle d'un domaine retiré : son domaine n'est pas montré dans le formulaire")
 	}
-	code, body = b.send(admin, domain, "routing", "", rule("", "/api", "g1", PresetHTTP))
-	if code != http.StatusUnprocessableEntity || !strings.Contains(body, MsgDomainNotServed) {
+	code, body = b.send(admin, domain, "routing", "", rule("", "/api", "g1", proxyconf.PresetHTTP))
+	if code != http.StatusUnprocessableEntity || !strings.Contains(body, proxyconf.MsgDomainNotServed) {
 		t.Errorf("autre règle avec une règle d'un domaine retiré : %d", code)
 	}
 	b.unchanged("domaine retiré", id, held)
 	code, body = b.send(admin, domain, "routing", "/delete", url.Values{"key": {"api.example.test|/"}})
 	b.saved("retrait de la règle", code, body, domain, "routing")
-	code, body = b.send(admin, domain, "routing", "", rule("", "/api", "g1", PresetHTTP))
+	code, body = b.send(admin, domain, "routing", "", rule("", "/api", "g1", proxyconf.PresetHTTP))
 	b.saved("autre règle", code, body, domain, "routing")
 }
 
 // Un proxy avancé routé redevient un reverse proxy simple : vers le premier backend du groupe de
-// la règle par défaut, document gardé ; repris, il retrouve ses règles dans le document précédent.
+// la règle par défaut, document effacé (G-488) ; repris, il repart de la seule règle par défaut.
 func TestRoutedSiteIsGivenBack(t *testing.T) {
 	b := setup(t)
 	ctx := context.Background()
 	id := b.taken("www.example.test", "exwww01", "http://192.0.2.10:8080")
 	b.alias(id, "api.example.test", false)
 	c := mustLoad(t, b, id).Config.Clone()
-	c.Groups = append(c.Groups, Group{ID: "g2", Name: "API", Scheme: SchemeHTTP, Method: MethodRoundRobin, Backends: []Backend{{Host: "192.0.2.20", Port: 9000, Weight: 1, Role: RoleActive}}})
-	c.Rules = append(c.Rules, Rule{Domain: "api.example.test", Path: "/", Group: "g2", Preset: PresetGRPC, Rewrite: Rewrite{Mode: RewriteKeep}},
-		Rule{Path: "/api", Group: "g2", Preset: PresetHTTP, Rewrite: Rewrite{Mode: RewriteStrip}})
+	c.Groups = append(c.Groups, proxyconf.Group{ID: "g2", Name: "API", Scheme: proxyconf.SchemeHTTP, Method: proxyconf.MethodRoundRobin, Backends: []proxyconf.Backend{{Host: "192.0.2.20", Port: 9000, Weight: 1, Role: proxyconf.RoleActive}}})
+	c.Rules = append(c.Rules, proxyconf.Rule{Domain: "api.example.test", Path: "/", Group: "g2", Preset: proxyconf.PresetGRPC, Rewrite: proxyconf.Rewrite{Mode: proxyconf.RewriteKeep}},
+		proxyconf.Rule{Path: "/api", Group: "g2", Preset: proxyconf.PresetHTTP, Rewrite: proxyconf.Rewrite{Mode: proxyconf.RewriteStrip}})
 	if err := b.mod.Save(ctx, adminRef, id, c); err != nil {
 		t.Fatal(err)
 	}
 	routed := b.state(id)
-	if !strings.Contains(routed.file, "grpc_pass grpc://192.0.2.20:9000;") || !strings.Contains(routed.file, "@advproxy_r3") {
+	if !strings.Contains(routed.file, "grpc_pass grpc://192.0.2.20:9000;") || !strings.Contains(routed.file, "@rproxy_r3") {
 		t.Fatal("vhost routé attendu")
 	}
 	if err := b.mod.ReleaseSite(ctx, id); err != nil {
 		t.Fatal(err)
 	}
 	simple := b.state(id)
-	if simple.held || simple.url != "http://192.0.2.10:8080" || strings.Contains(simple.file, "advproxy") || strings.Contains(simple.file, "192.0.2.20") ||
-		!strings.Contains(simple.file, "proxy_pass http://192.0.2.10:8080;") || simple.document != routed.document {
+	if simple.held || simple.url != "http://192.0.2.10:8080" || strings.Contains(simple.file, "rproxy_") || strings.Contains(simple.file, "192.0.2.20") ||
+		!strings.Contains(simple.file, "proxy_pass http://192.0.2.10:8080;") || simple.document != "" {
 		t.Errorf("site rendu : %+v", simple)
 	}
 	if err := b.mod.TakeSite(ctx, id, false); err != nil {
 		t.Fatal(err)
 	}
-	if again := b.state(id); !again.held || again.previous != routed.document || len(mustLoad(t, b, id).Config.Rules) != 1 {
+	if again := b.state(id); !again.held || again.previous != "" || len(mustLoad(t, b, id).Config.Rules) != 1 {
 		t.Errorf("site repris : règles %d", len(mustLoad(t, b, id).Config.Rules))
 	}
 }

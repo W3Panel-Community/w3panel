@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"w3panel/internal/module"
+	"w3panel/internal/proxyconf"
 	"w3panel/internal/session"
 	"w3panel/internal/site"
 	"w3panel/internal/siteproxy"
@@ -31,7 +32,7 @@ func (p *Panel) proxyHost(name string) module.ProxyHost {
 // proxyErrorText : texte d'un refus pour l'utilisateur, traduit ; une autre erreur est rendue
 // telle quelle.
 func (p *Panel) proxyErrorText(r *http.Request, err error) string {
-	var pe *module.ProxyError
+	var pe *proxyconf.Error
 	if errors.As(err, &pe) {
 		return pe.Text(p.translator(r))
 	}

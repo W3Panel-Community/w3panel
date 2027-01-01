@@ -383,6 +383,15 @@ func (r Repo) HasClient(ctx context.Context, siteID int64) (bool, error) {
 	return yes, err
 }
 
+// ProxyConfigured : le vhost de ce reverse proxy est écrit par W3Panel, à partir de sa
+// configuration enregistrée (table w3panel_site_proxy, internal/siteproxy, G-488). Il ne se
+// modifie alors plus à la main, et l'adresse du site ne se règle plus seule.
+func (r Repo) ProxyConfigured(ctx context.Context, siteID int64) (bool, error) {
+	var yes bool
+	err := r.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM w3panel_site_proxy WHERE site_id = ?)`, siteID).Scan(&yes)
+	return yes, err
+}
+
 // PHPVersionOf : version PHP du site (« 8.3 »), vide pour un site sans réglages PHP.
 func (r Repo) PHPVersionOf(ctx context.Context, siteID int64) (string, error) {
 	p, err := r.PHPSettingsOf(ctx, siteID)
