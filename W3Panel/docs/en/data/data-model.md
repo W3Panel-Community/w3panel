@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/donnees/doc_modele-donnees.md)
 
-State of the code as of Jan. 2, 2027 (version 0.64.3). This document describes the SQLite databases of W3Panel: files, opening, schema, migrations, tables, transactions, concurrent access, backup and other data on disk. The settings stored in the `config` table are described in [../configuration/configuration.md](../configuration/configuration.md).
+State of the code as of Jan. 2, 2027 (version 0.65.0). This document describes the SQLite databases of W3Panel: files, opening, schema, migrations, tables, transactions, concurrent access, backup and other data on disk. The settings stored in the `config` table are described in [../configuration/configuration.md](../configuration/configuration.md).
 
 Contents:
 

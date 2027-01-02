@@ -73,6 +73,8 @@ fetch() {
 # packaging/release-site/signing-key.sh.
 # clés : début
 readonly RELEASE_KEYS=(
+  MCowBQYDK2VwAyEA6gcuZocWmSh7hdCGPHlcmXXu3EqJ23+JMj7BQ3zukug= # w3panel-release-1-backup.pub
+  MCowBQYDK2VwAyEAwAtD+kPu1L98oN/TRJBnf6tQwbLdP8KwKMoB68zFQ5Y= # w3panel-release-1.pub
 )
 # clés : fin
 
