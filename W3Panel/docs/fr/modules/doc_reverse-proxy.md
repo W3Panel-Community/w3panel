@@ -258,6 +258,8 @@ Le premier enregistrement crée aussi la première règle : le chemin à garder,
 
 ### 7.2 Règles de cache
 
+Une fois le cache activé, les boutons **Add a cache rule** et **Edit** ouvrent le formulaire de la règle dans une fenêtre, comme ceux du routage.
+
 | Champ | Contenu |
 |---|---|
 | **Path** | préfixe de chemin : `/static` vaut pour `/static` et `/static/…`, pas pour `/statics` ; `/` vaut pour tout le site. Dix règles au plus |

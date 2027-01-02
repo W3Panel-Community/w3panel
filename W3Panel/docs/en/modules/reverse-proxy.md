@@ -258,6 +258,8 @@ The first save also creates the first rule: the path to keep, its duration and, 
 
 ### 7.2 Cache rules
 
+Once the cache is enabled, the **Add a cache rule** and **Edit** buttons open the form of the rule in a dialog, like those of routing.
+
 | Field | Content |
 |---|---|
 | **Path** | path prefix: `/static` applies to `/static` and `/static/…`, not to `/statics`; `/` applies to the whole site. Ten rules at most |

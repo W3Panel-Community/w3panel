@@ -395,7 +395,7 @@ func proxyCacheView(tr func(string) string, s *site.Site, d *proxyPage, data map
 		idle := at < 0 || !probe.CacheRuleKeeps(at)
 		inactive = inactive || idle
 		rules = append(rules, map[string]any{"path": cr.Path, "duration": tr(proxyCacheDurationLabels[cr.Duration]), "force": cr.Force, "inactive": idle,
-			"editUrl": base + "?rule=" + url.QueryEscape(cr.Path) + "#cache-rule-form"})
+			"editUrl": base + "?rule=" + url.QueryEscape(cr.Path)})
 	}
 	exclude := []any{}
 	for _, ex := range k.Exclude {
@@ -425,7 +425,7 @@ func proxyCacheView(tr func(string) string, s *site.Site, d *proxyPage, data map
 		shares = append(shares, map[string]any{"state": sh.State, "count": strconv.Itoa(sh.Count), "percent": strconv.Itoa(sh.Percent),
 			"badge": proxyCacheStateBadges[sh.State], "hint": tr(proxyCacheStateHints[sh.State])})
 	}
-	data["cacheUrl"], data["addCacheRuleUrl"] = base, base+"?add=rule#cache-rule-form"
+	data["cacheUrl"], data["addCacheRuleUrl"] = base, base+"?add=rule"
 	// setup : cache coupé qui n'a pas encore de règle. L'onglet ne montre que le formulaire qui l'active
 	// avec sa première règle ; purge, état et exclusions viennent avec elle.
 	data["cache"] = map[string]any{"enabled": k.Enabled, "setup": !k.Enabled && len(k.Rules) == 0, "rules": rules, "hasRules": len(k.Rules) > 0, "rulesFull": len(k.Rules) >= proxyconf.MaxCacheRules, "hasInactive": inactive,

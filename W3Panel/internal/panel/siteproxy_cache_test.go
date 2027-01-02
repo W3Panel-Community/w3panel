@@ -170,8 +170,8 @@ func TestCacheForms(t *testing.T) {
 	_, page = b.get(admin, cacheTab)
 	for want, ok := range map[string]bool{`data-rproxy-cache="on"`: true, `data-rproxy-cache-toggle="off"`: true, `data-rproxy-cache-rule="/static"`: true,
 		"data-rproxy-cache-status": true, "data-rproxy-log-unread": true, "data-rproxy-cache-purge": true, "data-rproxy-purge-all": true,
-		"data-rproxy-cache-setup": false, "data-rproxy-cache-no-exclude": true, "data-rproxy-cache-rule-form": false, `href="` + cacheTab + `?add=rule#cache-rule-form" data-rproxy-add-cache-rule`: true,
-		"data-rproxy-cache-no-rule": false, "data-rproxy-cache-forced": false, `href="` + cacheTab + `?rule=%2Fstatic#cache-rule-form" `: true} {
+		"data-rproxy-cache-setup": false, "data-rproxy-cache-no-exclude": true, "data-rproxy-cache-rule-form": false, `href="` + cacheTab + `?add=rule" data-dialog-load="cache-rule-form" data-rproxy-add-cache-rule`: true,
+		"data-rproxy-cache-no-rule": false, "data-rproxy-cache-forced": false, `href="` + cacheTab + `?rule=%2Fstatic" `: true, `data-dialog-load="cache-rule-form" data-rproxy-edit-cache-rule`: true} {
 		if strings.Contains(page, want) != ok {
 			t.Errorf("onglet, cache activé : %q présent = %v", want, !ok)
 		}
@@ -180,6 +180,9 @@ func TestCacheForms(t *testing.T) {
 	// Modification d'une règle : autre chemin, un jour, durée imposée. La zone ne change pas.
 	_, page = b.get(admin, cacheTab+"?rule=%2Fstatic")
 	form := page[strings.Index(page, `data-rproxy-cache-rule-form=`):]
+	if !strings.Contains(page, `<dialog id="cache-rule-form" aria-labelledby="cache-rule-form-title" data-dialog-show data-rproxy-cache-rule-form="edit"`) {
+		t.Error("modification d'une règle : le formulaire n'est pas une fenêtre ouverte")
+	}
 	for _, want := range []string{`data-rproxy-cache-rule-form="edit"`, `name="key" value="/static"`, `name="path" value="/static"`, `<option value="3600" selected`} {
 		if !strings.Contains(form, want) {
 			t.Errorf("formulaire de modification d'une règle : %q absent", want)
@@ -419,6 +422,9 @@ func TestCacheFormRefusals(t *testing.T) {
 	_, body := b.send(admin, cacheSite, "cache", "/rule", with(cacheRule("", "/x y", 300), "force", "1"))
 	if !strings.Contains(body, `name="path" value="/x y"`) || !strings.Contains(body, `<option value="300" selected`) || !strings.Contains(body, `name="force" value="1" checked`) {
 		t.Error("règle refusée : la saisie n'est pas gardée")
+	}
+	if d := dialogPart(t, body, "cache-rule-form"); !strings.Contains(d, "data-dialog-show") || !strings.Contains(d, "data-rproxy-failure") || strings.Count(body, "data-rproxy-failure") != 1 {
+		t.Error("règle refusée : le refus n'est pas dans la fenêtre rouverte, ou pas là seulement")
 	}
 	if _, body = b.send(admin, cacheSite, "cache", "/exclude", url.Values{"path": {"/x y"}}); !strings.Contains(body, `name="path" value="/x y"`) {
 		t.Error("exclusion refusée : la saisie n'est pas gardée")
