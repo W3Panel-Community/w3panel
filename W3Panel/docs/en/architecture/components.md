@@ -16,7 +16,7 @@ This document describes how the code of `W3Panel/` is organized (Go module `w3pa
 |---|---|---|
 | `cmd/` | one folder per binary (`main.go`) and, for binaries with modules, `modules.go` and `modules_<name>.go` | binaries in `/usr/bin` and `/usr/lib/w3panel/libexec` |
 | `internal/` | 118 Go packages: all the business code, the HTTP server, the CLI, the API, the modules | in the binaries |
-| `internal/store/sql/` | SQLite migrations of the panel (`0001_base_schema.sql` to `0049_site_proxy_cache.sql`) | embedded in the binary (`go:embed`) |
+| `internal/store/sql/` | SQLite migrations of the panel (`0001_base_schema.sql` to `0051_site_mcp_domain.sql`) | embedded in the binary (`go:embed`) |
 | `internal/i18n/translations/` | XLIFF: `messages` and `validators` in 33 languages, `security` | embedded in the binary |
 | `internal/frontend/dist/` | front end built by Vite (not versioned, except the `.keep` files) | embedded in the binary |
 | `web/` | front-end sources: `templates/` (gonja templates: `Admin/`, `Frontend/`, `Layout/`, `Module/`, `UI/`), `src/` (JS, CSS), `plugins/` (Vite plugin `w3panel-templates.js`), `public/` (images), `package.json` | no (built into the binary) |
@@ -217,6 +217,7 @@ a tool, except for the modules (`TestImportBoundaries`).
 | `loginprotection` | Login Protection (panel, sshd, ProFTPD) | [site-security.md](../modules/site-security.md) |
 | `antivirus` | ClamAV antivirus | [site-security.md](../modules/site-security.md) |
 | `clamrelay` | filtering relay to `clamd` | [site-security.md](../modules/site-security.md) |
+| `sitemcp` | MCP access through the domain of a site: setting, socket handed to nginx | [optional-modules.md](../modules/optional-modules.md) |
 | `sitesecurity` | basic auth, Cloudflare only, blocked IPs and bots | [site-security.md](../modules/site-security.md) |
 | `htpasswd` | basic auth files (SHA-512 crypt) | [site-security.md](../modules/site-security.md) |
 | `hostadmin` | services, logs, time zone, reboot, basic auth of the panel | [site-security.md](../modules/site-security.md) |
@@ -283,7 +284,7 @@ ignored by Git), omitted here.
 | `api/apikey` | `module`, `store` |
 | `api/jobs` | `sitelock`, `store` |
 | `api/routes` | `account`, `antivirus`, `api`, `api/apikey`, `api/jobs`, `auth`, `backup`, `certs`, `cloud`, `config`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `extmanage`, `extmodule`, `extmodule/host`, `filemanager`, `hostadmin`, `instance`, `module`, `notify`, `pagecache`, `phpversions`, `remotebackup`, `rootop`, `services`, `session`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `validate`, `vhost`, `vhosttpl`, `waf` |
-| `app` | `account`, `adminer`, `alerts`, `api`, `api/apikey`, `api/jobs`, `api/routes`, `auth`, `certs`, `cli`, `cloud`, `config`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `fastcgi`, `httpserver`, `instance`, `lifecycle`, `loginprotection`, `module`, `notify`, `panel`, `remotebackup`, `secret`, `services`, `session`, `sitecreate`, `sitemetrics`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `tlsconf`, `uptime`, `versioncheck`, `view`, `web` |
+| `app` | `account`, `adminer`, `alerts`, `api`, `api/apikey`, `api/jobs`, `api/routes`, `auth`, `certs`, `cli`, `cloud`, `config`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `fastcgi`, `httpserver`, `instance`, `lifecycle`, `loginprotection`, `module`, `notify`, `panel`, `remotebackup`, `secret`, `services`, `session`, `sitecreate`, `sitemcp`, `sitemetrics`, `sitesecurity`, `siteusers`, `sqlserver`, `store`, `system`, `taskstate`, `tlsconf`, `uptime`, `versioncheck`, `view`, `web` |
 | `appproxy` | — |
 | `appupgrade` | — |
 | `appversions` | `appupgrade`, `repos`, `system` |
@@ -350,7 +351,7 @@ ignored by Git), omitted here.
 | `packaging` | — (tests only) |
 | `packaging/systemd` | — |
 | `pagecache` | `psl`, `rootop`, `site`, `siteops`, `store`, `system`, `validate` |
-| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `logevents`, `loginprotection`, `logview`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `proxyconf`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqldump`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
+| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `logevents`, `loginprotection`, `logview`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `proxyconf`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemcp`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqldump`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
 | `pgadmin` | `sqlserver` |
 | `pginstall` | `phpversions`, `site`, `sqlserver`, `store`, `system` |
 | `phpfpm` | `resources` |
@@ -375,6 +376,7 @@ ignored by Git), omitted here.
 | `sitelock` | — |
 | `sitelogs` | `system` |
 | `sitemetrics` | `dashboard`, `store`, `system` |
+| `sitemcp` | `httpserver`, `site`, `siteops`, `store`, `system`, `waf` |
 | `sitenames` | `pagecache`, `rootop`, `site`, `siteops`, `sitesecurity`, `system`, `vhost`, `waf` |
 | `siteops` | `backupexcludes`, `customdomain`, `phpfpm`, `psl`, `resources`, `rootop`, `secret`, `site`, `sitedomain`, `sitelock`, `siteredis`, `sitesqlite`, `siteusers`, `store`, `system`, `validate`, `vhost`, `webaccess` |
 | `siteproxy` | `pagecache`, `proxyconf`, `resources`, `site`, `sitecreate`, `sitedomain`, `sitelogs`, `siteops`, `store`, `system`, `vhost` |

@@ -129,6 +129,12 @@ type PanelHost interface {
 	// Root lance « w3panel-root module <nom> <op> [args…] » en root, demande sur stdin ;
 	// rend la sortie standard. Échec (code non nul) : erreur avec la première ligne d'erreur.
 	Root(ctx context.Context, op string, args []string, stdin []byte, timeout time.Duration) ([]byte, error)
+	// SiteEndpoint, SetSiteEndpoint : point d'entrée public du module (EndpointModule) servi aussi par
+	// le domaine du site s, https://<domaine>/<nom> (G-504) ; coupé par défaut. SetSiteEndpoint
+	// écrit le vhost du site au nom de l'utilisateur de r et dit si l'état a changé ; refus que
+	// l'utilisateur peut comprendre : *ActionError, message en anglais à traduire.
+	SiteEndpoint(ctx context.Context, s SiteRef) (SiteEndpoint, error)
+	SetSiteEndpoint(r *http.Request, s SiteRef, on bool) (changed bool, err error)
 	// Recheck relit, pour une connexion longue (WebSocket), ce que la garde a contrôlé à
 	// l'ouverture de r : session toujours ouverte pour le même utilisateur, compte actif, site
 	// existant et accessible, module activé et permis pour ce site (G-352). Faux au moindre
@@ -138,6 +144,16 @@ type PanelHost interface {
 	// le module branche lui-même l'entrée et les sorties (terminal de la console, lot C1), lance,
 	// attend et arrête la commande. Erreur en simulation ou sans exécuteur réel.
 	RootCommand(op string, args ...string) (*exec.Cmd, error)
+}
+
+// SiteEndpoint : point d'entrée d'un module par le domaine d'un site (PanelHost.SiteEndpoint).
+type SiteEndpoint struct {
+	Enabled bool
+	URL     string // https://<domaine principal du site>/<nom>
+	// SelfSigned : certificat autosigné, que les clients refusent (sauf derrière Cloudflare).
+	SelfSigned bool
+	// BlockedBots : noms de robots bloqués par le site, qui valent aussi pour cette adresse.
+	BlockedBots []string
 }
 
 // PanelModule : module qui a des pages.
@@ -335,6 +351,9 @@ type EndpointHost interface {
 	// ClientIP : adresse du client de r (proxies déclarés et Cloudflare compris, comme le
 	// panneau).
 	ClientIP(r *http.Request) string
+	// SiteOf : site dont le domaine a servi r (https://<domaine du site>/<nom>, G-504) ; ok est faux
+	// pour l'adresse du panneau. Le module n'y accepte que ce qui vaut pour ce site.
+	SiteOf(r *http.Request) (siteID int64, ok bool)
 	// Logger : journal du panneau pour r.
 	Logger(r *http.Request) *slog.Logger
 	// URL : adresse publique du point d'entrée, pour une page du panneau ouverte par r : domaine

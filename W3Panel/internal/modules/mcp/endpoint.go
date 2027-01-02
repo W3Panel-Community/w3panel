@@ -74,7 +74,8 @@ func bearer(r *http.Request) string {
 
 // Authenticate : jeton de la requête vérifié (Store.Verify), puis compte actif, accès au site,
 // module activé et coché pour le site (EndpointHost.Access) ; dernière utilisation notée.
-// ErrInvalid pour tout refus, sans dire lequel.
+// Par le domaine d'un site (G-504), seul un jeton de ce site passe. ErrInvalid pour tout refus,
+// sans dire lequel.
 func (m *Module) Authenticate(ctx context.Context, h module.EndpointHost, r *http.Request) (*Client, error) {
 	tok := bearer(r)
 	if tok == "" {
@@ -84,6 +85,9 @@ func (m *Module) Authenticate(ctx context.Context, h module.EndpointHost, r *htt
 	t, err := st.Verify(ctx, tok)
 	if err != nil {
 		return nil, err
+	}
+	if id, ok := h.SiteOf(r); ok && id != t.SiteID {
+		return nil, ErrInvalid
 	}
 	s, u, ok, err := h.Access(ctx, t.UserID, t.SiteID)
 	if err != nil {
@@ -137,6 +141,8 @@ func retryAfter(w http.ResponseWriter, d time.Duration) {
 func (m *Module) serve(h module.EndpointHost, w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	ctx, now, ip, log := r.Context(), m.now(), h.ClientIP(r), h.Logger(r)
+	from := client{ip: ip}
+	from.site, _ = h.SiteOf(r)
 	if !sameOrigin(r) {
 		http.Error(w, "Origin not allowed.", http.StatusForbidden)
 		return
@@ -157,7 +163,7 @@ func (m *Module) serve(h module.EndpointHost, w http.ResponseWriter, r *http.Req
 		http.Error(w, "The body must be application/json.", http.StatusUnsupportedMediaType)
 		return
 	}
-	if blocked, wait := m.limits.blocked(ip, now); blocked {
+	if blocked, wait := m.limits.blocked(from, now); blocked {
 		retryAfter(w, wait)
 		http.Error(w, "Too many refused tokens from this address.", http.StatusTooManyRequests)
 		return
@@ -165,8 +171,8 @@ func (m *Module) serve(h module.EndpointHost, w http.ResponseWriter, r *http.Req
 	c, err := m.Authenticate(ctx, h, r)
 	switch {
 	case errors.Is(err, ErrInvalid):
-		if m.limits.fail(ip, now) {
-			log.Warn("MCP : adresse bloquée après des jetons refusés", "ip", ip, "minutes", int(blockFor/time.Minute))
+		if m.limits.fail(from, now) {
+			log.Warn("MCP : adresse bloquée après des jetons refusés", "ip", ip, "site", from.site, "minutes", int(blockFor/time.Minute))
 		}
 		w.Header().Set("WWW-Authenticate", `Bearer realm="mcp"`)
 		http.Error(w, "Invalid or expired token.", http.StatusUnauthorized)

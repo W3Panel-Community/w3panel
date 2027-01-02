@@ -220,26 +220,6 @@ func (l peerListener) Accept() (net.Conn, error) {
 	}
 }
 
-// credentials : compte et processus au bout de la connexion (SO_PEERCRED).
-func credentials(c net.Conn) (*syscall.Ucred, error) {
-	uc, ok := c.(*net.UnixConn)
-	if !ok {
-		return nil, errors.New("socket Unix attendu")
-	}
-	raw, err := uc.SyscallConn()
-	if err != nil {
-		return nil, err
-	}
-	var cred *syscall.Ucred
-	var cerr error
-	if err := raw.Control(func(fd uintptr) {
-		cred, cerr = syscall.GetsockoptUcred(int(fd), syscall.SOL_SOCKET, syscall.SO_PEERCRED)
-	}); err != nil {
-		return nil, err
-	}
-	return cred, cerr
-}
-
 func randomID() (string, error) {
 	raw := make([]byte, 16)
 	_, err := rand.Read(raw)
@@ -248,7 +228,7 @@ func randomID() (string, error) {
 
 // peerOf : module d'après le compte du processus (SO_PEERCRED, donné par le noyau).
 func peerOf(c net.Conn) (Peer, error) {
-	cred, err := credentials(c)
+	cred, err := system.PeerCredentials(c)
 	if err != nil {
 		return Peer{}, err
 	}

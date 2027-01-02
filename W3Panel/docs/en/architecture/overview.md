@@ -108,7 +108,7 @@ Key points (details of the flows in [flows.md](flows.md)):
 
 - `w3panel serve` alone serves the panel: router `internal/web`, pages `internal/panel`, templates `internal/view`.
   It also relays `/api/v1/` to `w3panel-api`, `/adminer/` to Adminer's PHP-FPM, and the public entry points
-  of the modules (`/mcp`).
+  of the modules (`/mcp`). nginx also hands it `https://<domain of the site>/mcp` for the sites that enabled it.
 - `w3panel-api` is a separate service, **installed but disabled** by default (`packaging/w3panel-setup`). The
   panel does not depend on it.
 - `w3paneld` writes the metrics to `db.sq3` every minute, with no network access (`PrivateNetwork=yes`).

@@ -65,7 +65,7 @@ Keep the application firewall settings of each site, write its ModSecurity confi
 | `Profile` | `ProfileNone`, `ProfileWordPress`, `ProfileNextcloud`, `ProfileDrupal`: CRS exclusion plugin enabled for the site |
 | `Exclusion` | `RuleID` (rule removed), `Path` (empty: the whole site; otherwise a URL prefix), `Note` |
 
-Bounds (`waf.go`): `MaxExclusions = 200`, `MaxPathLength = 255`, `MaxNoteLength = 255`. An excludable rule is a CRS rule (900000 to 999999) or a rule of the base configuration (200000 to 200007): `validRuleID`. W3Panel's own rules (10000 to 10099, `packaging/waf/conf`) and the score evaluation rules cannot be excluded. The rules written for a site start at number `firstRuleID = 11000`.
+Bounds (`waf.go`): `MaxExclusions = 200`, `MaxPathLength = 255`, `MaxNoteLength = 255`. An excludable rule is a CRS rule (900000 to 999999) or a rule of the base configuration (200000 to 200007): `validRuleID`. W3Panel's own rules (10000 to 10099, `packaging/waf/conf`) and the score evaluation rules cannot be excluded. The rules written for a site start at number `firstRuleID = 11000`; rule 10999 (`mcpRuleID`) is the one of the MCP access.
 
 ### Configuration written for a site
 
@@ -84,6 +84,12 @@ modsecurity_rules '
 ```
 
 The vhost does not include this file directly. It includes its copy `/etc/nginx/modsecurity/active/<key>.conf`, kept up to date by `w3panel-nginx-modules sync`: a copy of the site file if the module and the rules are loaded, otherwise a comment (the site is then served without inspection, and nginx always starts). The `vhost.Site.WAF` flag (`internal/vhost/vhost.go`) adds the include.
+
+**MCP access through the domain of the site** (`Settings.MCPDomain`, read from `w3panel_site_mcp_domain`): one more rule turns the inspection off for the exact address `/mcp`, where an assistant sends PHP and SQL. It is not a firewall setting: `Apply` keeps it, `SetMCPDomain` writes or removes it ([optional-modules.md](optional-modules.md) §7). `w3panel-root file write` accepts this exact line only (`wafRuleRes`, `internal/rootop/filecheck.go`).
+
+```nginx
+  SecRule REQUEST_FILENAME "@streq /mcp" "id:10999,phase:1,pass,nolog,t:none,ctl:ruleEngine=Off,ctl:requestBodyAccess=Off"
+```
 
 ### Loading the rules
 

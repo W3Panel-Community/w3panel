@@ -20,6 +20,8 @@ flowchart TB
     AC[API client] -->|"HTTPS :8443 /api/v1/"| P
     AC -.->|"HTTPS :8444, if the port is open"| A[w3panel-api]
     IA[MCP assistant] -->|"HTTPS :8443 /mcp"| P
+    IA -->|"HTTPS :443 /mcp, domain of the site"| NG
+    NG -->|"socket /run/w3panel/site-mcp.sock"| P
     P -->|"HTTPS 127.0.0.1:8444, pinned public key"| A
     P -->|"FastCGI, Unix socket"| AD[Adminer's PHP-FPM]
     P -->|"HTTP over Unix socket"| DNS[w3panel-acmedns]
@@ -48,6 +50,7 @@ flowchart TB
 | API client → panel → API | the panel relays `/api/v1/…` to `https://127.0.0.1:8444` (port of `api.listen`); it removes `Cookie`, `X-Forwarded-*`, `Forwarded`, adds the real address and the `X-W3Panel-Relay` header (token derived from `app_secret`: `api.RelayToken`); the API certificate must present the panel's public key | API key, allowed addresses, scopes, rate limiting (in the API); API stopped: 503 `API_UNAVAILABLE` | `panel.NewAPIRelay` (`internal/panel/apirelay.go`), `api.Server` |
 | API client → API directly | HTTPS `:8444` | same checks; in plain HTTP, off-machine clients and declared proxies refused | `internal/api` |
 | AI assistant → MCP module | HTTPS `:8443`, exact path `/mcp`, outside the panel's session and HTTP authentication | module token | `module.EndpointModule`, `internal/modules/mcp` |
+| AI assistant → nginx → MCP module | HTTPS `:443` of the domain of a site, exact path `/mcp`, then Unix socket `/run/w3panel/site-mcp.sock`; off by default, set site by site | `www-data` account (`SO_PEERCRED`), then a token of that site | `internal/sitemcp`, `vhost.SiteMCPBlock`, `panel.SiteMCPHandler` |
 | Panel → database | SQLite `db.sq3` locally, `busy_timeout` 5000 ms | — | `internal/store` |
 | Panel → API database | `w3panel-api.sq3` (API keys page); database unavailable: page disabled, the panel starts | — | `app.OpenAPIStore` |
 | API → databases | `db.sq3` (up-to-date migrations required) and `w3panel-api.sq3` (created if needed) | — | `app.serveAPI` |

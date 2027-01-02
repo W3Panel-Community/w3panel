@@ -10610,6 +10610,62 @@
                 <source>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</source>
                 <target>A Git-művelet a befejezése előtt leállt, és a webhely fájljai megváltoztak: ellenőrizze őket SSH-n (git status), mielőtt újra próbálkozik.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g504-001">
+                <source>Access through the domain of the site</source>
+                <target>Hozzáférés a webhely domainjén keresztül</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-002">
+                <source>Address through the panel</source>
+                <target>Cím a panelen keresztül</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-003">
+                <source>The certificate of this site is self-signed: MCP clients refuse it, unless Cloudflare is in front of the site. Install a Let's Encrypt certificate in the SSL/TLS tab.</source>
+                <target>A webhely tanúsítványa önaláírt: az MCP-kliensek elutasítják, kivéve ha a Cloudflare áll a webhely előtt. Telepítsen Let's Encrypt-tanúsítványt az SSL/TLS lapon.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-004">
+                <source>This site blocks the bot %name%, and the chat of Claude with it. To use this chat, remove it from the blocked bots.</source>
+                <target>Ez a webhely blokkolja a(z) „%name%” botot, és vele a Claude csevegőjét is. A csevegő használatához vegye ki a blokkolt botok közül.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-005">
+                <source>Run this command in a terminal, not in a chat.</source>
+                <target>Ezt a parancsot terminálban futtassa, ne csevegésben.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-006">
+                <source>Chat of Claude (claude.ai)</source>
+                <target>A Claude csevegője (claude.ai)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-007">
+                <source>On a computer, open %url%, add a custom connector and give it these values.</source>
+                <target>Számítógépen nyissa meg ezt: %url%, adjon hozzá egyéni csatlakozót, és adja meg ezeket az értékeket.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-008">
+                <source>It needs the access through the domain of the site, which is disabled. Copy the token before you enable it: it will not be shown again.</source>
+                <target>Ehhez a webhely domainjén keresztüli hozzáférés kell, amely ki van kapcsolva. Másolja ki a tokent, mielőtt bekapcsolja: többé nem jelenik meg.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-009">
+                <source>The MCP server of this site answers at %url%, for the tokens of this site only.</source>
+                <target>A webhely MCP-kiszolgálója itt válaszol: %url%, csak a webhely tokenjeire.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-010">
+                <source>The MCP server of this site can also answer at %url%. The chat of Claude (claude.ai) needs it, because it refuses an address with a port.</source>
+                <target>A webhely MCP-kiszolgálója itt is válaszolhat: %url%. A Claude csevegőjének (claude.ai) erre szüksége van, mert elutasítja a portot tartalmazó címet.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-011">
+                <source>If the site already has a page at /mcp, visitors no longer see it.</source>
+                <target>Ha a webhelynek már van oldala a /mcp címen, a látogatók többé nem látják.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-012">
+                <source>Disable this access? MCP clients that use %url% will stop working.</source>
+                <target>Kikapcsolja ezt a hozzáférést? A(z) %url% címet használó MCP-kliensek nem működnek tovább.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-013">
+                <source>The vhost of this site no longer contains {{settings}}: an administrator must put it back first, in the Vhost tab.</source>
+                <target>A webhely vhostja már nem tartalmazza ezt: {{settings}}. Egy rendszergazdának előbb vissza kell tennie a Vhost lapon.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-014">
+                <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
+                <target>A webhely vhostjának már van saját szabálya a /mcp címre: egy rendszergazdának előbb el kell távolítania a Vhost lapon.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

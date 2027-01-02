@@ -40,6 +40,7 @@ import (
 	"w3panel/internal/services"
 	"w3panel/internal/session"
 	"w3panel/internal/sitecreate"
+	"w3panel/internal/sitemcp"
 	"w3panel/internal/sitesecurity"
 	"w3panel/internal/siteusers"
 	"w3panel/internal/store"
@@ -253,6 +254,7 @@ func serve(ctx context.Context, cfg *config.Config, version string, logw io.Writ
 		onListen(ln.Addr())
 	}
 	serveExtHost(ctx, pnl.ExtHost, log)
+	serveSiteMCP(ctx, pnl, settings, log)
 	return httpserver.Serve(ctx, ln, handler, settings, log)
 }
 
@@ -483,6 +485,24 @@ func serveExtSocket(ctx context.Context, what, path string, listen func(string) 
 			log.Error(what, "erreur", err)
 		}
 	}()
+}
+
+// serveSiteMCP ouvre le socket de l'accès MCP par le domaine des sites (G-504). Un échec n'arrête
+// pas le panneau : nginx répond alors 502 à cette adresse, et rien d'autre ne change.
+func serveSiteMCP(ctx context.Context, pnl *panel.Panel, settings httpserver.Settings, log *slog.Logger) {
+	h := pnl.SiteMCPHandler()
+	if h == nil {
+		return
+	}
+	const what = "socket de l'accès MCP par le domaine des sites"
+	uid, err := sitemcp.WebServerUID()
+	if err != nil {
+		log.Warn(what+" indisponible", "erreur", err)
+		return
+	}
+	serveExtSocket(ctx, what, system.SiteMCPSocket, sitemcp.Listen, func(ctx context.Context, ln net.Listener) error {
+		return sitemcp.Serve(ctx, ln, uid, web.NewSiteMCP(h, log), settings, log)
+	}, log)
 }
 
 // extScopes : portées d'API des modules externes installés.

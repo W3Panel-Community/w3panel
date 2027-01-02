@@ -65,7 +65,7 @@ Tenir les réglages du pare-feu applicatif de chaque site, écrire sa configurat
 | `Profile` | `ProfileNone`, `ProfileWordPress`, `ProfileNextcloud`, `ProfileDrupal` : extension d'exclusion de CRS activée pour le site |
 | `Exclusion` | `RuleID` (règle retirée), `Path` (vide : tout le site ; sinon préfixe d'URL), `Note` |
 
-Bornes (`waf.go`) : `MaxExclusions = 200`, `MaxPathLength = 255`, `MaxNoteLength = 255`. Une règle excluable est une règle de CRS (900000 à 999999) ou de la configuration de base (200000 à 200007) : `validRuleID`. Les règles de W3Panel (10000 à 10099, `packaging/waf/conf`) et les règles d'évaluation des scores ne s'excluent pas. Les règles écrites pour un site commencent au numéro `firstRuleID = 11000`.
+Bornes (`waf.go`) : `MaxExclusions = 200`, `MaxPathLength = 255`, `MaxNoteLength = 255`. Une règle excluable est une règle de CRS (900000 à 999999) ou de la configuration de base (200000 à 200007) : `validRuleID`. Les règles de W3Panel (10000 à 10099, `packaging/waf/conf`) et les règles d'évaluation des scores ne s'excluent pas. Les règles écrites pour un site commencent au numéro `firstRuleID = 11000` ; la règle 10999 (`mcpRuleID`) est celle de l'accès MCP.
 
 ### Configuration écrite pour un site
 
@@ -84,6 +84,12 @@ modsecurity_rules '
 ```
 
 Le vhost n'inclut pas ce fichier directement. Il inclut sa copie `/etc/nginx/modsecurity/active/<clé>.conf`, tenue à jour par `w3panel-nginx-modules sync` : copie du fichier du site si le module et les règles sont chargés, sinon un commentaire (le site est alors servi sans analyse et nginx démarre toujours). Le drapeau `vhost.Site.WAF` (`internal/vhost/vhost.go`) ajoute l'inclusion.
+
+**Accès MCP par le domaine du site** (`Settings.MCPDomain`, lu dans `w3panel_site_mcp_domain`) : une règle de plus coupe l'analyse de l'adresse exacte `/mcp`, où un assistant envoie du PHP et du SQL. Ce n'est pas un réglage du pare-feu : `Apply` la garde, `SetMCPDomain` l'écrit ou la retire ([doc_modules-optionnels.md](doc_modules-optionnels.md) §7). `w3panel-root file write` n'admet que cette ligne exacte (`wafRuleRes`, `internal/rootop/filecheck.go`).
+
+```nginx
+  SecRule REQUEST_FILENAME "@streq /mcp" "id:10999,phase:1,pass,nolog,t:none,ctl:ruleEngine=Off,ctl:requestBodyAccess=Off"
+```
 
 ### Chargement des règles
 

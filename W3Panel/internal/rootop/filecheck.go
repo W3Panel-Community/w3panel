@@ -193,6 +193,8 @@ func checkWAFSettings(content []byte) error {
 var (
 	wafEngineRe = regexp.MustCompile(`^  SecRuleEngine (On|DetectionOnly)$`)
 	wafRuleRes  = []*regexp.Regexp{
+		// Accès MCP par le domaine du site (G-504) : une adresse fixe, qu'un jeton protège.
+		regexp.MustCompile(`^  SecRule REQUEST_FILENAME "@streq /mcp" "id:10999,phase:1,pass,nolog,t:none,ctl:ruleEngine=Off,ctl:requestBodyAccess=Off"$`),
 		regexp.MustCompile(`^  SecAction "id:[0-9]{1,9},phase:1,pass,nolog,t:none,setvar:tx\.(wordpress|nextcloud|drupal)-rule-exclusions-plugin_enabled=1"$`),
 		regexp.MustCompile(`^  SecAction "id:[0-9]{1,9},phase:1,pass,nolog,t:none,ctl:ruleRemoveById=[0-9]{1,6}"$`),
 		regexp.MustCompile(`^  SecRule REQUEST_FILENAME "@beginsWith /[A-Za-z0-9._~%/-]*" "id:[0-9]{1,9},phase:1,pass,nolog,t:none,ctl:ruleRemoveById=[0-9]{1,6}"$`),

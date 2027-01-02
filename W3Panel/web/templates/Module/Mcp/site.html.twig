@@ -16,7 +16,21 @@
         <button type="button" class="btn btn-secondary group shrink-0" data-copy="{{ endpoint }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
       </div>
     </div>
-    {% if not trusted %}
+    {% if domainAccess %}
+    <div class="form-modern">
+      <label for="mcp_panel_endpoint">{{ t("Address through the panel") }}</label>
+      <div class="mt-1 flex gap-2">
+        <input type="text" id="mcp_panel_endpoint" class="font-mono" value="{{ panelEndpoint }}" readonly data-mcp-panel-endpoint>
+        <button type="button" class="btn btn-secondary group shrink-0" data-copy="{{ panelEndpoint }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
+      </div>
+    </div>
+    {% if selfSigned %}
+    <div class="alert alert-danger" role="alert" data-mcp-self-signed>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The certificate of this site is self-signed: MCP clients refuse it, unless Cloudflare is in front of the site. Install a Let's Encrypt certificate in the SSL/TLS tab.") }}</div></div>
+    {% endif %}
+    {% if blockedBot %}
+    <div class="alert alert-warning" role="status" data-mcp-blocked-bot>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("This site blocks the bot %name%, and the chat of Claude with it. To use this chat, remove it from the blocked bots.", {'%name%': blockedBot}) }}</div></div>
+    {% endif %}
+    {% elif not trusted %}
     <div class="alert alert-danger" role="alert" data-mcp-untrusted>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The panel has no domain with a valid certificate: MCP clients refuse a self-signed certificate. An administrator can set the domain of the panel and its Let's Encrypt certificate in the settings.") }}</div></div>
     {% endif %}
   </div>
@@ -37,14 +51,55 @@
     <div class="form-modern">
       <label for="mcp_command">{{ t("Command for Claude Code") }}</label>
       <div class="mt-1 flex gap-2">
-        <input type="text" id="mcp_command" class="font-mono" value="{{ command }}" readonly autocomplete="off" spellcheck="false" data-mcp-command>
+        <input type="text" id="mcp_command" class="font-mono" value="{{ command }}" readonly autocomplete="off" spellcheck="false" aria-describedby="mcp_command_help" data-mcp-command>
         <button type="button" class="btn btn-secondary group shrink-0" data-copy="{{ command }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
       </div>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("Other clients: give them the server address and the header Authorization: Bearer followed by the token.") }}</p>
+      <p id="mcp_command_help" class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("Run this command in a terminal, not in a chat.") }}</p>
     </div>
+    <div class="text-sm" data-mcp-claude-help>
+      <p class="font-medium text-gray-900 dark:text-white">{{ t("Chat of Claude (claude.ai)") }}</p>
+      {% if domainAccess %}
+      <p class="mt-1 text-gray-500 dark:text-gray-400">{{ t("On a computer, open %url%, add a custom connector and give it these values.", {'%url%': 'https://claude.ai/customize/connectors'}) }}</p>
+      {#- Noms des champs de claude.ai, en anglais seulement. -#}
+      <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        <dt>{{ t("Server address") }}</dt><dd class="break-all font-mono text-gray-900 dark:text-white">{{ endpoint }}</dd>
+        <dt lang="en">Sign-in method</dt><dd class="text-gray-900 dark:text-white" lang="en">API key</dd>
+        <dt lang="en">Send as</dt><dd class="text-gray-900 dark:text-white" lang="en">Authorization: Bearer</dd>
+      </dl>
+      {% else %}
+      <p class="mt-1 text-gray-500 dark:text-gray-400">{{ t("It needs the access through the domain of the site, which is disabled. Copy the token before you enable it: it will not be shown again.") }}</p>
+      {% endif %}
+    </div>
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Other clients: give them the server address and the header Authorization: Bearer followed by the token.") }}</p>
   </div>
 </section>
 {% endif %}
+
+{#- Accès par le domaine du site (G-504) : port 443, le seul que le chat de Claude accepte. -#}
+<section class="card" data-mcp-domain="{% if domainAccess %}on{% else %}off{% endif %}">
+  <div class="card-header">
+    <h2 class="card-title">{{ t("Access through the domain of the site") }}</h2>
+    {% if domainAccess %}<span class="badge badge-green">{{ t("Enabled") }}</span>{% else %}<span class="badge badge-gray">{{ t("Disabled") }}</span>{% endif %}
+  </div>
+  <div class="card-body space-y-4 text-sm text-gray-700 dark:text-gray-300">
+    {% if domainAccess %}
+    <p>{{ t("The MCP server of this site answers at %url%, for the tokens of this site only.", {'%url%': domainEndpoint}) }}</p>
+    {% else %}
+    <p>{{ t("The MCP server of this site can also answer at %url%. The chat of Claude (claude.ai) needs it, because it refuses an address with a port.", {'%url%': domainEndpoint}) }}</p>
+    <p>{{ t("If the site already has a page at /mcp, visitors no longer see it.") }}</p>
+    {% endif %}
+    <form method="post" action="/site/{{ site.domainName }}/mcp/domain" data-submit-progress="{{ t("Saving") }}">
+      <input type="hidden" name="_token" value="{{ csrf_token(csrfTokens) }}">
+      {% if domainAccess %}
+      <input type="hidden" name="enabled" value="0">
+      <button type="submit" class="btn btn-secondary" data-mcp-domain-toggle="off" data-confirm="{{ t("Disable this access? MCP clients that use %url% will stop working.", {'%url%': domainEndpoint}) }}" data-confirm-label="{{ t("Disable") }}">{{ t("Disable") }}</button>
+      {% else %}
+      <input type="hidden" name="enabled" value="1">
+      <button type="submit" class="btn btn-primary" data-mcp-domain-toggle="on">{{ t("Enable") }}</button>
+      {% endif %}
+    </form>
+  </div>
+</section>
 
 <section class="card overflow-hidden" data-mcp-tokens>
   <div class="card-header"><h2 class="card-title">{{ t("Tokens") }}</h2></div>

@@ -64,6 +64,29 @@ func New(o Options) http.Handler {
 	return h
 }
 
+// NewSiteMCP entoure h, servi sur le socket que nginx seul peut joindre (G-504) : adresse du client
+// prise dans X-Real-IP, posée par nginx ($remote_addr, déjà celle du visiteur derrière Cloudflare),
+// journal des requêtes et reprise des paniques comme le panneau. Une requête sans adresse valide
+// est refusée : les refus de jetons se comptent par adresse.
+func NewSiteMCP(h http.Handler, log *slog.Logger) http.Handler {
+	h = accessLog(h, log)
+	next := h
+	h = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := r.Header.Values("X-Real-IP")
+		if len(v) != 1 {
+			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+			return
+		}
+		ip, err := netip.ParseAddr(v[0])
+		if err != nil || ip.Zone() != "" {
+			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), keyClientIP, ip.Unmap().String())))
+	})
+	return requestID(recoverPanics(h, log))
+}
+
 // healthHandler répond à /healthz avec l'état de chaque contrôle, sans la version (G-277,
 // constats API N-05 à N-12 du lot 6 : elle désignait aux robots les serveurs d'une version vulnérable ; les scripts
 // d'installation et de mise à jour ne lisent que le code HTTP).

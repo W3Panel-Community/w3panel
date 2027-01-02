@@ -170,11 +170,12 @@ import, reinstallation and deletion of a certificate… A site held for more tha
 `sitelock.ErrBusy`, nothing is changed. Synchronizations of all sites (`php:pools:sync`, application gates, reverse
 proxies, default limits) take the lock site by site. Every vhost rewrite rereads the full state of the
 site from the database (`Ops.VhostSite`): associated domains, basic auth, blocked robots and addresses, web
-application firewall, login limit, cache, suspension.
+application firewall, login limit, cache, MCP access through the domain of the site, suspension.
 
 **Suspension** (`siteops.Ops.Suspend`, `Reactivate`). The vhost is
 rewritten with `vhost.SuspendedBlock` at the start of each `server` block (`return 503`, page
-`/usr/share/w3panel/suspended/index.html`, ACME challenge let through); the saved template is not modified.
+`/usr/share/w3panel/suspended/index.html`, ACME challenge let through, and `/mcp` if the MCP access through
+the domain of the site is enabled); the saved template is not modified.
 `suspended_at` and `suspended_by` are written afterwards; the state of the site's uptime probe
 (`w3panel_site_uptime`) is cleared.
 
@@ -362,11 +363,12 @@ switches directly to the account names. Errors: `ErrAccountExists` (account pres
 
 **Vhost.** `ApplyVhost` renders the template (`vhost.Render`) then refuses before any write:
 `ErrWAFNeedsSettings` (firewall active but `{{settings}}` missing), `ErrLoginLimitNeedsSettings` (same for the
-login limit), `ErrAppNeedsSocket` (application that does not target `{{app_socket}}`). It takes the nginx lock,
+login limit), `ErrMCPNeedsSettings` (same for the MCP access through the domain of the
+site), `ErrAppNeedsSocket` (application that does not target `{{app_socket}}`). It takes the nginx lock,
 writes through `w3panel-root file write`, runs `nginx -t` then `systemctl reload nginx`.
 `UpdateVhostTemplate` refuses a template that is empty, larger than 256 KiB (`MaxVhostTemplate`) or contains
 `disable_symlinks` (`ErrVhostRejected`); a refusal from `nginx -t` or `w3panel-root` becomes `ErrInvalidVhost`
-with the nginx message.
+with the nginx message; `ErrMCPLocation` is added when the vhost already has its own `location = /mcp` rule.
 
 **PHP-FPM.** `CreatePool` renders the pool (`phpfpm.Build`, number of processes computed by `phpfpm.MaxChildrenFor`
 from the site's memory), writes it, then `w3panel-root unit write`, `service enable-now`, `service reload`
@@ -513,7 +515,7 @@ collected once, in order of appearance; those without a processor are removed), 
 | `{{server_name}}`, `{{redirect_server_name}}`, `{{redirect_domain}}` | all | primary domain then served aliases; redirected form; redirect target |
 | `{{nginx_access_log}}`, `{{nginx_error_log}}` | all | logs under `/var/log/w3panel/nginx/<account>/` (`w3panel` format) |
 | `{{ssl_certificate}}`, `{{ssl_certificate_key}}` | all | `/etc/nginx/ssl-certificates/<key>.crt|.key` |
-| `{{settings}}` | all | basic auth, Cloudflare filter (`CloudflareOnlyRule`), blocked robots and addresses, login limit (`LoginLimitDirective`), web application firewall include (`WAFInclude`) |
+| `{{settings}}` | all | basic auth, Cloudflare filter (`CloudflareOnlyRule`), blocked robots and addresses, login limit (`LoginLimitDirective`), web application firewall include (`WAFInclude`), MCP access through the domain of the site (`SiteMCPBlock`) |
 | `{{php_fpm_socket}}`, `{{php_fpm_port}}` | PHP | pool socket; port (0 since the switch to sockets) |
 | `{{php_settings}}` | PHP | `error_log`, PHP limits, `auto_prepend_file` of the cache controller if active, safe additional configuration (`SafeAdditionalConfiguration`) |
 | `{{php_error_log}}` | PHP | `/home/<account>/logs/php/error.log` |

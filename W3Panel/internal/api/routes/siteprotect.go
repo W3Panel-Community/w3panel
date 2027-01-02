@@ -133,7 +133,7 @@ func firewallView(st waf.Settings) SiteFirewall {
 func (d *Deps) vhostApplyError(st *site.Site, err error) error {
 	var cmd *system.Error
 	switch {
-	case errors.Is(err, siteops.ErrWAFNeedsSettings), errors.Is(err, siteops.ErrLoginLimitNeedsSettings):
+	case errors.Is(err, siteops.ErrWAFNeedsSettings), errors.Is(err, siteops.ErrLoginLimitNeedsSettings), errors.Is(err, siteops.ErrMCPNeedsSettings):
 		return api.Conflict("VHOST_NEEDS_SETTINGS", "le vhost du site a été modifié et ne porte plus {{settings}} dans son bloc 443 : cette protection ne s'y appliquerait pas")
 	case errors.Is(err, sitesecurity.ErrCloudflareIPsMissing):
 		return api.Conflict("CLOUDFLARE_IPS_UNAVAILABLE", "la liste des adresses de Cloudflare est vide et n'a pas pu être téléchargée : le trafic ne serait pas restreint")

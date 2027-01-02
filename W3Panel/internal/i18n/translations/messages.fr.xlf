@@ -10770,6 +10770,62 @@
                 <source>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</source>
                 <target>L'opération Git a été arrêtée avant la fin et des fichiers du site ont changé : vérifiez-les en SSH (git status) avant de réessayer.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g504-001">
+                <source>Access through the domain of the site</source>
+                <target>Accès par le domaine du site</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-002">
+                <source>Address through the panel</source>
+                <target>Adresse par le panneau</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-003">
+                <source>The certificate of this site is self-signed: MCP clients refuse it, unless Cloudflare is in front of the site. Install a Let's Encrypt certificate in the SSL/TLS tab.</source>
+                <target>Le certificat de ce site est autosigné : les clients MCP le refusent, sauf si Cloudflare est devant le site. Installez un certificat Let's Encrypt dans l'onglet SSL/TLS.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-004">
+                <source>This site blocks the bot %name%, and the chat of Claude with it. To use this chat, remove it from the blocked bots.</source>
+                <target>Ce site bloque le robot « %name% », et le chat de Claude avec lui. Pour utiliser ce chat, retirez-le des robots bloqués.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-005">
+                <source>Run this command in a terminal, not in a chat.</source>
+                <target>Lancez cette commande dans un terminal, pas dans un chat.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-006">
+                <source>Chat of Claude (claude.ai)</source>
+                <target>Chat de Claude (claude.ai)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-007">
+                <source>On a computer, open %url%, add a custom connector and give it these values.</source>
+                <target>Sur un ordinateur, ouvrez %url%, ajoutez un connecteur personnalisé et donnez-lui ces valeurs.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-008">
+                <source>It needs the access through the domain of the site, which is disabled. Copy the token before you enable it: it will not be shown again.</source>
+                <target>Il lui faut l'accès par le domaine du site, qui est désactivé. Copiez le jeton avant de l'activer : il ne sera plus affiché.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-009">
+                <source>The MCP server of this site answers at %url%, for the tokens of this site only.</source>
+                <target>Le serveur MCP de ce site répond à l'adresse %url%, pour les jetons de ce site seulement.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-010">
+                <source>The MCP server of this site can also answer at %url%. The chat of Claude (claude.ai) needs it, because it refuses an address with a port.</source>
+                <target>Le serveur MCP de ce site peut aussi répondre à l'adresse %url%. Le chat de Claude (claude.ai) en a besoin, car il refuse une adresse avec un port.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-011">
+                <source>If the site already has a page at /mcp, visitors no longer see it.</source>
+                <target>Si le site a déjà une page /mcp, les visiteurs ne la voient plus.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-012">
+                <source>Disable this access? MCP clients that use %url% will stop working.</source>
+                <target>Désactiver cet accès ? Les clients MCP qui utilisent %url% ne fonctionneront plus.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-013">
+                <source>The vhost of this site no longer contains {{settings}}: an administrator must put it back first, in the Vhost tab.</source>
+                <target>Le vhost de ce site ne contient plus {{settings}} : un administrateur doit d'abord le remettre, dans l'onglet Vhost.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-014">
+                <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
+                <target>Le vhost de ce site a déjà sa propre règle pour /mcp : un administrateur doit d'abord la retirer, dans l'onglet Vhost.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

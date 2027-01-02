@@ -10646,6 +10646,62 @@
                 <source>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</source>
                 <target>Git 操作在完成前被中止，且网站文件已发生变化：重试前请通过 SSH 检查这些文件（git status）。</target>
             </trans-unit>
+            <trans-unit id="w3panel-g504-001">
+                <source>Access through the domain of the site</source>
+                <target>通过网站域名访问</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-002">
+                <source>Address through the panel</source>
+                <target>通过面板的地址</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-003">
+                <source>The certificate of this site is self-signed: MCP clients refuse it, unless Cloudflare is in front of the site. Install a Let's Encrypt certificate in the SSL/TLS tab.</source>
+                <target>此网站的证书是自签名的：除非网站前面有 Cloudflare，否则 MCP 客户端会拒绝它。请在 SSL/TLS 选项卡中安装 Let's Encrypt 证书。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-004">
+                <source>This site blocks the bot %name%, and the chat of Claude with it. To use this chat, remove it from the blocked bots.</source>
+                <target>此网站屏蔽了机器人“%name%”，Claude 聊天也因此被屏蔽。要使用该聊天，请将其从已屏蔽的机器人中移除。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-005">
+                <source>Run this command in a terminal, not in a chat.</source>
+                <target>请在终端中运行此命令，而不是在聊天中。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-006">
+                <source>Chat of Claude (claude.ai)</source>
+                <target>Claude 聊天 (claude.ai)</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-007">
+                <source>On a computer, open %url%, add a custom connector and give it these values.</source>
+                <target>在电脑上打开 %url%，添加自定义连接器，并填入以下值。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-008">
+                <source>It needs the access through the domain of the site, which is disabled. Copy the token before you enable it: it will not be shown again.</source>
+                <target>它需要通过网站域名访问，而该访问目前已禁用。启用前请先复制令牌：令牌不会再次显示。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-009">
+                <source>The MCP server of this site answers at %url%, for the tokens of this site only.</source>
+                <target>此网站的 MCP 服务器在 %url% 响应，仅接受此网站的令牌。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-010">
+                <source>The MCP server of this site can also answer at %url%. The chat of Claude (claude.ai) needs it, because it refuses an address with a port.</source>
+                <target>此网站的 MCP 服务器也可以在 %url% 响应。Claude 聊天 (claude.ai) 需要它，因为该聊天拒绝带端口的地址。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-011">
+                <source>If the site already has a page at /mcp, visitors no longer see it.</source>
+                <target>如果网站已有 /mcp 页面，访客将不再看到它。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-012">
+                <source>Disable this access? MCP clients that use %url% will stop working.</source>
+                <target>要禁用此访问吗？使用 %url% 的 MCP 客户端将停止工作。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-013">
+                <source>The vhost of this site no longer contains {{settings}}: an administrator must put it back first, in the Vhost tab.</source>
+                <target>此网站的 vhost 不再包含 {{settings}}：管理员必须先在 Vhost 选项卡中将其放回。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g504-014">
+                <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
+                <target>此网站的 vhost 已有自己的 /mcp 规则：管理员必须先在 Vhost 选项卡中将其移除。</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

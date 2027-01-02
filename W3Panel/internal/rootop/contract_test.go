@@ -95,6 +95,7 @@ func TestContractVhostTemplates(t *testing.T) {
 				s.PHP.AdditionalConfiguration = "display_errors=on;\ndate.timezone=Europe/Paris;"
 				// G-142 : déclarations de la limite des tentatives de connexion hors du bloc server.
 				s.LoginLimit = &vhost.LoginLimit{Path: "/admin/wp-login.php", Attempts: 5}
+				s.MCPSite = 42 // G-504
 			}
 			accepted(t, h, "/etc/nginx/sites-enabled/www.example.com.conf", string(system.EchoContent(vhost.Render(string(tpl), s))))
 			// G-412 : site suspendu, avec un domaine associé redirigé (bloc server de plus).
@@ -265,6 +266,7 @@ func TestContractWAF(t *testing.T) {
 	}
 	for _, st := range []waf.Settings{
 		{Mode: waf.ModeDetection, Profile: waf.ProfileNone},
+		{Mode: waf.ModeBlocking, Profile: waf.ProfileWordPress, MCPDomain: true, Exclusions: []waf.Exclusion{{RuleID: 942100}}},
 		{Mode: waf.ModeBlocking, Profile: waf.ProfileWordPress, Exclusions: []waf.Exclusion{{RuleID: 942100}, {RuleID: 200002, Path: "/wp-admin/admin-ajax.php"}, {RuleID: 941100, Path: "/a_b/c~d/%20e.f-g/"}}},
 		{Mode: waf.ModeBlocking, Profile: waf.ProfileNextcloud},
 		{Mode: waf.ModeDetection, Profile: waf.ProfileDrupal, Exclusions: []waf.Exclusion{{RuleID: 999999, Path: "/"}}},

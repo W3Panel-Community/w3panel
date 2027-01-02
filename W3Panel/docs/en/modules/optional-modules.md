@@ -67,18 +67,18 @@ The core detects each capability with a type assertion.
 | `APIModule` | `Scopes() []string`, `APIRoutes() []APIRoute` | REST API routes under `/api/v1` |
 | `CLIModule` | `Commands() []Command` | `wpanelctl` commands |
 | `RootModule` | `RootOps() map[string]RootOp` | operations of `w3panel-root module <name> <op>` |
-| `EndpointModule` | `Endpoint(h EndpointHost) http.Handler` | public address `/<name>` outside the session; reserved for names in the closed list `endpointModules` (today `mcp` only) |
+| `EndpointModule` | `Endpoint(h EndpointHost) http.Handler` | public address `/<name>` outside the session; reserved for names in the closed list `endpointModules` (today `mcp` only). The same handler serves `/mcp` on the domain of a site (§7) |
 | `StagingModule` | `RegisterStaging(h StagingHost)` | receives the staging operations of the core, before `RegisterPanel`; reserved for names in the closed list `stagingModules` (`staging` only) |
 
 ### What the core lends to the module
 
 | Type | Context | Services provided |
 |---|---|---|
-| `PanelHost` | panel pages | `HandleFunc`, `Site`, `User`, `RenderSite`, `RenderSiteWithStyleNonce`, `Render`, `ValidCSRF`, `Flash`, `Translate`, `Audit`, `DB`, `Encrypt`/`Decrypt` (application secret, `internal/secret`), `Root`, `RootCommand`, `Recheck` (long-lived connection) |
+| `PanelHost` | panel pages | `HandleFunc`, `Site`, `User`, `RenderSite`, `RenderSiteWithStyleNonce`, `Render`, `ValidCSRF`, `Flash`, `Translate`, `Audit`, `DB`, `Encrypt`/`Decrypt` (application secret, `internal/secret`), `Root`, `RootCommand`, `Recheck` (long-lived connection), `SiteEndpoint`/`SetSiteEndpoint` (MCP access through the domain of the site, §7) |
 | `APIRequest` | API route | `R`, `Actor`, `RequestID`, `Site`, `Decode` (unknown fields rejected), `Audit`, `DB`, `Param`, `Root`, `Encrypt`, `Decrypt`, `Submit` (API job, 202 response) |
 | `CLIRequest` | wpanelctl command | `Out`, `Err`, `In`, `Caller` (SUDO_USER), `DB`, `Now`, `Opt`, `Has`, `IsTTY`, `Site`, `Audit`, `Root`, `Encrypt`, `Decrypt` |
 | `RootHost` | root operation | `SiteAccount(name)`: a site's account reread by root from `/etc/passwd` and `/etc/group` (group `w3panel-sites`, never a system account); implemented by `rootop.Host.SiteAccount` (`internal/rootop/account.go`) |
-| `EndpointHost` | public entry point | `DB`, `Access` (account, site, access, activation reread on each call), `Audit`, `ClientIP`, `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `ReverseProxy`, `Settings` |
+| `EndpointHost` | public entry point | `DB`, `Access` (account, site, access, activation reread on each call), `Audit`, `ClientIP`, `SiteOf` (site whose domain received the request), `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `ReverseProxy`, `Settings` |
 | `StagingHost` | Staging module (`internal/module/staging.go`, implemented by `internal/sitestaging`) | `Plan`, `Create`, `Refresh`, `Interrupted`, `Recover`, `Access`, `Go`, `Connections`, `NewPassword` |
 
 Exchange types: `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Typed errors: `Error` (API: `Status`, `Code`, `Message`), `ActionError` and `FileError` (entry point, `Action…` and `File…` codes). The interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` and `SiteSettings` are implemented by the panel in `internal/panel/modulefiles.go`, `modulesite.go` and `modulesettings.go`. Useful constant: `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, the `IPAddressDeny=` value for units started under a site account.
@@ -372,7 +372,7 @@ The terminal JavaScript is `web/src/console.js`, loaded on demand by `web/src/ma
 
 ### Role
 
-Give an MCP client (Claude Code, Cursor, VS Code…) access to a single site through a token specific to that site. The entry point is `/mcp`, the only `EndpointModule` allowed. No required program. Present in `w3panel` only: no REST API, no root operation, no wpanelctl command of its own. Work on files, databases, logs and the vhost goes through the panel's `EndpointHost`, under the site account.
+Give an MCP client (Claude Code, Cursor, VS Code…) access to a single site through a token specific to that site. The entry point is `/mcp`, the only `EndpointModule` allowed: on the address of the panel, and on the domain of the site when that access is enabled. No required program. Present in `w3panel` only: no REST API, no root operation, no wpanelctl command of its own. Work on files, databases, logs and the vhost goes through the panel's `EndpointHost`, under the site account.
 
 ### Organization
 
@@ -380,15 +380,15 @@ Give an MCP client (Claude Code, Cursor, VS Code…) access to a single site thr
 |---|---|
 | `module.go` | `Module` (`Now`, `host`, `reveals`, `limits`, `tools`), migrations 1 to 4, tab `Tab{Key: "mcp", Label: "MCP Access", Page: "mcp"}` |
 | `token.go` | `Store`: `Create`, `List`, `Get`, `Revoke` (deletes the row), `Verify`, `MarkUsed`, `purge`. Token `lpmcp_<12 hex>_<43 chars>`, only the SHA-256 hash of the secret is kept. Lifetimes `Durations = 7, 30, 90, 365` days (default 30). Access `Access`, fixed at creation: `read` (default), `write`, `full`. Expired tokens erased 90 days after they expire |
-| `endpoint.go` | `Endpoint(h)`: `Bearer` token only (`bearer`), `Authenticate` (token, expiration, `EndpointHost.Access`), body of 12 MiB at most (`maxBody`), `Origin` header from another site refused (`sameOrigin`) |
+| `endpoint.go` | `Endpoint(h)`: `Bearer` token only (`bearer`), `Authenticate` (token, expiration, token of the right site if the request comes through the domain of a site, `EndpointHost.Access`), body of 12 MiB at most (`maxBody`), `Origin` header from another site refused (`sameOrigin`) |
 | `protocol.go` | JSON-RPC: `initialize` (versions `2025-11-25`, `2025-06-18`, `2025-03-26`), `ping`, `tools/list`, `tools/call`; `Tool` (`Name`, `InputSchema`, `Handle`, `Managers`, `ReadOnly`, `Write`); `Tool.allowed`: a `read` token only sees and calls `ReadOnly` tools, a `write` token also `Write` tools (files, `execute_sql`), a `full` token all of them. An unmarked tool is reserved for `full` |
 | `tools.go` | file tools, through `EndpointHost.Files` |
 | `sitetools.go` | databases, logs, vhost (`Databases`, `Logs`, `Vhost`). `execute_sql`: rows only, all or nothing; `change_tables`: create, alter, empty and drop tables and indexes, a separate tool so that an MCP client can ask for approval for it alone. Both after a copy of the database; `execute_sql` needs `write` access, `change_tables` and the other changes `full` access |
 | `settingstools.go` | `get_site_info`, `set_nodejs_version`, `set_redis` (`Settings`) |
 | `proxytools.go` | `read_reverse_proxy`, `update_reverse_proxy` (`ReverseProxy`) |
-| `limits.go` | 120 calls per minute per token; 20 refusals from one address (IPv6: its /64) within 10 min block it for 15 min; at most 50,000 tracked addresses; in-memory state |
+| `limits.go` | 120 calls per minute per token; 20 refusals from one address (IPv6: its /64) within 10 min block it for 15 min; through the domain of a site, these refusals are counted per address and per site; at most 50,000 tracked addresses; in-memory state |
 | `journal.go` | `Journal`: call history (`w3panel_mcp_log`) |
-| `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke` |
+| `panel.go` | `GET /site/{domainName}/mcp`, `POST …/mcp/tokens`, `POST …/mcp/tokens/{id}/revoke`, `POST …/mcp/domain` (access through the domain of the site) |
 | `sitedata.go` | `SitesWithData`: sites that have non-revoked tokens |
 
 Tables: `w3panel_mcp_token` (column `read_only` added by migration 3, `access` by migration 4; `read_only` stays at 1 for every token that is not `full`, so that an earlier version never gives it more) and `w3panel_mcp_log`. Migrations: `internal/modules/mcp/migrations/0001_tokens.sql`, `0002_log.sql`, `0003_read_only.sql`, `0004_access.sql`.
@@ -440,7 +440,10 @@ The "MCP Access" tab of the site shows the server address, then, when the token 
 claude mcp add --transport http <name> https://panel.example.com:8443/mcp --header "Authorization: Bearer <token>"
 ```
 
-The panel needs a domain with a valid certificate: clients refuse a self-signed certificate. A client must be able to send the `Authorization` header; `/mcp` has no OAuth, which today rules out the connectors of the claude.ai website.
+When the access through the domain of the site is enabled, the command gives `https://<domain of the site>/mcp`. The chosen address needs a valid certificate: clients refuse a self-signed one, and the tab says so for the domain of the site. A client must be able to send the `Authorization` header; `/mcp` has no OAuth.
+
+The claude.ai chat does not accept the address of the panel because of its port 8443: it needs the access through the domain of the site. In claude.ai, add a custom connector with that address, choose the API key as the sign-in method and send it in `Authorization: Bearer`. The tab recalls these choices next to the token.
+
 
 Direct call, for a diagnosis:
 
@@ -450,6 +453,32 @@ curl -sS https://panel.example.com:8443/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
+### Access through the domain of the site
+
+A setting of each site, off by default: card "Access through the domain of the site" of the "MCP Access" tab (G-504). Once enabled, `https://<domain of the site>/mcp` leads to the module, on port 443. The rest of the site does not change; a page of the site with exactly the address `/mcp` is no longer served.
+
+```
+MCP client ──HTTPS 443──► nginx (vhost of the site, location = /mcp)
+                            │ X-Real-IP, X-W3Panel-Site set; Cookie emptied
+                            ▼
+                /run/w3panel/site-mcp.sock (SO_PEERCRED: www-data only)
+                            ▼
+                panel: web.NewSiteMCP → panel.SiteMCPHandler → mcp module
+```
+
+| Element | Role |
+|---|---|
+| `internal/vhost`: `SiteMCPBlock` | block `location = /mcp` added to `{{settings}}`: `proxy_pass` to the socket, body of 13 MiB at most, 300 s read timeout, HTTP authentication of the site lifted for this address only (it uses the same header as the token) |
+| `internal/sitemcp`: `Service.Set` | under the site lock: vhost, then exception of the web application firewall, then table `w3panel_site_mcp_domain`; the other way round to disable; a failure restores the previous state |
+| `internal/sitemcp`: `Listen`, `Serve` | socket `/run/w3panel/site-mcp.sock` (0666), connections of the `www-data` account only; a failure to open it is logged and does not stop the panel |
+| `internal/web`: `NewSiteMCP` | client address taken from `X-Real-IP`; 400 if it is missing or not valid |
+| `internal/panel`: `SiteMCPHandler` | exact address `/mcp` and header `X-W3Panel-Site` required; nothing else of the panel can be reached through this socket |
+| `internal/waf`: rule 10999 | the exact `/mcp` is not judged by ModSecurity: an assistant sends PHP and SQL there ([site-security.md](site-security.md)) |
+
+What still applies on this address: the blocked addresses and bots of the site, "Cloudflare only", and every check of the module. A token of another site is refused there (401). While the site is suspended, `/mcp` keeps working, as it does through the address of the panel.
+
+`POST /site/{domainName}/mcp/domain` is refused, with nothing changed, if the vhost does not have `{{settings}}` (`siteops.ErrMCPNeedsSettings`) or if it already has its own `location = /mcp` rule (`siteops.ErrMCPLocation`). The setting is neither copied to a Staging nor brought back by the restoration of a site. The address of the panel always works, whether this access is enabled or not.
+
 ### HTTP responses
 
 | Code | Cause |
@@ -457,17 +486,18 @@ curl -sS https://panel.example.com:8443/mcp \
 | 200 | JSON-RPC response, including a refusal by a tool (`isError` true, with a message for the assistant) |
 | 202 | notification, no body |
 | 400 | parameter in the address, unknown protocol version, unreadable JSON |
-| 401 | missing, wrong or expired token; inactive account, or without access to the site; module disabled or site not checked. The cause is not given |
+| 401 | token missing, wrong, expired or of another site than the one of the domain; inactive account, or without access to the site; module disabled or site not checked. The cause is not given |
 | 403 | `Origin` header of another site |
 | 405 | method other than `POST` (no SSE stream, no session) |
 | 413 | body over 12 MiB |
 | 415 | type other than `application/json` |
 | 429 | more than 120 calls per minute, or address blocked after 20 refusals; `Retry-After` header |
+| 502 | through the domain of the site: panel stopped, or back to a version before this access |
 
 ### Monitoring
 
 - **History in the tab**: last 100 calls of the site (`logShown`), kept 90 days. The whole path is in a tooltip. The address column is shown only if a displayed call comes from an address that is not local.
-- **Audit log of the panel**: `MCP_TOKEN_CREATED`, `MCP_TOKEN_REVOKED`, `SITE_DATABASE_ADD`, `SITE_DATABASE_USER_ADD`, `SITE_DATABASE_SQL` (first 4,096 bytes of the SQL), `SITE_DATABASE_DELETE`, and the events of the site settings. The data carries `mcp` and the public identifier of the token.
+- **Audit log of the panel**: `MCP_TOKEN_CREATED`, `MCP_TOKEN_REVOKED`, `MCP_DOMAIN_ENABLED`, `MCP_DOMAIN_DISABLED`, `SITE_DATABASE_ADD`, `SITE_DATABASE_USER_ADD`, `SITE_DATABASE_SQL` (first 4,096 bytes of the SQL), `SITE_DATABASE_DELETE`, and the events of the site settings. The data carries `mcp` and the public identifier of the token.
 - **Revoking**: a customer revokes only their own tokens; an administrator or a site manager, all those of the site.
 
 ## 8. Discrepancies found

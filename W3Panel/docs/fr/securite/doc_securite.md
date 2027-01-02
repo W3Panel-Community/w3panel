@@ -34,6 +34,7 @@ Sommaire :
 ```
  navigateur / client API / client MCP            (non fiable)
         │ HTTPS :8443 (panneau, relais /api/v1, /mcp) ; :8444 (API directe, désactivée par défaut)
+        │ HTTPS :443 d'un site, /mcp seulement, par nginx (coupé par défaut)
         ▼
  w3panel serve, w3panel-api serve           compte wpanel, jamais root
         │ sudo -n, liste fermée (/etc/sudoers.d/w3panel)
@@ -186,6 +187,8 @@ destructrices. Détails : [`../api/doc_api-rest.md`](../api/doc_api-rest.md) et 
 SHA-256 seule gardée, comparaison en temps constant), valable pour **un site et un propriétaire**, durée de 7,
 30, 90 ou 365 jours, jamais illimitée ; accès fixé à la création (`Access` : lecture seule d'office,
 lecture et écriture, complet ; outils refusés sinon, `TestReadOnlyToken`, `TestReadWriteToken`). Accepté seulement dans l'en-tête `Authorization` de `/mcp` ; il n'ouvre pas l'API.
+Par le domaine d'un site (accès coupé par défaut, `internal/sitemcp`), seul un jeton de ce site passe, et les jetons
+refusés se comptent par adresse et par site : les utilisateurs d'un chat arrivent tous des mêmes adresses.
 Révoquer efface la ligne ; un jeton expiré reste affiché puis est effacé 90 jours après (`Store.purge`). Le jeton
 n'a jamais plus de droits que son propriétaire dans le panneau, relus à chaque appel. 20 jetons refusés en
 10 minutes depuis une adresse la bloquent 15 minutes ; une IPv6 compte pour son /64 (`limits.go`, §2.2). Détails :
@@ -447,6 +450,7 @@ qu'un indice.
 | Panneau → ACME-DNS | API sur socket Unix `/run/w3panel-acmedns/api.sock` (0660) | groupe `w3panel-acmedns` |
 | Modules externes → panneau | HTTP sur socket Unix `/run/w3panel/modcore.sock` (0666) | compte du processus (`SO_PEERCRED`) : seuls les comptes `w3panel-mod-*` passent, avant toute lecture ; permissions approuvées relues à chaque appel (`internal/extmodule/host`) |
 | `w3panel-api` → panneau (routes des modules externes) | HTTP sur socket Unix `/run/w3panel/extapi.sock` (0600) | compte `wpanel` seulement (`SO_PEERCRED`) ; l'API a déjà vérifié la clé, la portée, le rôle, le site et le corps, le panneau relit le compte et l'état du module (`internal/extmodule/host/relay.go`) |
+| nginx → panneau (accès MCP par le domaine d'un site) | HTTP sur socket Unix `/run/w3panel/site-mcp.sock` (0666) | compte `www-data` seulement (`SO_PEERCRED`), avant toute lecture ; adresse exacte `/mcp`, puis jeton du site. nginx pose l'adresse du client et l'identifiant du site, et vide `Cookie` (`internal/sitemcp`, `vhost.SiteMCPBlock`) |
 | Sites → relais ClamAV | socket `/run/w3panel-clamav/clamd.sock` (groupe `w3panel-sites`) | seules les commandes d'analyse sont transmises (`internal/clamrelay`) |
 | nginx → PHP-FPM, Redis, applications | sockets Unix par site | droits et groupe des sockets ; porte des applications tenue par root (`w3panel-app@.socket`) |
 | Panneau → serveurs SQL | TCP ou socket ; certificat d'autorité suivi pour un serveur distant | compte du panneau (MariaDB) ou rôle `w3panel` (PostgreSQL, `scram-sha-256`) |

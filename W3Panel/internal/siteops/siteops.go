@@ -129,6 +129,10 @@ func (o *Ops) VhostSite(ctx context.Context, s *site.Site) (*vhost.Site, error) 
 	if err == nil && limitOn {
 		vs.LoginLimit = &vhost.LoginLimit{Path: limitPath, Attempts: limitAttempts}
 	}
+	// Accès MCP par le domaine du site (G-504) : une ligne, activé.
+	if err = o.DB.QueryRowContext(ctx, `SELECT site_id FROM w3panel_site_mcp_domain WHERE site_id = ?`, s.ID).Scan(&vs.MCPSite); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
 	repo := site.Repo{DB: o.DB}
 	switch s.Type {
 	case site.TypePHP:
@@ -222,6 +226,13 @@ var ErrWAFNeedsSettings = errors.New("the vhost must keep {{settings}} while the
 // connexion du site est active (message affiché tel quel).
 var ErrLoginLimitNeedsSettings = errors.New("the vhost must keep {{settings}} while the login attempt limit of the site is enabled")
 
+// ErrMCPNeedsSettings : vhost sans {{settings}} alors que l'accès MCP par le domaine du site est
+// activé (message affiché tel quel).
+var ErrMCPNeedsSettings = errors.New("the vhost must keep {{settings}} while the MCP access through the domain of the site is enabled")
+
+// ErrMCPLocation : le vhost du site a déjà sa propre règle pour /mcp (message affiché tel quel).
+var ErrMCPLocation = errors.New("the vhost already has its own \"location = /mcp\": remove it, or disable the MCP access through the domain of the site")
+
 // ApplyVhost écrit le vhost rendu, contrôle la configuration (nginx -t) et recharge
 // nginx. En cas d'échec, rollback : l'ancien vhost est remis en place (ou le nouveau
 // fichier retiré s'il n'y en avait pas) et, si nginx avait déjà été rechargé, rechargé à
@@ -252,6 +263,9 @@ func (o *Ops) applyVhost(ctx context.Context, s *site.Site, vs *vhost.Site, oldK
 	// déclarée sans être appliquée, sans que rien ne le dise.
 	if vhost.LoginLimitActive(vs) && !strings.Contains(content, vhost.LoginLimitDirective(s.FileKey(), vs.LoginLimit.Attempts)) {
 		return ErrLoginLimitNeedsSettings
+	}
+	if vs.MCPSite != 0 && !strings.Contains(content, vhost.SiteMCPBlock(vs.MCPSite, vs.BasicAuth != nil && vs.BasicAuth.Active)) {
+		return ErrMCPNeedsSettings
 	}
 	// Application Node.js ou Python (G-214, AG-05) : le vhost doit viser le socket en mode socket
 	// et le port en mode port ; sinon le trafic irait vers un port que n'importe quel compte peut
@@ -299,6 +313,9 @@ func (o *Ops) applyVhost(ctx context.Context, s *site.Site, vs *vhost.Site, oldK
 		return cause
 	}
 	if _, err := o.Run.Run(ctx, system.NginxTest()); err != nil {
+		if vs.MCPSite != 0 && vhost.OwnSiteMCPLocation(content) {
+			err = errors.Join(ErrMCPLocation, err)
+		}
 		return rollback(err, false) // nginx tourne encore avec l'ancienne configuration
 	}
 	reload, _ := system.ServiceReload("nginx")

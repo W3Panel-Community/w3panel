@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"w3panel/internal/account"
@@ -13,6 +14,7 @@ import (
 	"w3panel/internal/module"
 	"w3panel/internal/site"
 	"w3panel/internal/store"
+	"w3panel/internal/system"
 	"w3panel/internal/web"
 )
 
@@ -44,6 +46,37 @@ func (p *Panel) moduleEndpoints() map[string]http.Handler {
 		})
 	}
 	return out
+}
+
+// keySiteMCP : site dont le domaine a servi la requête (SiteMCPHandler).
+type keySiteMCP struct{}
+
+// SiteMCPHandler : ce que le panneau sert sur system.SiteMCPSocket (G-504), pour les vhosts des
+// sites qui ont activé l'accès MCP par leur domaine : l'adresse system.SiteMCPPath du module MCP,
+// et rien d'autre. Le site vient de l'en-tête posé par nginx ; le module n'accepte alors que les
+// jetons de ce site. nil : module MCP absent de ce binaire.
+func (p *Panel) SiteMCPHandler() http.Handler {
+	ep := p.moduleEndpoints()[system.SiteMCPPath]
+	if ep == nil {
+		return nil
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != system.SiteMCPPath {
+			http.NotFound(w, r)
+			return
+		}
+		v := r.Header.Values(system.SiteMCPHeader)
+		if len(v) != 1 {
+			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+			return
+		}
+		id, err := strconv.ParseInt(v[0], 10, 64)
+		if err != nil || id <= 0 {
+			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+			return
+		}
+		ep.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), keySiteMCP{}, id)))
+	})
 }
 
 // endpointHost : module.EndpointHost d'un module.
@@ -93,6 +126,12 @@ func (h *endpointHost) Audit(r *http.Request, u module.UserRef, name string, dat
 }
 
 func (h *endpointHost) ClientIP(r *http.Request) string { return web.ClientIP(r.Context()) }
+
+// SiteOf : site dont le domaine a servi r (module.EndpointHost).
+func (h *endpointHost) SiteOf(r *http.Request) (int64, bool) {
+	id, ok := r.Context().Value(keySiteMCP{}).(int64)
+	return id, ok
+}
 
 func (h *endpointHost) Logger(r *http.Request) *slog.Logger { return web.LoggerFrom(r.Context()) }
 

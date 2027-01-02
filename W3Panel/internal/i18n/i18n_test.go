@@ -1007,3 +1007,23 @@ func labelsTranslated(t *testing.T, labels []string) {
 		}
 	}
 }
+
+// G-504 : accès MCP par le domaine du site, traduit dans toutes les langues.
+func TestMcpDomainLabelsG504(t *testing.T) {
+	c := cat(t)
+	for _, l := range Locales {
+		if l.Code == "en" {
+			continue
+		}
+		for _, s := range []string{
+			"Access through the domain of the site", "Run this command in a terminal, not in a chat.",
+			"If the site already has a page at /mcp, visitors no longer see it.",
+			"The vhost of this site no longer contains {{settings}}: an administrator must put it back first, in the Vhost tab.",
+			"The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.",
+		} {
+			if got := c.Trans(s, "messages", l.Code, nil); got == s {
+				t.Errorf("%s : %q non traduit", l.Code, s)
+			}
+		}
+	}
+}

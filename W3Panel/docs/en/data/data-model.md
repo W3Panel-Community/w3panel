@@ -156,12 +156,13 @@ Database already up to date: `base à jour`.
 | 48 | `database_free_user` | `w3panel_database_free_user` table (SQL users without a database) |
 | 49 | `site_proxy_cache` | `w3panel_site_proxy_cache` table (cache zone of a configured reverse proxy) |
 | 50 | `site_proxy` | `w3panel_site_proxy` table (configuration of a reverse proxy, one document per site) |
+| 51 | `site_mcp_domain` | table `w3panel_site_mcp_domain` (MCP access through the domain of the site) |
 
 The comment at the top of each `internal/store/sql/00NN_*.sql` file describes its columns; it is the reference for the exact meaning of a value.
 
 ### 3.3 Adding a migration
 
-From the code (`internal/store/migrate.go`): create `internal/store/sql/0050_<name>.sql`, embed it through a `//go:embed` variable, append it to the end of `store.Migrations` with the next number. Do not delete or rename anything. The base schema (`0001_base_schema.sql`) is never modified: `db check` compares it to the real database.
+From the code (`internal/store/migrate.go`): create `internal/store/sql/0052_<name>.sql`, embed it through a `//go:embed` variable, append it to the end of `store.Migrations` with the next number. Do not delete or rename anything. The base schema (`0001_base_schema.sql`) is never modified: `db check` compares it to the real database.
 
 ## 4. Schema check: `db check`
 
@@ -259,6 +260,7 @@ erDiagram
     site ||--o| w3panel_site_git : "git module"
     user ||--o{ w3panel_mcp_token : "mcp module"
     site ||--o{ w3panel_mcp_token : ""
+    site ||--o| w3panel_site_mcp_domain : ""
 ```
 
 Deleting a site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`): `DELETE FROM site WHERE id = ?` in a transaction together with removing the account's remote backup exclusions (`backupexcludes.ForgetSite`). The `site_id … ON DELETE CASCADE` foreign keys take all attached rows with them. Observed exception: `basic_auth` has no key to `site` (it is `site.basic_auth_id` that points to it); its row remains after the site is deleted (verified on a test database).
@@ -294,6 +296,7 @@ Deleting a site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`): `DELET
 | `w3panel_site_page_cache` | nginx page cache | `site_id` PK → site (cascade); `controller` VARCHAR(32) NN; `enabled` INTEGER NN DEFAULT 0; `purge_token` VARCHAR(128) NN; `cache_lifetime` INTEGER NN (seconds); `excludes`, `excluded_params` TEXT NN DEFAULT '[]' (JSON); `size_mib` INTEGER; `updated_at` | the database is the reference; `~/.wpanel-cache/settings.json` is a copy of it |
 | `w3panel_site_proxy_cache` | cache zone of a configured reverse proxy | `site_id` PK → site (cascade); `size_mib` INTEGER (NULL: default size of the server); `updated_at` DATETIME NN | one row when the vhost of the site names its zone; written and removed by the core (`internal/siteproxy`) in the transaction of the vhost; `w3panel-root cache zones` declares the zone with those of the page cache ([../modules/reverse-proxy.md](../modules/reverse-proxy.md)) |
 | `w3panel_site_proxy` | configuration of a reverse proxy, from which W3Panel takes the vhost (G-488) | `site_id` PK → site (cascade); `document` TEXT NN (JSON in service); `previous` TEXT NN DEFAULT '' (previous document); `updated_by` VARCHAR(180) NN DEFAULT ''; `created_at`, `updated_at` DATETIME NN | no row: simple reverse proxy or manual vhost, nothing to read here; written and erased by `internal/siteproxy` in the transaction of the vhost; while it exists, the vhost and the address of the site cannot be changed by hand ([../modules/reverse-proxy.md](../modules/reverse-proxy.md)) |
+| `w3panel_site_mcp_domain` | MCP access through the domain of the site (G-504) | `site_id` PK → site (cascade); `created_by` VARCHAR(180) NN DEFAULT ''; `created_at` DATETIME NN | no row: off; written and removed by `sitemcp.Service.Set` |
 | `w3panel_site_action` | custom actions | `site_id` → site (cascade); `label` VARCHAR(40) NN; `directory` VARCHAR(1024) NN DEFAULT ''; `commands` TEXT NN; `last_state` VARCHAR(16) NN DEFAULT '' (`running`, `success`, `failure`); `last_started_at`, `last_finished_at` DATETIME; `last_user` VARCHAR(255) NN DEFAULT ''; `last_output` TEXT NN DEFAULT '' | index `site_id` |
 | `w3panel_site_operation` | a site's last long-running operation, per kind | `site_id` → site (cascade); `kind` VARCHAR(32) NN (e.g. `permissions-convert`); `status` VARCHAR(16) NN (`running`, `succeeded`, `failed`, `interrupted`); `lines`, `error` TEXT NN DEFAULT ''; `user_name` VARCHAR(255) NN; `created_at`; `finished_at`, `dismissed_at` DATETIME | UNIQUE (`site_id`, `kind`) |
 | `w3panel_site_uptime` | uptime probe | `site_id` PK → site (cascade); `up` INTEGER NN DEFAULT 1; `failures` INTEGER NN DEFAULT 0; `last_code` INTEGER NN DEFAULT 0; `last_error` TEXT NN DEFAULT ''; `down_since` DATETIME; `alerted` INTEGER NN DEFAULT 0; `checked_at` DATETIME NN | written every minute by `uptime.Checker` |

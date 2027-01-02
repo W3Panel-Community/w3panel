@@ -156,12 +156,13 @@ Base déjà à jour : `base à jour`.
 | 48 | `database_free_user` | table `w3panel_database_free_user` (utilisateurs SQL sans base) |
 | 49 | `site_proxy_cache` | table `w3panel_site_proxy_cache` (zone de cache d'un proxy inverse configuré) |
 | 50 | `site_proxy` | table `w3panel_site_proxy` (configuration d'un proxy inverse, un document par site) |
+| 51 | `site_mcp_domain` | table `w3panel_site_mcp_domain` (accès MCP par le domaine du site) |
 
 Le commentaire en tête de chaque fichier `internal/store/sql/00NN_*.sql` décrit ses colonnes ; c'est la référence pour le sens exact d'une valeur.
 
 ### 3.3 Ajouter une migration
 
-D'après le code (`internal/store/migrate.go`) : créer `internal/store/sql/0050_<nom>.sql`, l'intégrer par une variable `//go:embed`, l'ajouter à la fin de `store.Migrations` avec le numéro suivant. Ne rien supprimer ni renommer. Le schéma de base (`0001_base_schema.sql`) ne se modifie pas : `db check` le compare à la base réelle.
+D'après le code (`internal/store/migrate.go`) : créer `internal/store/sql/0052_<nom>.sql`, l'intégrer par une variable `//go:embed`, l'ajouter à la fin de `store.Migrations` avec le numéro suivant. Ne rien supprimer ni renommer. Le schéma de base (`0001_base_schema.sql`) ne se modifie pas : `db check` le compare à la base réelle.
 
 ## 4. Contrôle du schéma : `db check`
 
@@ -259,6 +260,7 @@ erDiagram
     site ||--o| w3panel_site_git : "module git"
     user ||--o{ w3panel_mcp_token : "module mcp"
     site ||--o{ w3panel_mcp_token : ""
+    site ||--o| w3panel_site_mcp_domain : ""
 ```
 
 Suppression d'un site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`) : `DELETE FROM site WHERE id = ?` dans une transaction avec le retrait des exclusions de la sauvegarde distante du compte (`backupexcludes.ForgetSite`). Les clés étrangères `site_id … ON DELETE CASCADE` emportent toutes les lignes rattachées. Exception constatée : `basic_auth` n'a pas de clé vers `site` (c'est `site.basic_auth_id` qui la désigne) ; sa ligne reste après la suppression du site (vérifié sur une base de test).
@@ -294,6 +296,7 @@ Suppression d'un site (`siteops.Ops.DeleteSite`, `internal/siteops/delete.go`) :
 | `w3panel_site_page_cache` | cache de pages de nginx | `site_id` PK → site (cascade) ; `controller` VARCHAR(32) NN ; `enabled` INTEGER NN DEFAULT 0 ; `purge_token` VARCHAR(128) NN ; `cache_lifetime` INTEGER NN (secondes) ; `excludes`, `excluded_params` TEXT NN DEFAULT '[]' (JSON) ; `size_mib` INTEGER ; `updated_at` | la base est la référence ; `~/.wpanel-cache/settings.json` en est une copie |
 | `w3panel_site_proxy_cache` | zone de cache d'un proxy inverse configuré | `site_id` PK → site (cascade) ; `size_mib` INTEGER (NULL : taille par défaut du serveur) ; `updated_at` DATETIME NN | une ligne quand le vhost du site cite sa zone ; écrite et retirée par le cœur (`internal/siteproxy`) dans la transaction du vhost ; `w3panel-root cache zones` déclare la zone avec celles du cache de pages ([../modules/doc_reverse-proxy.md](../modules/doc_reverse-proxy.md)) |
 | `w3panel_site_proxy` | configuration d'un proxy inverse, dont W3Panel tire le vhost (G-488) | `site_id` PK → site (cascade) ; `document` TEXT NN (JSON en service) ; `previous` TEXT NN DEFAULT '' (document précédent) ; `updated_by` VARCHAR(180) NN DEFAULT '' ; `created_at`, `updated_at` DATETIME NN | sans ligne : proxy inverse simple ou à vhost manuel, rien à lire ici ; écrite et effacée par `internal/siteproxy` dans la transaction du vhost ; tant qu'elle existe, le vhost et l'adresse du site ne se modifient pas à la main ([../modules/doc_reverse-proxy.md](../modules/doc_reverse-proxy.md)) |
+| `w3panel_site_mcp_domain` | accès MCP par le domaine du site (G-504) | `site_id` PK → site (cascade) ; `created_by` VARCHAR(180) NN DEFAULT '' ; `created_at` DATETIME NN | sans ligne : coupé ; écrite et retirée par `sitemcp.Service.Set` |
 | `w3panel_site_action` | actions personnalisées | `site_id` → site (cascade) ; `label` VARCHAR(40) NN ; `directory` VARCHAR(1024) NN DEFAULT '' ; `commands` TEXT NN ; `last_state` VARCHAR(16) NN DEFAULT '' (`running`, `success`, `failure`) ; `last_started_at`, `last_finished_at` DATETIME ; `last_user` VARCHAR(255) NN DEFAULT '' ; `last_output` TEXT NN DEFAULT '' | index `site_id` |
 | `w3panel_site_operation` | dernière opération longue d'un site, par sorte | `site_id` → site (cascade) ; `kind` VARCHAR(32) NN (ex. `permissions-convert`) ; `status` VARCHAR(16) NN (`running`, `succeeded`, `failed`, `interrupted`) ; `lines`, `error` TEXT NN DEFAULT '' ; `user_name` VARCHAR(255) NN ; `created_at` ; `finished_at`, `dismissed_at` DATETIME | UNIQUE (`site_id`, `kind`) |
 | `w3panel_site_uptime` | sonde de disponibilité | `site_id` PK → site (cascade) ; `up` INTEGER NN DEFAULT 1 ; `failures` INTEGER NN DEFAULT 0 ; `last_code` INTEGER NN DEFAULT 0 ; `last_error` TEXT NN DEFAULT '' ; `down_since` DATETIME ; `alerted` INTEGER NN DEFAULT 0 ; `checked_at` DATETIME NN | écrite chaque minute par `uptime.Checker` |

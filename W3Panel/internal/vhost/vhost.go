@@ -98,6 +98,8 @@ type Site struct {
 	// RedirectTemplate : modèle du bloc de redirection (resources.RedirectVhost ou sa variante
 	// HTTP/3) repris pour RedirectAliases ; vide : aucun bloc.
 	RedirectTemplate string
+	// MCPSite : identifiant du site dont l'accès MCP par son domaine est activé (G-504) ; 0 : coupé.
+	MCPSite int64
 	// Suspended : site suspendu (G-412) ; Render ajoute SuspendedBlock à chaque bloc server.
 	Suspended bool
 }
@@ -350,7 +352,7 @@ func Render(template string, s *Site) string {
 		content = loginLimitPreamble(s) + content
 	}
 	if s.Suspended {
-		content = Suspend(content)
+		content = Suspend(content, s.MCPSite != 0)
 	}
 	return content
 }
@@ -365,6 +367,9 @@ const SuspendedPage = "/usr/share/w3panel/suspended/index.html"
 // n'est exécuté. error_page sert la page avec le code 503 (redirection interne en GET : un POST
 // la reçoit aussi). Le défi ACME (HTTP-01) passe, pour qu'un certificat se renouvelle pendant
 // la suspension. La page n'est servie que par error_page (internal).
+//
+// Accès MCP par le domaine du site (G-504) activé : il continue pendant la suspension, comme celui
+// par l'adresse du panneau (suspendedMCPBlock).
 const SuspendedBlock = `  # W3Panel: site suspended (G-412); removed on reactivation.
   error_page 503 /__w3panel_suspended.html;
   if ($uri !~ "^/(\.well-known/acme-challenge/|__w3panel_suspended\.html$)") { return 503; }
@@ -375,19 +380,27 @@ const SuspendedBlock = `  # W3Panel: site suspended (G-412); removed on reactiva
   }
 `
 
+// suspendedMCPBlock : SuspendedBlock qui laisse aussi passer system.SiteMCPPath.
+var suspendedMCPBlock = strings.Replace(SuspendedBlock, `|__w3panel_suspended\.html$)`, `|__w3panel_suspended\.html$|`+strings.TrimPrefix(system.SiteMCPPath, "/")+`$)`, 1)
+
 // serverOpenRe : ouverture d'un bloc server, seule en début de ligne (« { » éventuellement à la
 // ligne suivante). Les « server adresse; » des blocs upstream ne sont pas des blocs.
 var serverOpenRe = regexp.MustCompile(`(?m)^[ \t]*server\s*\{[ \t]*(?:\r?\n)?`)
 
 // Suspend insère SuspendedBlock au début de chaque bloc server du vhost rendu (ports 80 et
 // 443, redirection des domaines associés, blocs ajoutés à la main au modèle). Fonction pure :
-// le modèle du site n'est jamais modifié, la réactivation rend simplement le vhost sans elle.
-func Suspend(content string) string {
+// le modèle du site n'est jamais modifié, la réactivation rend simplement le vhost sans elle. mcp :
+// accès MCP par le domaine du site activé.
+func Suspend(content string, mcp bool) string {
+	block := SuspendedBlock
+	if mcp {
+		block = suspendedMCPBlock
+	}
 	return serverOpenRe.ReplaceAllStringFunc(content, func(open string) string {
 		if !strings.HasSuffix(open, "\n") {
 			open += "\n" // « server { listen 80; … » sur une seule ligne
 		}
-		return open + SuspendedBlock
+		return open + block
 	})
 }
 
@@ -676,6 +689,9 @@ func settings(s *Site) (string, bool) {
 	if s.WAF {
 		elements = append(elements, WAFInclude(s.key()))
 	}
+	if s.MCPSite != 0 {
+		elements = append(elements, SiteMCPBlock(s.MCPSite, active))
+	}
 	return strings.Join(elements, "\n\n"), true
 }
 
@@ -685,6 +701,48 @@ func settings(s *Site) (string, bool) {
 // l'adresse du visiteur et refuseraient tout. Phase de réécriture du serveur : la connexion
 // directe est refusée avant le pare-feu applicatif et l'authentification HTTP.
 const CloudflareOnlyRule = "  if ($wpanel_cloudflare = 0) {\n    return 403;\n  }"
+
+// SiteMCPBlock : bloc de {{settings}} qui confie https://<domaine du site>/mcp au panneau (G-504),
+// pour le site d'identifiant id. « location = » l'emporte sur toutes les autres règles du vhost ;
+// « /mcp/ » et le reste vont toujours au site.
+//
+// Les adresses et les robots bloqués, et « Cloudflare seulement », valent toujours : ce sont des
+// « if » du bloc server. L'authentification HTTP du site (basicAuth) est levée, pour cette adresse
+// seulement : elle se sert du même en-tête que le jeton, qui la remplace.
+//
+// Les en-têtes de l'adresse et du site sont remplacés, jamais ajoutés : le client ne choisit ni
+// l'un ni l'autre. Les cookies du site ne vont pas au panneau. Délai de lecture : l'installation de
+// Node.js peut durer trois minutes. Corps : 12 Mio au plus dans le module, et un peu de marge.
+func SiteMCPBlock(id int64, basicAuth bool) string {
+	auth := ""
+	if basicAuth {
+		auth = "    satisfy all;\n    allow all;\n    auth_basic off;\n"
+	}
+	return "  # W3Panel: MCP access through the domain of the site (G-504); generated lines.\n" +
+		"  location = " + system.SiteMCPPath + " {\n" + auth +
+		"    client_max_body_size 13m;\n" +
+		"    proxy_http_version 1.1;\n" +
+		"    proxy_set_header Host $host;\n" +
+		"    proxy_set_header Connection \"\";\n" +
+		"    proxy_set_header Cookie \"\";\n" +
+		"    proxy_set_header X-Real-IP $remote_addr;\n" +
+		fmt.Sprintf("    proxy_set_header %s %d;\n", system.SiteMCPHeader, id) +
+		"    proxy_connect_timeout 5s;\n" +
+		"    proxy_read_timeout 300s;\n" +
+		"    proxy_intercept_errors off;\n" +
+		"    proxy_cache off;\n" +
+		"    proxy_pass http://unix:" + system.SiteMCPSocket + ":" + system.SiteMCPPath + ";\n" +
+		"  }"
+}
+
+// siteMCPLocationRe : bloc de l'adresse exacte system.SiteMCPPath.
+var siteMCPLocationRe = regexp.MustCompile(`(?m)^[^#\n]*\blocation\s*=\s*` + regexp.QuoteMeta(system.SiteMCPPath) + `\s*\{`)
+
+// OwnSiteMCPLocation : le vhost rendu a, en plus de SiteMCPBlock, sa propre règle pour cette
+// adresse : nginx refuse deux fois la même dans un bloc server.
+func OwnSiteMCPLocation(content string) bool {
+	return len(siteMCPLocationRe.FindAllString(content, 2)) > 1
+}
 
 // WAFInclude : ligne qui inclut la configuration du pare-feu applicatif d'un site.
 func WAFInclude(domain string) string {

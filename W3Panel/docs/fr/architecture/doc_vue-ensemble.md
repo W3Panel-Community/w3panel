@@ -108,7 +108,7 @@ Points clés (détail des flux dans [doc_flux.md](doc_flux.md)) :
 
 - `w3panel serve` sert seul le panneau : routeur `internal/web`, pages `internal/panel`, gabarits `internal/view`.
   Il relaie aussi `/api/v1/` vers `w3panel-api`, `/adminer/` vers le PHP-FPM d'Adminer, et les points d'entrée
-  publics des modules (`/mcp`).
+  publics des modules (`/mcp`). nginx lui confie aussi `https://<domaine du site>/mcp` pour les sites qui l'ont activé.
 - `w3panel-api` est un service séparé, **installé mais désactivé** par défaut (`packaging/w3panel-setup`). Le
   panneau ne dépend pas de lui.
 - `w3paneld` écrit chaque minute les mesures dans `db.sq3`, sans accès réseau (`PrivateNetwork=yes`).

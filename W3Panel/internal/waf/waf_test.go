@@ -368,3 +368,75 @@ func TestVhostMustKeepSettings(t *testing.T) {
 		t.Errorf("commandes : %s", got)
 	}
 }
+
+// G-504 : accès MCP par le domaine du site. Sa règle est dans le fichier du pare-feu quel que soit
+// l'ordre des deux activations, un changement des réglages la garde, et pare-feu coupé il n'y a rien
+// à écrire.
+func TestMCPDomainRule(t *testing.T) {
+	const rule = `  SecRule REQUEST_FILENAME "@streq /mcp" "id:10999,phase:1,pass,nolog,t:none,ctl:ruleEngine=Off,ctl:requestBodyAccess=Off"` + "\n"
+	f := setup(t)
+	file := system.WAFSiteFile("www.example.com")
+	last := func() string {
+		t.Helper()
+		got, ok := written(t, f.fake.Calls, file)
+		if !ok {
+			t.Fatal("fichier du pare-feu non écrit")
+		}
+		f.fake.Calls = nil
+		return got
+	}
+	record := func(q string) {
+		t.Helper()
+		if _, err := f.svc.DB.Exec(q, f.site.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const on = `INSERT INTO w3panel_site_mcp_domain (site_id, created_at) VALUES (?, '2027-01-02 00:00:00')`
+	const off = `DELETE FROM w3panel_site_mcp_domain WHERE site_id = ?`
+	if err := f.svc.SetMCPDomain(ctx, f.site, true); err != nil || f.names() != "" {
+		t.Fatalf("pare-feu coupé : %v", err)
+	}
+	// MCP puis pare-feu.
+	record(on)
+	if err := f.svc.Apply(ctx, f.site, Settings{Mode: ModeBlocking, Profile: ProfileNone}); err != nil {
+		t.Fatal(err)
+	}
+	if got := last(); strings.Count(got, rule) != 1 {
+		t.Errorf("activation du pare-feu : règle absente\n%s", got)
+	}
+	// Réglages changés par un formulaire, qui ne connaît pas MCPDomain.
+	if err := f.svc.Apply(ctx, f.site, Settings{Mode: ModeDetection, Profile: ProfileWordPress}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(last(), rule) {
+		t.Error("règle perdue au changement des réglages")
+	}
+	// Accès coupé, puis rétabli : pare-feu puis MCP.
+	if err := f.svc.SetMCPDomain(ctx, f.site, false); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(last(), "/mcp") {
+		t.Error("accès coupé : règle encore là")
+	}
+	record(off)
+	if err := f.svc.Apply(ctx, f.site, Settings{Mode: ModeDetection, Profile: ProfileNone, MCPDomain: true}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(last(), "/mcp") {
+		t.Error("règle écrite pour un site sans accès MCP")
+	}
+	if err := f.svc.SetMCPDomain(ctx, f.site, true); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(last(), rule) {
+		t.Error("pare-feu puis MCP : règle absente")
+	}
+	// nginx refuse : le fichier d'avant est remis.
+	f.fake.Responses[system.NginxModulesSync().Name] = system.FakeResponse{Err: errors.New("nginx -t")}
+	if err := f.svc.SetMCPDomain(ctx, f.site, true); !errors.Is(err, ErrRefused) {
+		t.Errorf("refus de nginx : %v", err)
+	}
+	if strings.Contains(last(), "/mcp") {
+		t.Error("refus de nginx : règle laissée")
+	}
+}

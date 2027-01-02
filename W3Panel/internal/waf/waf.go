@@ -60,6 +60,10 @@ type Settings struct {
 	Mode       Mode
 	Profile    Profile
 	Exclusions []Exclusion
+	// MCPDomain : accès MCP par le domaine du site activé (G-504) ; le pare-feu ne juge alors pas
+	// cette adresse, où un assistant envoie du PHP et du SQL. Ce n'est pas un réglage du pare-feu :
+	// Get le lit en base, Apply garde la valeur enregistrée, SetMCPDomain l'écrit.
+	MCPDomain bool
 }
 
 // Bornes et numéros des règles écrites pour un site. Les règles globales de W3Panel ont
@@ -70,6 +74,8 @@ const (
 	MaxPathLength = 255
 	MaxNoteLength = 255
 	firstRuleID   = 11000
+	// mcpRuleID : règle de l'accès MCP par le domaine du site, hors des numéros des exclusions.
+	mcpRuleID = 10999
 )
 
 // Erreurs de saisie (messages affichés tels quels).
@@ -169,6 +175,9 @@ func Render(domain string, st Settings) (string, error) {
 		"SecRuleEngine " + engine,
 		"SecAuditLog " + system.WAFAuditLog(domain),
 	}
+	if st.MCPDomain {
+		rules = append(rules, fmt.Sprintf(`SecRule REQUEST_FILENAME "@streq %s" "id:%d,phase:1,pass,nolog,t:none,ctl:ruleEngine=Off,ctl:requestBodyAccess=Off"`, system.SiteMCPPath, mcpRuleID))
+	}
 	id := firstRuleID
 	if st.Profile != ProfileNone {
 		rules = append(rules, fmt.Sprintf(`SecAction "id:%d,phase:1,pass,nolog,t:none,setvar:tx.%s-rule-exclusions-plugin_enabled=1"`, id, st.Profile))
@@ -211,6 +220,9 @@ func (s *Service) Get(ctx context.Context, siteID int64) (Settings, error) {
 	}
 	if err == nil {
 		st.Mode, st.Profile = Mode(mode), Profile(profile)
+	}
+	if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM w3panel_site_mcp_domain WHERE site_id = ?)`, siteID).Scan(&st.MCPDomain); err != nil {
+		return st, err
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT rule_id, path, note FROM w3panel_site_waf_exclusion WHERE site_id = ? ORDER BY id ASC`, siteID)
 	if err != nil {
@@ -265,6 +277,7 @@ func (s *Service) Apply(ctx context.Context, st *site.Site, next Settings) error
 	if err != nil {
 		return err
 	}
+	next.MCPDomain = prev.MCPDomain
 	if next.Mode != ModeOff {
 		if err := s.enable(ctx, st, prev, next); err != nil {
 			return err
@@ -275,6 +288,20 @@ func (s *Service) Apply(ctx context.Context, st *site.Site, next Settings) error
 		}
 	}
 	return s.save(ctx, st.ID, next)
+}
+
+// SetMCPDomain écrit ou retire la règle qui laisse passer l'accès MCP par le domaine du site (G-504),
+// sans rien enregistrer. Pare-feu coupé : rien à écrire, l'activation le fera. En cas de refus, le
+// fichier enregistré est remis. L'appelant tient le verrou du site.
+func (s *Service) SetMCPDomain(ctx context.Context, st *site.Site, on bool) error {
+	prev, err := s.Get(ctx, st.ID)
+	if err != nil || prev.Mode == ModeOff {
+		return err
+	}
+	next := prev
+	next.MCPDomain = on
+	prev.MCPDomain = !on
+	return s.enable(ctx, st, prev, next)
 }
 
 // enable : activation ou changement des réglages d'un site analysé.

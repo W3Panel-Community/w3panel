@@ -3,10 +3,13 @@ package mcp
 // Limites de /mcp (lot M2, D8) : 120 appels par minute et par jeton (protège le serveur d'une
 // boucle d'un assistant) ; 20 authentifications refusées par adresse en 10 minutes, puis refus de
 // cette adresse pendant 15 minutes (les jetons, de 256 bits, ne se devinent pas : la limite
-// coupe surtout le bruit). Une adresse IPv6 compte pour son /64 (addrkey.Of). En mémoire du
+// coupe surtout le bruit). Par le domaine d'un site (G-504), les refus se comptent par adresse et
+// par site : les utilisateurs d'un chat arrivent tous des mêmes adresses, et le jeton expiré de
+// l'un ne doit pas couper les sites des autres. Une adresse IPv6 compte pour son /64 (addrkey.Of). En mémoire du
 // panneau : un redémarrage les remet à zéro.
 
 import (
+	"strconv"
 	"sync"
 	"time"
 
@@ -33,6 +36,20 @@ type failures struct {
 	start        time.Time
 	count        int
 	blockedUntil time.Time
+}
+
+// client : d'où vient une requête. site : site dont le domaine l'a servie, 0 pour l'adresse du
+// panneau.
+type client struct {
+	ip   string
+	site int64
+}
+
+func (c client) key() string {
+	if c.site == 0 {
+		return addrkey.Of(c.ip)
+	}
+	return addrkey.Of(c.ip) + " " + strconv.FormatInt(c.site, 10)
 }
 
 // limiter : compteurs des jetons et des adresses.
@@ -100,24 +117,24 @@ func (l *limiter) allowCall(tokenID int64, now time.Time) (ok bool, retry time.D
 }
 
 // blocked : adresse refusée, et pour combien de temps encore.
-func (l *limiter) blocked(ip string, now time.Time) (bool, time.Duration) {
+func (l *limiter) blocked(c client, now time.Time) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if f := l.fails[addrkey.Of(ip)]; f != nil && now.Before(f.blockedUntil) {
+	if f := l.fails[c.key()]; f != nil && now.Before(f.blockedUntil) {
 		return true, f.blockedUntil.Sub(now)
 	}
 	return false, 0
 }
 
 // fail compte une authentification refusée de l'adresse ; vrai si elle vient d'être bloquée.
-func (l *limiter) fail(ip string, now time.Time) bool {
+func (l *limiter) fail(c client, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.sweep(now)
 	if l.fails == nil {
 		l.fails = map[string]*failures{}
 	}
-	key := addrkey.Of(ip)
+	key := c.key()
 	f := l.fails[key]
 	if f == nil || now.Sub(f.start) >= failuresWindow {
 		f = &failures{start: now}

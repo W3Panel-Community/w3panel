@@ -20,6 +20,8 @@ flowchart TB
     AC[Client de l'API] -->|"HTTPS :8443 /api/v1/"| P
     AC -.->|"HTTPS :8444, si le port est ouvert"| A[w3panel-api]
     IA[Assistant MCP] -->|"HTTPS :8443 /mcp"| P
+    IA -->|"HTTPS :443 /mcp, domaine du site"| NG
+    NG -->|"socket /run/w3panel/site-mcp.sock"| P
     P -->|"HTTPS 127.0.0.1:8444, clé publique épinglée"| A
     P -->|"FastCGI, socket Unix"| AD[PHP-FPM d'Adminer]
     P -->|"HTTP sur socket Unix"| DNS[w3panel-acmedns]
@@ -48,6 +50,7 @@ flowchart TB
 | Client de l'API → panneau → API | le panneau relaie `/api/v1/…` vers `https://127.0.0.1:8444` (port de `api.listen`) ; il retire `Cookie`, `X-Forwarded-*`, `Forwarded`, ajoute l'adresse réelle et l'en-tête `X-W3Panel-Relay` (jeton dérivé de `app_secret` : `api.RelayToken`) ; le certificat de l'API doit présenter la clé publique du panneau | clé d'API, adresses autorisées, portées, débit (dans l'API) ; API arrêtée : 503 `API_UNAVAILABLE` | `panel.NewAPIRelay` (`internal/panel/apirelay.go`), `api.Server` |
 | Client de l'API → API directe | HTTPS `:8444` | mêmes contrôles ; en HTTP clair, clients hors machine et proxys déclarés refusés | `internal/api` |
 | Assistant IA → module MCP | HTTPS `:8443`, adresse exacte `/mcp`, hors session et authentification HTTP du panneau | jeton du module | `module.EndpointModule`, `internal/modules/mcp` |
+| Assistant IA → nginx → module MCP | HTTPS `:443` du domaine d'un site, adresse exacte `/mcp`, puis socket Unix `/run/w3panel/site-mcp.sock` ; coupé par défaut, réglé site par site | compte `www-data` (`SO_PEERCRED`), puis jeton de ce site | `internal/sitemcp`, `vhost.SiteMCPBlock`, `panel.SiteMCPHandler` |
 | Panneau → base | SQLite `db.sq3` en local, `busy_timeout` 5000 ms | — | `internal/store` |
 | Panneau → base de l'API | `w3panel-api.sq3` (page des clés d'API) ; base indisponible : page désactivée, le panneau démarre | — | `app.OpenAPIStore` |
 | API → bases | `db.sq3` (migrations à jour exigées) et `w3panel-api.sq3` (créée au besoin) | — | `app.serveAPI` |

@@ -208,6 +208,11 @@ var migration0049 string
 //go:embed sql/0050_site_proxy.sql
 var migration0050 string
 
+// Migration 51 : accès MCP d'un site par son propre domaine (G-504).
+//
+//go:embed sql/0051_site_mcp_domain.sql
+var migration0051 string
+
 // Migrations propres au Go. Règle gardée (G-005) : uniquement des ajouts (tables, index),
 // jamais de suppression ni de renommage de colonne.
 var Migrations = []Migration{
@@ -259,6 +264,7 @@ var Migrations = []Migration{
 	{Version: 48, Name: "database_free_user", SQL: migration0048},
 	{Version: 49, Name: "site_proxy_cache", SQL: migration0049},
 	{Version: 50, Name: "site_proxy", SQL: migration0050},
+	{Version: 51, Name: "site_mcp_domain", SQL: migration0051},
 }
 
 // Outcome décrit ce qui a été fait pour une migration.

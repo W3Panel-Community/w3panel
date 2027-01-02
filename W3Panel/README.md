@@ -259,6 +259,7 @@ internal/pagecache/     cache de pages de nginx des sites (réglages, zones, con
 internal/module/        système de modules : contrat, registre, activation, migrations des modules (G-332)
 internal/modules/git/   module Git : onglet Git des sites, tables, historique des opérations (docs/fr/modules/doc_modules-optionnels.md)
 internal/modules/mcp/    module MCP : /mcp, jetons à trois accès, outils de fichiers, bases, journaux, vhost, proxy inverse et réglages d'un site
+internal/sitemcp/       accès MCP par le domaine d'un site : réglage, socket confié à nginx (G-504)
 internal/modules/git/gitexec/  partie root du module Git : dossier vérifié sans lien, git durci sous le compte du site (systemd-run)
 internal/modules/staging/   module Staging : onglet, droits, lien entre les deux sites, suivi des copies (G-451)
 internal/proxyconf/     configuration d'un proxy inverse : document et contrôle, rendu du vhost, état des backends et du cache lu dans le journal d'accès (G-488)

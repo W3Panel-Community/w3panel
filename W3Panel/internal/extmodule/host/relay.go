@@ -15,6 +15,7 @@ import (
 
 	"w3panel/internal/account"
 	"w3panel/internal/extmanage"
+	"w3panel/internal/system"
 )
 
 // Routes d'API des modules (todo_modules-officiels.md, lot O6). w3panel-api est un autre processus,
@@ -67,7 +68,7 @@ func ListenRelay(path string) (net.Listener, error) { return listen(path, 0o600)
 // onlyUID : seul le compte uid passe Accept.
 func onlyUID(uid int) func(net.Conn) (Peer, error) {
 	return func(c net.Conn) (Peer, error) {
-		cred, err := credentials(c)
+		cred, err := system.PeerCredentials(c)
 		if err != nil {
 			return Peer{}, err
 		}

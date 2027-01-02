@@ -527,7 +527,7 @@ func TestSuspendedRendering(t *testing.T) {
 		}
 	}
 	hand := "upstream app {\n  server 127.0.0.1:3000;\n}\nserver\n{\n  listen 80;\n}\nserver { listen 81; }\n"
-	got := Suspend(hand)
+	got := Suspend(hand, false)
 	if strings.Count(got, SuspendedBlock) != 2 || !strings.Contains(got, "  server 127.0.0.1:3000;\n}") {
 		t.Errorf("modèle écrit à la main :\n%s", got)
 	}
@@ -582,5 +582,60 @@ func TestProxyCacheZoneToken(t *testing.T) {
 	// Autre type de site : jeton inconnu, retiré ; nginx refuserait alors le vhost.
 	if got := Render(tpl, &Site{Type: TypeStatic, RegistrableDomain: "example.com", User: "example", FileKey: "example"}); strings.Contains(got, "w3site_") || strings.Contains(got, "{{") {
 		t.Errorf("site statique :\n%s", got)
+	}
+}
+
+// G-504 : accès MCP par le domaine du site. Coupé, aucun modèle livré ne change ; activé, chacun
+// reçoit le bloc une fois, dans son bloc 443. L'authentification HTTP n'est levée que si le site en
+// a une, le client ne choisit ni son adresse ni le site, et la suspension laisse passer /mcp.
+func TestSiteMCPBlock(t *testing.T) {
+	templates, err := filepath.Glob("../../resources/vhost-templates/*/*")
+	if err != nil || len(templates) < 13 {
+		t.Fatalf("modèles : %v %v", templates, err)
+	}
+	for _, path := range templates {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		site := func(id int64, auth, suspended bool) *Site {
+			s := &Site{Type: TypePHP, DomainName: "www.example.com", RegistrableDomain: "example.com", Subdomain: "www", User: "example", RootDirectory: "public",
+				AppPort: 3000, ReverseProxyURL: "http://127.0.0.1:9000", MCPSite: id, Suspended: suspended, PHP: &PHPSettings{PoolSocket: phpfpm.SocketPath("example", "8.3")}}
+			if auth {
+				s.BasicAuth = &BasicAuth{Active: true, WhitelistedIPs: "192.0.2.1"}
+			}
+			return s
+		}
+		if got := Render(string(b), site(0, true, true)); strings.Contains(got, "/mcp") || strings.Contains(got, "|mcp$") {
+			t.Errorf("%s : accès coupé, /mcp dans le vhost", path)
+		}
+		for _, auth := range []bool{false, true} {
+			got := Render(string(b), site(42, auth, false))
+			if strings.Count(got, SiteMCPBlock(42, auth)) != 1 || OwnSiteMCPLocation(got) {
+				t.Errorf("%s : bloc absent ou répété", path)
+			}
+			if at := strings.Index(got, "location = /mcp"); at < strings.Index(got, "listen 443") {
+				t.Errorf("%s : bloc hors du bloc 443", path)
+			}
+		}
+		if got := Render(string(b), site(42, false, true)); !strings.Contains(got, `__w3panel_suspended\.html$|mcp$)")`) {
+			t.Errorf("%s : suspendu, /mcp coupé", path)
+		}
+	}
+	block := SiteMCPBlock(42, false)
+	for _, want := range []string{"  location = /mcp {\n", "proxy_set_header X-Real-IP $remote_addr;", "proxy_set_header X-W3Panel-Site 42;", `proxy_set_header Cookie "";`,
+		"client_max_body_size 13m;", "proxy_pass http://unix:/run/w3panel/site-mcp.sock:/mcp;"} {
+		if !strings.Contains(block, want) {
+			t.Errorf("bloc sans %q :\n%s", want, block)
+		}
+	}
+	if strings.Contains(block, "auth_basic") || !strings.Contains(SiteMCPBlock(42, true), "satisfy all;\n    allow all;\n    auth_basic off;") {
+		t.Error("authentification HTTP : levée sans raison, ou pas levée")
+	}
+	// Règle du site pour la même adresse : reconnue, sauf en commentaire ou pour une autre adresse.
+	for own, want := range map[string]bool{"  location = /mcp {\n  }\n": true, "  location =/mcp{ }\n": true, "  # location = /mcp {\n": false, "  location = /mcp/ {\n  }\n": false, "  location /mcp {\n  }\n": false} {
+		if got := OwnSiteMCPLocation("server {\n" + block + "\n" + own + "}\n"); got != want {
+			t.Errorf("%q : %v, attendu %v", own, got, want)
+		}
 	}
 }

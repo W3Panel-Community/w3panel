@@ -29,6 +29,9 @@ const (
 	// Événements du journal d'audit (aucun secret dans les données).
 	EventTokenCreated = "MCP_TOKEN_CREATED"
 	EventTokenRevoked = "MCP_TOKEN_REVOKED"
+	// Accès par le domaine du site (G-504).
+	EventDomainEnabled  = "MCP_DOMAIN_ENABLED"
+	EventDomainDisabled = "MCP_DOMAIN_DISABLED"
 	// revealFor : durée pendant laquelle un jeton créé peut être montré (une fois).
 	revealFor  = 5 * time.Minute
 	dateFormat = "2006-01-02 15:04 UTC"
@@ -42,9 +45,27 @@ type reveal struct {
 	expires        time.Time
 }
 
-// RegisterPanel : onglet, création et révocation.
+// claudeAgents : noms sous lesquels le chat de Claude se présente (relevés le 30 déc. 2026 : le
+// premier au contrôle de la clé, le second à l'usage).
+var claudeAgents = []string{"python-httpx", "claude-user"}
+
+// blocksClaude : premier robot bloqué par le site qui arrête aussi le chat de Claude (vide : aucun).
+// nginx cherche le nom n'importe où dans l'agent, sans tenir compte de la casse.
+func blocksClaude(bots []string) string {
+	for _, b := range bots {
+		for _, a := range claudeAgents {
+			if name := strings.ToLower(strings.TrimSpace(b)); name != "" && strings.Contains(a, name) {
+				return b
+			}
+		}
+	}
+	return ""
+}
+
+// RegisterPanel : onglet, création et révocation, accès par le domaine du site.
 func (m *Module) RegisterPanel(h module.PanelHost) {
 	h.HandleFunc("GET /site/{domainName}/mcp", func(w http.ResponseWriter, r *http.Request) { m.sitePage(h, w, r) })
+	h.HandleFunc("POST /site/{domainName}/mcp/domain", func(w http.ResponseWriter, r *http.Request) { m.setDomain(h, w, r) })
 	h.HandleFunc("POST /site/{domainName}/mcp/tokens", func(w http.ResponseWriter, r *http.Request) { m.createToken(h, w, r) })
 	h.HandleFunc("POST /site/{domainName}/mcp/tokens/{id}/revoke", func(w http.ResponseWriter, r *http.Request) { m.revokeToken(h, w, r) })
 }
@@ -177,11 +198,22 @@ func (m *Module) sitePage(h module.PanelHost, w http.ResponseWriter, r *http.Req
 	if eh := m.endpointHost(); eh != nil {
 		url, trusted = eh.URL(r)
 	}
+	// Accès par le domaine du site (G-504) : son adresse passe alors devant celle du panneau.
+	own, err := h.SiteEndpoint(ctx, s)
+	if err != nil {
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+	panelURL := url
+	if own.Enabled {
+		url = own.URL
+	}
 	accesses := []string{}
 	for _, a := range Accesses {
 		accesses = append(accesses, string(a))
 	}
-	data := map[string]any{"tokens": rows, "operations": operations, "showIP": showIP, "endpoint": url, "trusted": trusted, "csrfTokens": tokensCSRF,
+	data := map[string]any{"tokens": rows, "operations": operations, "showIP": showIP, "endpoint": url, "panelEndpoint": panelURL, "trusted": trusted,
+		"domainAccess": own.Enabled, "domainEndpoint": own.URL, "selfSigned": own.SelfSigned, "blockedBot": blocksClaude(own.BlockedBots), "csrfTokens": tokensCSRF,
 		"durations": Durations, "defaultDays": DefaultDays, "maxName": maxNameLength, "accesses": accesses}
 	if id := r.URL.Query().Get("created"); id != "" {
 		if tok, access := m.takeReveal(id, u.ID, s.ID); tok != "" {
@@ -192,6 +224,40 @@ func (m *Module) sitePage(h module.PanelHost, w http.ResponseWriter, r *http.Req
 	// Le jeton montré ne doit rester dans aucun cache.
 	w.Header().Set("Cache-Control", "no-store")
 	h.RenderSite(w, r, siteTemplate, s, data)
+}
+
+// setDomain active ou coupe l'accès par le domaine du site (G-504) : ouvert, comme la création d'un
+// jeton, à tous ceux qui ont accès au site.
+func (m *Module) setDomain(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
+	s, ok := h.Site(w, r)
+	if !ok {
+		return
+	}
+	if !h.ValidCSRF(r, tokensCSRF, r.PostFormValue("_token")) {
+		http.Error(w, "The CSRF token is invalid.", http.StatusForbidden)
+		return
+	}
+	defer http.Redirect(w, r, tabURL(s.Domain), http.StatusFound)
+	on := r.PostFormValue("enabled") == "1"
+	changed, err := h.SetSiteEndpoint(r, s, on)
+	if err != nil {
+		msg := "The settings could not be saved."
+		var refused *module.ActionError
+		if errors.As(err, &refused) {
+			msg = refused.Message
+		}
+		h.Flash(r, "danger", h.Translate(r, msg))
+		return
+	}
+	if !changed {
+		return
+	}
+	event := EventDomainDisabled
+	if on {
+		event = EventDomainEnabled
+	}
+	h.Audit(r, event, map[string]any{"site": s.Domain})
+	h.Flash(r, "success", h.Translate(r, "The settings have been saved."))
 }
 
 // createToken : jeton créé pour l'utilisateur connecté, montré une fois sur l'onglet.
