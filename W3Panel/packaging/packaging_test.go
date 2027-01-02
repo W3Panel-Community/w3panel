@@ -646,6 +646,10 @@ func TestBuildDebShipsEveryFile(t *testing.T) {
 		if strings.HasSuffix(p, "_test.go") || p == "systemd/units.go" || strings.HasPrefix(p, "systemd/") && strings.HasSuffix(p, ".in") || p == "build-deb.sh" || p == "deploy-ssh.sh" || strings.HasPrefix(p, "release-site/") || strings.HasPrefix(p, "waf/") || p == "VERSION" || p == "debian/control" && strings.Contains(build, "/debian/control") {
 			return nil
 		}
+		// keys/ : les clés publiques sont toutes livrées par un motif, leur README reste ici (G-503).
+		if p == "keys/README.md" || strings.HasPrefix(p, "keys/") && strings.HasSuffix(p, ".pub") && strings.Contains(build, `"$PKG"/keys/*.pub`) {
+			return nil
+		}
 		if !strings.Contains(build, `$PKG/`+p) {
 			t.Errorf("%s absent de build-deb.sh", p)
 		}
