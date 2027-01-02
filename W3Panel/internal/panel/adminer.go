@@ -10,6 +10,7 @@ import (
 	"w3panel/internal/databases"
 	"w3panel/internal/session"
 	"w3panel/internal/site"
+	"w3panel/internal/sqlserver"
 	"w3panel/internal/web"
 )
 
@@ -33,6 +34,18 @@ func (p *Panel) registerAdminer(mux *http.ServeMux) {
 // serverAddr renvoie l'adresse « hôte:port » du serveur SQL, pour Adminer.
 func serverAddr(sv *databases.Server) string {
 	return net.JoinHostPort(sv.Host, strconv.Itoa(sv.Port))
+}
+
+// serverConnect renvoie l'adresse à joindre à la place de serverAddr pour le serveur de la machine :
+// son socket Unix, sous la forme qu'attend Adminer (G-508) ; vide pour les autres serveurs.
+func serverConnect(sv *databases.Server) string {
+	switch {
+	case !sv.Local():
+		return ""
+	case sv.Family() == sqlserver.FamilyPostgreSQL:
+		return sqlserver.PostgreSQLSocketDir() + ":" + strconv.Itoa(sv.Port)
+	}
+	return ":" + sqlserver.MySQLSocket()
 }
 
 // clearAdminerCookies efface les cookies de session d'Adminer (déconnexion, accès retiré).
@@ -170,7 +183,7 @@ func (p *Panel) adminerProxy(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if allowed {
-				req.Server, req.Driver = serverAddr(creds.Server), adminer.DriverFor(creds.Server.Engine)
+				req.Server, req.Connect, req.Driver = serverAddr(creds.Server), serverConnect(creds.Server), adminer.DriverFor(creds.Server.Engine)
 				req.Target = &adminer.Target{User: creds.User, Password: creds.Password, Database: creds.Database}
 			}
 		}
@@ -194,7 +207,7 @@ func (p *Panel) adminerProxy(w http.ResponseWriter, r *http.Request) {
 			p.renderInternalError(w, r, err)
 			return
 		}
-		req.Server, req.Driver = serverAddr(sv), adminer.DriverFor(sv.Engine)
+		req.Server, req.Connect, req.Driver = serverAddr(sv), serverConnect(sv), adminer.DriverFor(sv.Engine)
 	}
 	p.Adminer.Serve(w, r, req)
 }

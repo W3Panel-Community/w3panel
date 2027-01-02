@@ -94,7 +94,7 @@ func TestParamsAndFiltering(t *testing.T) {
 			t.Errorf("%s = %q, attendu %q", k, env[k], v)
 		}
 	}
-	for _, k := range []string{"W3PANEL_ADMINER_USER", "W3PANEL_ADMINER_PASSWORD", "W3PANEL_ADMINER_DB", "HTTP_X_FORWARDED_PREFIX", "HTTP_X_FORWARDED_FOR", "HTTP_PROXY"} {
+	for _, k := range []string{"W3PANEL_ADMINER_CONNECT", "W3PANEL_ADMINER_USER", "W3PANEL_ADMINER_PASSWORD", "W3PANEL_ADMINER_DB", "HTTP_X_FORWARDED_PREFIX", "HTTP_X_FORWARDED_FOR", "HTTP_PROXY"} {
 		if _, ok := env[k]; ok {
 			t.Errorf("%s transmis", k)
 		}

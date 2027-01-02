@@ -244,6 +244,57 @@ func TestAdminerWithRealPHPFPM(t *testing.T) {
 	}
 }
 
+// SEC2-03 (G-508) : serveur de la machine joint par son socket (Request.Connect), pas par l'adresse
+// affichée. Le faux serveur compte les connexions et les ferme aussitôt.
+func TestAdminerUsesLocalSocket(t *testing.T) {
+	g, _ := startFPM(t)
+	_, v := phpFPM()
+	dir, err := os.MkdirTemp("", "sql") // chemin court : un socket Unix tient en 108 octets
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	pgsql, _ := filepath.Glob("/etc/php/" + v + "/fpm/conf.d/*pgsql.ini")
+	for _, c := range []struct {
+		driver, server, sock, connect string
+		skip                          bool
+	}{
+		{DriverMySQL, "127.0.0.1:3306", dir + "/mysqld.sock", ":" + dir + "/mysqld.sock", false},
+		{DriverPostgreSQL, "127.0.0.1:5432", dir + "/.s.PGSQL.5432", dir + ":5432", len(pgsql) == 0},
+	} {
+		if c.skip {
+			t.Logf("%s : extension PHP absente", c.driver)
+			continue
+		}
+		ln, err := net.Listen("unix", c.sock)
+		if err != nil {
+			t.Fatal(err)
+		}
+		accepted := make(chan bool, 16)
+		go func() {
+			for {
+				conn, err := ln.Accept()
+				if err != nil {
+					return
+				}
+				accepted <- true
+				conn.Close()
+			}
+		}()
+		target := &Target{User: "w3panel_no_such_user", Password: "Pw-must-not-leak-508", Database: "nodb"}
+		w := httptest.NewRecorder()
+		g.Serve(w, httptest.NewRequest("GET", "https://panel.test:8443"+AutoLoginURL(c.driver, c.server, *target), nil),
+			Request{Driver: c.driver, Server: c.server, Connect: c.connect, Target: target, ClientIP: "198.51.100.7", HTTPS: true})
+		ln.Close()
+		if len(accepted) == 0 {
+			t.Errorf("%s : socket non utilisé (%d)\n%s", c.driver, w.Code, w.Body.String())
+		}
+		if strings.Contains(w.Body.String(), target.Password) {
+			t.Errorf("%s : mot de passe renvoyé au navigateur", c.driver)
+		}
+	}
+}
+
 // startSQLiteFPM lance le PHP-FPM de l'Adminer SQLite d'un site (packaging/adminer/sqlite-fpm.conf,
 // chemins déplacés dans des dossiers temporaires) ; home tient lieu de dossier du site.
 func startSQLiteFPM(t *testing.T, home string) *Gateway {

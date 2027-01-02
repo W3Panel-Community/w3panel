@@ -1972,7 +1972,14 @@ func TestDBExportScriptChecksOptions(t *testing.T) {
 	if !check(ok) {
 		t.Fatal("options de référence refusées")
 	}
+	// Serveur de la machine (G-508) : socket à la place du port, sous un seul chemin.
+	local := strings.Replace(ok, "port=\"3306\"", "socket=\"/run/mysqld/mysqld.sock\"", 1)
+	if !check(local) {
+		t.Error("socket de MariaDB refusé")
+	}
 	for name, cfg := range map[string]string{
+		"autre socket":             strings.Replace(local, "/run/mysqld/", "/opt/w3panel/", 1),
+		"socket et port":           strings.Replace(local, "user=", "port=\"3306\"\nuser=", 1),
 		"greffon":                  ok + "plugin-dir=\"/opt/w3panel/x\"\ndefault-auth=\"evil\"\n",
 		"fichier de sortie":        ok + "[mysqldump]\nresult-file=\"/etc/cron.d/x\"\n",
 		"inclusion":                ok + "!include /opt/w3panel/x.cnf\n",

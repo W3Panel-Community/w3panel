@@ -86,13 +86,17 @@ type Admin struct {
 
 // config prépare la connexion à une base, sans lire l'environnement (PG*, .pgpass) : tout
 // vient des paramètres enregistrés. Avec un certificat d'autorité : TLS vérifié (nom et
-// chaîne) ; sinon connexion sans TLS (serveur local, comme pour MySQL).
+// chaîne) ; sinon connexion sans TLS. Serveur de la machine (sqlserver.Server.Local, G-508) : par son
+// socket Unix, jamais par le port.
 func config(s sqlserver.Server, database string) (*pgx.ConnConfig, error) {
 	cfg, err := pgx.ParseConfig("sslmode=disable")
 	if err != nil {
 		return nil, err
 	}
 	cfg.Host, cfg.Port, cfg.User, cfg.Password, cfg.Database = s.Host, uint16(s.Port), s.User, s.Password, database
+	if s.Local() {
+		cfg.Host = sqlserver.PostgreSQLSocketDir()
+	}
 	cfg.ConnectTimeout = 10 * time.Second
 	cfg.RuntimeParams = map[string]string{"application_name": "w3panel"}
 	cfg.Fallbacks = nil

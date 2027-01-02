@@ -88,10 +88,21 @@ Administration of a MySQL or MariaDB server with `github.com/go-sql-driver/mysql
 
 `mysqladmin.Open(ctx, Server)` opens the administration connection (`openDB`):
 
-- TCP to `host:port`, connection timeout 10 s, read and write 60 s, at most two connections (`SetMaxOpenConns(2)`);
+- server of the machine (see "Server of the machine"): Unix socket; the others: TCP to `host:port`; connection timeout 10 s, read and write 60 s, at most two connections (`SetMaxOpenConns(2)`);
 - `InterpolateParams = true`: parameters are escaped by the driver, because `CREATE USER` and `GRANT` cannot be prepared everywhere;
 - with `Server.CA`: TLS 1.2 minimum, server certificate verified against this PEM and against the `Host` name. The TLS configuration is registered globally by the driver under a name `w3panel-<n>` and removed on close (`Admin.Close`);
 - detection: `SHOW VARIABLES LIKE 'version'` (presence of "maria" → `MariaDB`) and `innodb_version`, reduced to "major.minor" (`Admin.Version`).
+
+### Server of the machine
+
+`sqlserver.Server.Local()` (`internal/sqlserver/local.go`, G-508) recognises the SQL server of the machine: loopback address (`127.0.0.1`, `::1`, `localhost`), default port of the engine, no CA certificate, and server installed (`/usr/sbin/mariadbd` or `mysqld`, `/usr/lib/postgresql/*/bin/postgres`). It is only reached through its Unix socket:
+
+| Engine | Socket | Paths concerned |
+|---|---|---|
+| MariaDB, MySQL | `/run/mysqld/mysqld.sock` | `mysqladmin.openDB`, `ClientOptions` (`socket=` instead of `port=`), Adminer (`W3PANEL_ADMINER_CONNECT`) |
+| PostgreSQL | `/run/postgresql` | `pgadmin.config`, `PGConnInput`, Adminer |
+
+Reason: during a restart, a site account can open port 3306 or 5432 in place of the server; it received the administration password, hence the databases of every site. The socket folders belong to `mysql` and `postgres`. **Socket missing: error, never a fallback to the port.** MariaDB therefore sees the panel as `w3panel@localhost`, an account created by the installation. The address that is stored, displayed and given to the sites does not change. Limits: L421.
 
 ### Operations (`*Admin`)
 
@@ -362,6 +373,7 @@ The `serve` function of `internal/app/app.go` creates the gateway if `app.admine
 - builds the CGI parameters (`Params`): HTTP headers as `HTTP_*`, except those in `dropped` (proxy headers, `X-Forwarded-*`, `Authorization`, `Cookie`…); only `adminer_*` cookies are passed on, never the panel session cookie;
 - always adds `W3PANEL_ADMINER_SERVER` (allowed host:port) and `W3PANEL_ADMINER_DRIVER` (`server` for MySQL/MariaDB, `pgsql` for PostgreSQL, `sqlite` for a site's Adminer: `DriverFor`);
 - with automatic login (`Request.Target`), adds `W3PANEL_ADMINER_USER`, `W3PANEL_ADMINER_PASSWORD` and `W3PANEL_ADMINER_DB`: the password goes neither through the browser nor through the PHP session;
+- non-empty `Request.Connect`: adds `W3PANEL_ADMINER_CONNECT`, the socket of the server of the machine, which Adminer reaches instead of the displayed address (G-508);
 - non-empty `Request.Socket`: the request goes to that socket (a site's SQLite Adminer) instead of the default client;
 - relays the response as a stream, without `Connection`, `Transfer-Encoding`, `Keep-Alive` or `X-Powered-By`; unreachable PHP-FPM: 502 and a plain-text message; PHP's error output written to the log (at most 2,000 bytes).
 

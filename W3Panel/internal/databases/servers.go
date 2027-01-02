@@ -300,10 +300,15 @@ func (s *Service) ServerByID(ctx context.Context, id int64) (*Server, error) {
 // Si le serveur a un certificat d'autorité, il suit le fichier d'options, réécrit en blocs
 // PEM propres : les scripts w3panel-db-export et w3panel-db-import le séparent à la première
 // ligne « -----BEGIN » et le passent au client avec vérification du serveur (L93).
+// Serveur de la machine (sqlserver.Server.Local, G-508) : « socket » à la place de « port ».
 func ClientOptions(sv mysqladmin.Server) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString("[client]\n")
-	for _, kv := range [][2]string{{"host", sv.Host}, {"port", strconv.Itoa(sv.Port)}, {"user", sv.User}, {"password", sv.Password}} {
+	where := [2][2]string{{"host", sv.Host}, {"port", strconv.Itoa(sv.Port)}}
+	if sv.Local() {
+		where = [2][2]string{{"host", "localhost"}, {"socket", sqlserver.MySQLSocket()}}
+	}
+	for _, kv := range [][2]string{where[0], where[1], {"user", sv.User}, {"password", sv.Password}} {
 		if strings.IndexFunc(kv[1], func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
 			return nil, errors.New("valeur de connexion SQL invalide (caractère de contrôle)")
 		}
@@ -321,11 +326,16 @@ func ClientOptions(sv mysqladmin.Server) ([]byte, error) {
 
 // PGConnInput : entrée standard des scripts w3panel-pg-export et w3panel-pg-import
 // (G-052) : hôte, port, utilisateur et mot de passe, une ligne chacun, puis le certificat
-// d'autorité facultatif (réencodé). Caractère de contrôle refusé (aucune ligne ne peut en
+// d'autorité facultatif (réencodé). Serveur de la machine (G-508) : dossier du socket à la place de
+// l'hôte. Caractère de contrôle refusé (aucune ligne ne peut en
 // cacher une autre).
 func PGConnInput(sv mysqladmin.Server) ([]byte, error) {
 	var b strings.Builder
-	for _, v := range []string{sv.Host, strconv.Itoa(sv.Port), sv.User, sv.Password} {
+	host := sv.Host
+	if sv.Local() {
+		host = sqlserver.PostgreSQLSocketDir()
+	}
+	for _, v := range []string{host, strconv.Itoa(sv.Port), sv.User, sv.Password} {
 		if v == "" || strings.IndexFunc(v, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
 			return nil, errors.New("valeur de connexion SQL invalide (vide ou caractère de contrôle)")
 		}

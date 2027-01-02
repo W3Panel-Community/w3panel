@@ -8,11 +8,14 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"math/big"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"w3panel/internal/mysqladmin"
+	"w3panel/internal/sqlserver"
 )
 
 // testCAPEM fabrique un certificat d'autorité autosigné, en PEM.
@@ -50,5 +53,38 @@ func TestClientOptionsWithCA(t *testing.T) {
 	sv.CA = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"
 	if _, err := ClientOptions(sv); err == nil {
 		t.Fatal("certificat illisible accepté")
+	}
+}
+
+// SEC2-03 (G-508) : pour le serveur de la machine, les scripts de dump reçoivent le socket à la
+// place du port ; rien ne change pour les autres serveurs.
+func TestConnInputLocalServer(t *testing.T) {
+	old := sqlserver.LocalRoot
+	t.Cleanup(func() { sqlserver.LocalRoot = old })
+	input := func(engine, host string, port int) string {
+		t.Helper()
+		out, err := ConnInput(mysqladmin.Server{Engine: engine, Host: host, Port: port, User: "u", Password: "p"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(out)
+	}
+	sqlserver.LocalRoot = t.TempDir()
+	if got := input(sqlserver.EngineMariaDB, "127.0.0.1", 3306); got != "[client]\nhost=\"127.0.0.1\"\nport=\"3306\"\nuser=\"u\"\npassword=\"p\"\n" {
+		t.Errorf("MariaDB en conteneur : %q", got)
+	}
+	for _, p := range []string{"usr/sbin/mariadbd", "usr/lib/postgresql/18/bin/postgres"} {
+		f := filepath.Join(sqlserver.LocalRoot, p)
+		os.MkdirAll(filepath.Dir(f), 0o755)
+		os.WriteFile(f, nil, 0o755)
+	}
+	if got := input(sqlserver.EngineMariaDB, "127.0.0.1", 3306); got != "[client]\nhost=\"localhost\"\nsocket=\""+sqlserver.MySQLSocket()+"\"\nuser=\"u\"\npassword=\"p\"\n" {
+		t.Errorf("MariaDB de la machine : %q", got)
+	}
+	if got := input(sqlserver.EnginePostgreSQL, "127.0.0.1", 5432); got != sqlserver.PostgreSQLSocketDir()+"\n5432\nu\np\n" {
+		t.Errorf("PostgreSQL de la machine : %q", got)
+	}
+	if got := input(sqlserver.EnginePostgreSQL, "192.0.2.10", 5432); got != "192.0.2.10\n5432\nu\np\n" {
+		t.Errorf("PostgreSQL distant : %q", got)
 	}
 }

@@ -39,6 +39,8 @@ check_options() {
   local -a lines
   local i re keys=(host port user password)
   mapfile -t lines <<<"$1"
+  # Serveur de la machine (G-508) : socket de MariaDB, sous ce seul chemin, à la place du port.
+  [ "${lines[2]-}" != 'socket="/run/mysqld/mysqld.sock"' ] || keys[1]=socket
   [ "${#lines[@]}" -eq 5 ] && [ "${lines[0]}" = "[client]" ] || return 1
   for i in 0 1 2 3; do
     re='^'"${keys[i]}"'="([^"\\]|\\.)*"$'

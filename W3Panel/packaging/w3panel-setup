@@ -509,6 +509,13 @@ SQL
   unset password
   : > "$R$PG_ROTATED"
 }
+# PostgreSQL local (G-219, LP-AUDIT-001) : authentification « peer » du socket local fermée pour
+# les rôles autres que postgres (un compte Linux prenait le rôle PostgreSQL du même nom, sans
+# mot de passe). Avant le remplacement du mot de passe ci-dessous : depuis G-508 le panneau joint
+# PostgreSQL par ce socket, et « peer » le refuserait. Sans PostgreSQL local, rien. Jamais bloquant.
+if [[ -d "$R/etc/postgresql" && -x "$R/usr/lib/w3panel/libexec/w3panel-postgresql" ]]; then
+  "$R/usr/lib/w3panel/libexec/w3panel-postgresql" hba || warn "pg_hba.conf de PostgreSQL non durci : lancer « /usr/lib/w3panel/libexec/w3panel-postgresql hba » en root"
+fi
 rotate_pg_password
 
 
@@ -946,12 +953,6 @@ fi
 # relancé : le lien d'activation est seulement repointé. Jamais bloquant.
 if ! wpanelctl site:redis:sync >/dev/null; then
   warn "unités des Redis des sites non écrites : lancer « wpanelctl site:redis:sync » en root"
-fi
-# PostgreSQL local (G-219, LP-AUDIT-001) : authentification « peer » du socket local fermée pour
-# les rôles autres que postgres (un compte Linux prenait le rôle PostgreSQL du même nom, sans
-# mot de passe). Sans PostgreSQL local, rien. Jamais bloquant.
-if [[ -d "$R/etc/postgresql" && -x "$R/usr/lib/w3panel/libexec/w3panel-postgresql" ]]; then
-  "$R/usr/lib/w3panel/libexec/w3panel-postgresql" hba || warn "pg_hba.conf de PostgreSQL non durci : lancer « /usr/lib/w3panel/libexec/w3panel-postgresql hba » en root"
 fi
 # Antivirus ClamAV (G-220) : configuration de clamd réécrite (et démon relancé si elle change),
 # unités de la distribution gardées masquées. Sans ClamAV (désactivé par défaut), rien. Jamais

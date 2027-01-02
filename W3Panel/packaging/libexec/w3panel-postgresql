@@ -114,8 +114,8 @@ nothing_to_do() {
 # Avec « peer », un compte Linux se connecte sans mot de passe au rôle PostgreSQL du même nom :
 # un compte SSH nommé comme l'utilisateur de la base d'un autre site lisait cette base. La ligne
 # « local all postgres peer » reste (administration par runuser -u postgres). Le panneau, les
-# exports et les imports passent par TCP avec mot de passe : rien d'autre ne change. Ancien
-# fichier gardé à côté (.w3panel-avant). Copie et modification sous le compte postgres, à qui le
+# exports et les imports passent par ce socket avec mot de passe (G-508) : « peer » les refuserait.
+# Ancien fichier gardé à côté (.w3panel-avant). Copie et modification sous le compte postgres, à qui le
 # dossier appartient : root y suivait un lien posé d'avance (SEC2-17). Fichier que ce compte ne
 # peut pas modifier (rendu à root par l'administrateur) : signalé, laissé tel quel. Rend 0 si un
 # fichier a changé, 1 si rien n'a changé ; hba_failed dit si un fichier a été laissé.

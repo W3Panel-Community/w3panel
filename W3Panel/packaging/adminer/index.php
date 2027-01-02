@@ -7,6 +7,8 @@
  *   W3PANEL_ADMINER_DRIVER    pilote du serveur autorisé : « server » (MySQL, MariaDB) ou
  *                                « pgsql » (PostgreSQL, G-052), toujours ;
  *   W3PANEL_ADMINER_SERVER    serveur SQL autorisé (hôte:port), toujours ;
+ *   W3PANEL_ADMINER_CONNECT   socket Unix du serveur de la machine, joint à la place de
+ *                                « hôte:port » (G-508) ; absent pour les autres serveurs ;
  *   W3PANEL_ADMINER_USER,     identifiants de l'utilisateur SQL choisi dans le panneau
  *   W3PANEL_ADMINER_PASSWORD, (« Manage »), seulement en connexion automatique.
  *   W3PANEL_ADMINER_DB
@@ -32,12 +34,15 @@
  */
 
 $w3panel = [];
-foreach (['driver', 'server', 'user', 'password', 'db'] as $w3panelKey) {
+foreach (['driver', 'server', 'connect', 'user', 'password', 'db'] as $w3panelKey) {
 	$w3panelName = 'W3PANEL_ADMINER_' . strtoupper($w3panelKey);
 	$w3panel[$w3panelKey] = (string) ($_SERVER[$w3panelName] ?? '');
 	unset($_SERVER[$w3panelName], $_ENV[$w3panelName]);
 }
 unset($w3panelKey, $w3panelName);
+if ($w3panel['connect'] === '') {
+	$w3panel['connect'] = $w3panel['server'];
+}
 
 // Variable du pool (environnement du processus), que les paramètres FastCGI ne remplacent pas.
 $w3panelSQLite = getenv('W3PANEL_ADMINER_SQLITE', true) === '1';
@@ -101,9 +106,9 @@ function adminer_object() {
 		function credentials() {
 			global $w3panel;
 			if (w3panel_auto()) {
-				return [$w3panel['server'], $w3panel['user'], $w3panel['password']];
+				return [$w3panel['connect'], $w3panel['user'], $w3panel['password']];
 			}
-			return [$w3panel['server'], (string) ($_GET['username'] ?? ''), (string) Adminer\get_password()];
+			return [$w3panel['connect'], (string) ($_GET['username'] ?? ''), (string) Adminer\get_password()];
 		}
 
 		function login($login, $password) {

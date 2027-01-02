@@ -139,12 +139,16 @@ func Open(ctx context.Context, s Server) (*Admin, error) {
 	return a, nil
 }
 
-// openDB ouvre et essaie une connexion (base database, vide : aucune ; multi : plusieurs
+// openDB ouvre et essaie une connexion, par le socket Unix pour le serveur de la machine
+// (sqlserver.Server.Local, G-508), par TCP pour les autres (base database, vide : aucune ; multi : plusieurs
 // instructions par requête). closer ferme et retire la configuration TLS enregistrée.
 func openDB(ctx context.Context, s Server, database string, multi bool, rw time.Duration) (*sql.DB, func() error, error) {
 	cfg := mysql.NewConfig()
 	cfg.User, cfg.Passwd, cfg.DBName = s.User, s.Password, database
 	cfg.Net, cfg.Addr = "tcp", net.JoinHostPort(s.Host, strconv.Itoa(s.Port))
+	if s.Local() {
+		cfg.Net, cfg.Addr = "unix", sqlserver.MySQLSocket()
+	}
 	cfg.Timeout, cfg.ReadTimeout, cfg.WriteTimeout = 10*time.Second, rw, rw
 	cfg.InterpolateParams = true // CREATE USER / GRANT ne se préparent pas partout
 	cfg.MultiStatements = multi

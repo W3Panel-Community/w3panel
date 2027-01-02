@@ -87,6 +87,7 @@ func DriverFor(engine string) string {
 type Request struct {
 	Driver   string  // pilote du serveur autorisé (DriverMySQL si vide)
 	Server   string  // hôte:port du serveur SQL autorisé
+	Connect  string  // socket du serveur de la machine, à joindre à la place de Server (G-508) ; vide : Server
 	Target   *Target // nil : formulaire de connexion d'Adminer
 	ClientIP string
 	HTTPS    bool
@@ -127,6 +128,9 @@ func (g *Gateway) Params(r *http.Request, req Request, contentLength int64) map[
 
 		"W3PANEL_ADMINER_SERVER": req.Server,
 		"W3PANEL_ADMINER_DRIVER": driverOrDefault(req.Driver),
+	}
+	if req.Connect != "" {
+		p["W3PANEL_ADMINER_CONNECT"] = req.Connect
 	}
 	if req.HTTPS {
 		p["HTTPS"] = "on"

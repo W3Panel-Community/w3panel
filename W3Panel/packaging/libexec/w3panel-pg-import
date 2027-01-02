@@ -37,7 +37,8 @@ conn=$(printf '%s\n' "$input" | /usr/bin/head -n 4)
 ca=$(printf '%s\n' "$input" | /usr/bin/tail -n +5)
 # --- fin du découpage ---
 { IFS= read -r host; IFS= read -r port; IFS= read -r dbuser; } <<<"$conn"
-[[ $host =~ ^[A-Za-z0-9.:-]{1,253}$ ]] || { echo "hôte invalide" >&2; exit 2; }
+# Serveur de la machine (G-508) : dossier de son socket, sous ce seul chemin.
+[[ $host == /run/postgresql || $host =~ ^[A-Za-z0-9.:-]{1,253}$ ]] || { echo "hôte invalide" >&2; exit 2; }
 [[ $port =~ ^[0-9]{1,5}$ ]] || { echo "port invalide" >&2; exit 2; }
 [[ $dbuser =~ ^[A-Za-z0-9_.@-]{1,63}$ ]] || { echo "utilisateur SQL invalide" >&2; exit 2; }
 onerror="-v ON_ERROR_STOP=0"
