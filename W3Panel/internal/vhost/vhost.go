@@ -366,7 +366,9 @@ const SuspendedPage = "/usr/share/w3panel/suspended/index.html"
 // le choix des location, l'authentification HTTP, les règles d'adresses et PHP : rien du site
 // n'est exécuté. error_page sert la page avec le code 503 (redirection interne en GET : un POST
 // la reçoit aussi). Le défi ACME (HTTP-01) passe, pour qu'un certificat se renouvelle pendant
-// la suspension. La page n'est servie que par error_page (internal).
+// la suspension. La page n'est servie que par error_page (internal), et sans l'authentification HTTP
+// du site : la redirection interne repasse par elle, et le visiteur recevait une demande de mot de
+// passe au lieu de la page (G-505).
 //
 // Accès MCP par le domaine du site (G-504) activé : il continue pendant la suspension, comme celui
 // par l'adresse du panneau (suspendedMCPBlock).
@@ -375,6 +377,9 @@ const SuspendedBlock = `  # W3Panel: site suspended (G-412); removed on reactiva
   if ($uri !~ "^/(\.well-known/acme-challenge/|__w3panel_suspended\.html$)") { return 503; }
   location = /__w3panel_suspended.html {
     internal;
+    satisfy all;
+    allow all;
+    auth_basic off;
     alias ` + SuspendedPage + `;
     add_header Cache-Control "no-store" always;
   }

@@ -175,7 +175,8 @@ limite de connexion, cache, accès MCP par le domaine du site, suspension.
 **Suspension** (`siteops.Ops.Suspend`, `Reactivate`). Le
 vhost est réécrit avec `vhost.SuspendedBlock` au début de chaque bloc `server` (`return 503`, page
 `/usr/share/w3panel/suspended/index.html`, défi ACME laissé passer, et `/mcp` si l'accès MCP
-par le domaine du site est activé) ; le modèle enregistré n'est pas modifié.
+par le domaine du site est activé) ; le modèle enregistré n'est pas modifié. La page s'affiche aussi sur un site
+protégé par l'authentification HTTP : elle est levée pour la page seule (G-505).
 `suspended_at` et `suspended_by` sont écrits ensuite ; l'état de la sonde de disponibilité du site
 (`w3panel_site_uptime`) est effacé.
 

@@ -175,7 +175,8 @@ application firewall, login limit, cache, MCP access through the domain of the s
 **Suspension** (`siteops.Ops.Suspend`, `Reactivate`). The vhost is
 rewritten with `vhost.SuspendedBlock` at the start of each `server` block (`return 503`, page
 `/usr/share/w3panel/suspended/index.html`, ACME challenge let through, and `/mcp` if the MCP access through
-the domain of the site is enabled); the saved template is not modified.
+the domain of the site is enabled); the saved template is not modified. The page is also shown on a site protected by
+HTTP authentication: it is lifted for the page alone (G-505).
 `suspended_at` and `suspended_by` are written afterwards; the state of the site's uptime probe
 (`w3panel_site_uptime`) is cleared.
 

@@ -532,7 +532,8 @@ func TestSuspendedRendering(t *testing.T) {
 		t.Errorf("modèle écrit à la main :\n%s", got)
 	}
 	if !strings.Contains(SuspendedBlock, "alias "+SuspendedPage+";") || !strings.Contains(SuspendedBlock, "internal;") ||
-		!strings.Contains(SuspendedBlock, "return 503;") || !strings.Contains(SuspendedBlock, `\.well-known/acme-challenge/`) {
+		!strings.Contains(SuspendedBlock, "return 503;") || !strings.Contains(SuspendedBlock, `\.well-known/acme-challenge/`) ||
+		!strings.Contains(SuspendedBlock, "    satisfy all;\n    allow all;\n    auth_basic off;\n") {
 		t.Error("bloc 503 incomplet")
 	}
 }
