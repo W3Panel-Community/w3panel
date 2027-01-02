@@ -10598,6 +10598,14 @@
                 <source>Default group</source>
                 <target>Oletusryhmä</target>
             </trans-unit>
+            <trans-unit id="w3panel-g499-001">
+                <source>The Git operation was stopped before its end: the files of the site have been put back as they were. Try again.</source>
+                <target>Git-toiminto keskeytyi ennen loppuaan: sivuston tiedostot palautettiin ennalleen. Yritä uudelleen.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g499-002">
+                <source>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</source>
+                <target>Git-toiminto keskeytyi ennen loppuaan ja sivuston tiedostoja on muuttunut: tarkista ne SSH:lla (git status) ennen kuin yrität uudelleen.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -10598,6 +10598,14 @@
                 <source>Default group</source>
                 <target>Grupul implicit</target>
             </trans-unit>
+            <trans-unit id="w3panel-g499-001">
+                <source>The Git operation was stopped before its end: the files of the site have been put back as they were. Try again.</source>
+                <target>Operațiunea Git a fost oprită înainte de final: fișierele site-ului au fost readuse la starea anterioară. Încearcă din nou.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g499-002">
+                <source>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</source>
+                <target>Operațiunea Git a fost oprită înainte de final și fișiere ale site-ului s-au modificat: verifică-le prin SSH (git status) înainte de a încerca din nou.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

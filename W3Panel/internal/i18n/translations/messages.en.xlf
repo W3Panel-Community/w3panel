@@ -1922,6 +1922,14 @@
                 <source>The key has the rights of this user in the panel, limited by its scopes: a user only reaches their own sites. It stops working when the user is disabled or deleted.</source>
                 <target>The key has the rights of this user in the panel, limited by its scopes: a customer only reaches their own sites. It stops working when the user is disabled or deleted.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g499-001">
+                <source>The Git operation was stopped before its end: the files of the site have been put back as they were. Try again.</source>
+                <target>The Git operation was stopped before its end: the files of the site have been put back as they were. Try again.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g499-002">
+                <source>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</source>
+                <target>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

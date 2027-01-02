@@ -66,7 +66,13 @@ func (e *rootError) Error() string { return "w3panel-root: " + e.err.Error() }
 func (e *rootError) Unwrap() error { return e.err }
 
 // runRoot : « w3panel-root module git run ».
+//
+// Une opération qui écrit les fichiers du site va à son terme même si l'appel est annulé
+// (navigateur fermé) : arrêtée en route, elle ne pourrait plus remettre le site à sa version.
 func runRoot(ctx context.Context, root rootFunc, req gitexec.Request, timeout time.Duration) (*gitexec.Response, error) {
+	if movesFiles(req) {
+		ctx = context.WithoutCancel(ctx)
+	}
 	b, _ := json.Marshal(req)
 	out, err := root(ctx, "run", nil, b, timeout)
 	if err != nil {
@@ -77,6 +83,25 @@ func runRoot(ctx context.Context, root rootFunc, req gitexec.Request, timeout ti
 		return nil, errBadResponse
 	}
 	return &resp, nil
+}
+
+// Délais des opérations qui écrivent les fichiers du site : l'écriture, sa remise en place si
+// elle est arrêtée (gitexec.write), et les lectures autour ; avec la récupération du dépôt
+// distant pour updateTimeout. Plus courts, ils arrêteraient la remise en place.
+const (
+	rollbackTimeout = 2*gitexec.TimeoutWrite + 3*gitexec.TimeoutScan
+	updateTimeout   = gitexec.TimeoutFetch + rollbackTimeout
+)
+
+// movesFiles : opération qui écrit les fichiers du site.
+func movesFiles(req gitexec.Request) bool {
+	switch req.Op {
+	case gitexec.OpUpdate, gitexec.OpPull, gitexec.OpBranch, gitexec.OpInit:
+		return true
+	case gitexec.OpRollback, gitexec.OpLocalRollback:
+		return !req.Preview
+	}
+	return false
 }
 
 // inspect : état du dépôt lu par « w3panel-root module git run » (op inspect) ; branch non
@@ -287,7 +312,7 @@ func (x *host) update(ctx context.Context, s module.SiteRef, l *Link, pass strin
 	}
 	defer unlock()
 	rec := x.record(ctx, s, l, OpPull, l.Branch)
-	resp, err := rec.changed(runRoot(ctx, x.root, req, gitexec.TimeoutFetch+2*time.Minute))
+	resp, err := rec.changed(runRoot(ctx, x.root, req, updateTimeout))
 	if err != nil {
 		return nil, err
 	}
@@ -326,7 +351,7 @@ func (x *host) Rollback(ctx context.Context, s module.SiteRef, l *Link, commit s
 	req, _ := x.linkRequest(ctx, s, l, gitexec.OpRollback, false, 0, "")
 	req.Commit, req.Preview = commit, preview
 	if preview {
-		resp, err := runRoot(ctx, x.root, req, 4*gitexec.TimeoutLocal)
+		resp, err := runRoot(ctx, x.root, req, gitexec.TimeoutScan+4*gitexec.TimeoutLocal)
 		switch {
 		case err != nil:
 			return nil, err
@@ -343,7 +368,7 @@ func (x *host) Rollback(ctx context.Context, s module.SiteRef, l *Link, commit s
 	}
 	defer unlock()
 	rec := x.record(ctx, s, l, OpRollback, l.Branch)
-	resp, err := rec.changed(runRoot(ctx, x.root, req, 10*gitexec.TimeoutLocal))
+	resp, err := rec.changed(runRoot(ctx, x.root, req, rollbackTimeout))
 	if err != nil {
 		return nil, err
 	}
@@ -392,7 +417,7 @@ func (x *host) ChangeBranch(ctx context.Context, s module.SiteRef, l *Link, bran
 	}
 	defer unlock()
 	rec := x.record(ctx, s, l, OpBranch, branch)
-	resp, err := rec.changed(runRoot(ctx, x.root, req, gitexec.TimeoutFetch+2*time.Minute))
+	resp, err := rec.changed(runRoot(ctx, x.root, req, updateTimeout))
 	if err != nil {
 		return nil, err
 	}

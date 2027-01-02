@@ -1,7 +1,6 @@
 package gitexec
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"path"
@@ -136,20 +135,14 @@ func (o Ops) commit(ctx context.Context, acct module.SiteAccount, abs, hash stri
 
 // diff : fichiers qui diffèrent entre deux versions.
 func (o Ops) diff(ctx context.Context, acct module.SiteAccount, abs, a, b string, c *Change) error {
-	res, f, err := o.git(ctx, acct, abs, "diff", "--no-ext-diff", "--no-textconv", "--name-only", "-z", a, b, "--")
+	out, err := o.bigList(ctx, acct, abs, "diff", "--no-ext-diff", "--no-textconv", "--name-only", "-z", a, b, "--")
 	if err != nil {
 		return err
 	}
-	if f != nil {
-		return f
-	}
-	for _, name := range bytes.Split(res.Stdout, []byte{0}) {
-		if len(name) == 0 {
-			continue
-		}
+	for _, name := range splitZ(out) {
 		c.FilesCount++
 		if len(c.Files) < MaxChanges {
-			c.Files = append(c.Files, clip(string(name), 300))
+			c.Files = append(c.Files, clip(name, 300))
 		}
 	}
 	return nil
@@ -158,7 +151,7 @@ func (o Ops) diff(ctx context.Context, acct module.SiteAccount, abs, a, b string
 // update : mise à jour du site (§5.7, décision 1) : fetch de la branche suivie, puis avance
 // rapide seule : si le dépôt du serveur a des commits absents du dépôt distant, refus expliqué
 // (jamais de commit de fusion ni de conflit dans des fichiers servis) ; un fichier non suivi qui
-// serait écrasé : git refuse, la liste est rendue.
+// serait écrasé, même écarté par le .gitignore : refus, la liste est rendue (apply).
 func (o Ops) update(ctx context.Context, acct module.SiteAccount, req Request) (*Response, error) {
 	in, f, err := o.ready(ctx, acct, req, req.Branch, req.URL)
 	if err != nil || f != nil {
@@ -201,10 +194,15 @@ func (o Ops) update(ctx context.Context, acct module.SiteAccount, req Request) (
 	if err := o.diff(ctx, acct, abs, in.Head, target, c); err != nil {
 		return failure(err)
 	}
-	if _, f, err := o.git(ctx, acct, abs, "merge", "--ff-only", "--quiet", "--no-edit", "--no-verify", "--end-of-options", target); err != nil || f != nil {
+	if f, err := o.apply(ctx, acct, req.Dir, in.Head, target, mergeArgs(target)...); err != nil || f != nil {
 		return &Response{Failure: f}, err
 	}
 	return o.changed(ctx, acct, req, c)
+}
+
+// mergeArgs : avance rapide seule vers target.
+func mergeArgs(target string) []string {
+	return []string{"merge", "--ff-only", "--quiet", "--no-edit", "--no-verify", "--no-overwrite-ignore", "--end-of-options", target}
 }
 
 // changed : état du dépôt après une opération, version obtenue.
@@ -228,8 +226,8 @@ func failure(err error) (*Response, error) {
 
 // rollback : retour arrière (§5.7, décision 5), sans réseau : la version visée doit être dans le
 // dépôt local et appartenir à la branche suivie (ancêtre de origin/<branche>) ; reset --keep
-// déplace la branche et les fichiers suivis, refuse si une modification locale serait perdue et
-// garde les fichiers non suivis. Preview : seulement décrit.
+// déplace la branche et les fichiers suivis, refuse si une modification locale serait perdue ;
+// fichiers non suivis gardés, refus si l'un d'eux serait écrasé (apply). Preview : seulement décrit.
 func (o Ops) rollback(ctx context.Context, acct module.SiteAccount, req Request) (*Response, error) {
 	in, f, err := o.ready(ctx, acct, req, req.Branch, "")
 	if err != nil || f != nil {
@@ -280,16 +278,17 @@ func (o Ops) rollback(ctx context.Context, acct module.SiteAccount, req Request)
 		c.Preview = true
 		return &Response{Inspect: in, Change: c}, nil
 	}
-	if _, f, err := o.git(ctx, acct, abs, "reset", "--keep", "--quiet", req.Commit, "--"); err != nil || f != nil {
+	if f, err := o.apply(ctx, acct, req.Dir, in.Head, req.Commit, "reset", "--keep", "--quiet", req.Commit, "--"); err != nil || f != nil {
 		return &Response{Failure: f}, err
 	}
 	return o.changed(ctx, acct, req, c)
 }
 
 // branch : changement de branche suivie, sur confirmation : dépôt propre, fetch de la nouvelle
-// branche ; branche locale présente : elle doit être en retard ou à jour (sinon refus), puis
-// checkout sans -f et avance rapide ; absente : créée sur origin/<branche>. Un fichier non suivi
-// qui serait écrasé : git refuse, rien n'est changé.
+// branche ; branche locale présente : elle doit être en retard ou à jour (sinon refus), elle est
+// avancée sans toucher aux fichiers (update-ref, elle n'est pas active), puis checkout sans -f ;
+// absente : créée sur origin/<branche>. Les fichiers ne changent donc qu'une fois. Un fichier non
+// suivi qui serait écrasé : refus, rien n'est changé (apply).
 func (o Ops) branch(ctx context.Context, acct module.SiteAccount, req Request) (*Response, error) {
 	in, f, err := o.ready(ctx, acct, req, "", req.URL)
 	if err != nil || f != nil {
@@ -326,7 +325,7 @@ func (o Ops) branch(ctx context.Context, acct module.SiteAccount, req Request) (
 		return nil, err
 	}
 	if local == "" {
-		if _, f, err := o.git(ctx, acct, abs, "checkout", "--quiet", "--no-recurse-submodules", "-b", req.Branch, "--track", "origin/"+req.Branch); err != nil || f != nil {
+		if f, err := o.apply(ctx, acct, req.Dir, in.Head, target, "checkout", "--quiet", "--no-recurse-submodules", "--no-overwrite-ignore", "-b", req.Branch, "--track", "origin/"+req.Branch); err != nil || f != nil {
 			return &Response{Failure: f}, err
 		}
 		return o.changed(ctx, acct, req, c)
@@ -338,10 +337,12 @@ func (o Ops) branch(ctx context.Context, acct module.SiteAccount, req Request) (
 	if !ok {
 		return &Response{Failure: &Failure{Kind: FailDiverged, Detail: "the local branch " + req.Branch + " has commits that are not in the remote repository"}}, nil
 	}
-	if _, f, err := o.git(ctx, acct, abs, "checkout", "--quiet", "--no-recurse-submodules", req.Branch, "--"); err != nil || f != nil {
-		return &Response{Failure: f}, err
+	if local != target {
+		if _, f, err := o.git(ctx, acct, abs, "update-ref", "refs/heads/"+req.Branch, target, local); err != nil || f != nil {
+			return &Response{Failure: f}, err
+		}
 	}
-	if _, f, err := o.git(ctx, acct, abs, "merge", "--ff-only", "--quiet", "--no-edit", "--no-verify", "--end-of-options", target); err != nil || f != nil {
+	if f, err := o.apply(ctx, acct, req.Dir, in.Head, target, "checkout", "--quiet", "--no-recurse-submodules", "--no-overwrite-ignore", req.Branch, "--"); err != nil || f != nil {
 		return &Response{Failure: f}, err
 	}
 	return o.changed(ctx, acct, req, c)

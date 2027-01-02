@@ -80,7 +80,7 @@ var Keyscan = func(ctx context.Context, ip netip.Addr, port int) ([]byte, error)
 	var out limitedBuffer
 	cmd.Stdout = &out
 	err := cmd.Run()
-	return out.Bytes(), err
+	return out.kept.Bytes(), err
 }
 
 // ScanHostKeys : clés d'hôte du serveur, réécrites sous le nom de l'hôte (alias des

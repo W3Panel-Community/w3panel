@@ -10598,6 +10598,14 @@
                 <source>Default group</source>
                 <target>Gruppo predefinito</target>
             </trans-unit>
+            <trans-unit id="w3panel-g499-001">
+                <source>The Git operation was stopped before its end: the files of the site have been put back as they were. Try again.</source>
+                <target>L'operazione Git è stata interrotta prima della fine: i file del sito sono stati riportati com'erano. Riprova.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g499-002">
+                <source>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</source>
+                <target>L'operazione Git è stata interrotta prima della fine e alcuni file del sito sono cambiati: controllali via SSH (git status) prima di riprovare.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

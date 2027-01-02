@@ -185,7 +185,7 @@ func (o Ops) fetch(ctx context.Context, acct module.SiteAccount, abs string, x E
 }
 
 // initRepo : dossier qui contient des fichiers sans dépôt, sur confirmation de l'utilisateur :
-// dépôt créé, origin, fetch de la branche, puis checkout sans -f : git refuse d'écraser un
+// dépôt créé, origin, fetch de la branche, puis checkout sans -f : refus d'écraser un
 // fichier présent (FailOverwrite, liste des fichiers) ; rien n'est déplacé ni supprimé.
 func (o Ops) initRepo(ctx context.Context, acct module.SiteAccount, req Request) (*Response, error) {
 	st, err := StatDir(acct, req.Dir)
@@ -213,12 +213,15 @@ func (o Ops) initRepo(ctx context.Context, acct module.SiteAccount, req Request)
 	if f, err := o.fetch(ctx, acct, abs, x, req.Branch); err != nil || f != nil {
 		return &Response{Failure: f}, err
 	}
-	res, err := o.Runner.Git(ctx, acct, abs, TimeoutLocal, Extra{}, "checkout", "--quiet", "-b", req.Branch, "--track", "origin/"+req.Branch)
+	target, err := revParse(ctx, o.Runner, acct, abs, "refs/remotes/origin/"+req.Branch)
 	if err != nil {
 		return nil, err
 	}
-	if res.Code != 0 {
-		return &Response{Failure: classify(res.Stderr)}, nil
+	if target == "" {
+		return &Response{Failure: &Failure{Kind: FailBranch, Detail: "the branch " + req.Branch + " was not fetched"}}, nil
+	}
+	if f, err := o.apply(ctx, acct, req.Dir, "", target, "checkout", "--quiet", "--no-overwrite-ignore", "-b", req.Branch, "--track", "origin/"+req.Branch); err != nil || f != nil {
+		return &Response{Failure: f}, err
 	}
 	return o.finish(ctx, acct, req.Dir)
 }

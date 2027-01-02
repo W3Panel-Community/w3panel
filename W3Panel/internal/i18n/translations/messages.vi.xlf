@@ -10594,6 +10594,14 @@
                 <source>Default group</source>
                 <target>Nhóm mặc định</target>
             </trans-unit>
+            <trans-unit id="w3panel-g499-001">
+                <source>The Git operation was stopped before its end: the files of the site have been put back as they were. Try again.</source>
+                <target>Thao tác Git bị dừng trước khi kết thúc: các tệp của trang đã được đưa về như cũ. Hãy thử lại.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g499-002">
+                <source>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</source>
+                <target>Thao tác Git bị dừng trước khi kết thúc và các tệp của trang đã thay đổi: hãy kiểm tra chúng qua SSH (git status) trước khi thử lại.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

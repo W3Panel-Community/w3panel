@@ -461,3 +461,42 @@ func TestGitSiteNotAllowed(t *testing.T) {
 		t.Fatalf("site recoché : %d", r.StatusCode)
 	}
 }
+
+// Une opération qui écrit les fichiers du site n'est pas arrêtée par la fermeture du navigateur,
+// et son délai laisse le temps de remettre le site à sa version (ARC2-137) ; une lecture
+// s'arrête avec l'appel.
+func TestWritesOutliveTheCall(t *testing.T) {
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	for _, c := range []struct {
+		req    gitexec.Request
+		writes bool
+	}{
+		{gitexec.Request{Op: gitexec.OpUpdate}, true}, {gitexec.Request{Op: gitexec.OpPull}, true}, {gitexec.Request{Op: gitexec.OpBranch}, true},
+		{gitexec.Request{Op: gitexec.OpInit}, true}, {gitexec.Request{Op: gitexec.OpRollback}, true}, {gitexec.Request{Op: gitexec.OpLocalRollback}, true},
+		{gitexec.Request{Op: gitexec.OpRollback, Preview: true}, false}, {gitexec.Request{Op: gitexec.OpStatus}, false}, {gitexec.Request{Op: gitexec.OpInspect}, false},
+	} {
+		var seen error
+		root := func(ctx context.Context, _ string, _ []string, _ []byte, _ time.Duration) ([]byte, error) {
+			seen = ctx.Err()
+			return []byte("{}"), nil
+		}
+		if _, err := git.RunRoot(gone, root, c.req, time.Minute); err != nil {
+			t.Fatal(err)
+		}
+		if (seen == nil) != c.writes {
+			t.Errorf("%s (aperçu %v) : appel annulé vu %v", c.req.Op, c.req.Preview, seen)
+		}
+	}
+	if git.RollbackTimeout <= 2*gitexec.TimeoutWrite || git.UpdateTimeout <= gitexec.TimeoutFetch+2*gitexec.TimeoutWrite || git.WriteTimeout <= 2*gitexec.TimeoutWrite {
+		t.Error("délai trop court pour remettre le site à sa version")
+	}
+}
+
+// Une écriture arrêtée en route a son propre message : site remis comme il était, ou fichiers changés.
+func TestInterruptedMessages(t *testing.T) {
+	put, changed := git.FailureMessages[gitexec.FailInterrupted], git.FailureMessages[gitexec.FailPartial]
+	if !strings.Contains(put, "put back as they were") || !strings.Contains(changed, "have changed") {
+		t.Errorf("messages : %q, %q", put, changed)
+	}
+}

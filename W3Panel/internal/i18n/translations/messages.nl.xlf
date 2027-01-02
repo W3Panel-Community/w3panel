@@ -10594,6 +10594,14 @@
                 <source>Default group</source>
                 <target>Standaardgroep</target>
             </trans-unit>
+            <trans-unit id="w3panel-g499-001">
+                <source>The Git operation was stopped before its end: the files of the site have been put back as they were. Try again.</source>
+                <target>De Git-bewerking is voor het einde gestopt: de bestanden van de site zijn teruggezet zoals ze waren. Probeer het opnieuw.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g499-002">
+                <source>The Git operation was stopped before its end and files of the site have changed: check them by SSH (git status) before trying again.</source>
+                <target>De Git-bewerking is voor het einde gestopt en bestanden van de site zijn gewijzigd: controleer ze via SSH (git status) voordat u het opnieuw probeert.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

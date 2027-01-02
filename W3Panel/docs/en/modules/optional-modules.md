@@ -323,13 +323,24 @@ page, API or wpanelctl
 |---|---|
 | `request.go` | `Request` (JSON, 64 KiB at most, unknown fields rejected), `Response`, operations `OpInspect`, `OpRemote`, `OpClone`, `OpAttach`, `OpInit`, `OpUpdate`, `OpRollback`, `OpBranch`, `OpCommands`, `OpLocalPreview`, `OpLocalInit`, `OpStatus`, `OpAdd`, `OpUnstage`, `OpCommit`, `OpLocalRollback`, `OpRemoteCheck`, `OpLink`, `OpPush`, `OpPull`; `CheckDir` (relative to the site folder, neither hidden nor `logs`, `tmp`, `backups`), `CheckBranch` |
 | `serve.go`, `ops.go` | `Serve`, `Ops` (dispatch, connection to the repository) |
-| `exec.go` | `hardening` (`-c` options forced on every call: hooks, fsmonitor, credential helpers neutralized; `file` and `ext` protocols refused; submodules not followed; `core.fileMode=false`), `Env`, `SystemdRunner.Argv` |
+| `exec.go` | `hardening` (`-c` options forced on every call: hooks, fsmonitor, credential helpers neutralized; `file` and `ext` protocols refused; submodules not followed; `core.fileMode=false`), `Env`, `SystemdRunner.Argv`, `limitedBuffer` (keeps at most 1 MiB of the output of git, `MaxOutput`; 64 MiB for a list of files, `MaxList`, and the operation is refused beyond) |
+| `write.go` | common step of everything that changes the files of the site, see "Writing the files" |
 | `network.go`, `url.go` | `ParseURL` (https, ssh, `user@host:path`; no credentials, no `file://`, `ext::`, `git://`, no literal IP address), `Network` (pinned address, key and host keys handed over through `LoadCredential`), `ScanHostKeys` |
 | `inspect.go` | `StatDir`: folder opened without following any link |
 | `update.go` | update (fast-forward only), rollback (`reset --keep`), branch switch (`checkout` without `-f`) |
 | `local.go`, `localrules.go`, `localrollback.go` | local repository, allowed only in `htdocs/<name>` (`CheckSiteDir`); local rollback through `reset --keep`, or through `revert` if a removed commit has already been pushed |
 | `sync.go` | `remote-check`, `link`, `push` (`pushArgs`: the only function that writes the command, never forced), `pull` (fast-forward or rebase, everything aborted on conflict) |
 | `commands.go` | post-update commands, confined by `internal/siteshell` |
+
+#### Writing the files
+
+Update, rollback, branch switch, `pull` and connecting a folder go through `startWrite`, then `run` or `apply` (`write.go`):
+
+1. **Before writing**, the list of the files that will change is compared with the folder. A file of the site that git does not track and that would be replaced makes the operation refused (`FailOverwrite`, 20 names at most), **even if it is listed in `.gitignore`**: git alone would overwrite it without a word. This is the case of a `.env` added to the repository by mistake. An uncommitted change of one of these files (`FailDirty`) or an existing `index.lock` (`FailInProgress`) also make it refused. `--no-overwrite-ignore` is passed to merges as well.
+2. **While writing**, git has 5 minutes (`TimeoutWrite`). The operation goes on if the browser is closed or the API call is cut (`movesFiles`, `context.WithoutCancel`).
+3. **After a stop on the way** (timeout, killed process), `putBack` puts back only the files touched by the operation to their starting version and removes the `index.lock` left by our git: `FailInterrupted`. If not everything could be put back, `FailPartial` says so.
+
+Limit: a stop of the server itself while writing is not recovered; the Git tab then shows the changed files.
 
 The `TestNoDestructiveGit` test (`gitexec/update_test.go`) scans the code and refuses `--hard`, `clean`, `-f`, `--force`, `stash`, `gc`, `--mirror`, `--delete`… It also refuses `push`, except in `pushArgs` and the `OpPush` constant.
 

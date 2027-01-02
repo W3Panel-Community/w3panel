@@ -461,17 +461,28 @@ func (o Ops) pull(ctx context.Context, acct module.SiteAccount, req Request) (*R
 		if err := lo.diff(ctx, acct, w.abs, in.Head, target, c); err != nil {
 			return failure(err)
 		}
-		if _, f, err := lo.git(ctx, acct, w.abs, "merge", "--ff-only", "--quiet", "--no-edit", "--no-verify", "--end-of-options", target); err != nil || f != nil {
+		if f, err := lo.apply(ctx, acct, req.Dir, in.Head, target, mergeArgs(target)...); err != nil || f != nil {
 			return &Response{Failure: f}, err
 		}
 		return lo.changed(ctx, acct, req, c)
 	}
 	// RelDiverged, RelReadme : commits du site remis par-dessus la version du dépôt distant.
+	// Chaque commit du site est rejoué : un fichier ajouté par l'un, retiré par un suivant, est
+	// écrit en chemin.
 	c.Rebased = ahead
+	passing, err := lo.passing(ctx, acct, w.abs, target, in.Head, false)
+	if err != nil {
+		return failure(err)
+	}
+	wr, f, err := lo.startWrite(ctx, acct, req.Dir, in.Head, target, passing)
+	if err != nil || f != nil {
+		return &Response{Failure: f}, err
+	}
+	defer wr.close()
 	res, err := lo.Runner.Git(ctx, acct, w.abs, TimeoutWrite, Extra{}, "-c", "user.name="+req.AuthorName, "-c", "user.email="+req.AuthorEmail,
 		"rebase", "--quiet", "--no-autostash", "--no-autosquash", "--no-gpg-sign", "--end-of-options", target)
 	if err != nil || res.Code != 0 {
-		return lo.abortRebase(ctx, acct, w, fd, res, err)
+		return lo.abortRebase(ctx, acct, w, wr, res, err)
 	}
 	after, err := revParse(ctx, lo.Runner, acct, w.abs, "HEAD")
 	if err != nil {
@@ -486,25 +497,25 @@ func (o Ops) pull(ctx context.Context, acct module.SiteAccount, req Request) (*R
 // abortRebase : rebase en échec : fichiers en conflit relevés, puis rebase --abort (le site
 // revient exactement à son état d'avant) ; si l'annulation échoue, le dépôt reste refusé
 // (rebase en cours) jusqu'à ce qu'il soit réglé à la main.
-func (o Ops) abortRebase(ctx context.Context, acct module.SiteAccount, w work, sitefd int, res Result, runErr error) (*Response, error) {
+func (o Ops) abortRebase(ctx context.Context, acct module.SiteAccount, w work, wr *write, res Result, runErr error) (*Response, error) {
+	ctx = context.WithoutCancel(ctx)
+	wr.unlock(res, runErr)
 	var conflicts []string
 	if out, f, err := o.git(ctx, acct, w.abs, "diff", "--name-only", "--diff-filter=U", "-z"); err == nil && f == nil {
 		conflicts = splitZ(out.Stdout)
 	}
-	if present(sitefd, ".git/rebase-merge") || present(sitefd, ".git/rebase-apply") {
-		if _, f, err := o.git(ctx, acct, w.abs, "rebase", "--abort"); err != nil || f != nil {
+	if present(wr.fd, ".git/rebase-merge") || present(wr.fd, ".git/rebase-apply") {
+		if ares, err := o.Runner.Git(ctx, acct, w.abs, TimeoutWrite, Extra{}, "rebase", "--abort"); err != nil || ares.Code != 0 {
 			d := "the rebase could not be cancelled: the repository must be repaired by hand"
-			if f != nil {
-				d += " (" + f.Detail + ")"
+			if err == nil {
+				d += " (" + classify(ares.Stderr).Detail + ")"
 			}
 			return &Response{Failure: &Failure{Kind: FailInProgress, Detail: d}}, nil
 		}
 	}
-	switch {
-	case runErr != nil:
-		return nil, runErr
-	case len(conflicts) > 0:
+	if runErr == nil && len(conflicts) > 0 {
 		return &Response{Failure: &Failure{Kind: FailConflict, Detail: "conflicting files: " + strings.Join(capN(conflicts, 20), ", ")}}, nil
 	}
-	return &Response{Failure: classify(res.Stderr)}, nil
+	f, err := wr.putBack(ctx, res, runErr)
+	return &Response{Failure: f}, err
 }

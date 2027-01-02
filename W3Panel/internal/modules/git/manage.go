@@ -104,7 +104,7 @@ func updateSite(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer http.Redirect(w, r, tabURL(s.Domain), http.StatusFound)
-	longWrite(w, gitexec.TimeoutFetch)
+	longWrite(w, updateTimeout)
 	c, err := panelHost(h, r).Update(r.Context(), s, l, r.PostFormValue("passphrase"))
 	switch {
 	case err != nil:
@@ -151,6 +151,7 @@ func rollbackDo(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
 		h.Flash(r, "danger", h.Translate(r, "This version cannot be restored."))
 		return
 	}
+	longWrite(w, rollbackTimeout)
 	resp, err := panelHost(h, r).Rollback(r.Context(), s, l, commit, false)
 	if err != nil {
 		h.Flash(r, "danger", errorText(h, r, err, "The site could not be rolled back."))
@@ -194,7 +195,7 @@ func branchDo(h module.PanelHost, w http.ResponseWriter, r *http.Request) {
 	}
 	defer http.Redirect(w, r, tabURL(s.Domain), http.StatusFound)
 	branch := r.PostFormValue("branch")
-	longWrite(w, gitexec.TimeoutFetch)
+	longWrite(w, updateTimeout)
 	if _, err := panelHost(h, r).ChangeBranch(r.Context(), s, l, branch, r.PostFormValue("passphrase")); err != nil {
 		h.Flash(r, "danger", errorText(h, r, err, "The branch could not be changed."))
 		return

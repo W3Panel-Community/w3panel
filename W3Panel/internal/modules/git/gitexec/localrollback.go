@@ -70,8 +70,8 @@ func (o Ops) localRollback(ctx context.Context, acct module.SiteAccount, req Req
 		return &Response{Inspect: in, Change: c}, nil
 	}
 	if !revert {
-		// Modification non commitée d'un fichier concerné : git refuse, rien n'est changé.
-		if _, f, err := lo.git(ctx, acct, w.abs, "reset", "--keep", "--quiet", req.Commit, "--"); err != nil || f != nil {
+		// Modification non commitée d'un fichier concerné : refus, rien n'est changé (apply).
+		if f, err := lo.apply(ctx, acct, req.Dir, in.Head, req.Commit, "reset", "--keep", "--quiet", req.Commit, "--"); err != nil || f != nil {
 			return &Response{Failure: dirtyOr(f, in)}, err
 		}
 		return lo.changed(ctx, acct, req, c)
@@ -131,24 +131,33 @@ func (o Ops) revertTo(ctx context.Context, acct module.SiteAccount, w work, site
 	} else if res.Code != 0 {
 		return &Response{Failure: &Failure{Kind: FailDirty, Detail: "files are staged for the next commit: commit or unstage them first"}}, nil
 	}
+	// Les commits sont annulés un par un : un fichier retiré par l'un d'eux est récrit en chemin.
+	passing, err := o.passing(ctx, acct, w.abs, req.Commit, "HEAD", true)
+	if err != nil {
+		return failure(err)
+	}
+	wr, f, err := o.startWrite(ctx, acct, req.Dir, in.Head, req.Commit, passing)
+	if err != nil || f != nil {
+		return &Response{Failure: f}, err
+	}
+	defer wr.close()
 	res, err := o.Runner.Git(ctx, acct, w.abs, TimeoutWrite, Extra{}, "revert", "--no-commit", "--no-edit", "--end-of-options", req.Commit+"..HEAD")
 	if err != nil || res.Code != 0 {
+		wr.unlock(res, err)
 		var conflicts []string
 		if out, f, err := o.git(ctx, acct, w.abs, "diff", "--name-only", "--diff-filter=U", "-z"); err == nil && f == nil {
 			conflicts = splitZ(out.Stdout)
 		}
 		if present(sitefd, ".git/REVERT_HEAD") || present(sitefd, ".git/sequencer") {
-			if _, f, aerr := o.git(ctx, acct, w.abs, "revert", "--abort"); aerr != nil || f != nil {
+			if ares, aerr := o.Runner.Git(context.WithoutCancel(ctx), acct, w.abs, TimeoutWrite, Extra{}, "revert", "--abort"); aerr != nil || ares.Code != 0 {
 				return &Response{Failure: &Failure{Kind: FailInProgress, Detail: "the revert could not be cancelled: the repository must be repaired by hand"}}, nil
 			}
 		}
-		switch {
-		case err != nil:
-			return nil, err
-		case len(conflicts) > 0:
+		if err == nil && len(conflicts) > 0 {
 			return &Response{Failure: &Failure{Kind: FailConflict, Detail: "conflicting files: " + strings.Join(capN(conflicts, 20), ", ")}}, nil
 		}
-		return &Response{Failure: dirtyOr(classify(res.Stderr), in)}, nil
+		f, err := wr.putBack(ctx, res, err)
+		return &Response{Failure: dirtyOr(f, in)}, err
 	}
 	short := req.Commit[:7]
 	msg := "Roll back to " + short + ": " + c.Target.Subject + "\n\nCancels " + strconv.Itoa(c.Removed) + " commit(s) already sent."

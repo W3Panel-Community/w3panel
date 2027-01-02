@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -158,6 +157,9 @@ func (r SystemdRunner) Git(ctx context.Context, acct module.SiteAccount, dir str
 	return run(ctx, argv, timeout+10*time.Second, []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL=C"}, x.Output)
 }
 
+// errTimeout : commande arrêtée avant sa fin (délai, appel annulé).
+var errTimeout = errors.New("git : délai dépassé")
+
 // run lance argv sans shell, entrée vide, sorties bornées (limit octets gardés sur la sortie
 // standard ; 0 : MaxOutput).
 func run(ctx context.Context, argv []string, timeout time.Duration, env []string, limit int) (Result, error) {
@@ -169,13 +171,13 @@ func run(ctx context.Context, argv []string, timeout time.Duration, env []string
 	out, errb := limitedBuffer{max: limit}, limitedBuffer{}
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
-	res := Result{Stdout: out.Bytes(), Stderr: errb.Bytes()}
+	res := Result{Stdout: out.kept.Bytes(), Stderr: errb.kept.Bytes()}
 	var ee *exec.ExitError
 	switch {
 	case errors.As(err, &ee):
 		res.Code = ee.ExitCode()
 		if ctx.Err() != nil {
-			return res, fmt.Errorf("git : délai dépassé")
+			return res, errTimeout
 		}
 		return res, nil
 	case err != nil:
@@ -184,10 +186,12 @@ func run(ctx context.Context, argv []string, timeout time.Duration, env []string
 	return res, nil
 }
 
-// limitedBuffer garde au plus max octets (0 : MaxOutput).
+// limitedBuffer garde au plus max octets (0 : MaxOutput). Le tampon est un champ nommé, jamais
+// embarqué : sinon limitedBuffer aurait aussi sa méthode ReadFrom, que io.Copy préfère à Write, et
+// la limite ne servirait à rien (ARC2-138).
 type limitedBuffer struct {
-	bytes.Buffer
-	max int
+	kept bytes.Buffer
+	max  int
 }
 
 func (b *limitedBuffer) Write(p []byte) (int, error) {
@@ -195,12 +199,8 @@ func (b *limitedBuffer) Write(p []byte) (int, error) {
 	if limit <= 0 {
 		limit = MaxOutput
 	}
-	if room := limit - b.Len(); room > 0 {
-		if len(p) > room {
-			b.Buffer.Write(p[:room])
-		} else {
-			b.Buffer.Write(p)
-		}
+	if room := limit - b.kept.Len(); room > 0 {
+		b.kept.Write(p[:min(room, len(p))])
 	}
 	return len(p), nil
 }
