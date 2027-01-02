@@ -34,12 +34,20 @@ func (p *Panel) appVersionCheck(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, out)
 }
 
-// updateCommand : commande de mise à jour montrée à l'administrateur, tirée de l'adresse du
-// contrôle (…/release/LATEST → …/release/install) ; vide si l'adresse n'a pas cette forme.
+// officialReleases : site de distribution de w3panel-update.
+const officialReleases = "https://w3panel.siladel.fr/release"
+
+// updateCommand : commande de mise à jour montrée à l'administrateur : w3panel-update, posée par
+// le paquet, qui vérifie la signature de la version avant de lancer quoi que ce soit (G-503).
+// Autre site configuré (miroir) : script de ce site (…/LATEST → …/install) ; vide si l'adresse n'a
+// pas cette forme.
 func updateCommand(checkURL string) string {
 	base, ok := strings.CutSuffix(checkURL, "/LATEST")
 	if !ok || !strings.HasPrefix(base, "https://") || strings.ContainsAny(base, " '\"`$\\;|&<>") {
 		return ""
+	}
+	if base == officialReleases {
+		return "sudo w3panel-update"
 	}
 	return "curl -fsSL " + base + "/install | sudo bash -s -- --update"
 }

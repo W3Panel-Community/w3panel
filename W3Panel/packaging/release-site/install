@@ -10,9 +10,12 @@
 # Options : --version X.Y.Z (défaut : dernière version publiée, fichier LATEST) ; --update ; les
 # autres (--php, --with-postgresql, --domain, --no-hidepid) sont passées à w3panel-install (installation
 # seulement).
-# Installation : télécharge le paquet de l'architecture de la machine, w3panel-install et
-# SHA256SUMS, vérifie les deux empreintes puis lance w3panel-install.
-# Mise à jour : télécharge le paquet et SHA256SUMS, vérifie l'empreinte puis installe le paquet
+# Signature (G-503) : SHA256SUMS est signé (Ed25519) ; une version sans signature valable pour une
+# des clés RELEASE_KEYS est refusée avant tout autre téléchargement.
+# Installation : télécharge SHA256SUMS et sa signature, puis le paquet de l'architecture de la
+# machine et w3panel-install, vérifie les deux empreintes puis lance w3panel-install.
+# Mise à jour : un serveur à jour la lance par « w3panel-update », qui vérifie aussi ce script ;
+# télécharge SHA256SUMS, sa signature et le paquet, vérifie l'empreinte puis installe le paquet
 # par apt (dpkg garde les fichiers de configuration modifiés) ; rien n'est réinstallé ni
 # reconfiguré en dehors du paquet (versions de PHP, nginx, ProFTPD) ; seuls le module TLS de
 # ProFTPD et le module de purge de nginx sont ajoutés, et Varnish désinstallé (0.10). Refus :
@@ -49,7 +52,8 @@
 # W3PANEL_TEST_ROOT (jamais en root, AF-37) : W3PANEL_CONFIG, W3PANEL_STATE_DIR,
 # W3PANEL_PANEL_URL, W3PANEL_HEALTH_TRIES, W3PANEL_UPDATE_LOG, W3PANEL_WAIT_POLL,
 # W3PANEL_JOBS_CMD (écrit le nombre de tâches de l'API), W3PANEL_SNAPSHOT_CMD (copie les
-# bases dans le dossier reçu en argument) et W3PANEL_PREPARE_CMD (contrôles du passage).
+# bases dans le dossier reçu en argument), W3PANEL_PREPARE_CMD (contrôles du passage) et
+# W3PANEL_TEST_KEYS (clés publiques, séparées par des espaces).
 set -euo pipefail
 
 die() { echo "w3panel : $*" >&2; exit 1; }
@@ -65,6 +69,13 @@ fetch() {
   fi
 }
 
+# Clés publiques des versions (Ed25519, DER en base64) : copie de packaging/keys/*.pub, écrite par
+# packaging/release-site/signing-key.sh.
+# clés : début
+readonly RELEASE_KEYS=(
+)
+# clés : fin
+
 readonly PANEL_UNITS="w3panel w3panel-api w3paneld"
 # État de la mise à jour, lu par on_exit : phase critique en cours, dossiers à retirer, tee du journal.
 CRITICAL="" TOOLS_DIR="" WORK_DIR="" TEE_PID=""
@@ -77,6 +88,18 @@ test_var() {
   else
     printf '%s' "$2"
   fi
+}
+
+# verify_sums <dossier> : SHA256SUMS.sig de ce dossier est une signature de son SHA256SUMS par une
+# des clés des versions.
+verify_sums() {
+  local key keys
+  read -ra keys <<<"$(test_var W3PANEL_TEST_KEYS "${RELEASE_KEYS[*]}")"
+  for key in "${keys[@]}"; do
+    printf -- '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "$key" >"$1/key.pem"
+    openssl pkeyutl -verify -pubin -inkey "$1/key.pem" -rawin -in "$1/SHA256SUMS" -sigfile "$1/SHA256SUMS.sig" >/dev/null 2>&1 && return 0
+  done
+  return 1
 }
 
 # Noms du panneau installé : ceux de l'ancien paquet avant le passage aux noms W3Panel
@@ -451,13 +474,14 @@ update_with_rollback() {
   mkdir -p "$work/old"
   if [[ -n $no_rollback ]]; then
     echo "Avertissement : mise à jour sans retour arrière ni copie des bases (--no-rollback)."
-  elif fetch "$base/$current/SHA256SUMS" "$work/old/SHA256SUMS" 2>/dev/null && old=$(deb_name "$work/old/SHA256SUMS" "$current") &&
+  elif fetch "$base/$current/SHA256SUMS" "$work/old/SHA256SUMS" 2>/dev/null &&
+    fetch "$base/$current/SHA256SUMS.sig" "$work/old/SHA256SUMS.sig" 2>/dev/null && verify_sums "$work/old" && old=$(deb_name "$work/old/SHA256SUMS" "$current") &&
     fetch "$base/$current/$old" "$work/old/$old" 2>/dev/null &&
     awk -v a="$old" '$2 == a' "$work/old/SHA256SUMS" >"$work/old/sums" && [[ -s $work/old/sums ]] &&
     (cd "$work/old" && sha256sum --quiet -c sums); then
     rollback=1
   else
-    die "paquet de la version installée ($current) introuvable ou altéré sur $base : retour arrière impossible ; relancer avec --no-rollback pour mettre à jour quand même"
+    die "paquet de la version installée ($current) introuvable, non signé ou altéré sur $base : retour arrière impossible ; relancer avec --no-rollback pour mettre à jour quand même"
   fi
 
   # État de départ (AM-13) : les contrôles faits après l'installation doivent déjà passer, sinon
@@ -583,7 +607,10 @@ main() {
   fi
   echo "W3Panel $version ($arch) : téléchargement depuis $base/$version/"
   fetch "$base/$version/SHA256SUMS" "$work/SHA256SUMS" || die "téléchargement impossible : $base/$version/SHA256SUMS"
-  # Nom du paquet (w3panel_ ou w3panel_) : celui que nomment les empreintes publiées.
+  command -v openssl >/dev/null || die "openssl est nécessaire pour vérifier la signature : apt-get install openssl"
+  fetch "$base/$version/SHA256SUMS.sig" "$work/SHA256SUMS.sig" 2>/dev/null || die "W3Panel $version n'est pas signé : refusé, rien n'a été installé"
+  verify_sums "$work" || die "signature invalide : fichiers refusés, rien n'a été installé"
+  # Nom du paquet de cette version : des empreintes signées d'une autre version ne le citent pas.
   local deb
   deb=$(deb_name "$work/SHA256SUMS" "$version")
   local files=(SHA256SUMS "$deb")
@@ -597,7 +624,7 @@ main() {
   awk -v a="$deb" -v u="$update" '$2 == a || (u == "" && $2 == "w3panel-install")' "$work/SHA256SUMS" >"$work/sums"
   [[ $(wc -l <"$work/sums") -eq $((${#files[@]} - 1)) ]] || die "SHA256SUMS ne couvre pas tous les fichiers téléchargés"
   (cd "$work" && sha256sum --quiet -c sums) || die "empreinte incorrecte : fichiers altérés ou téléchargement incomplet"
-  echo "Empreintes vérifiées."
+  echo "Signature et empreintes vérifiées."
 
   if [[ -n $cross ]]; then
     cross_over

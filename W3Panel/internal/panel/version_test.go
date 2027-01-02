@@ -95,7 +95,7 @@ func TestSettingsVersionCard(t *testing.T) {
 	e.p.VersionCheck = &versioncheck.Checker{URL: "https://w3panel.siladel.fr/release/LATEST"}
 	_, body = e.get(t, "/admin/settings")
 	if !strings.Contains(body, `data-version-check="/admin/app/version/check" data-version-state="loading"`) ||
-		!strings.Contains(body, `data-update-command>curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update</code>`) ||
+		!strings.Contains(body, `data-update-command>sudo w3panel-update</code>`) ||
 		!strings.Contains(body, `<dd class="mt-1 font-mono font-medium">2.5.5</dd>`) {
 		t.Fatal("carte de version")
 	}
@@ -104,7 +104,8 @@ func TestSettingsVersionCard(t *testing.T) {
 // Commande de mise à jour : seulement pour une adresse HTTPS en …/LATEST, sans caractère du shell.
 func TestUpdateCommand(t *testing.T) {
 	for in, want := range map[string]string{
-		"https://w3panel.siladel.fr/release/LATEST": "curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update",
+		"https://w3panel.siladel.fr/release/LATEST": "sudo w3panel-update",
+		"https://miroir.example/release/LATEST":     "curl -fsSL https://miroir.example/release/install | sudo bash -s -- --update",
 		"https://example.com/version":               "",
 		"http://example.com/release/LATEST":         "",
 		"https://x.example/$(id)/LATEST":            "",

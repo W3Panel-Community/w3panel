@@ -56,8 +56,11 @@ curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash
 Update:
 
 ```bash
-curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update
+sudo w3panel-update
 ```
+
+Each version is signed; `w3panel-update` refuses a version whose signature is not valid. On a server installed before
+this command existed, run `curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update` once.
 
 Options and details: [`installation.md`](W3Panel/docs/en/installation/installation.md).
 

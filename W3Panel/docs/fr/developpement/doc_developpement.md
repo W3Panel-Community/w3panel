@@ -359,9 +359,9 @@ Processus technique tel que les scripts du dépôt le font :
    --root-owner-group`) : compile le front, les binaires en `CGO_ENABLED=0` avec `-s -w -X main.version=<version>`,
    assemble l'arborescence et écrit `build/deb/w3panel_<version>_<arch>.deb` et `build/deb/w3panel-install`. Le
    paquet Debian s'appelle toujours `w3panel`.
-3. **Empreintes** : `build/deb/SHA256SUMS` (les deux paquets et `w3panel-install`) doit exister ;
-   `build-deb.sh` ne le produit pas. **Non vérifié** : aucun script du dépôt ne l'écrit ; il est produit à la main
-   (par exemple `cd build/deb && sha256sum w3panel_<version>_amd64.deb w3panel_<version>_arm64.deb w3panel-install > SHA256SUMS`).
+3. **Empreintes et signature** : `packaging/release-site/sign-release.sh`, dans un terminal (il demande la phrase de passe
+   de la clé). Il copie `release-site/install` dans `build/deb`, écrit `SHA256SUMS` (les deux paquets, `w3panel-install`,
+   `install`), le signe (`SHA256SUMS.sig`, Ed25519 par `openssl`) et contrôle la signature avec `packaging/keys/`.
 4. **Tag** : `w3panel-v<version>`, sur le commit publié sur GitHub ; il doit porter un dossier `W3Panel/`
    identique à celui de `HEAD`, et la CI de ce commit doit avoir réussi.
 5. **Site de distribution** w3panel.siladel.fr : `packaging/release-site/publish-release.sh` (sans root ; dossier
@@ -371,10 +371,16 @@ Processus technique tel que les scripts du dépôt le font :
    - refuse si `W3Panel/` a des modifications non commitées, si le tag est absent de GitHub, si son arbre
      `W3Panel/` diffère de `HEAD:W3Panel` ou si aucune exécution réussie de la CI n'existe pour ce commit
      (`gh api`, `gh` connecté) ; `--force-without-ci` saute ce contrôle ;
-   - vérifie `SHA256SUMS`, copie les quatre fichiers dans `release/<version>/` (copie sous un nom temporaire puis
+   - vérifie `SHA256SUMS` et sa signature, et que `install` n'a pas changé depuis ; copie les six fichiers dans `release/<version>/` (copie sous un nom temporaire puis
      renommage), refuse de remplacer une version déjà publiée avec d'autres fichiers sans `--force` ;
    - met à jour le script d'amorçage `release/install` et, sauf `--no-latest`, `release/LATEST`.
-6. **Release GitHub** : **Non vérifié** : aucun script du dépôt ne la crée ; elle se fait hors scripts.
+6. **Clés** : `packaging/release-site/signing-key.sh` crée une clé courante et une clé de secours, privées, chiffrées par une
+   phrase de passe, dans `~/.config/w3panel-signing/` (la clé de secours est à sortir du poste). Il écrit les clés publiques
+   dans `packaging/keys/` et dans `release-site/install` ; `TestInstallHasReleaseKeys` contrôle qu'elles sont les mêmes.
+   Changer de clé : `--name w3panel-release-2`, publier une version signée par l'ancienne clé ou celle de secours (les
+   serveurs reçoivent ainsi les nouvelles clés), puis `sign-release.sh --published --key …` si l'ancienne est retirée de
+   `packaging/keys/`. Un paquet construit sans clé est un paquet d'essai : il ne peut pas être publié.
+7. **Release GitHub** : **Non vérifié** : aucun script du dépôt ne la crée ; elle se fait hors scripts.
 
 Installation et mise à jour depuis le site de distribution (`packaging/release-site/install`, `w3panel-install`,
 retour arrière automatique) : [`../installation/doc_installation.md`](../installation/doc_installation.md).

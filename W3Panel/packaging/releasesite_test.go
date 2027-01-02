@@ -46,9 +46,7 @@ func releaseTree(t *testing.T, version string) (root, argsFile, arch string) {
 		}
 		fmt.Fprintf(&sums, "%x  %s\n", sha256.Sum256([]byte(body)), name)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "SHA256SUMS"), []byte(sums.String()), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeSums(t, dir, sums.String())
 	if err := os.WriteFile(filepath.Join(root, "LATEST"), []byte(version+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +59,7 @@ func runBootstrap(t *testing.T, url string, args ...string) (string, error) {
 	t.Helper()
 	cmd := exec.Command("bash", append([]string{"-s", "--"}, args...)...)
 	cmd.Stdin = strings.NewReader(read(t, "release-site/install"))
-	cmd.Env = append(os.Environ(), "W3PANEL_RELEASE_URL="+url, "W3PANEL_TEST_ROOT=1")
+	cmd.Env = append(os.Environ(), "W3PANEL_RELEASE_URL="+url, "W3PANEL_TEST_ROOT=1", "W3PANEL_TEST_KEYS="+testKey.pub)
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
@@ -91,7 +89,7 @@ func TestBootstrapInstallsLatestVersion(t *testing.T) {
 func TestPackageFileNamedW3panel(t *testing.T) {
 	for file, want := range map[string]string{
 		"build-deb.sh":                    `readonly DEB="$OUT/w3panel_${version}_${arch}.deb"`,
-		"release-site/publish-release.sh": `files=("w3panel_${version}_amd64.deb" "w3panel_${version}_arm64.deb" w3panel-install SHA256SUMS)`,
+		"release-site/publish-release.sh": `files=("w3panel_${version}_amd64.deb" "w3panel_${version}_arm64.deb" w3panel-install install SHA256SUMS SHA256SUMS.sig)`,
 		"deploy-ssh.sh":                   `deb="w3panel_${version}_${arch}.deb"`,
 	} {
 		if !strings.Contains(read(t, file), want) {
@@ -123,7 +121,7 @@ func TestBootstrapRejectsTamperedFiles(t *testing.T) {
 					kept = append(kept, l)
 				}
 			}
-			os.WriteFile(filepath.Join(dir, "SHA256SUMS"), []byte(strings.Join(kept, "\n")+"\n"), 0o644)
+			writeSums(t, dir, strings.Join(kept, "\n")+"\n")
 		}
 		srv := httptest.NewServer(http.FileServer(http.Dir(root)))
 		out, err := runBootstrap(t, srv.URL)
@@ -180,7 +178,7 @@ func TestPublishRelease(t *testing.T) {
 	}
 	version := strings.TrimSpace(read(t, "VERSION"))
 	build := filepath.Join(repo, "build", "deb")
-	need := []string{"w3panel_" + version + "_amd64.deb", "w3panel_" + version + "_arm64.deb", "w3panel-install", "SHA256SUMS"}
+	need := []string{"w3panel_" + version + "_amd64.deb", "w3panel_" + version + "_arm64.deb", "w3panel-install", "install", "SHA256SUMS", "SHA256SUMS.sig"}
 	for _, f := range need {
 		if _, err := os.Stat(filepath.Join(build, f)); err != nil {
 			t.Skipf("%s non construit (packaging/build-deb.sh)", f)
@@ -244,12 +242,18 @@ func TestPublishReleaseChecksCI(t *testing.T) {
 	}
 	os.WriteFile(filepath.Join(root, ".gitignore"), []byte("build/\n"), 0o644)
 	var sums strings.Builder
-	for _, f := range []string{"w3panel_9.9.9_amd64.deb", "w3panel_9.9.9_arm64.deb", "w3panel-install"} {
-		os.WriteFile(filepath.Join(deb, f), []byte(f), 0o644)
-		sum := sha256.Sum256([]byte(f))
+	os.MkdirAll(filepath.Join(lp, "packaging", "keys"), 0o755)
+	os.WriteFile(filepath.Join(lp, "packaging", "keys", "essai.pub"), []byte(testKey.pem()), 0o644)
+	for _, f := range []string{"w3panel_9.9.9_amd64.deb", "w3panel_9.9.9_arm64.deb", "w3panel-install", "install"} {
+		body := f
+		if f == "install" {
+			body = read(t, "release-site/install")
+		}
+		os.WriteFile(filepath.Join(deb, f), []byte(body), 0o644)
+		sum := sha256.Sum256([]byte(body))
 		fmt.Fprintf(&sums, "%x  %s\n", sum, f)
 	}
-	os.WriteFile(filepath.Join(deb, "SHA256SUMS"), []byte(sums.String()), 0o644)
+	writeSums(t, deb, sums.String())
 	git := func(args ...string) string {
 		cmd := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
 		out, err := cmd.CombinedOutput()
@@ -295,6 +299,15 @@ esac
 			t.Errorf("%s : publié\n%s", name, out)
 		}
 	}
+	// Signature absente, ou faite par une clé inconnue : pas publié (G-503).
+	good := readFile(t, filepath.Join(deb, "SHA256SUMS.sig"))
+	for name, sig := range map[string]string{"sans signature": "", "autre clé": string(newTestKey().sign([]byte(sums.String())))} {
+		os.WriteFile(filepath.Join(deb, "SHA256SUMS.sig"), []byte(sig), 0o644)
+		if out, err := publish(ok...); err == nil || !strings.Contains(out, "signé par aucune clé") {
+			t.Errorf("%s : %v\n%s", name, err, out)
+		}
+	}
+	os.WriteFile(filepath.Join(deb, "SHA256SUMS.sig"), []byte(good), 0o644)
 	os.WriteFile(filepath.Join(lp, "packaging", "VERSION"), []byte("9.9.9\n\n"), 0o644)
 	if out, err := publish(ok...); err == nil || !strings.Contains(out, "non commitées") {
 		t.Errorf("copie modifiée : %v\n%s", err, out)
@@ -474,7 +487,7 @@ exit 0
 		os.WriteFile(apiDB, []byte("base de l'API "+installed), 0o640)
 		cmd := exec.Command("bash", append([]string{"-s", "--"}, args...)...)
 		cmd.Stdin = strings.NewReader(read(t, "release-site/install"))
-		cmd.Env = append(os.Environ(), "W3PANEL_RELEASE_URL="+srv.URL, "W3PANEL_TEST_ROOT=1",
+		cmd.Env = append(os.Environ(), "W3PANEL_RELEASE_URL="+srv.URL, "W3PANEL_TEST_ROOT=1", "W3PANEL_TEST_KEYS="+testKey.pub,
 			"PATH="+stubs+":"+os.Getenv("PATH"), "STUB_STATE="+state, "STUB_DB="+panelDB, "STUB_APIDB="+apiDB,
 			"W3PANEL_CONFIG="+conf, "W3PANEL_STATE_DIR="+preUpdate, "W3PANEL_PANEL_URL="+srv.URL+"/healthz", "W3PANEL_HEALTH_TRIES=1",
 			"W3PANEL_JOBS_CMD="+jobsCmd, "W3PANEL_SNAPSHOT_CMD="+snapshotCmd, "W3PANEL_WAIT_POLL=1", "W3PANEL_UPDATE_LOG="+updateLog)
@@ -827,7 +840,7 @@ func publishAs(t *testing.T, root, version, name string) {
 	}
 	body := "paquet factice " + version + "\n"
 	os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644)
-	os.WriteFile(filepath.Join(dir, "SHA256SUMS"), []byte(fmt.Sprintf("%x  %s\n", sha256.Sum256([]byte(body)), name)), 0o644)
+	writeSums(t, dir, fmt.Sprintf("%x  %s\n", sha256.Sum256([]byte(body)), name))
 }
 
 // addRelease ajoute release/<version>/ (paquet factice et SHA256SUMS) sans changer LATEST.
@@ -839,7 +852,7 @@ func addRelease(t *testing.T, root, version, arch string) {
 	}
 	name, body := "w3panel_"+version+"_"+arch+".deb", "paquet factice "+version+"\n"
 	os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644)
-	os.WriteFile(filepath.Join(dir, "SHA256SUMS"), []byte(fmt.Sprintf("%x  %s\n", sha256.Sum256([]byte(body)), name)), 0o644)
+	writeSums(t, dir, fmt.Sprintf("%x  %s\n", sha256.Sum256([]byte(body)), name))
 }
 
 // Passage aux noms W3Panel (todo_renommage-w3panel.md, lot R3) : --update sur un serveur où
@@ -900,7 +913,7 @@ exit 0`)
 		os.WriteFile(shared, []byte("bashrc livré\n"), 0o644)
 		cmd := exec.Command("bash", append([]string{"-s", "--"}, args...)...)
 		cmd.Stdin = strings.NewReader(read(t, "release-site/install"))
-		cmd.Env = append(os.Environ(), "W3PANEL_RELEASE_URL="+srv.URL, "W3PANEL_TEST_ROOT=1",
+		cmd.Env = append(os.Environ(), "W3PANEL_RELEASE_URL="+srv.URL, "W3PANEL_TEST_ROOT=1", "W3PANEL_TEST_KEYS="+testKey.pub,
 			"PATH="+stubs+":"+os.Getenv("PATH"), "STUB_LOG="+logFile, "STUB_STATE="+state, "STUB_LEGACY="+legacy,
 			"STUB_SHARED="+shared, "W3PANEL_CONFIG="+conf, "W3PANEL_PANEL_URL="+srv.URL+"/healthz",
 			"W3PANEL_HEALTH_TRIES=1", "W3PANEL_JOBS_CMD=echo 0", "W3PANEL_WAIT_POLL=1",

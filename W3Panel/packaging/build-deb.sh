@@ -70,6 +70,15 @@ ln -s ../../bin/w3panel "$STAGE/usr/lib/w3panel/wpanelctl"
 # Ancien nom de la commande (avant 0.40.0), gardé pour les scripts et les tâches cron des
 # administrateurs jusqu'à la fin de la compatibilité (D8) : même chaîne sudo que wpanelctl.
 ln -s wpanelctl "$STAGE/usr/bin/lpanelctl"
+# Mise à jour (G-503) : commande du paquet, qui vérifie la signature d'une version avec les clés
+# posées ici avant de lancer quoi que ce soit de téléchargé.
+install -D -m 0755 "$PKG/bin/w3panel-update" "$STAGE/usr/sbin/w3panel-update"
+install -d "$STAGE/usr/share/w3panel/keys"
+if compgen -G "$PKG/keys/*.pub" >/dev/null; then
+  install -m 0644 "$PKG"/keys/*.pub "$STAGE/usr/share/w3panel/keys/"
+else
+  echo "build-deb : aucune clé dans packaging/keys/, paquet d'essai non publiable (signing-key.sh)" >&2
+fi
 install -m 0755 "$PKG/w3panel-setup" "$STAGE/usr/lib/w3panel/w3panel-setup"
 # Reconstruction des sites après la perte du serveur (LP-AUDIT-181), lancée en root à la main.
 install -m 0755 "$PKG/w3panel-rebuild" "$STAGE/usr/lib/w3panel/w3panel-rebuild"

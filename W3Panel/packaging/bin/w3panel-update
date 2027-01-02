@@ -1,0 +1,89 @@
+#!/bin/bash
+# w3panel-update — met W3Panel à jour depuis le site de distribution (G-503).
+# Usage, en root : w3panel-update [--version X.Y.Z] [--no-rollback] [--no-wait] [--wait-timeout=S]
+# Sans --version : la dernière version publiée. Les autres options sont celles de la mise à jour :
+#   --no-rollback        sans copie des bases ni retour arrière automatique
+#   --no-wait            n'attend pas la fin des tâches en cours
+#   --wait-timeout=S     les attend S secondes au plus (1800 par défaut)
+# Rien de téléchargé n'est lancé avant d'être vérifié : la signature de SHA256SUMS l'est avec les
+# clés posées par le paquet déjà installé (/usr/share/w3panel/keys), puis l'empreinte du script
+# d'installation de la version, qui fait la mise à jour et vérifie le paquet.
+# W3PANEL_RELEASE_URL remplace l'adresse des versions (miroir) : les mêmes clés restent exigées.
+# Essais sans root : W3PANEL_TEST_ROOT et W3PANEL_KEYS_DIR, sans effet en root.
+set -euo pipefail
+
+die() { echo "w3panel-update : $*" >&2; exit 1; }
+
+WORK=""
+on_exit() {
+  [[ -z $WORK ]] || rm -rf -- "$WORK"
+}
+
+# fetch <url> <fichier>
+fetch() {
+  if command -v curl >/dev/null; then
+    curl -fsSL --retry 3 --connect-timeout 15 -o "$2" -- "$1"
+  elif command -v wget >/dev/null; then
+    wget -q --tries=3 --timeout=15 -O "$2" -- "$1"
+  else
+    die "curl ou wget est nécessaire"
+  fi
+}
+
+# signed <dossier de clés> : SHA256SUMS signé par une des clés du paquet installé.
+signed() {
+  local pub
+  for pub in "$1"/*.pub; do
+    [[ -f $pub ]] || continue
+    openssl pkeyutl -verify -pubin -inkey "$pub" -rawin -in "$WORK/SHA256SUMS" -sigfile "$WORK/SHA256SUMS.sig" >/dev/null 2>&1 && return 0
+  done
+  return 1
+}
+
+main() {
+  local base=${W3PANEL_RELEASE_URL:-https://w3panel.siladel.fr/release} keys=/usr/share/w3panel/keys
+  local version="" args=() current arch
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --version) version=${2:?--version demande un numéro de version}; shift 2 ;;
+      --no-rollback | --no-wait | --wait-timeout=*) args+=("$1"); shift ;;
+      -h | --help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      *) die "option inconnue : $1 (voir --help)" ;;
+    esac
+  done
+  if ((EUID != 0)); then
+    [[ -n ${W3PANEL_TEST_ROOT:-} ]] || die "à lancer en root : sudo w3panel-update"
+    keys=${W3PANEL_KEYS_DIR:-$keys}
+  fi
+  command -v openssl >/dev/null || die "openssl est nécessaire pour vérifier la signature (apt-get install openssl)"
+  current=$(dpkg-query -W -f='${Version}' w3panel 2>/dev/null) || die "W3Panel n'est pas installé"
+  arch=$(dpkg --print-architecture)
+
+  trap on_exit EXIT
+  WORK=$(mktemp -d /tmp/w3panel-update.XXXXXX)
+  if [[ -z $version ]]; then
+    fetch "$base/LATEST" "$WORK/LATEST" || die "dernière version introuvable ($base/LATEST)"
+    version=$(head -n 1 "$WORK/LATEST" | tr -d ' \r\n')
+  fi
+  [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version invalide : $version"
+  if [[ $current == "$version" ]]; then
+    echo "W3Panel $current est déjà installé : rien à mettre à jour."
+    return 0
+  fi
+  dpkg --compare-versions "$version" gt "$current" || die "W3Panel $current est plus récent que $version : retour en arrière refusé"
+
+  fetch "$base/$version/SHA256SUMS" "$WORK/SHA256SUMS" || die "téléchargement impossible : $base/$version/SHA256SUMS"
+  fetch "$base/$version/SHA256SUMS.sig" "$WORK/SHA256SUMS.sig" 2>/dev/null || die "W3Panel $version n'est pas signé : refusé, rien n'a été changé"
+  signed "$keys" || die "signature invalide : W3Panel $version refusé, rien n'a été changé"
+  # Empreintes signées d'une autre version, servies à la place de celles-ci : refusées.
+  awk -v a="w3panel_${version}_$arch.deb" '$2 == a { ok = 1 } END { exit !ok }' "$WORK/SHA256SUMS" ||
+    die "ces empreintes ne sont pas celles de W3Panel $version : refusées, rien n'a été changé"
+  fetch "$base/$version/install" "$WORK/install" || die "téléchargement impossible : $base/$version/install"
+  awk '$2 == "install"' "$WORK/SHA256SUMS" >"$WORK/sums"
+  [[ $(wc -l <"$WORK/sums") -eq 1 ]] && (cd "$WORK" && sha256sum --quiet -c sums >/dev/null 2>&1) ||
+    die "script d'installation altéré : refusé, rien n'a été changé"
+  echo "Signature de W3Panel $version vérifiée."
+  W3PANEL_RELEASE_URL=$base bash "$WORK/install" --update --version "$version" "${args[@]}"
+}
+
+main "$@"

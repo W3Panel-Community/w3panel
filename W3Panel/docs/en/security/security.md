@@ -489,8 +489,10 @@ Findings made while checking the code for this document:
 Known limits already recorded in [limits-and-findings.md](../development/limits-and-findings.md):
 L160 (`vhosts:write` scope), L162 (partial hardening of the panel and API units), L243 and L245 (what a
 compromised `wpanel` account can do), L322 (shell of the site account), L356 (`NoNewPrivileges` of the sites' PHP-FPM), C12 and
-Q3 (producer of the autologin tokens). Package signing is not done: updates only check
-a SHA-256 checksum (`packaging/release-site/install`).
+Q3 (producer of the autologin tokens), L417 (what the signature of the versions does not protect).
+
+Signed versions: `SHA256SUMS` is signed in Ed25519 with a key that stays with the publisher; `w3panel-update` and the
+`install` script refuse a version without a valid signature ([updating](../installation/installation.md#updating)).
 
 ## 12. Recommendations
 

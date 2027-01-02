@@ -82,13 +82,25 @@ Ordre des opérations de `build-deb.sh` :
 
 ### Script d'amorçage (installation publiée)
 
-`packaging/release-site/install`, servi sur le site de distribution, télécharge `SHA256SUMS`, le paquet de
-l'architecture de la machine (`w3panel_…` ou, pour les anciennes versions, `w3panel_…`) et `w3panel-install`,
-vérifie que chaque fichier figure dans `SHA256SUMS` avec la bonne empreinte, puis lance `w3panel-install`.
+`packaging/release-site/install`, servi sur le site de distribution, télécharge `SHA256SUMS` et sa signature
+`SHA256SUMS.sig`, et refuse la version si aucune des clés écrites dans le script (`RELEASE_KEYS`) ne l'a signée. Il
+télécharge ensuite le paquet de l'architecture de la machine et `w3panel-install`, vérifie que chacun figure dans
+`SHA256SUMS` avec la bonne empreinte, puis lance `w3panel-install`.
 
 ```sh
 curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash
 curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --with-postgresql --php "8.3 8.4"
+```
+
+`curl … | sudo bash` fait confiance au script servi ce jour-là : c'est le seul maillon que la signature ne protège pas.
+Pour le contrôler avant de le lancer, avec la clé publique lue sur GitHub et non sur le site de distribution :
+
+```sh
+v=$(curl -fsSL https://w3panel.siladel.fr/release/LATEST)
+for f in install SHA256SUMS SHA256SUMS.sig; do curl -fsSLO "https://w3panel.siladel.fr/release/$v/$f"; done
+curl -fsSLO https://raw.githubusercontent.com/W3Panel-Community/w3panel/main/W3Panel/packaging/keys/w3panel-release-1.pub
+openssl pkeyutl -verify -pubin -inkey w3panel-release-1.pub -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig &&
+  grep '  install$' SHA256SUMS | sha256sum -c && sudo bash install --version "$v"
 ```
 
 Options propres au script d'amorçage : `--version X.Y.Z` (défaut : contenu de `release/LATEST`), `--update`,
@@ -249,6 +261,8 @@ Fichiers livrés par le paquet (propriétaire `root:root`, `dpkg-deb --root-owne
 | Chemin | Contenu | Mode |
 |---|---|---|
 | `/usr/bin/w3panel`, `/usr/bin/w3paneld`, `/usr/bin/w3panel-api` | binaires du panneau, du démon de mesures et de l'API | 0755 |
+| `/usr/sbin/w3panel-update` | mise à jour de W3Panel, signature vérifiée | 0755 |
+| `/usr/share/w3panel/keys/*.pub` | clés publiques qui signent les versions (courante et secours) | 0644 |
 | `/usr/bin/wpanelctl`, `/usr/bin/wpanelctlWrapper` | point d'entrée de la CLI (sudo) et enveloppe (runuser `wpanel`) | 0755 |
 | `/usr/lib/w3panel/wpanelctl` | lien vers `/usr/bin/w3panel` | lien |
 | ancien nom de `wpanelctl` dans `/usr/bin` | lien vers `wpanelctl`, gardé jusqu'à la fin de la compatibilité (voir « Mettre à jour ») | lien |
@@ -437,12 +451,28 @@ Arrêter le panneau n'arrête aucun site : nginx, les PHP-FPM, les Redis et les 
 
 ## Mettre à jour
 
-### Par le script d'amorçage (voie normale)
+### Par `w3panel-update` (voie normale)
+
+```sh
+sudo w3panel-update
+sudo w3panel-update --version X.Y.Z
+```
+
+`/usr/sbin/w3panel-update` (`packaging/bin/w3panel-update`) est posée par le paquet. Rien de téléchargé n'est lancé avant
+d'être vérifié : elle lit `LATEST` (ou `--version`), refuse une version plus ancienne que celle installée, contrôle la
+signature de `SHA256SUMS` avec les clés **déjà installées** (`/usr/share/w3panel/keys/*.pub`), vérifie que ces empreintes
+sont bien celles de la version demandée, puis l'empreinte du script `install` de cette version, et le lance avec
+`--update`. Elle passe `--no-rollback`, `--no-wait` et `--wait-timeout=` au script. `W3PANEL_RELEASE_URL` désigne un
+miroir : les mêmes clés restent exigées.
+
+### Par le script d'amorçage (versions sans `w3panel-update`)
 
 ```sh
 curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update
-curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update --version 0.39.0
 ```
+
+Le script vérifie lui aussi la signature, mais avec les clés qu'il porte : rien ne prouve d'où il vient. À n'utiliser
+que sur un serveur dont le paquet n'a pas encore la commande.
 
 Serveurs en 0.39.0 : la même commande les passe une fois sous les noms W3Panel (nouveau paquet, comptes, chemins,
 services et tables renommés, sans retour arrière automatique), par `w3panel migrate-name`, lancé en premier par
@@ -455,14 +485,16 @@ si un site a son Redis, l'ancien chemin des sockets reste valable par un lien (`
 pour les applications qui l'ont recopié.
 `w3panel-setup` remplace ensuite l'ancienne adresse par défaut de `version_check_url`.
 
+### Déroulement d'une mise à jour
+
 Refus : paquet `w3panel` absent ou non configuré ; version demandée plus ancienne que celle installée
 (`dpkg --compare-versions`) ; même version : sortie sans rien faire. `w3panel-install` n'est pas relancé : versions
 de PHP, configuration de nginx et de ProFTPD hors du paquet ne sont pas réinstallées.
 
 Déroulement (`update_with_rollback` dans `packaging/release-site/install`) :
 
-1. **Ancien paquet** : celui de la version installée est téléchargé depuis le même site et vérifié par `SHA256SUMS` ;
-   introuvable : refus (sauf `--no-rollback`, qui supprime copie et retour arrière).
+1. **Ancien paquet** : celui de la version installée est téléchargé depuis le même site et vérifié par `SHA256SUMS` et
+   sa signature ; introuvable ou non signé : refus (sauf `--no-rollback`, qui supprime copie et retour arrière).
 2. **État de départ** (`healthy`) : paquet configuré à la version attendue ; `w3panel`, `w3paneld` et `nginx`
    actifs, `w3panel-api` aussi s'il est activé ; `nginx -t` ; `/healthz` en 200 (15 essais). En échec : refus.
 3. **Attente des tâches** : verrou `remote-backup.lock` à côté de la base (sauvegarde ou restauration distante),

@@ -8,8 +8,9 @@
 # Avant tout (TST-3, G-378) : la copie de travail de W3Panel/ doit être propre, le tag
 # w3panel-v<version> poussé sur GitHub (commit filtré) doit porter le même W3Panel/ que HEAD,
 # et la CI de ce commit doit avoir réussi. gh doit être connecté.
-# Copie dans release/<version>/ les deux paquets, w3panel-install et SHA256SUMS (empreintes
-# vérifiées avant copie), met à jour le script d'amorçage release/install, puis LATEST.
+# Copie dans release/<version>/ les deux paquets, w3panel-install, install, SHA256SUMS et sa
+# signature (écrits par sign-release.sh ; empreintes et signature vérifiées avant copie), met à
+# jour le script d'amorçage release/install, puis LATEST.
 # Chaque fichier est écrit sous un nom temporaire puis renommé : un téléchargement en cours ne
 # voit jamais un fichier à moitié copié.
 set -euo pipefail
@@ -26,7 +27,7 @@ while [[ $# -gt 0 ]]; do
     --force) force=1; shift ;;
     --no-latest) latest=""; shift ;;
     --force-without-ci) ci=""; shift ;;
-    -h | --help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "option inconnue : $1 (voir --help)" ;;
   esac
 done
@@ -56,14 +57,22 @@ else
 fi
 
 [[ -d $RELEASE && -w $RELEASE ]] || die "$RELEASE absent ou non modifiable : lancer d'abord sudo packaging/release-site/setup-vhost.sh"
-files=("w3panel_${version}_amd64.deb" "w3panel_${version}_arm64.deb" w3panel-install SHA256SUMS)
+files=("w3panel_${version}_amd64.deb" "w3panel_${version}_arm64.deb" w3panel-install install SHA256SUMS SHA256SUMS.sig)
 for f in "${files[@]}"; do
-  [[ -f $OUT/$f ]] || die "$OUT/$f manquant : lancer packaging/build-deb.sh"
+  [[ -f $OUT/$f ]] || die "$OUT/$f manquant : lancer packaging/build-deb.sh puis packaging/release-site/sign-release.sh"
 done
 (cd "$OUT" && sha256sum --quiet -c SHA256SUMS) || die "empreintes incorrectes dans $OUT"
-for f in "${files[@]:0:3}"; do
+for f in "${files[@]:0:4}"; do
   grep -q "  $f\$" "$OUT/SHA256SUMS" || die "$f absent de SHA256SUMS"
 done
+
+cmp -s packaging/release-site/install "$OUT/install" || die "install a changé depuis la signature : relancer packaging/release-site/sign-release.sh"
+signed=""
+for pub in packaging/keys/*.pub; do
+  [[ -f $pub ]] || continue
+  openssl pkeyutl -verify -pubin -inkey "$pub" -rawin -in "$OUT/SHA256SUMS" -sigfile "$OUT/SHA256SUMS.sig" >/dev/null 2>&1 && signed=1
+done
+[[ -n $signed ]] || die "SHA256SUMS n'est signé par aucune clé de packaging/keys/ : lancer packaging/release-site/sign-release.sh"
 
 # put <source> <destination> <mode> : copie atomique.
 put() { cp -- "$1" "$2.tmp.$$" && chmod "$3" "$2.tmp.$$" && mv -f -- "$2.tmp.$$" "$2"; }

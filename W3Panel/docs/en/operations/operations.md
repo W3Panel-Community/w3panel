@@ -211,7 +211,7 @@ Details: [../modules/certificates.md](../modules/certificates.md).
 
 ### 5.3 Updates
 
-- **W3Panel**: `curl -fsSL https://w3panel.siladel.fr/release/install | sudo bash -s -- --update` (copy of the databases by `db snapshot`, checks, rollback on failure); full procedure in [../installation/installation.md](../installation/installation.md#updating). Do not rerun the installation without `--update`.
+- **W3Panel**: `sudo w3panel-update` (signature verified, copy of the databases by `db snapshot`, checks, rollback on failure); full procedure in [../installation/installation.md](../installation/installation.md#updating). Do not rerun the installation without `--update`.
 - **Distribution packages**: apt, by hand, through the Settings > Applications tab or through `unattended-upgrades`. After each dpkg run, two hooks of the package (`packaging/apt/`) restart the PHP-FPM services of the sites whose program was replaced (`w3panel-php-fpm restart-updated`) and recheck the web application firewall rules (`w3panel-nginx-modules sync`); neither makes apt fail.
 - **Package configuration files modified by hand** (`config.toml`, sudoers, cron, logrotate): kept during an update with `--update` (`--force-confold`).
 

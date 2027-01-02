@@ -489,8 +489,10 @@ Constats faits en vérifiant le code pour ce document :
 Limites connues déjà consignées dans [doc_limites-et-constats.md](../developpement/doc_limites-et-constats.md) :
 L160 (portée `vhosts:write`), L162 (durcissement partiel des unités du panneau et de l'API), L243 et L245 (ce que peut
 un compte `wpanel` compromis), L322 (shell du compte du site), L356 (`NoNewPrivileges` du PHP-FPM des sites), C12 et
-Q3 (producteur des jetons d'autologin). La signature des paquets n'est pas faite : les mises à jour ne vérifient
-qu'une empreinte SHA-256 (`packaging/release-site/install`).
+Q3 (producteur des jetons d'autologin), L417 (ce que la signature des versions ne protège pas).
+
+Versions signées : `SHA256SUMS` est signé en Ed25519 par une clé qui reste chez l'éditeur ; `w3panel-update` et le script
+`install` refusent une version sans signature valable ([mise à jour](../installation/doc_installation.md#mettre-à-jour)).
 
 ## 12. Recommandations
 

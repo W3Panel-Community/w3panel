@@ -611,8 +611,8 @@ Address: `app.version_check_url` in `config.toml` (`packaging/config.toml`:
 `release_channel` of the `config` table. Consumers: `GET /admin/app/version/check`
 (`internal/panel/version.go`, JSON `{enabled, current, latest, updateAvailable}`) and
 Applications page (`panelUpdate`, wait capped at 2 s, `internal/panel/adminapplications.go`).
-`updateCommand` derives from the address the update command shown
-(`…/release/LATEST` → `curl -fsSL …/release/install | sudo bash -s -- --update`).
+`updateCommand` gives the displayed update command: `sudo w3panel-update` for the official site, otherwise the script of
+the configured site (`…/release/LATEST` → `curl -fsSL …/release/install | sudo bash -s -- --update`).
 
 ## 13. Scheduled tasks
 
