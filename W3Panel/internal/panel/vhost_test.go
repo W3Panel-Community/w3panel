@@ -123,3 +123,39 @@ func TestSiteVhostEditRoles(t *testing.T) {
 		t.Fatalf("enregistrement par le gestionnaire de sites : %d %q", resp.StatusCode, stored())
 	}
 }
+
+// G-506 : l'éditeur de vhost montre, dans une infobulle, les jetons {{…}} que le panneau remplace
+// pour ce site et ce qu'il met à leur place ; le client, qui lit le vhost sans l'éditer, la voit
+// aussi. Les jetons que le rendu laisse tels quels n'y sont pas.
+func TestVhostTagsTooltip(t *testing.T) {
+	e := setup(t)
+	e.p.System, e.p.VhostDir, e.p.PHPDir = &system.Fake{Responses: map[string]system.FakeResponse{}}, t.TempDir(), t.TempDir()
+	siteID := e.seedSite(t)
+	e.p.DB.Exec(`UPDATE site SET type = 'static' WHERE id = ?`, siteID)
+	var user string
+	if err := e.p.DB.QueryRow(`SELECT user FROM site WHERE id = ?`, siteID).Scan(&user); err != nil {
+		t.Fatal(err)
+	}
+	bob := e.addUser(t, "bob", "bob12345!", account.RoleUser, false, "BBBBBBBBBBBBBBBB")
+	e.p.DB.Exec(`INSERT INTO user_sites (user_id, site_id) VALUES (?, ?)`, bob, siteID)
+	e.addUser(t, "sam", "sam12345!", account.RoleSiteManager, false, "SSSSSSSSSSSSSSSS")
+	for _, who := range []string{"bob", "sam"} {
+		e.login(t, who, who+"12345!")
+		_, body := e.get(t, "/site/www.example.test/vhost")
+		for _, want := range []string{
+			`data-tooltip-target="vhost-tags"`, `id="vhost-tags" role="tooltip"`, "Placeholders filled in by the panel",
+			"<dt class=\"whitespace-nowrap text-amber-300\">{{root}}</dt><dd class=\"break-all text-gray-200\">root /home/" + user + "/htdocs/",
+			">{{server_name}}</dt><dd class=\"break-all text-gray-200\">server_name www.example.test;</dd>",
+			">{{settings}}</dt>", ">{{ssl_certificate}}</dt>", ">{{nginx_access_log}}</dt>",
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s : %q absent de la page", who, want)
+			}
+		}
+		for _, absent := range []string{"{{php_fpm_socket}}", "{{php_fpm_port}}", "{{app_port}}", "{{varnish_proxy_pass}}"} {
+			if strings.Contains(body, absent) {
+				t.Errorf("%s : %q montré pour un site statique", who, absent)
+			}
+		}
+	}
+}

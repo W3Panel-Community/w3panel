@@ -10702,6 +10702,14 @@
                 <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
                 <target>此网站的 vhost 已有自己的 /mcp 规则：管理员必须先在 Vhost 选项卡中将其移除。</target>
             </trans-unit>
+            <trans-unit id="w3panel-g506-001">
+                <source>The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.</source>
+                <target>通过网站域名的地址只接受该网站客户的令牌：管理员或网站管理者的令牌会被拒绝，因为此域名由客户控制。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g506-002">
+                <source>Placeholders filled in by the panel</source>
+                <target>由面板填充的占位符</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

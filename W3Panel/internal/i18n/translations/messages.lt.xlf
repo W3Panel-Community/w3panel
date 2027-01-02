@@ -10659,6 +10659,14 @@
                 <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
                 <target>Šios svetainės vhost jau turi savo taisyklę adresui /mcp: administratorius pirmiausia turi ją pašalinti skirtuke Vhost.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g506-001">
+                <source>The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.</source>
+                <target>Adresas per svetainės domeną priima tik svetainės kliento prieigos raktus: administratoriaus ar svetainių valdytojo raktai atmetami, nes šį domeną valdo klientas.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g506-002">
+                <source>Placeholders filled in by the panel</source>
+                <target>Skydelio užpildomos vietos žymės</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

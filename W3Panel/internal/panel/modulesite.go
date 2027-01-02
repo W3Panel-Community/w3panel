@@ -3,15 +3,13 @@ package panel
 // Bases SQL, journaux et vhost d'un site prêtés au point d'entrée d'un module (module MCP,
 // G-425) : mêmes services que les pages du site, avec les droits du propriétaire du jeton,
 // jamais plus. Exécuter du SQL et supprimer une base passent toujours par une sauvegarde faite
-// ici, avant ; une sauvegarde impossible arrête l'opération. Le vhost modifié par un module
-// garde ses balises {{…}} et ne cite aucun chemin ni service hors du site (checkModuleVhost).
+// ici, avant ; une sauvegarde impossible arrête l'opération. Le vhost se modifie pour les trois
+// rôles, après le contrôle fermé de internal/vhostguard (G-506, SEC2-01) et une copie.
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -20,16 +18,16 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"w3panel/internal/account"
 	"w3panel/internal/backup"
 	"w3panel/internal/databases"
 	"w3panel/internal/module"
-	"w3panel/internal/rootop"
 	"w3panel/internal/site"
 	"w3panel/internal/sitelogs"
 	"w3panel/internal/siteops"
 	"w3panel/internal/sqlserver"
 	"w3panel/internal/system"
+	"w3panel/internal/vhost"
+	"w3panel/internal/vhostguard"
 	"w3panel/internal/web"
 )
 
@@ -287,12 +285,11 @@ type siteVhost struct {
 	s module.SiteRef
 }
 
-// Vhost : modèle modifiable par l'administrateur et le gestionnaire de sites seulement, comme
-// la page Vhost du panneau (canEditVhost) ; le rôle Client est refusé.
+// Vhost : modèle du site, pour les trois rôles (décision de l'utilisateur, 2 janv. 2027, G-506).
+// Le client le lit déjà dans la page Vhost du panneau ; ce qu'un module y écrit passe par le
+// contrôle fermé de internal/vhostguard, le même pour tous les rôles. L'édition libre reste
+// celle de la page Vhost, pour l'administrateur et le gestionnaire de sites.
 func (h *endpointHost) Vhost(s module.SiteRef, u module.UserRef) (module.SiteVhost, error) {
-	if u.Role != account.RoleAdmin && u.Role != account.RoleSiteManager {
-		return nil, actionErr(module.ActionForbidden, "Only administrators and site managers can read or change the vhost.")
-	}
 	return &siteVhost{h: h, s: s}, nil
 }
 
@@ -318,10 +315,26 @@ func (v *siteVhost) Update(ctx context.Context, template string) (string, error)
 	if len(template) > siteops.MaxVhostTemplate {
 		return "", actionErr(module.ActionTooLarge, fmt.Sprintf("The vhost is too large: %d bytes at most.", siteops.MaxVhostTemplate))
 	}
-	if err := samePlaceholders(st.VhostTemplate, template); err != nil {
+	// Contrôle fermé, sur le vhost tel que le panneau le rendra pour ce site (SEC2-01).
+	ops := v.h.p.siteOperations()
+	vs, err := ops.VhostSite(ctx, st)
+	if err != nil {
 		return "", err
 	}
-	if err := checkModuleVhost(st.VhostTemplate, template, st.User); err != nil {
+	// Site suspendu : rien ne change tant que l'hébergeur ne l'a pas réactivé. Le vhost rendu porte
+	// alors les lignes de la suspension, que le contrôle ne doit pas prendre pour celles du site.
+	if vs.Suspended {
+		return "", actionErr(module.ActionInvalidVhost, "The site is suspended: its vhost cannot be changed until it is reactivated.")
+	}
+	if err := vhostguard.Check(st.VhostTemplate, template, st.User, func(t string) string { return vhost.Render(t, vs) }); err != nil {
+		var ref *vhostguard.Refusal
+		if errors.As(err, &ref) {
+			code := module.ActionInvalidVhost
+			if ref.Code == vhostguard.CodePlaceholders {
+				code = module.ActionPlaceholders
+			}
+			return "", actionErr(code, ref.Message)
+		}
 		return "", err
 	}
 	// Copie de l'ancien modèle, sous le compte du site, avant tout changement.
@@ -349,7 +362,7 @@ func (v *siteVhost) Update(ctx context.Context, template string) (string, error)
 		web.LoggerFrom(ctx).Error("module : copie du vhost impossible", "site", st.DomainName, "erreur", err)
 		return "", actionErr(module.ActionBackupFailed, "The copy of the current vhost failed: nothing was changed.")
 	}
-	_, err = v.h.p.siteOperations().UpdateVhostTemplate(ctx, st, template)
+	_, err = ops.UpdateVhostTemplate(ctx, st, template)
 	var rej siteops.ErrVhostRejected
 	switch {
 	case errors.As(err, &rej):
@@ -360,122 +373,4 @@ func (v *siteVhost) Update(ctx context.Context, template string) (string, error)
 		return file, err
 	}
 	return file, nil
-}
-
-// placeholderRe : balise d'un modèle de vhost, remplacée au rendu par le panneau.
-var placeholderRe = regexp.MustCompile(`\{\{[A-Za-z0-9_]+\}\}`)
-
-// samePlaceholders : le nouveau modèle garde exactement les balises de l'ancien, dans le même
-// ordre (décision du 7 déc. 2026 : un module ne touche jamais aux données entre {{…}}).
-func samePlaceholders(old, next string) error {
-	a, b := placeholderRe.FindAllString(old, -1), placeholderRe.FindAllString(next, -1)
-	for i := 0; i < len(a) || i < len(b); i++ {
-		switch {
-		case i >= len(b):
-			return actionErr(module.ActionPlaceholders, fmt.Sprintf("The placeholder %s is missing: the placeholders {{…}} must stay unchanged and in the same order.", a[i]))
-		case i >= len(a):
-			return actionErr(module.ActionPlaceholders, fmt.Sprintf("The placeholder %s was added: the placeholders {{…}} must stay unchanged and in the same order.", b[i]))
-		case a[i] != b[i]:
-			return actionErr(module.ActionPlaceholders, fmt.Sprintf("The placeholder %s was replaced by %s: the placeholders {{…}} must stay unchanged and in the same order.", a[i], b[i]))
-		}
-	}
-	return nil
-}
-
-// placeholderWord : balise vue par l'analyse du modèle (mot nginx ordinaire).
-const placeholderWord = "lpph_"
-
-// moduleDirectives : directives du modèle, balises remplacées par des mots (une balise seule
-// sur sa ligne devient une directive : elle en produit au rendu).
-func moduleDirectives(template string) ([]rootop.Directive, error) {
-	lines := strings.Split(template, "\n")
-	for i, l := range lines {
-		t := strings.TrimSpace(l)
-		if placeholderRe.FindString(t) == t && t != "" {
-			lines[i] = placeholderWord + t[2:len(t)-2] + ";"
-			continue
-		}
-		lines[i] = placeholderRe.ReplaceAllStringFunc(l, func(m string) string { return placeholderWord + m[2:len(m)-2] })
-	}
-	return rootop.Directives([]byte(strings.Join(lines, "\n")))
-}
-
-// passDirectives : directives qui envoient les requêtes à un autre programme (pool PHP,
-// application, socket) : celui d'un autre site exécuterait du code sous un autre compte.
-var passDirectives = map[string]bool{"fastcgi_pass": true, "proxy_pass": true, "uwsgi_pass": true, "scgi_pass": true, "grpc_pass": true, "memcached_pass": true}
-
-// placeholderTargetRe : cible faite d'une balise du site (« unix:{{php_fpm_socket}} »,
-// « {{reverse_proxy_url}}/api »).
-var placeholderTargetRe = regexp.MustCompile(`^(unix:)?` + placeholderWord + `[A-Za-z0-9_]+(/[^\s$]*)?$`)
-
-// pathWithin : chemin sans variable ni « .. », égal à base ou dessous ; ou chemin qui part d'une
-// balise du site.
-func pathWithin(p, base string) bool {
-	if strings.Contains(p, "$") || slices.Contains(strings.Split(p, "/"), "..") {
-		return false
-	}
-	if strings.HasPrefix(p, placeholderWord) {
-		return true
-	}
-	if !strings.HasPrefix(p, "/") {
-		return false
-	}
-	c := path.Clean(p)
-	return c == base || strings.HasPrefix(c, base+"/")
-}
-
-// checkModuleVhost : règles du vhost modifié par un module, en plus de celles de w3panel-root
-// (qui ne touchent qu'à ce qui fait agir root, et laissent libres root, alias et *_pass,
-// décision du 19 nov. 2026). Chaque directive nouvelle (absente de l'ancien modèle, mêmes
-// arguments) ne doit rien citer hors du site : root et alias dans /home/<compte>/htdocs,
-// auth_basic_user_file dans /home/<compte>, journaux dans ceux du site, aucune nouvelle cible
-// fastcgi_pass, proxy_pass… sauf une balise du site, aucune écoute sur un socket Unix.
-// L'administrateur garde ces libertés dans la page Vhost du panneau.
-func checkModuleVhost(old, next, user string) error {
-	known := map[string]bool{}
-	if ds, err := moduleDirectives(old); err == nil {
-		for _, d := range ds {
-			known[d.Name+"\x00"+strings.Join(d.Args, "\x00")] = true
-		}
-	}
-	ds, err := moduleDirectives(next)
-	if err != nil {
-		return actionErr(module.ActionInvalidVhost, "The vhost cannot be read: "+err.Error())
-	}
-	home := "/home/" + user
-	refuse := func(d rootop.Directive, why string) error {
-		return actionErr(module.ActionInvalidVhost, fmt.Sprintf("Line %d: %s %s", d.Line, d.Name, why))
-	}
-	for _, d := range ds {
-		if known[d.Name+"\x00"+strings.Join(d.Args, "\x00")] {
-			continue
-		}
-		arg := ""
-		if len(d.Args) > 0 {
-			arg = d.Args[0]
-		}
-		switch {
-		case d.Name == "root" || d.Name == "alias":
-			if len(d.Args) != 1 || !pathWithin(arg, home+"/htdocs") {
-				return refuse(d, "must stay inside "+home+"/htdocs, without variables or \"..\".")
-			}
-		case d.Name == "auth_basic_user_file":
-			if len(d.Args) != 1 || !pathWithin(arg, home) {
-				return refuse(d, "must stay inside "+home+".")
-			}
-		case d.Name == "access_log" || d.Name == "error_log":
-			if arg != "off" && arg != "/dev/null" && !pathWithin(arg, system.SiteNginxLogDir(user)) {
-				return refuse(d, "must write to the logs of the site ("+system.SiteNginxLogDir(user)+"), /dev/null or off.")
-			}
-		case passDirectives[d.Name]:
-			if len(d.Args) != 1 || !placeholderTargetRe.MatchString(arg) {
-				return refuse(d, "cannot get a new target through MCP: only the placeholders of the site are allowed. Use the Vhost page of the panel.")
-			}
-		case d.Name == "listen":
-			if strings.HasPrefix(arg, "unix:") {
-				return refuse(d, "cannot listen on a Unix socket through MCP.")
-			}
-		}
-	}
-	return nil
 }

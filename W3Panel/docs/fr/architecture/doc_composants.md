@@ -137,6 +137,7 @@ un outil, sauf pour les modules (`TestImportBoundaries`).
 | `sitedomain` | domaines servis, jokers, conflits | [doc_sites.md](../modules/doc_sites.md) |
 | `sitenames` | migration des fichiers d'un site vers le nom de son compte | [doc_sites.md](../modules/doc_sites.md) |
 | `vhost` | rendu des vhosts nginx | [doc_sites.md](../modules/doc_sites.md) |
+| `vhostguard` | contrôle fermé du vhost modifié par un jeton MCP | [doc_modules-optionnels.md](../modules/doc_modules-optionnels.md) |
 | `vhosttpl` | modèles de vhost (table `vhost_template`) | [doc_sites.md](../modules/doc_sites.md) |
 | `phpfpm` | pools PHP-FPM (modèle partagé avec `w3panel-root`) | [doc_sites.md](../modules/doc_sites.md) |
 | `phpversions` | versions de PHP-FPM et extensions interdites | [doc_sites.md](../modules/doc_sites.md) |
@@ -351,7 +352,7 @@ ignoré par Git), omis ici.
 | `packaging` | — (tests seuls) |
 | `packaging/systemd` | — |
 | `pagecache` | `psl`, `rootop`, `site`, `siteops`, `store`, `system`, `validate` |
-| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `logevents`, `loginprotection`, `logview`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `proxyconf`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemcp`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqldump`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `view`, `waf`, `web`, `webaccess` |
+| `panel` | `account`, `acmedns`, `addrkey`, `adminer`, `alerts`, `antivirus`, `api`, `api/apikey`, `api/routes`, `appupgrade`, `appversions`, `auth`, `backup`, `certs`, `cloud`, `cronjobs`, `customdomain`, `dashboard`, `databases`, `diskquota`, `extmanage`, `extmodule`, `extmodule/host`, `extpage`, `filemanager`, `firewall`, `form`, `hostadmin`, `i18n`, `instance`, `lifecycle`, `logevents`, `loginprotection`, `logview`, `module`, `monitor`, `mysqladmin`, `notify`, `pagecache`, `pginstall`, `phpjson`, `phpversions`, `proxyconf`, `psl`, `remotebackup`, `restorefiles`, `rootop`, `secret`, `session`, `site`, `siteaction`, `sitecreate`, `sitedomain`, `sitelock`, `sitelogs`, `sitemcp`, `sitemetrics`, `sitenames`, `siteops`, `siteproxy`, `siteredis`, `sitesecurity`, `siteshell`, `sitesqlite`, `sitestaging`, `siteusers`, `sqldump`, `sqlserver`, `store`, `system`, `taskstate`, `uiskin`, `uptime`, `validate`, `versioncheck`, `vhost`, `vhostguard`, `view`, `waf`, `web`, `webaccess` |
 | `pgadmin` | `sqlserver` |
 | `pginstall` | `phpversions`, `site`, `sqlserver`, `store`, `system` |
 | `phpfpm` | `resources` |
@@ -399,6 +400,7 @@ ignoré par Git), omis ici.
 | `validate` | — |
 | `versioncheck` | — |
 | `vhost` | `system` |
+| `vhostguard` | `rootop`, `vhost` |
 | `vhosttpl` | `phpjson`, `store` |
 | `view` | `form`, `frontend`, `i18n`, `qrcode`, `routes` |
 | `waf` | `account`, `site`, `siteops`, `store`, `system` |

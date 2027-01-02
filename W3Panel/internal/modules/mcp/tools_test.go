@@ -145,7 +145,7 @@ func TestToolsRead(t *testing.T) {
 	for _, tl := range decode(t, body).Result["tools"].([]any) {
 		names = append(names, tl.(map[string]any)["name"].(string))
 	}
-	if strings.Join(names, ",") != "list_files,get_file_info,read_file,write_file,upload_file,download_file,rename_file,rename_directory,create_directory,delete_file,delete_directory,change_permissions,list_databases,create_database,create_database_user,query_database,execute_sql,change_tables,delete_database,read_logs,get_site_info,set_nodejs_version,set_redis" {
+	if strings.Join(names, ",") != "list_files,get_file_info,read_file,write_file,upload_file,download_file,rename_file,rename_directory,create_directory,delete_file,delete_directory,change_permissions,list_databases,create_database,create_database_user,query_database,execute_sql,change_tables,delete_database,read_logs,read_vhost,update_vhost,get_site_info,set_nodejs_version,set_redis" {
 		t.Fatalf("outils : %v", names)
 	}
 	text, isErr := f.tool("list_files", map[string]any{})

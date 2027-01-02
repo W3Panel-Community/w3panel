@@ -2,10 +2,11 @@
 {% block pageTitle %}{{ t("Vhost") }}{% endblock %}
 {% block siteTab %}vhost{% endblock %}
 {% block siteBody %}
+{% from 'UI/ui.html.twig' import icon %}
 {% if canEditVhost %}
 <form name="vhost-update" id="vhost-update-form" method="post" action="{{ path('wpanel_site_vhost', {'domainName': site.domainName}) }}">
   <section class="card overflow-hidden">
-    <div class="card-header"><h2 class="card-title">{{ t("Vhost Editor") }}</h2></div>
+    <div class="card-header"><h2 class="card-title">{{ t("Vhost Editor") }}</h2>{% if vhostTags %}<button type="button" class="icon-btn size-7 text-gray-400 dark:text-gray-500" data-tooltip-target="vhost-tags" data-tooltip-placement="bottom" aria-describedby="vhost-tags" aria-label="{{ t("Placeholders filled in by the panel") }}" data-vhost-tags>{{ icon('info', 'size-5') }}</button>{% endif %}</div>
     <div class="h-[65vh] min-h-96" data-code-editor="vhost-template" data-mode="nginx" hidden></div>
     <textarea name="vhost-template" id="vhost-template" rows="30" spellcheck="false" class="block w-full border-0 bg-white p-4 font-mono text-xs text-gray-900 focus:ring-0 dark:bg-gray-950 dark:text-gray-100">{{ site.vhostTemplate }}</textarea>
     <div class="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">
@@ -16,7 +17,7 @@
 </form>
 {% else %}
 <section class="card overflow-hidden">
-  <div class="card-header"><h2 class="card-title">{{ t("Vhost") }}</h2></div>
+  <div class="card-header"><h2 class="card-title">{{ t("Vhost") }}</h2>{% if vhostTags %}<button type="button" class="icon-btn size-7 text-gray-400 dark:text-gray-500" data-tooltip-target="vhost-tags" data-tooltip-placement="bottom" aria-describedby="vhost-tags" aria-label="{{ t("Placeholders filled in by the panel") }}" data-vhost-tags>{{ icon('info', 'size-5') }}</button>{% endif %}</div>
   <p class="border-b border-gray-200 px-5 py-3 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400"{% if vhostManaged %} data-vhost-managed{% endif %}>{% if vhostManaged %}{{ t("The vhost of this reverse proxy is generated from the Routing, Load Balancing and Cache tabs: it cannot be edited by hand.") }}{% else %}{{ t("Only administrators and site managers can edit the vhost.") }}{% endif %}</p>
   <div class="h-[65vh] min-h-96" data-code-editor="vhost-template" data-mode="nginx" hidden></div>
   <textarea id="vhost-template" rows="30" spellcheck="false" readonly class="block w-full border-0 bg-white p-4 font-mono text-xs text-gray-900 focus:ring-0 dark:bg-gray-950 dark:text-gray-100">{{ site.vhostTemplate }}</textarea>
@@ -29,5 +30,16 @@
   </form>
   {% endif %}
 </section>
+{% endif %}
+{#- Infobulle des jetons {{…}} que le panneau remplace dans le vhost de ce site, avec leur valeur
+    pour ce site (G-506). -#}
+{% if vhostTags %}
+<div id="vhost-tags" role="tooltip" class="tooltip invisible absolute z-10 inline-block max-w-[calc(100vw-2rem)] rounded-lg bg-gray-900 px-3 py-2 text-xs text-white opacity-0 shadow-xs transition-opacity duration-300 sm:max-w-2xl dark:bg-gray-700">
+  <p class="mb-2 font-medium">{{ t("Placeholders filled in by the panel") }}</p>
+  <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono">
+    {% for tag in vhostTags %}<dt class="whitespace-nowrap text-amber-300">{{ tag.name }}</dt><dd class="break-all text-gray-200">{% if tag.value %}{{ tag.value }}{% else %}—{% endif %}</dd>{% endfor %}
+  </dl>
+  <div class="tooltip-arrow" data-popper-arrow></div>
+</div>
 {% endif %}
 {% endblock %}

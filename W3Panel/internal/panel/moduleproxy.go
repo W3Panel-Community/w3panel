@@ -2,7 +2,7 @@ package panel
 
 // Configuration d'un reverse proxy prêtée au point d'entrée d'un module (module MCP, G-490) : même
 // service que les onglets Routing, Load Balancing et Cache, avec les droits du propriétaire du
-// jeton. Comme pour le vhost (checkModuleVhost), un module ne donne jamais au site une adresse de
+// jeton. Un module ne donne jamais au site une adresse de
 // backend qu'il n'avait pas : elle se choisit dans le panneau.
 
 import (

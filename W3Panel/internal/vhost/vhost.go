@@ -18,6 +18,7 @@ import (
 	"net"
 	"net/netip"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -291,6 +292,39 @@ func proxyResolver(s *Site) (string, bool) {
 
 // placeholderRe : motif de Template::getPlaceholders (« [{{]{2}([\sa-zA-Z0-9_]+)[}}]{2} »).
 var placeholderRe = regexp.MustCompile(`[{]{2}([\sa-zA-Z0-9_]+)[}]{2}`)
+
+// RawPlaceholders : tout ce que le rendu tient pour un jeton dans content, tel qu'écrit et dans
+// l'ordre (même motif que buildVhost). Un jeton inconnu du type de site, ou mal formé comme
+// « {{ }} », est effacé au rendu : un contrôle qui lirait le modèle avec un autre motif laisserait
+// passer « al{{ }}ias » (audit du 2 janv. 2027, SEC2-01).
+func RawPlaceholders(content string) []string { return placeholderRe.FindAllString(content, -1) }
+
+// Tag : jeton d'un modèle de vhost et ce que le rendu met à sa place pour un site.
+type Tag struct {
+	Name, Value string
+}
+
+// Tags : jetons que le rendu remplace pour le site s, triés, avec leur valeur pour ce site
+// (infobulle de l'éditeur de vhost, G-506). N'y sont pas : un jeton que le rendu laisse tel quel
+// pour ce site (Varnish sans Varnish), {{php_fpm_port}}, ancienne forme que le rendu réécrit en
+// socket (phpSocketCompat), et les jetons {{redirect_…}} du bloc de redirection des domaines
+// associés, que le panneau écrit lui-même.
+func Tags(s *Site) []Tag {
+	procs := processorsFor(s.Type)
+	out := make([]Tag, 0, len(procs))
+	for name, proc := range procs {
+		if name == "{{php_fpm_port}}" || strings.HasPrefix(name, "{{redirect_") || (name == "{{php_fpm_socket}}" || name == "{{php_settings}}") && s.PHP == nil {
+			continue
+		}
+		v, apply := proc(s)
+		if !apply {
+			continue
+		}
+		out = append(out, Tag{Name: name, Value: v})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
 
 // placeholders liste les variables « {{nom}} » présentes dans le modèle.
 func placeholders(content string) []string {

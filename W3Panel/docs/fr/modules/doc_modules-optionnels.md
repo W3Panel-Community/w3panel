@@ -81,7 +81,7 @@ Le cœur détecte chaque capacité par une assertion de type.
 | `EndpointHost` | point d'entrée public | `DB`, `Access` (compte, site, accès, activation relus à chaque appel), `Audit`, `ClientIP`, `SiteOf` (site dont le domaine a reçu la requête), `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `ReverseProxy`, `Settings` |
 | `StagingHost` | module Staging (`internal/module/staging.go`, mis en œuvre par `internal/sitestaging`) | `Plan`, `Create`, `Refresh`, `Interrupted`, `Recover`, `Access`, `Go`, `Connections`, `NewPassword` |
 
-Types d'échange : `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Erreurs typées : `Error` (API : `Status`, `Code`, `Message`), `ActionError` et `FileError` (point d'entrée, codes `Action…` et `File…`). Les interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` et `SiteSettings` sont mises en œuvre par le panneau dans `internal/panel/modulefiles.go`, `modulesite.go` et `modulesettings.go`. Constante utile : `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, valeur de `IPAddressDeny=` pour les unités lancées sous un compte de site.
+Types d'échange : `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Erreurs typées : `Error` (API : `Status`, `Code`, `Message`), `ActionError` et `FileError` (point d'entrée, codes `Action…` et `File…`). Les interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` et `SiteSettings` sont mises en œuvre par le panneau dans `internal/panel/modulefiles.go`, `modulesite.go` et `modulesettings.go` ; `SiteVhost.Update` passe par `internal/vhostguard` (G-506). Constante utile : `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, valeur de `IPAddressDeny=` pour les unités lancées sous un compte de site.
 
 ### Contrôles de nommage
 
@@ -413,7 +413,7 @@ Un jeton créé avant la migration 4 garde son accès : `read` s'il était en le
 | `query_database` | `read` | une instruction de lecture, compte temporaire en lecture ; 500 lignes et 1 Mio au plus |
 | `read_logs` | `read` | dernières lignes des journaux nginx ou PHP-FPM (100 par défaut) |
 | `get_site_info` | `read` | type, domaines, versions de PHP, Node.js et Python, Redis |
-| `read_vhost` | `read` | modèle de vhost ; administrateur et gestionnaire de sites seulement |
+| `read_vhost` | `read` | modèle de vhost ; tous les rôles |
 | `read_reverse_proxy` | `read` | routage, répartition et cache d'un proxy inverse, en JSON ; administrateur et gestionnaire de sites seulement |
 | `write_file`, `upload_file` | `write` | crée ou remplace un fichier, 8 Mio au plus, contrôlé par l'antivirus s'il est activé |
 | `create_directory`, `rename_file`, `rename_directory`, `delete_file`, `delete_directory` | `write` | jamais la racine du site, le dossier servi ni ses parents ; un renommage n'écrase rien ; un dossier non vide n'est supprimé qu'avec `recursive` |
@@ -423,10 +423,31 @@ Un jeton créé avant la migration 4 garde son accès : `read` s'il était en le
 | `create_database`, `create_database_user` | `full` | règles de nommage du panneau ; rendent aussi une base à un utilisateur qui n'en a plus |
 | `delete_database` | `full` | supprime la base ; ses utilisateurs sont gardés, bloqués tant qu'ils n'ont pas de base |
 | `set_nodejs_version`, `set_redis` | `full` | version proposée par `get_site_info` ; Redis du site activé ou désactivé |
-| `update_vhost` | `full` | administrateur et gestionnaire seulement ; repères `{{…}}` inchangés, chemins dans le site, aucune nouvelle cible |
+| `update_vhost` | `full` | tous les rôles ; remplace le modèle de vhost après un contrôle fermé (voir plus bas) et une copie de l'ancien |
 | `update_reverse_proxy` | `full` | administrateur et gestionnaire seulement ; remplace le document d'un proxy inverse, sans adresse de backend nouvelle ([doc_reverse-proxy.md](doc_reverse-proxy.md)) |
 
-`execute_sql`, `change_tables` et `delete_database` copient d'abord la base ; si la copie échoue, rien n'est exécuté. `update_vhost` copie d'abord le vhost.
+`execute_sql`, `change_tables` et `delete_database` copient d'abord la base ; si la copie échoue, rien n'est exécuté.
+
+**Modifier le vhost par MCP** (G-506, décision du 2 janv. 2027). Tout jeton à accès complet du site, celui du client comme celui du gestionnaire de sites ou de l'administrateur, peut remplacer le modèle de vhost de ce site. Ce qu'il y écrit ne doit atteindre ni un autre site ni le serveur, ni lever ce que le panneau impose au site. `internal/vhostguard` (`Check`) le garantit avant toute copie, puis viennent les contrôles de `w3panel-root` et `nginx -t`, inchangés. L'édition libre reste celle de la page Vhost du panneau, pour l'administrateur et le gestionnaire de sites.
+
+| Contrôle | Règle |
+|---|---|
+| jetons `{{…}}` | lus avec le motif du rendu (`vhost.RawPlaceholders`) : mêmes jetons, même ordre, tous écrits `{{nom}}` sans espace. L'ancien contrôle (G-425) avait son propre motif, et le rendu efface un jeton inconnu : `al{{ }}ias` devenait `alias` (audit, SEC2-01) |
+| place des jetons | un jeton seul sur sa ligne (`{{settings}}`, `{{root}}`…) garde son bloc exact : `{{settings}}` porte les protections du site, le déplacer dans un bloc `location` jamais servi les lèverait. Un jeton écrit dans une directive (`fastcgi_pass unix:{{php_fpm_socket}};`) garde cette directive telle quelle, dans le même bloc `server` |
+| vhost rendu | comparé à celui d'avant, bloc par bloc (`rootop.Placement`) : `listen` et `server_name` identiques, ni ajoutés ni retirés ; rien de nouveau hors d'un bloc `server` (ni `server`, ni `upstream`, ni `map`) |
+| directives nouvelles | liste fermée (`allowed`) : tout nom absent est refusé. Permis : `location`, `deny`, `internal`, en-têtes (`add_header`, `expires`), compression, `error_page`, `index`, `autoindex`, tailles et délais, réglages `fastcgi_*` et `proxy_*` sans effet hors du site |
+| réécriture | `if`, `rewrite`, `return`, `set`, `break` dans un bloc `location` seulement : au niveau du bloc `server` ils passeraient avant les adresses et les robots bloqués. `set` ne touche pas une variable dont le panneau se sert |
+| chemins | `root` et `alias` dans `/home/<compte>/htdocs`, sans variable ni `..`. `try_files`, `rewrite` interne, `error_page` et `index` : des segments ordinaires (`pathRe`), aucun fait seulement de points, et au plus une variable, `$uri` ou `$document_uri`. nginx ne normalise pas ces chemins : `/$arg_f` sortirait du site, et `$uri.$uri.` aussi après un `rewrite ^ /.`. `TestPathsNeverLeave` essaie toutes les compositions courtes. Les captures `$1` à `$9` non plus : `a(\.\.)b` capture `..` dans une adresse ordinaire. Elles servent après `?` (`/index.php?path=$1`) et dans une redirection (`redirect`, `permanent`). `if` ne teste l'existence que de `$request_filename` |
+| cibles | `fastcgi_pass`, `proxy_pass`… : celles que le modèle du site écrit déjà, à l'identique ; `proxy_pass` accepte un chemin en plus vers le même hôte et le même port. Les cibles que `{{settings}}` écrit (socket de l'accès MCP) ne se reprennent pas |
+| ordre | au niveau du bloc `server`, les directives de réécriture et les jetons gardent leur ordre : un `rewrite … last` du modèle remonté au-dessus de `{{settings}}` ferait sauter les robots et les adresses bloqués (`checkOrder`) |
+| bloc sans `{{settings}}` | le bloc du port 80 reste tel quel, redirection comprise : aucune protection du site n'y est écrite |
+| suspension | la page de suspension et l'adresse exacte `/mcp` ne se reprennent pas dans une `location` : nginx refuse deux fois la même, et la suspension échouerait. `checkSuspend` exige que le vhost suspendu soit celui-ci, plus les lignes de `vhost.Suspend` en tête de chaque bloc `server` et nulle part ailleurs ; l'outil refuse tout changement tant que le site est suspendu |
+| expressions régulières | pas de capture nommée : nginx en fait une variable de tout le serveur, et `(?<wpanel_cloudflare>x)` viderait celle que tous les sites lisent |
+| `error_page` | une location nommée (`@nom`) pour le code 404 seulement : un refus 403 y serait servi sans repasser par les adresses bloquées |
+| ressources communes | tailles et tampons plafonnés (`sizes`) ; `access_log off` et `proxy_*` dans un bloc `location` seulement |
+| réglages PHP | `fastcgi_param PHP_VALUE` et `PHP_ADMIN_VALUE` refusés : ils se règlent dans le panneau |
+
+Refusés parce qu'absents de la liste : `allow`, `satisfy`, `auth_basic`, `set_real_ip_from`, `limit_req`, `modsecurity`, les certificats, `stub_status`, `proxy_store`, `limit_except`, `types`. Une ligne que l'administrateur a écrite librement dans la page Vhost reste acceptée à sa place ; seules les lignes nouvelles sont jugées, et son `alias` hors du site ne se déplace pas. Essais : `internal/vhostguard/vhostguard_test.go` (plus de 60 refus, dont chaque contournement de l'audit), `review_test.go` (contournements trouvés par une relecture faite pour en chercher, sur le vrai modèle WordPress ; chaque modèle livré passe le contrôle) et `TestUpdateVhost`, à travers le vrai outil, pour un client et un administrateur. Limites : L420.
 
 **Limite de l'accès `write`** : il évite les erreurs, il n'enferme pas. Un assistant qui écrit des fichiers PHP peut leur faire modifier les tables avec le mot de passe du site (L400).
 
@@ -478,6 +499,8 @@ client MCP ──HTTPS 443──► nginx (vhost du site, location = /mcp)
 Ce qui reste vrai sur cette adresse : les adresses et les robots bloqués du site, « Cloudflare seulement », et tous les contrôles du module. Un jeton d'un autre site y est refusé (401). Pendant la suspension du site, `/mcp` continue, comme par l'adresse du panneau.
 
 `POST /site/{domainName}/mcp/domain` est refusé, sans rien changer, si le vhost n'a pas `{{settings}}` (`siteops.ErrMCPNeedsSettings`) ou s'il a déjà sa propre règle `location = /mcp` (`siteops.ErrMCPLocation`). Le réglage n'est ni copié vers un Staging, ni repris par la restauration d'un site. L'adresse du panneau marche toujours, que cet accès soit activé ou non.
+
+**Jetons du client du site seulement** (G-506). Le domaine d'un site est entre les mains de son client : il en règle le DNS et peut placer un service devant le site. Un jeton envoyé à cette adresse peut donc être lu par lui. `Authenticate` y refuse (401) le jeton d'un administrateur ou d'un gestionnaire de sites, même pour ce site ; ces jetons passent par l'adresse du panneau seulement. L'onglet suit cette règle : pour un administrateur ou un gestionnaire, le champ « Adresse du serveur » et la commande gardent l'adresse du panneau, et une phrase dit pourquoi ; pour le client, l'adresse du site passe devant (`TestSiteDomainCustomerOnly`). Le chat de Claude (claude.ai) demande donc un jeton créé par le compte du client (L419).
 
 ### Réponses HTTP
 

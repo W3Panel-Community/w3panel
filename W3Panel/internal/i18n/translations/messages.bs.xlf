@@ -10662,6 +10662,14 @@
                 <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
                 <target>Vhost ove stranice već ima vlastito pravilo za /mcp: administrator ga prvo mora ukloniti na kartici Vhost.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g506-001">
+                <source>The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.</source>
+                <target>Adresa preko domene stranice prihvata samo tokene klijenta stranice: tokeni administratora ili menadžera stranica se odbijaju, jer klijent upravlja ovom domenom.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g506-002">
+                <source>Placeholders filled in by the panel</source>
+                <target>Oznake koje popunjava panel</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -198,14 +198,18 @@ func (m *Module) sitePage(h module.PanelHost, w http.ResponseWriter, r *http.Req
 	if eh := m.endpointHost(); eh != nil {
 		url, trusted = eh.URL(r)
 	}
-	// Accès par le domaine du site (G-504) : son adresse passe alors devant celle du panneau.
+	// Accès par le domaine du site (G-504) : son adresse passe alors devant celle du panneau, pour
+	// le client du site seulement. Le jeton d'un administrateur ou d'un gestionnaire de sites y
+	// est refusé (Authenticate, SEC2-02) : leur onglet garde donc l'adresse du panneau, dans le
+	// champ comme dans la commande.
 	own, err := h.SiteEndpoint(ctx, s)
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 	panelURL := url
-	if own.Enabled {
+	domainMine := own.Enabled && u.Role == roleUser
+	if domainMine {
 		url = own.URL
 	}
 	accesses := []string{}
@@ -213,7 +217,7 @@ func (m *Module) sitePage(h module.PanelHost, w http.ResponseWriter, r *http.Req
 		accesses = append(accesses, string(a))
 	}
 	data := map[string]any{"tokens": rows, "operations": operations, "showIP": showIP, "endpoint": url, "panelEndpoint": panelURL, "trusted": trusted,
-		"domainAccess": own.Enabled, "domainEndpoint": own.URL, "selfSigned": own.SelfSigned, "blockedBot": blocksClaude(own.BlockedBots), "csrfTokens": tokensCSRF,
+		"domainAccess": own.Enabled, "domainMine": domainMine, "customer": u.Role == roleUser, "domainEndpoint": own.URL, "selfSigned": own.SelfSigned, "blockedBot": blocksClaude(own.BlockedBots), "csrfTokens": tokensCSRF,
 		"durations": Durations, "defaultDays": DefaultDays, "maxName": maxNameLength, "accesses": accesses}
 	if id := r.URL.Query().Get("created"); id != "" {
 		if tok, access := m.takeReveal(id, u.ID, s.ID); tok != "" {

@@ -179,26 +179,29 @@ func (s *siteEnv) toolNames(tok string) string {
 	return strings.Join(names, ",")
 }
 
-// G-425 : le vhost n'est ni listé ni appelable par le jeton d'un client ; il l'est pour
-// l'administrateur. Les consignes disent ce que le jeton permet.
+// G-506 : le vhost se lit et se modifie avec le jeton d'un client comme avec celui de
+// l'administrateur ; le reverse proxy reste à l'administrateur et au gestionnaire de sites. Les
+// consignes disent ce que le jeton permet.
 func TestSiteToolsRights(t *testing.T) {
 	s := siteSetup(t)
-	if got := s.toolNames(s.tok); strings.Contains(got, "vhost") || strings.Contains(got, "reverse_proxy") || !strings.Contains(got, "execute_sql") || !strings.Contains(got, "read_logs") {
+	if got := s.toolNames(s.tok); !strings.Contains(got, "read_logs,read_vhost,update_vhost,get_site_info") || strings.Contains(got, "reverse_proxy") || !strings.Contains(got, "execute_sql") || !strings.Contains(got, "read_logs") {
 		t.Fatalf("outils du client : %s", got)
 	}
 	if got := s.toolNames(s.admin); !strings.Contains(got, "read_logs,read_vhost,update_vhost,get_site_info,set_nodejs_version,set_redis,read_reverse_proxy,update_reverse_proxy") {
 		t.Fatalf("outils de l'administrateur : %s", got)
 	}
-	for _, name := range []string{"read_vhost", "update_vhost", "read_reverse_proxy", "update_reverse_proxy"} {
+	for _, name := range []string{"read_reverse_proxy", "update_reverse_proxy"} {
 		if text, isErr, logged := s.toolAs(s.tok, name, map[string]any{"template": "server { }"}); !isErr || logged != "unknown_tool" {
 			t.Errorf("%s par un client : %q %v %q", name, text, isErr, logged)
 		}
 	}
-	if text, isErr, _ := s.toolAs(s.admin, "read_vhost", nil); isErr || text != "server { }" {
-		t.Errorf("read_vhost : %q %v", text, isErr)
+	for who, tok := range map[string]string{"client": s.tok, "administrateur": s.admin} {
+		if text, isErr, _ := s.toolAs(tok, "read_vhost", nil); isErr || text != "server { }" {
+			t.Errorf("read_vhost (%s) : %q %v", who, text, isErr)
+		}
 	}
 	_, body := s.rpc(s.tok, "/mcp", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}`)
-	if in := decode(t, body).Result["instructions"].(string); !strings.Contains(in, "vhost cannot be read or changed") || !strings.Contains(in, "backed up") {
+	if in := decode(t, body).Result["instructions"].(string); !strings.Contains(in, "can be read and changed (update_vhost), within limits") || !strings.Contains(in, "backed up") {
 		t.Errorf("consignes du client : %s", in)
 	}
 }
@@ -400,21 +403,72 @@ func TestReadLogs(t *testing.T) {
 	s.rec.mu.Unlock()
 }
 
-// G-425 : update_vhost refuse une balise changée et ce qui sort du site, avant toute copie ;
-// copie de l'ancien vhost sous le compte du site.
-func TestUpdateVhostRules(t *testing.T) {
+// G-506 (audit du 2 janv. 2027, SEC2-01) : update_vhost pour tout jeton à accès complet, du client
+// comme de l'administrateur, derrière le contrôle fermé du cœur (internal/vhostguard, qui a ses
+// propres essais). Ici, à travers le vrai outil : chaque contournement de l'audit est refusé avant
+// toute copie et toute commande, et le vhost ne change pas ; un changement permis est copié puis
+// enregistré.
+func TestUpdateVhost(t *testing.T) {
 	s := siteSetup(t)
-	s.db.Exec(`UPDATE site SET vhost_template = ? WHERE id = ?`, "server {\n  {{settings}}\n  root {{document_root}};\n  location ~ \\.php$ { fastcgi_pass unix:{{php_fpm_socket}}; }\n}\n", s.site)
-	for tpl, code := range map[string]string{
-		"server {\n  root {{document_root}};\n  location ~ \\.php$ { fastcgi_pass unix:{{php_fpm_socket}}; }\n}\n":                                                                      "placeholders_changed",
-		"server {\n  {{settings}}\n  root {{document_root}};\n  location ~ \\.php$ { fastcgi_pass unix:/run/php/other.sock; }\n}\n":                                                     "placeholders_changed",
-		"server {\n  {{settings}}\n  root {{document_root}};\n  location ~ \\.php$ { fastcgi_pass unix:{{php_fpm_socket}}; }\n  location /x { alias /etc/; }\n}\n":                      "invalid_vhost",
-		"server {\n  {{settings}}\n  root {{document_root}};\n  location ~ \\.php$ { fastcgi_pass unix:{{php_fpm_socket}}; }\n  location /y { proxy_pass http://127.0.0.1:8080; }\n}\n": "invalid_vhost",
-	} {
-		before := len(s.rec.cmds)
-		if text, isErr, logged := s.toolAs(s.admin, "update_vhost", map[string]any{"template": tpl}); !isErr || logged != code || len(s.rec.cmds) != before {
-			t.Errorf("%q : %q %v %q (commandes %d → %d)", tpl, text, isErr, logged, before, len(s.rec.cmds))
+	const tpl = "server {\n  listen 443 ssl;\n  server_name www.example.test;\n  {{root}}\n  {{settings}}\n  location / {\n    try_files $uri $uri/ =404;\n  }\n}\n"
+	s.db.Exec(`UPDATE site SET type = 'static', vhost_template = ? WHERE id = ?`, tpl, s.site)
+	stored := func() string {
+		var got string
+		if err := s.db.QueryRow(`SELECT vhost_template FROM site WHERE id = ?`, s.site).Scan(&got); err != nil {
+			t.Fatal(err)
 		}
+		return got
+	}
+	add := func(lines string) string {
+		return strings.Replace(tpl, "  location / {", lines+"  location / {", 1)
+	}
+	for who, tok := range map[string]string{"client": s.tok, "administrateur": s.admin} {
+		for next, code := range map[string]string{
+			add("  location /x/ {\n    al{{ }}ias /home/other/htdocs/;\n  }\n"):                         "placeholders_changed",
+			add("  location /x/ {\n    fastcgi{{ }}_pass unix:/run/php/other.sock;\n  }\n"):             "placeholders_changed",
+			add("  ro{{ }}ot /home/other/htdocs;\n"):                                                    "placeholders_changed",
+			strings.Replace(tpl, "  {{settings}}\n", "", 1):                                             "placeholders_changed",
+			strings.Replace(tpl, "  {{settings}}\n", "  location = /never {\n  {{settings}}\n  }\n", 1): "placeholders_changed",
+			"upstream lpph_x {\n  server unix:/run/php/other.sock;\n}\n" + tpl:                          "invalid_vhost",
+			add("  location /x/ {\n    try_files /$arg_f =404;\n  }\n"):                                 "invalid_vhost",
+			add("  location /x/ {\n    rewrite ^ /$arg_f break;\n  }\n"):                                "invalid_vhost",
+			add("  location /x/ {\n    alias /home/other/htdocs/;\n  }\n"):                              "invalid_vhost",
+			add("  location /x/ {\n    proxy_pass http://127.0.0.1:3000;\n  }\n"):                       "invalid_vhost",
+			add("  listen 8080;\n"): "invalid_vhost",
+			strings.Replace(tpl, "server_name www.example.test;", "server_name www.other.test;", 1): "invalid_vhost",
+			add("  server_name www.other.test;\n"):                                                  "invalid_vhost",
+			add("  return 200 ok;\n"):                                                               "invalid_vhost",
+			add("  location /x/ {\n    auth_basic off;\n  }\n"):                                     "invalid_vhost",
+			add("  location ~ \"^/x/a(\\.\\.)b/(.*)$\" {\n    try_files /$1/$1/$1/$2 =404;\n  }\n"): "invalid_vhost",
+			add("  location ~ ^/x(?<wpanel_cloudflare>y)$ {\n    return 404;\n  }\n"):               "invalid_vhost",
+			strings.Replace(tpl, "server {", "\"server\" {", 1):                                     "invalid_vhost",
+		} {
+			before := len(s.rec.cmds)
+			text, isErr, logged := s.toolAs(tok, "update_vhost", map[string]any{"template": next})
+			if !isErr || logged != code || len(s.rec.cmds) != before || stored() != tpl {
+				t.Errorf("%s, %q : %q %v %q (commandes %d → %d)", who, next, text, isErr, logged, before, len(s.rec.cmds))
+			}
+		}
+	}
+	// Site suspendu : rien ne change avant sa réactivation, même un changement permis.
+	s.db.Exec(`UPDATE site SET suspended_at = '2027-01-02 00:00:00' WHERE id = ?`, s.site)
+	before := len(s.rec.cmds)
+	if text, isErr, logged := s.toolAs(s.tok, "update_vhost", map[string]any{"template": add("  add_header X-Test 1;\n")}); !isErr || logged != "invalid_vhost" || !strings.Contains(text, "suspended") || len(s.rec.cmds) != before || stored() != tpl {
+		t.Errorf("site suspendu : %q %v %q", text, isErr, logged)
+	}
+	s.db.Exec(`UPDATE site SET suspended_at = NULL WHERE id = ?`, s.site)
+	// Changement permis, par le jeton du client : copie de l'ancien vhost sous le compte du site,
+	// puis enregistrement.
+	next := add("  location ~* \\.(css|js)$ {\n    expires 30d;\n  }\n")
+	text, isErr, logged := s.toolAs(s.tok, "update_vhost", map[string]any{"template": next})
+	if isErr || !strings.Contains(text, "/home/example/backups/vhost/vhost_") || stored() != next {
+		t.Fatalf("changement permis : %q %v %q ; enregistré :\n%s", text, isErr, logged, stored())
+	}
+	if text, isErr, _ := s.toolAs(s.tok, "read_vhost", nil); isErr || text != next {
+		t.Errorf("read_vhost après le changement : %q %v", text, isErr)
+	}
+	if n := s.count(`SELECT COUNT(*) FROM event WHERE event_name = 'SITE_VHOST_UPDATE' AND user_name = 'client'`); n != 1 {
+		t.Errorf("%d événement(s) SITE_VHOST_UPDATE au nom du client", n)
 	}
 }
 
@@ -432,7 +486,7 @@ func TestReadOnlyToken(t *testing.T) {
 	ro := s.createWith(client, url.Values{"name": {"reader"}, "days": {"30"}, "access": {"read"}})
 	roAdmin := s.createWith(admin, url.Values{"name": {"admin-reader"}, "days": {"30"}, "access": {"read"}})
 	const reads = "list_files,get_file_info,read_file,download_file,list_databases,query_database,read_logs"
-	if got := s.toolNames(ro); got != reads+",get_site_info" {
+	if got := s.toolNames(ro); got != reads+",read_vhost,get_site_info" {
 		t.Fatalf("outils du client en lecture seule : %s", got)
 	}
 	if got := s.toolNames(roAdmin); got != reads+",read_vhost,get_site_info,read_reverse_proxy" {
@@ -449,7 +503,7 @@ func TestReadOnlyToken(t *testing.T) {
 	for _, tl := range decode(t, body).Result["tools"].([]any) {
 		m := tl.(map[string]any)
 		_, hint := m["annotations"]
-		if read := strings.Contains(","+reads+",get_site_info,", ","+m["name"].(string)+","); hint != read {
+		if read := strings.Contains(","+reads+",read_vhost,get_site_info,", ","+m["name"].(string)+","); hint != read {
 			t.Errorf("annotation de %s : %v", m["name"], hint)
 		}
 	}
@@ -508,7 +562,7 @@ func TestReadWriteToken(t *testing.T) {
 	rw := s.createWith(client, url.Values{"name": {"editor"}, "days": {"30"}, "access": {"write"}})
 	rwAdmin := s.createWith(admin, url.Values{"name": {"admin-editor"}, "days": {"30"}, "access": {"write"}})
 	const files = "list_files,get_file_info,read_file,write_file,upload_file,download_file,rename_file,rename_directory,create_directory,delete_file,delete_directory,change_permissions"
-	if got := s.toolNames(rw); got != files+",list_databases,query_database,execute_sql,read_logs,get_site_info" {
+	if got := s.toolNames(rw); got != files+",list_databases,query_database,execute_sql,read_logs,read_vhost,get_site_info" {
 		t.Fatalf("outils du client en lecture et écriture : %s", got)
 	}
 	if got := s.toolNames(rwAdmin); got != files+",list_databases,query_database,execute_sql,read_logs,read_vhost,get_site_info,read_reverse_proxy" {

@@ -2,6 +2,7 @@ package rootop
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -243,6 +244,66 @@ func Directives(src []byte) ([]Directive, error) {
 			continue
 		}
 		out = append(out, Directive{Name: s.words[0], Args: s.words[1:], Line: s.line})
+	}
+	return out, nil
+}
+
+// Placed : directive d'une configuration nginx, avec les blocs qui la contiennent (G-506).
+type Placed struct {
+	Directive
+	// Block : la directive ouvre un bloc (« { »).
+	Block bool
+	// Path : blocs englobants, du plus large au plus proche. Chacun est le nom du bloc suivi de
+	// ses arguments, séparés par un octet nul. Les blocs server du niveau du fichier portent en
+	// plus leur rang (« server#0 », « server#1 »…) : le bloc du port 80 et celui du port 443 ne
+	// se confondent pas.
+	Path []string
+}
+
+// Key : nom et arguments de la directive, en une chaîne comparable.
+func (d Directive) Key() string {
+	return d.Name + "\x00" + strings.Join(d.Args, "\x00")
+}
+
+// Placement : directives de src dans l'ordre, découpées comme nginx (lexNginx), chacune avec ses
+// blocs englobants. Erreur si les accolades ne s'équilibrent pas. Sert au contrôle du vhost
+// modifié par un jeton MCP (internal/vhostguard).
+func Placement(src []byte) ([]Placed, error) {
+	stmts, err := lexNginx(src)
+	if err != nil {
+		return nil, err
+	}
+	var (
+		out     []Placed
+		path    []string
+		servers int
+	)
+	for _, s := range stmts {
+		if s.end {
+			if len(path) == 0 {
+				return nil, fmt.Errorf("ligne %d : « } » sans bloc ouvert", s.line)
+			}
+			path = path[:len(path)-1]
+			continue
+		}
+		if len(s.words) == 0 {
+			continue
+		}
+		d := Placed{Directive: Directive{Name: s.words[0], Args: s.words[1:], Line: s.line}, Block: s.block, Path: slices.Clone(path)}
+		out = append(out, d)
+		if s.block {
+			key := d.Key()
+			if len(path) == 0 && d.Name == "server" {
+				key = fmt.Sprintf("server#%d", servers)
+				servers++
+			}
+			if path = append(path, key); len(path) > maxVhostDepth {
+				return nil, fmt.Errorf("ligne %d : blocs trop imbriqués", s.line)
+			}
+		}
+	}
+	if len(path) != 0 {
+		return nil, fmt.Errorf("« } » manquant")
 	}
 	return out, nil
 }

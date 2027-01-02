@@ -10663,6 +10663,14 @@
                 <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
                 <target>Το vhost αυτού του ιστότοπου έχει ήδη δικό του κανόνα για το /mcp: ένας διαχειριστής πρέπει πρώτα να τον αφαιρέσει στην καρτέλα Vhost.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g506-001">
+                <source>The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.</source>
+                <target>Η διεύθυνση μέσω του domain του ιστότοπου δέχεται μόνο τα token του πελάτη του ιστότοπου: τα token ενός διαχειριστή ή ενός υπεύθυνου ιστοσελίδων απορρίπτονται, επειδή ο πελάτης ελέγχει αυτό το domain.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g506-002">
+                <source>Placeholders filled in by the panel</source>
+                <target>Σύμβολα κράτησης θέσης που συμπληρώνει ο πίνακας</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

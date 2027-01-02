@@ -2,9 +2,12 @@ package mcp
 
 // Outils des bases, des journaux et du vhost (G-425), prêtés par le cœur avec les droits du
 // propriétaire du jeton (EndpointHost.Databases, Logs, Vhost). Le cœur fait la sauvegarde de la
-// base avant execute_sql, change_tables et delete_database et copie le vhost avant update_vhost ;
-// il refuse l'opération si la copie échoue. execute_sql ne modifie que les données : son compte SQL
-// temporaire n'a que SELECT, INSERT, UPDATE et DELETE. Les tables passent par change_tables (G-462),
+// base avant execute_sql, change_tables et delete_database ; il refuse l'opération si la copie
+// échoue. Le vhost se lit et se modifie avec tout jeton du site (G-506) ; update_vhost passe par
+// le contrôle fermé du cœur (internal/vhostguard), qui remplace celui de G-425, contournable
+// (SEC2-01), et par une copie de l'ancien vhost.
+// execute_sql ne modifie que les données : son compte SQL temporaire n'a que SELECT, INSERT,
+// UPDATE et DELETE. Les tables passent par change_tables (G-462),
 // outil séparé : un client MCP peut ainsi demander un accord pour lui seul. Le journal MCP ne garde
 // que le nom de la base ou du journal, jamais un mot de passe ni le SQL.
 
@@ -331,7 +334,7 @@ func siteTools() []Tool {
 				}
 				return out, logged, nil
 			}},
-		{Name: "read_vhost", ReadOnly: true, Managers: true, Description: "Read the nginx vhost template of the site. Its {{…}} placeholders are filled in by the panel and must never be changed.",
+		{Name: "read_vhost", ReadOnly: true, Description: "Read the nginx vhost template of the site. Its {{…}} placeholders are filled in by the panel.",
 			InputSchema: schema(nil, map[string]any{}),
 			Handle: withVhost(func(ctx context.Context, c *Client, v module.SiteVhost, raw json.RawMessage) (string, string, error) {
 				t, err := v.Read(ctx)
@@ -340,8 +343,8 @@ func siteTools() []Tool {
 				}
 				return t, "vhost", nil
 			})},
-		{Name: "update_vhost", Managers: true, Description: "Replace the nginx vhost template of the site. The {{…}} placeholders must stay exactly the same and in the same order. New root and alias directives must stay inside the htdocs directory of the site, new logs in the logs of the site, and no new fastcgi_pass, proxy_pass or other target is allowed. The current vhost is copied first; the new one is checked by nginx and the previous one is kept if it is refused.",
-			InputSchema: schema([]string{"template"}, map[string]any{"template": str("Full new vhost template (read it first with read_vhost).")}),
+		{Name: "update_vhost", Description: "Replace the nginx vhost template of the site (read it first with read_vhost). What can be added or changed: location blocks; inside a location, if, rewrite, return, set and try_files; headers (add_header, expires), gzip, error_page, index, autoindex, timeouts and sizes; root and alias inside the htdocs directory of the site. What cannot change: the {{…}} placeholders (same ones, same order, same place), listen and server_name, and where the requests are sent (fastcgi_pass, proxy_pass: only the targets the vhost already has). Nothing can be added outside the server blocks, nor if, rewrite, return or set directly in a server block. The server block without {{settings}} (port 80) stays as it is. Paths of try_files and of an internal rewrite only use $uri: captures ($1) go after \"?\" or in a redirect. Any other directive is refused with its reason. The previous vhost is copied first; nginx checks the new one, and the previous one is kept if it is refused.",
+			InputSchema: schema([]string{"template"}, map[string]any{"template": str("Full new vhost template.")}),
 			Handle: withVhost(func(ctx context.Context, c *Client, v module.SiteVhost, raw json.RawMessage) (string, string, error) {
 				a, err := siteArgsOf(raw, "template")
 				if err != nil {

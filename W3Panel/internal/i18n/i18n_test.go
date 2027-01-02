@@ -1027,3 +1027,22 @@ func TestMcpDomainLabelsG504(t *testing.T) {
 		}
 	}
 }
+
+// G-506 : l'adresse par le domaine du site n'accepte que les jetons du client du site (SEC2-02),
+// et l'infobulle des jetons de l'éditeur de vhost, dits dans toutes les langues.
+func TestLabelsG506(t *testing.T) {
+	c := cat(t)
+	for _, l := range Locales {
+		if l.Code == "en" {
+			continue
+		}
+		for _, s := range []string{
+			"The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.",
+			"Placeholders filled in by the panel",
+		} {
+			if got := c.Trans(s, "messages", l.Code, nil); got == s {
+				t.Errorf("%s : %q non traduit", l.Code, s)
+			}
+		}
+	}
+}

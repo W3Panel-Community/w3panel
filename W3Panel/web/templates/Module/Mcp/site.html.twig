@@ -16,7 +16,9 @@
         <button type="button" class="btn btn-secondary group shrink-0" data-copy="{{ endpoint }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
       </div>
     </div>
-    {% if domainAccess %}
+    {#- SEC2-02 : l'adresse du domaine du site ne passe devant que pour le client du site ; le
+        jeton d'un administrateur ou d'un gestionnaire de sites n'y est pas accepté. -#}
+    {% if domainMine %}
     <div class="form-modern">
       <label for="mcp_panel_endpoint">{{ t("Address through the panel") }}</label>
       <div class="mt-1 flex gap-2">
@@ -24,13 +26,16 @@
         <button type="button" class="btn btn-secondary group shrink-0" data-copy="{{ panelEndpoint }}">{{ icon('copy', 'size-4 group-data-copied:hidden') }}{{ icon('check', 'hidden size-4 text-green-600 group-data-copied:block') }}{{ t("Copy") }}</button>
       </div>
     </div>
+    {% endif %}
+    {% if domainAccess %}
     {% if selfSigned %}
     <div class="alert alert-danger" role="alert" data-mcp-self-signed>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The certificate of this site is self-signed: MCP clients refuse it, unless Cloudflare is in front of the site. Install a Let's Encrypt certificate in the SSL/TLS tab.") }}</div></div>
     {% endif %}
     {% if blockedBot %}
     <div class="alert alert-warning" role="status" data-mcp-blocked-bot>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("This site blocks the bot %name%, and the chat of Claude with it. To use this chat, remove it from the blocked bots.", {'%name%': blockedBot}) }}</div></div>
     {% endif %}
-    {% elif not trusted %}
+    {% endif %}
+    {% if not domainMine and not trusted %}
     <div class="alert alert-danger" role="alert" data-mcp-untrusted>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div>{{ t("The panel has no domain with a valid certificate: MCP clients refuse a self-signed certificate. An administrator can set the domain of the panel and its Let's Encrypt certificate in the settings.") }}</div></div>
     {% endif %}
   </div>
@@ -58,7 +63,7 @@
     </div>
     <div class="text-sm" data-mcp-claude-help>
       <p class="font-medium text-gray-900 dark:text-white">{{ t("Chat of Claude (claude.ai)") }}</p>
-      {% if domainAccess %}
+      {% if domainMine %}
       <p class="mt-1 text-gray-500 dark:text-gray-400">{{ t("On a computer, open %url%, add a custom connector and give it these values.", {'%url%': 'https://claude.ai/customize/connectors'}) }}</p>
       {#- Noms des champs de claude.ai, en anglais seulement. -#}
       <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
@@ -66,8 +71,10 @@
         <dt lang="en">Sign-in method</dt><dd class="text-gray-900 dark:text-white" lang="en">API key</dd>
         <dt lang="en">Send as</dt><dd class="text-gray-900 dark:text-white" lang="en">Authorization: Bearer</dd>
       </dl>
-      {% else %}
+      {% elif customer %}
       <p class="mt-1 text-gray-500 dark:text-gray-400">{{ t("It needs the access through the domain of the site, which is disabled. Copy the token before you enable it: it will not be shown again.") }}</p>
+      {% else %}
+      <p class="mt-1 text-gray-500 dark:text-gray-400" data-mcp-claude-customer-only>{{ t("The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.") }}</p>
       {% endif %}
     </div>
     <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Other clients: give them the server address and the header Authorization: Bearer followed by the token.") }}</p>
@@ -88,6 +95,7 @@
     <p>{{ t("The MCP server of this site can also answer at %url%. The chat of Claude (claude.ai) needs it, because it refuses an address with a port.", {'%url%': domainEndpoint}) }}</p>
     <p>{{ t("If the site already has a page at /mcp, visitors no longer see it.") }}</p>
     {% endif %}
+    <p data-mcp-domain-customer-only>{{ t("The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.") }}</p>
     <form method="post" action="/site/{{ site.domainName }}/mcp/domain" data-submit-progress="{{ t("Saving") }}">
       <input type="hidden" name="_token" value="{{ csrf_token(csrfTokens) }}">
       {% if domainAccess %}

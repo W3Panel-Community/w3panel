@@ -81,7 +81,7 @@ The core detects each capability with a type assertion.
 | `EndpointHost` | public entry point | `DB`, `Access` (account, site, access, activation reread on each call), `Audit`, `ClientIP`, `SiteOf` (site whose domain received the request), `Logger`, `URL`, `Files`, `Databases`, `Logs`, `Vhost`, `ReverseProxy`, `Settings` |
 | `StagingHost` | Staging module (`internal/module/staging.go`, implemented by `internal/sitestaging`) | `Plan`, `Create`, `Refresh`, `Interrupted`, `Recover`, `Access`, `Go`, `Connections`, `NewPassword` |
 
-Exchange types: `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Typed errors: `Error` (API: `Status`, `Code`, `Message`), `ActionError` and `FileError` (entry point, `Action…` and `File…` codes). The interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` and `SiteSettings` are implemented by the panel in `internal/panel/modulefiles.go`, `modulesite.go` and `modulesettings.go`. Useful constant: `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, the `IPAddressDeny=` value for units started under a site account.
+Exchange types: `SiteRef` (`ID`, `Domain`, `Type`, `User`, `RootDirectory`, `PHPVersion`, `HasClient`), `UserRef` (`ID`, `Name`, `Role`), `Tab` (`Key`, `Label`, `Icon`, `Page`, `Types`). Typed errors: `Error` (API: `Status`, `Code`, `Message`), `ActionError` and `FileError` (entry point, `Action…` and `File…` codes). The interfaces `SiteFiles`, `SiteDatabases`, `SiteLogs`, `SiteVhost` and `SiteSettings` are implemented by the panel in `internal/panel/modulefiles.go`, `modulesite.go` and `modulesettings.go`; `SiteVhost.Update` goes through `internal/vhostguard` (G-506). Useful constant: `MetadataDeny = "169.254.0.0/16 fd00:ec2::254/128"`, the `IPAddressDeny=` value for units started under a site account.
 
 ### Naming checks
 
@@ -413,7 +413,7 @@ A token created before migration 4 keeps its access: `read` if it was read-only,
 | `query_database` | `read` | one read statement, temporary read-only account; 500 rows and 1 MiB at most |
 | `read_logs` | `read` | last lines of the nginx or PHP-FPM logs (100 by default) |
 | `get_site_info` | `read` | type, domains, PHP, Node.js and Python versions, Redis |
-| `read_vhost` | `read` | vhost template; administrator and site manager only |
+| `read_vhost` | `read` | vhost template; every role |
 | `read_reverse_proxy` | `read` | routing, load balancing and cache of a reverse proxy, as JSON; administrator and site manager only |
 | `write_file`, `upload_file` | `write` | creates or replaces a file, 8 MiB at most, checked by the antivirus when it is enabled |
 | `create_directory`, `rename_file`, `rename_directory`, `delete_file`, `delete_directory` | `write` | never the root of the site, the served directory or its parents; a rename overwrites nothing; a non-empty directory is deleted only with `recursive` |
@@ -423,10 +423,31 @@ A token created before migration 4 keeps its access: `read` if it was read-only,
 | `create_database`, `create_database_user` | `full` | naming rules of the panel; also give a database to a user who no longer has one |
 | `delete_database` | `full` | deletes the database; its users are kept, blocked until they have a database |
 | `set_nodejs_version`, `set_redis` | `full` | version offered by `get_site_info`; Redis of the site enabled or disabled |
-| `update_vhost` | `full` | administrator and site manager only; `{{…}}` placeholders unchanged, paths inside the site, no new target |
+| `update_vhost` | `full` | every role; replaces the vhost template after a closed check (see below) and a copy of the previous one |
 | `update_reverse_proxy` | `full` | administrator and site manager only; replaces the document of a reverse proxy, without any new backend address ([reverse-proxy.md](reverse-proxy.md)) |
 
-`execute_sql`, `change_tables` and `delete_database` copy the database first; if the copy fails, nothing runs. `update_vhost` copies the vhost first.
+`execute_sql`, `change_tables` and `delete_database` copy the database first; if the copy fails, nothing runs.
+
+**Changing the vhost through MCP** (G-506, decision of Jan. 2, 2027). Any full-access token of the site, that of the customer as well as that of the site manager or the administrator, can replace the vhost template of this site. What it writes there must reach neither another site nor the server, nor lift what the panel imposes on the site. `internal/vhostguard` (`Check`) guarantees it before any copy; then come the checks of `w3panel-root` and `nginx -t`, unchanged. Free editing remains that of the Vhost page of the panel, for the administrator and the site manager.
+
+| Check | Rule |
+|---|---|
+| `{{…}}` placeholders | read with the pattern of the renderer (`vhost.RawPlaceholders`): same placeholders, same order, all written `{{name}}` without space. The former check (G-425) had its own pattern, and the renderer erases an unknown placeholder: `al{{ }}ias` became `alias` (audit, SEC2-01) |
+| place of the placeholders | a placeholder alone on its line (`{{settings}}`, `{{root}}`…) keeps its exact block: `{{settings}}` carries the protections of the site, and moving it into a `location` block that is never served would lift them. A placeholder written inside a directive (`fastcgi_pass unix:{{php_fpm_socket}};`) keeps that directive as it is, in the same `server` block |
+| rendered vhost | compared with the previous one, block by block (`rootop.Placement`): `listen` and `server_name` identical, neither added nor removed; nothing new outside a `server` block (no `server`, `upstream` or `map`) |
+| new directives | closed list (`allowed`): any name that is not in it is refused. Allowed: `location`, `deny`, `internal`, headers (`add_header`, `expires`), compression, `error_page`, `index`, `autoindex`, sizes and timeouts, `fastcgi_*` and `proxy_*` settings with no effect outside the site |
+| rewriting | `if`, `rewrite`, `return`, `set`, `break` inside a `location` block only: at the level of the `server` block they would run before the blocked addresses and bots. `set` does not touch a variable the panel uses |
+| paths | `root` and `alias` inside `/home/<account>/htdocs`, without variable nor `..`. `try_files`, internal `rewrite`, `error_page` and `index`: ordinary segments (`pathRe`), none made only of dots, and at most one variable, `$uri` or `$document_uri`. nginx does not normalise these paths: `/$arg_f` would leave the site, and so would `$uri.$uri.` after a `rewrite ^ /.`. `TestPathsNeverLeave` tries every short composition. Nor the captures `$1` to `$9`: `a(\.\.)b` captures `..` in an ordinary address. They can be used after `?` (`/index.php?path=$1`) and in a redirect (`redirect`, `permanent`). `if` only tests the existence of `$request_filename` |
+| targets | `fastcgi_pass`, `proxy_pass`…: those the template of the site already writes, unchanged; `proxy_pass` accepts an extra path to the same host and port. The targets written by `{{settings}}` (socket of the MCP access) cannot be reused |
+| order | at the level of the `server` block, rewrite directives and placeholders keep their order: a `rewrite … last` of the template moved above `{{settings}}` would skip the blocked bots and addresses (`checkOrder`) |
+| block without `{{settings}}` | the port 80 block stays as it is, redirect included: none of the protections of the site is written there |
+| suspension | the suspension page and the exact address `/mcp` cannot be taken by a `location`: nginx refuses the same one twice, and the suspension would fail. `checkSuspend` requires the suspended vhost to be this one, plus the lines of `vhost.Suspend` at the top of each `server` block and nowhere else; the tool refuses any change while the site is suspended |
+| regular expressions | no named capture: nginx makes it a variable of the whole server, and `(?<wpanel_cloudflare>x)` would empty the one every site reads |
+| `error_page` | a named location (`@name`) for code 404 only: a 403 refusal would be served there without going through the blocked addresses again |
+| shared resources | sizes and buffers are capped (`sizes`); `access_log off` and `proxy_*` inside a `location` block only |
+| PHP settings | `fastcgi_param PHP_VALUE` and `PHP_ADMIN_VALUE` refused: they are set in the panel |
+
+Refused because they are not in the list: `allow`, `satisfy`, `auth_basic`, `set_real_ip_from`, `limit_req`, `modsecurity`, certificates, `stub_status`, `proxy_store`, `limit_except`, `types`. A line the administrator wrote freely in the Vhost page stays accepted where it is; only new lines are judged, and their `alias` outside the site cannot be moved. Tests: `internal/vhostguard/vhostguard_test.go` (more than 60 refusals, including every bypass of the audit), `review_test.go` (bypasses found by a review made to look for some, on the real WordPress template; every shipped template passes the check) and `TestUpdateVhost`, through the real tool, for a customer and an administrator. Limits: L420.
 
 **Limit of `write` access**: it avoids mistakes, it does not confine. An assistant that writes PHP files can make them change the tables with the password of the site (L400).
 
@@ -478,6 +499,8 @@ MCP client ──HTTPS 443──► nginx (vhost of the site, location = /mcp)
 What still applies on this address: the blocked addresses and bots of the site, "Cloudflare only", and every check of the module. A token of another site is refused there (401). While the site is suspended, `/mcp` keeps working, as it does through the address of the panel.
 
 `POST /site/{domainName}/mcp/domain` is refused, with nothing changed, if the vhost does not have `{{settings}}` (`siteops.ErrMCPNeedsSettings`) or if it already has its own `location = /mcp` rule (`siteops.ErrMCPLocation`). The setting is neither copied to a Staging nor brought back by the restoration of a site. The address of the panel always works, whether this access is enabled or not.
+
+**Tokens of the customer of the site only** (G-506). The domain of a site is in the hands of its customer, who sets its DNS and can put a service in front of the site. A token sent to that address can therefore be read by them. There, `Authenticate` refuses (401) the token of an administrator or of a site manager, even for this site; those tokens go through the address of the panel only. The tab follows the rule: for an administrator or a site manager, the "Server address" field and the command keep the address of the panel, and a sentence says why; for the customer, the address of the site comes first (`TestSiteDomainCustomerOnly`). The chat of Claude (claude.ai) therefore needs a token created by the account of the customer (L419).
 
 ### HTTP responses
 

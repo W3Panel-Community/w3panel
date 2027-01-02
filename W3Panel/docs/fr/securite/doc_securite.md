@@ -187,7 +187,9 @@ destructrices. Détails : [`../api/doc_api-rest.md`](../api/doc_api-rest.md) et 
 SHA-256 seule gardée, comparaison en temps constant), valable pour **un site et un propriétaire**, durée de 7,
 30, 90 ou 365 jours, jamais illimitée ; accès fixé à la création (`Access` : lecture seule d'office,
 lecture et écriture, complet ; outils refusés sinon, `TestReadOnlyToken`, `TestReadWriteToken`). Accepté seulement dans l'en-tête `Authorization` de `/mcp` ; il n'ouvre pas l'API.
-Par le domaine d'un site (accès coupé par défaut, `internal/sitemcp`), seul un jeton de ce site passe, et les jetons
+Par le domaine d'un site (accès coupé par défaut, `internal/sitemcp`), seul un jeton de ce site passe, et seulement
+celui de son client : le client a la main sur ce domaine, le jeton d'un administrateur ou d'un gestionnaire de sites
+y est donc refusé (`TestSiteDomainCustomerOnly`). Les jetons
 refusés se comptent par adresse et par site : les utilisateurs d'un chat arrivent tous des mêmes adresses.
 Révoquer efface la ligne ; un jeton expiré reste affiché puis est effacé 90 jours après (`Store.purge`). Le jeton
 n'a jamais plus de droits que son propriétaire dans le panneau, relus à chaque appel. 20 jetons refusés en
@@ -204,7 +206,7 @@ Trois rôles dans `internal/account/account.go` :
 |---|---|---|
 | `ROLE_ADMIN` | Administrateur | tout, dont la zone `/admin` |
 | `ROLE_SITE_MANAGER` | Gestionnaire de sites | tous les sites (`SeesAllSites`), création et suppression (`CanDeleteSites`), vhost ; de `/admin`, seulement les pages listées dans `siteManagerPages` (lecture de `/admin/site-usage`) |
-| `ROLE_USER` | Client | seulement les sites liés par `user_sites` ; ni création ni suppression de site |
+| `ROLE_USER` | Client | seulement les sites liés par `user_sites` ; ni création ni suppression de site ; vhost en lecture dans le panneau, modifiable par un jeton MCP dans les limites d'une liste fermée (G-506) |
 
 Un site n'a qu'un seul client (administrateurs et gestionnaires non comptés) : l'attribution d'un site déjà pris
 renvoie `account.ErrSiteTaken` (`internal/account/manage.go`).
@@ -439,6 +441,7 @@ qu'un indice.
 | Énumération de comptes | même erreur et même coût pour compte inconnu, désactivé ou mauvais mot de passe | `account.Service.Login` |
 | Déni de service mémoire | hachages simultanés bornés, corps et en-têtes bornés, sorties de commandes bornées, sessions anonymes sans écriture en base | `auth.hashSlots`, `panel.limitBody`, `system.MaxOutput`, `internal/session` |
 | Directives nginx dangereuses (vhost libre) | analyse lexicale comme nginx, liste de directives refusées (journaux hors du dossier de journaux du site, `include` hors liste, certificats d'un autre site, chemins temporaires, modules de script) ; `nginx -t` sous verrou avant rechargement | `internal/rootop/vhost.go`, `internal/rootop/nginxlex.go` |
+| Vhost modifié par un jeton MCP, client compris | contrôle fermé avant celui de `w3panel-root` : jetons `{{…}}` inchangés et à leur place, lus avec le motif du rendu ; `listen` et `server_name` inchangés ; directives nouvelles prises dans une liste fermée, chemins dans le site, aucune nouvelle cible ; rien de ce que `{{settings}}` impose n'est levé ([`doc_modules-optionnels.md`](../modules/doc_modules-optionnels.md)) | `internal/vhostguard`, `rootop.Placement`, `TestRefusedChanges`, `TestUpdateVhost` |
 | Fuite d'information | `/healthz` sans version ni détail d'erreur ; erreurs internes de l'API seulement au journal du service ; `system.Error` sans arguments | `web.healthHandler`, `internal/api`, `internal/system` |
 
 ## 9. Communications internes et externes
@@ -450,7 +453,7 @@ qu'un indice.
 | Panneau → ACME-DNS | API sur socket Unix `/run/w3panel-acmedns/api.sock` (0660) | groupe `w3panel-acmedns` |
 | Modules externes → panneau | HTTP sur socket Unix `/run/w3panel/modcore.sock` (0666) | compte du processus (`SO_PEERCRED`) : seuls les comptes `w3panel-mod-*` passent, avant toute lecture ; permissions approuvées relues à chaque appel (`internal/extmodule/host`) |
 | `w3panel-api` → panneau (routes des modules externes) | HTTP sur socket Unix `/run/w3panel/extapi.sock` (0600) | compte `wpanel` seulement (`SO_PEERCRED`) ; l'API a déjà vérifié la clé, la portée, le rôle, le site et le corps, le panneau relit le compte et l'état du module (`internal/extmodule/host/relay.go`) |
-| nginx → panneau (accès MCP par le domaine d'un site) | HTTP sur socket Unix `/run/w3panel/site-mcp.sock` (0666) | compte `www-data` seulement (`SO_PEERCRED`), avant toute lecture ; adresse exacte `/mcp`, puis jeton du site. nginx pose l'adresse du client et l'identifiant du site, et vide `Cookie` (`internal/sitemcp`, `vhost.SiteMCPBlock`) |
+| nginx → panneau (accès MCP par le domaine d'un site) | HTTP sur socket Unix `/run/w3panel/site-mcp.sock` (0666) | compte `www-data` seulement (`SO_PEERCRED`), avant toute lecture ; adresse exacte `/mcp`, puis jeton du client du site. nginx pose l'adresse du client et l'identifiant du site, et vide `Cookie` (`internal/sitemcp`, `vhost.SiteMCPBlock`) |
 | Sites → relais ClamAV | socket `/run/w3panel-clamav/clamd.sock` (groupe `w3panel-sites`) | seules les commandes d'analyse sont transmises (`internal/clamrelay`) |
 | nginx → PHP-FPM, Redis, applications | sockets Unix par site | droits et groupe des sockets ; porte des applications tenue par root (`w3panel-app@.socket`) |
 | Panneau → serveurs SQL | TCP ou socket ; certificat d'autorité suivi pour un serveur distant | compte du panneau (MariaDB) ou rôle `w3panel` (PostgreSQL, `scram-sha-256`) |

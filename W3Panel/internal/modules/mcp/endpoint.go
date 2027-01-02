@@ -74,8 +74,11 @@ func bearer(r *http.Request) string {
 
 // Authenticate : jeton de la requête vérifié (Store.Verify), puis compte actif, accès au site,
 // module activé et coché pour le site (EndpointHost.Access) ; dernière utilisation notée.
-// Par le domaine d'un site (G-504), seul un jeton de ce site passe. ErrInvalid pour tout refus,
-// sans dire lequel.
+// Par le domaine d'un site (G-504), seul un jeton de ce site passe, et seulement celui de son
+// client (G-506, SEC2-02) : ce domaine est entre les mains du client (DNS, service placé devant
+// le site), qui y verrait passer le jeton d'un administrateur ou d'un gestionnaire de sites et
+// le rejouerait par l'adresse du panneau avec leurs droits. ErrInvalid pour tout refus, sans
+// dire lequel.
 func (m *Module) Authenticate(ctx context.Context, h module.EndpointHost, r *http.Request) (*Client, error) {
 	tok := bearer(r)
 	if tok == "" {
@@ -86,14 +89,18 @@ func (m *Module) Authenticate(ctx context.Context, h module.EndpointHost, r *htt
 	if err != nil {
 		return nil, err
 	}
-	if id, ok := h.SiteOf(r); ok && id != t.SiteID {
-		return nil, ErrInvalid
+	viaSite := false
+	if id, ok := h.SiteOf(r); ok {
+		if id != t.SiteID {
+			return nil, ErrInvalid
+		}
+		viaSite = true
 	}
 	s, u, ok, err := h.Access(ctx, t.UserID, t.SiteID)
 	if err != nil {
 		return nil, err
 	}
-	if !ok {
+	if !ok || (viaSite && u.Role != roleUser) {
 		return nil, ErrInvalid
 	}
 	st.MarkUsed(ctx, t)

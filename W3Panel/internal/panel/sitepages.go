@@ -17,6 +17,8 @@ import (
 	"w3panel/internal/siteusers"
 	"w3panel/internal/sqlserver"
 	"w3panel/internal/stagingname"
+	"w3panel/internal/vhost"
+	"w3panel/internal/web"
 )
 
 // registerSitePages : pages de consultation d'un site (lot G7).
@@ -270,7 +272,40 @@ func (p *Panel) siteVhost(w http.ResponseWriter, r *http.Request) {
 	// de sites y reviennent au vhost simple (décision D2).
 	managed := p.proxyConfigured(r, s)
 	p.render(w, r, "Frontend/Site/vhost.html.twig", map[string]any{"site": siteMap(s, nil), "canEditVhost": canEditVhost(r) && !managed, "vhostManaged": managed,
-		"canReset": managed && canEditVhost(r), "simpleAddress": s.ReverseProxyURL, "csrfId": siteProxyToken})
+		"canReset": managed && canEditVhost(r), "simpleAddress": s.ReverseProxyURL, "csrfId": siteProxyToken, "vhostTags": p.vhostTags(r, s)})
+}
+
+// vhostTagValue : longueur au-delà de laquelle l'infobulle coupe la valeur d'un jeton.
+const vhostTagValue = 90
+
+// vhostTags : jetons {{…}} que le panneau remplace dans le vhost de ce site, avec la première
+// ligne de ce qu'il met à leur place (infobulle de l'éditeur, G-506). Liste vide si les données
+// du rendu ne se lisent pas : la page s'affiche sans l'infobulle.
+func (p *Panel) vhostTags(r *http.Request, s *site.Site) []map[string]any {
+	vs, err := p.siteOperations().VhostSite(r.Context(), s)
+	if err != nil {
+		web.LoggerFrom(r.Context()).Warn("vhost : jetons illisibles", "site", s.DomainName, "erreur", err)
+		return nil
+	}
+	var out []map[string]any
+	for _, tag := range vhost.Tags(vs) {
+		lines := strings.Split(strings.TrimSpace(tag.Value), "\n")
+		first, more := "", len(lines) > 1
+		for _, l := range lines {
+			if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+				first = l
+				break
+			}
+		}
+		if rs := []rune(first); len(rs) > vhostTagValue {
+			first, more = string(rs[:vhostTagValue]), true
+		}
+		if more {
+			first += " …"
+		}
+		out = append(out, map[string]any{"name": tag.Name, "value": first})
+	}
+	return out
 }
 
 // canEditVhost indique si l'utilisateur connecté peut enregistrer des directives nginx :

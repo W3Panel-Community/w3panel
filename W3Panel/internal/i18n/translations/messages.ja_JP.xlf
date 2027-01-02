@@ -10666,6 +10666,14 @@
                 <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
                 <target>このサイトの vhost にはすでに /mcp 用の独自のルールがあります。先に管理者が Vhost タブで削除する必要があります。</target>
             </trans-unit>
+            <trans-unit id="w3panel-g506-001">
+                <source>The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.</source>
+                <target>サイトのドメイン経由のアドレスは、サイトの顧客のトークンだけを受け付けます。このドメインは顧客が管理しているため、管理者やサイトマネージャーのトークンは拒否されます。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g506-002">
+                <source>Placeholders filled in by the panel</source>
+                <target>パネルが埋めるプレースホルダー</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

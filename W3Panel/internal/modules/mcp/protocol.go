@@ -213,12 +213,12 @@ func (m *Module) handle(ctx context.Context, c *Client, body []byte) (resp *resp
 
 // instructions : ce que le jeton permet, dit au client à l'initialisation.
 func instructions(c *Client) string {
-	vhost := "The vhost cannot be read or changed with this token."
-	if c.manager() && c.access() != AccessFull {
-		vhost = "The vhost template of the site can be read."
-	} else if c.manager() {
-		vhost = "The vhost template can be read and changed: its {{…}} placeholders must stay unchanged and in the same order, " +
-			"and new paths or targets must stay inside the site; the previous vhost is copied before each change."
+	// Vhost : lu par tout jeton, modifié par un jeton à accès complet, dans les limites du
+	// contrôle fermé du cœur (G-506).
+	vhost := "The vhost template of the site can be read."
+	if c.access() == AccessFull {
+		vhost = "The vhost template of the site can be read and changed (update_vhost), within limits: its {{…}} placeholders, listen, server_name and the targets of fastcgi_pass and proxy_pass stay as they are, " +
+			"and only a closed list of directives can be added; the previous vhost is copied before each change."
 	}
 	// access : ce que permet un jeton en lecture et écriture ou en accès complet (G-463).
 	var databases, settings string

@@ -10826,6 +10826,14 @@
                 <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
                 <target>Le vhost de ce site a déjà sa propre règle pour /mcp : un administrateur doit d'abord la retirer, dans l'onglet Vhost.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g506-001">
+                <source>The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.</source>
+                <target>L'adresse par le domaine du site n'accepte que les jetons du client du site : ceux d'un administrateur ou d'un gestionnaire de sites sont refusés, car le client a la main sur ce domaine.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g506-002">
+                <source>Placeholders filled in by the panel</source>
+                <target>Balises remplies par le panneau</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

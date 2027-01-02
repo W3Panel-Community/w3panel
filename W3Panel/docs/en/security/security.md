@@ -187,7 +187,9 @@ routes. Details: [`../api/rest-api.md`](../api/rest-api.md) and [`../api/rest-ap
 digest kept, constant-time comparison), valid for **one site and one owner**, lifetime of 7,
 30, 90 or 365 days, never unlimited; access fixed at creation (`Access`: read only by default,
 read and write, full; other tools refused, `TestReadOnlyToken`, `TestReadWriteToken`). Accepted only in the `Authorization` header of `/mcp`; it does not open the API.
-Through the domain of a site (access off by default, `internal/sitemcp`), only a token of that site passes, and refused
+Through the domain of a site (access off by default, `internal/sitemcp`), only a token of that site passes, and only
+that of its customer: the customer controls this domain, so the token of an administrator or of a site manager is
+refused there (`TestSiteDomainCustomerOnly`). Refused
 tokens are counted per address and per site: the users of a chat all come from the same addresses.
 Revoking erases the row; an expired token stays displayed then is erased 90 days later (`Store.purge`). The token
 never has more rights than its owner in the panel, reread on every call. 20 refused tokens within
@@ -204,7 +206,7 @@ Three roles in `internal/account/account.go`:
 |---|---|---|
 | `ROLE_ADMIN` | Admin | everything, including the `/admin` area |
 | `ROLE_SITE_MANAGER` | Site Manager | all sites (`SeesAllSites`), creation and deletion (`CanDeleteSites`), vhost; from `/admin`, only the pages listed in `siteManagerPages` (read access to `/admin/site-usage`) |
-| `ROLE_USER` | Customer | only the sites linked through `user_sites`; neither creation nor deletion of sites |
+| `ROLE_USER` | Customer | only the sites linked through `user_sites`; neither creation nor deletion of sites; vhost read-only in the panel, changeable by an MCP token within the limits of a closed list (G-506) |
 
 A site has only one customer (administrators and managers not counted): assigning a site that is already taken
 returns `account.ErrSiteTaken` (`internal/account/manage.go`).
@@ -439,6 +441,7 @@ a hint of them.
 | Account enumeration | same error and same cost for an unknown account, a disabled account or a wrong password | `account.Service.Login` |
 | Memory denial of service | concurrent hashes capped, bodies and headers capped, command outputs capped, anonymous sessions with no database write | `auth.hashSlots`, `panel.limitBody`, `system.MaxOutput`, `internal/session` |
 | Dangerous nginx directives (free vhost) | lexical analysis the way nginx does it, list of refused directives (logs outside the site's log folder, `include` not on the list, another site's certificates, temporary paths, scripting modules); `nginx -t` under lock before reload | `internal/rootop/vhost.go`, `internal/rootop/nginxlex.go` |
+| Vhost changed by an MCP token, customer included | closed check before that of `w3panel-root`: `{{…}}` placeholders unchanged and in place, read with the pattern of the renderer; `listen` and `server_name` unchanged; new directives taken from a closed list, paths inside the site, no new target; nothing `{{settings}}` imposes is lifted ([`optional-modules.md`](../modules/optional-modules.md)) | `internal/vhostguard`, `rootop.Placement`, `TestRefusedChanges`, `TestUpdateVhost` |
 | Information leak | `/healthz` without version or error details; internal API errors only in the service log; `system.Error` without arguments | `web.healthHandler`, `internal/api`, `internal/system` |
 
 ## 9. Internal and external communications
@@ -450,7 +453,7 @@ a hint of them.
 | Panel → ACME-DNS | API over Unix socket `/run/w3panel-acmedns/api.sock` (0660) | group `w3panel-acmedns` |
 | External modules → panel | HTTP over Unix socket `/run/w3panel/modcore.sock` (0666) | account of the process (`SO_PEERCRED`): only `w3panel-mod-*` accounts pass, before anything is read; approved permissions reread on each call (`internal/extmodule/host`) |
 | `w3panel-api` → panel (routes of external modules) | HTTP over Unix socket `/run/w3panel/extapi.sock` (0600) | `wpanel` account only (`SO_PEERCRED`); the API has already checked the key, the scope, the role, the site and the body, the panel rereads the account and the state of the module (`internal/extmodule/host/relay.go`) |
-| nginx → panel (MCP access through the domain of a site) | HTTP over Unix socket `/run/w3panel/site-mcp.sock` (0666) | `www-data` account only (`SO_PEERCRED`), before anything is read; exact path `/mcp`, then token of the site. nginx sets the address of the client and the identifier of the site, and empties `Cookie` (`internal/sitemcp`, `vhost.SiteMCPBlock`) |
+| nginx → panel (MCP access through the domain of a site) | HTTP over Unix socket `/run/w3panel/site-mcp.sock` (0666) | `www-data` account only (`SO_PEERCRED`), before anything is read; exact path `/mcp`, then token of the customer of the site. nginx sets the address of the client and the identifier of the site, and empties `Cookie` (`internal/sitemcp`, `vhost.SiteMCPBlock`) |
 | Sites → ClamAV relay | socket `/run/w3panel-clamav/clamd.sock` (group `w3panel-sites`) | only scan commands are passed on (`internal/clamrelay`) |
 | nginx → PHP-FPM, Redis, applications | per-site Unix sockets | socket permissions and group; application gateway held by root (`w3panel-app@.socket`) |
 | Panel → SQL servers | TCP or socket; certificate authority checked for a remote server | panel account (MariaDB) or role `w3panel` (PostgreSQL, `scram-sha-256`) |

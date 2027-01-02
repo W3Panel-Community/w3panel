@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -160,6 +161,62 @@ func TestSiteDomainSetting(t *testing.T) {
 		if n := d.count(`SELECT COUNT(*) FROM event WHERE event_name = ? AND user_name = 'client'`, e); n != 1 {
 			t.Errorf("%s : %d événement(s)", e, n)
 		}
+	}
+}
+
+// G-506 (audit du 2 janv. 2027, SEC2-02) : le domaine d'un site est entre les mains de son
+// client. Par ce domaine, le jeton d'un administrateur ou d'un gestionnaire de sites est donc
+// refusé, même pour ce site ; il reste accepté par l'adresse du panneau. Leur onglet garde
+// l'adresse du panneau, dans le champ et dans la commande, et dit pourquoi.
+func TestSiteDomainCustomerOnly(t *testing.T) {
+	d := setupDomain(t)
+	d.enable()
+	tab := "/site/" + domain + "/mcp"
+	const own = "https://" + domain + "/mcp"
+	const why = "only accepts the tokens of the customer of the site"
+	client := d.login("client")
+	if resp := d.post(client, tab+"/domain", url.Values{"enabled": {"1"}}); resp.StatusCode != http.StatusFound {
+		t.Fatalf("activation : %d", resp.StatusCode)
+	}
+	here := strconv.FormatInt(d.site, 10)
+	for i, name := range []string{"admin", "manager", "client"} {
+		c := d.login(name)
+		resp := d.post(c, tab+"/tokens", url.Values{"name": {"tok-" + name}, "days": {"30"}, "access": {"full"}})
+		_, created := d.get(c, resp.Header.Get("Location"))
+		m := regexp.MustCompile(`id="mcp_new_token" class="font-mono" value="(lpmcp_[0-9a-f]{12}_[A-Za-z0-9_-]{43})"`).FindStringSubmatch(created)
+		if m == nil {
+			t.Fatalf("%s : jeton non montré", name)
+		}
+		tok := m[1]
+		customer := name == "client"
+		want := 401
+		if customer {
+			want = 200
+		}
+		if w := d.through("203.0.113."+strconv.Itoa(20+i), here, "/mcp", tok); w.Code != want {
+			t.Errorf("%s par le domaine du site : %d, attendu %d", name, w.Code, want)
+		}
+		if resp, _ := d.rpc(tok, "/mcp", ping); resp.StatusCode != 200 {
+			t.Errorf("%s par l'adresse du panneau : %d", name, resp.StatusCode)
+		}
+		// Onglet : adresse du site devant pour le client seulement.
+		_, page := d.get(c, tab)
+		ownFirst := strings.Contains(page, `value="`+own+`" readonly data-mcp-endpoint`)
+		ownCmd := strings.Contains(created, " "+own+" --header")
+		values := strings.Contains(created, "Sign-in method")
+		if ownFirst != customer || ownCmd != customer || values != customer || strings.Contains(page, "data-mcp-panel-endpoint") != customer {
+			t.Errorf("%s : adresse du site devant %v, dans la commande %v, valeurs du chat %v", name, ownFirst, ownCmd, values)
+		}
+		if !strings.Contains(page, why) || strings.Contains(created, "data-mcp-claude-customer-only") == customer {
+			t.Errorf("%s : explication absente de l'onglet, ou mal placée près du jeton", name)
+		}
+		if !strings.Contains(page, `data-mcp-domain="on"`) {
+			t.Errorf("%s : carte de l'accès par le domaine absente", name)
+		}
+	}
+	// Jeton d'un gestionnaire refusé par le domaine : rien au journal des appels, refus compté.
+	if n := d.count(`SELECT COUNT(*) FROM w3panel_mcp_log WHERE ip IN ('203.0.113.20', '203.0.113.21')`); n != 0 {
+		t.Errorf("%d appel(s) au journal pour un jeton refusé", n)
 	}
 }
 

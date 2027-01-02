@@ -10658,6 +10658,14 @@
                 <source>The vhost of this site already has its own rule for /mcp: an administrator must remove it first, in the Vhost tab.</source>
                 <target>ל-vhost של אתר זה כבר יש כלל משלו עבור /mcp: מנהל מערכת צריך להסיר אותו קודם, בלשונית Vhost.</target>
             </trans-unit>
+            <trans-unit id="w3panel-g506-001">
+                <source>The address through the domain of the site only accepts the tokens of the customer of the site: those of an administrator or of a site manager are refused, because the customer controls this domain.</source>
+                <target>הכתובת דרך הדומיין של האתר מקבלת רק את האסימונים של הלקוח של האתר: אסימונים של מנהל או של מנהל אתרים נדחים, מפני שהלקוח שולט בדומיין הזה.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g506-002">
+                <source>Placeholders filled in by the panel</source>
+                <target>מצייני מקום שהפאנל ממלא</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

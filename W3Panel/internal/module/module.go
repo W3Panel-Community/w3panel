@@ -370,8 +370,8 @@ type EndpointHost interface {
 	Databases(s SiteRef, u UserRef) (SiteDatabases, error)
 	// Logs : journaux nginx et PHP-FPM du site s, lus sous son compte Linux (G-425).
 	Logs(s SiteRef) (SiteLogs, error)
-	// Vhost : modèle de vhost du site s ; refus (ActionForbidden) si u ne peut pas le modifier
-	// dans le panneau (rôle Client). G-425.
+	// Vhost : modèle de vhost du site s, pour tous les rôles (G-506) : le client le lit déjà
+	// dans le panneau, et ce qu'un module y écrit passe par un contrôle fermé (SiteVhost.Update).
 	Vhost(s SiteRef, u UserRef) (SiteVhost, error)
 	// ReverseProxy : routage, répartition et cache du site s ; refus (ActionForbidden) au rôle
 	// Client, comme Vhost, et (ActionInvalid) si ce n'est pas un reverse proxy. G-490.
@@ -509,12 +509,15 @@ type SiteLogs interface {
 // LogLines : nombres de lignes permis par SiteLogs.Read.
 var LogLines = []int{10, 25, 50, 100, 250, 500, 1000, 2000}
 
-// SiteVhost : modèle de vhost d'un site (EndpointHost.Vhost, G-425).
+// SiteVhost : modèle de vhost d'un site (EndpointHost.Vhost, G-425, G-506).
 type SiteVhost interface {
 	Read(ctx context.Context) (string, error)
-	// Update : la suite des balises {{…}} doit rester la même (noms, nombre, ordre ;
-	// ActionPlaceholders sinon) ; l'ancien modèle est copié avant, puis les contrôles du panneau
-	// s'appliquent (nginx -t, ancien vhost remis en cas d'échec). Renvoie le fichier de la copie.
+	// Update remplace le modèle. Contrôle fermé d'abord (internal/vhostguard) : jetons {{…}}
+	// inchangés et à leur place (ActionPlaceholders), listen et server_name inchangés, et chaque
+	// directive nouvelle prise dans une liste fermée (ActionInvalidVhost) : rien de ce qu'un
+	// module écrit ne sort du site. L'ancien modèle est copié avant, puis les contrôles du
+	// panneau s'appliquent (w3panel-root, nginx -t, ancien vhost remis en cas d'échec). Renvoie
+	// le fichier de la copie.
 	Update(ctx context.Context, template string) (backup string, err error)
 }
 
