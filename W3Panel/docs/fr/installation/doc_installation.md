@@ -502,8 +502,8 @@ Déroulement (`update_with_rollback` dans `packaging/release-site/install`) :
    `w3panel-postgresql`, `w3panel-clamav` actives. 1800 s au plus (`--wait-timeout`), `--no-wait` n'attend pas.
    Dépassé : abandon sans rien changer.
 4. **Copie** : `rm -rf /var/lib/w3panel/pre-update`, puis ancien paquet et copies cohérentes des bases du panneau et
-   de l'API (`w3panel db snapshot` du **nouveau** paquet, sous `wpanel`, `VACUUM INTO`, services en marche), avec le
-   propriétaire et le mode d'origine de chaque base (`<base>.owner`) et la version (`VERSION`).
+   de l'API (`w3panel db snapshot` du **nouveau** paquet, sous `wpanel`, `VACUUM INTO`, services en marche), avec la
+   version (`VERSION`).
 5. **Phase critique** : `INT`, `TERM`, `HUP` et `PIPE` ignorés, sortie doublée dans `/var/log/w3panel-update.log`.
    `apt-get install --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold` du
    paquet, avec au besoin `proftpd-mod-crypto`, `libnginx-mod-http-cache-purge`, `php<v>-sqlite3` (PHP d'Adminer) et
@@ -511,7 +511,7 @@ Déroulement (`update_with_rollback` dans `packaging/release-site/install`) :
    `healthy` pour la nouvelle version.
 6. **Succès** : Composer de la distribution installé s'il manque (hors transaction, un échec n'est qu'un avertissement).
 7. **Échec** : `systemctl stop w3panel w3panel-api w3paneld`, bases remises (fichiers `-journal`, `-wal`,
-   `-shm` retirés, écriture sous `wpanel`), ancien paquet réinstallé avec `--allow-downgrades`, `healthy` pour
+   `-shm` retirés, écriture toujours sous `wpanel`, en 0640 : root n'écrit jamais dans son dossier), ancien paquet réinstallé avec `--allow-downgrades`, `healthy` pour
    l'ancienne version. Sortie en code 1 dans tous les cas : « mise à jour annulée : W3Panel X rétabli » ou « retour
    arrière incomplet » (copies laissées dans `/var/lib/w3panel/pre-update`, services relancés). Toute sortie
    imprévue pendant la phase critique relance les services du panneau.
@@ -522,7 +522,7 @@ le retour arrière (L239, [doc_limites-et-constats.md](../developpement/doc_limi
 
 ### Migrations
 
-`w3panel db migrate` applique les migrations de `internal/store/sql/` non encore appliquées (ajouts seulement ; 0049
+`w3panel db migrate` applique les migrations de `internal/store/sql/` non encore appliquées (ajouts seulement ; 0051
 est la dernière à ce jour) puis celles des modules activés. Le panneau refuse de démarrer s'il reste une migration en
 attente ou si le schéma diffère de façon bloquante (`internal/app/app.go`, `store.Pending`, `store.Check`). Détail :
 `../donnees/doc_modele-donnees.md`.

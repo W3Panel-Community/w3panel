@@ -412,9 +412,14 @@ lmd_update() {
   clamscan --no-summary --database="$check" "$check/empty" >/dev/null 2>&1 ||
     lmd_fail "signatures web refusées par ClamAV : archive écartée" || return 1
   install -d -m 0755 "$DB_DIR" || lmd_fail "dossier $DB_DIR impossible à créer" || return 1
+  # Posées sous le compte clamav, à qui le dossier appartient, le contenu lui étant passé sur
+  # l'entrée standard : root y réglait les droits d'un fichier par son chemin, et un lien glissé
+  # à temps les donnait à un fichier du système (SEC2-18).
   for f in "${LMD_FILES[@]}"; do
-    { install -m 0644 -o "$CLAMAV_USER" -g "$CLAMAV_USER" "$check/$LMD_PREFIX$f" "$DB_DIR/.$LMD_PREFIX$f.tmp" &&
-      mv -f "$DB_DIR/.$LMD_PREFIX$f.tmp" "$DB_DIR/$LMD_PREFIX$f"; } ||
+    # shellcheck disable=SC2016 # développé par le sh lancé sous clamav
+    as_clamav sh -c 'umask 022
+      rm -f -- "$1" && cat >"$1" && mv -fT -- "$1" "$2" || { rm -f -- "$1"; exit 1; }' \
+      sh "$DB_DIR/.$LMD_PREFIX$f.tmp" "$DB_DIR/$LMD_PREFIX$f" <"$check/$LMD_PREFIX$f" ||
       lmd_fail "signatures web impossibles à poser dans $DB_DIR" || return 1
   done
   echo "$ver" >"$STATE_DIR/lmd.ver.tmp" && chmod 0644 "$STATE_DIR/lmd.ver.tmp" && mv -f "$STATE_DIR/lmd.ver.tmp" "$STATE_DIR/lmd.ver"

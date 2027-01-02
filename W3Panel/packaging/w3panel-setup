@@ -926,11 +926,12 @@ fi
 if ! wpanelctl php:pools:sync >/dev/null; then
   warn "pools PHP-FPM non remis au modèle : lancer « wpanelctl php:pools:sync » en root"
 fi
-# Vhosts et pools en 0640 root:wpanel (SEC-07 de l'audit du 3 déc. 2026) : ceux écrits en 0644
+# Vhosts, pools et tâches cron en 0640 root:wpanel (SEC-07 de l'audit du 3 déc. 2026, SEC2-06) :
+# ceux écrits en 0644
 # par une version précédente étaient lisibles par les comptes des sites. Après php:pools:sync,
 # qui peut déplacer des pools.
 if ! wpanelctl config:permissions:apply >/dev/null; then
-  warn "droits des vhosts et des pools non reposés : lancer « wpanelctl config:permissions:apply » en root"
+  warn "droits des vhosts, des pools et des tâches cron non reposés : lancer « wpanelctl config:permissions:apply » en root"
 fi
 # Applications Node.js et Python derrière leur socket Unix (G-214, AG-05) : sites existants
 # basculés d'office par la migration 0023, vhost réécrit vers /home/<compte>/run/app.sock ; leur

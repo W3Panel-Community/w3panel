@@ -240,7 +240,7 @@ func siteSSHDeny(ctx context.Context, e *Env, _ *Input) int {
 // phpPoolsSync remet au modèle les pools PHP-FPM des sites (open_basedir, G-190 ; lancée par
 // w3panel-setup à chaque mise à jour) : pools différents réécrits, versions de PHP touchées
 // rechargées une fois ; pool absent signalé, pas créé.
-// configPermissionsApply : vhosts et pools des sites en 0640 root:wpanel (SEC-07 de l'audit du
+// configPermissionsApply : vhosts, pools et tâches cron des sites en 0640 root:wpanel (SEC-07 de l'audit du
 // 3 déc. 2026), pour les fichiers écrits en 0644 par une version précédente.
 func configPermissionsApply(ctx context.Context, e *Env, _ *Input) int {
 	if e.Ops == nil {
@@ -250,7 +250,7 @@ func configPermissionsApply(ctx context.Context, e *Env, _ *Input) int {
 	if err != nil {
 		return e.Error(err.Error())
 	}
-	e.Println(fmt.Sprintf("<info>Permissions of %d vhost and pool file(s) applied (0640 root:wpanel).</info>", len(done)))
+	e.Println(fmt.Sprintf("<info>Permissions of %d vhost, pool and cron file(s) applied (0640 root:wpanel).</info>", len(done)))
 	return 0
 }
 

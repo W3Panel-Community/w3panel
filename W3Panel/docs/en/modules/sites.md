@@ -56,7 +56,7 @@ Example: domain `exemple.fr`, account `exemplefr`, PHP 8.3. `<key>` is the name 
 | Application gate | `/run/w3panel-app/exemplefr.sock`; application socket `/home/exemplefr/run/app.sock`; port-mode port in `/etc/w3panel/app-ports/exemplefr` | root:www-data 0660 | systemd (§3) |
 | Site Redis (optional) | `/etc/w3panel/redis/exemplefr.conf`, socket `/run/w3panel-redis/exemplefr/redis.sock` | — | `siteredis` |
 | Page cache (optional) | `~/.wpanel-cache/controller.php` and `settings.json`; zone `/var/cache/nginx/w3panel/<key>/`; `/etc/nginx/conf.d/w3panel-cache.conf` | site account 750/640; `www-data` 700; root 600 | `pagecache` |
-| Cron jobs | `/etc/cron.d/exemplefr` | root 0644 | `cronjobs` |
+| Cron jobs | `/etc/cron.d/exemplefr` | root:wpanel 0640 | `cronjobs` |
 | Account SSH keys | `/etc/ssh/w3panel-keys/exemplefr` (`siteusers.SiteKeysFile`) | root | `siteusers` |
 | Site lock | `/var/lib/w3panel/site-locks/exemplefr.lock` | folder root:wpanel 0770 | `sitelock` |
 
@@ -360,7 +360,7 @@ switches directly to the account names. Errors: `ErrAccountExists` (account pres
 | `poolsync.go` | `SyncPools` | `php:pools:sync`: each pool reset to the template, under the lock of its site; orphan pools reported; busy site: pool left as is and error at the end |
 | `resolvers.go` | `ParseResolvers`, `NameServers`, `SyncReverseProxies` | DNS servers for a reverse proxy to a host name |
 | `permissions.go` | `ResetPermissions`, `ValidMode`, `Within` | `system:permissions:reset` (CLI) and the `reset-permissions` action of `POST /sites/{site}/actions` (API), under the site lock; missing mode: rule of the site creation (`system.SiteModes`, executables kept); `.ssh` and `.gnupg` keep their modes |
-| `configmodes.go` | `ApplyConfigModes` | `config:permissions:apply`: vhosts and pools reset to 0640 root:wpanel |
+| `configmodes.go` | `ApplyConfigModes` | `config:permissions:apply`: vhosts, pools and cron jobs reset to 0640 root:wpanel |
 
 **Vhost.** `ApplyVhost` renders the template (`vhost.Render`) then refuses before any write:
 `ErrWAFNeedsSettings` (firewall active but `{{settings}}` missing), `ErrLoginLimitNeedsSettings` (same for the
@@ -650,7 +650,8 @@ A site with no row in `w3panel_site_login` keeps its account refused by sshd. Ro
 
 ### 2.14 `internal/cronjobs`: a site's cron jobs
 
-**Role.** Jobs in `cron_job`, copied into `/etc/cron.d/<account>` (root 0644).
+**Role.** Jobs in `cron_job`, copied into `/etc/cron.d/<account>` (root:wpanel 0640: a site does not read
+the commands of the others, which often carry a key; the customer sees their own in the panel).
 
 **How it works.** `Service.Add`, `Update`, `Delete` validate (`Validate`: five schedule fields and command), then
 `change`: under the site lock, database transaction, **then** rewrite of the file from the database after the

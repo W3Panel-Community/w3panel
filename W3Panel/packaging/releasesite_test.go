@@ -184,6 +184,10 @@ func TestPublishRelease(t *testing.T) {
 			t.Skipf("%s non construit (packaging/build-deb.sh)", f)
 		}
 	}
+	// build/deb garde la dernière version publiée ; script modifié depuis : à signer à la prochaine.
+	if readFile(t, filepath.Join(build, "install")) != read(t, "release-site/install") {
+		t.Skip("release-site/install modifié depuis la construction de build/deb")
+	}
 	dest := t.TempDir()
 	publish := func(args ...string) (string, error) {
 		// Contrôle de la CI essayé à part (TestPublishReleaseChecksCI).
@@ -580,16 +584,13 @@ exit 0
 	if !strings.Contains(out, "9.8.6 → 9.8.7") || !strings.Contains(out, "W3Panel 9.8.7 installé.") || installed() != "9.8.7" {
 		t.Errorf("sortie : %s", out)
 	}
-	// Copie avant la mise à jour : bases en 0600 avec propriétaire et droits d'origine notés,
+	// Copie avant la mise à jour : bases en 0600,
 	// ancien paquet ; aucun service arrêté ni relancé par le script (AM-14).
 	if content(filepath.Join(preUpdate, "db.sq3")) != "base du panneau 9.8.6" || content(filepath.Join(preUpdate, "api.sq3")) != "base de l'API 9.8.6" {
 		t.Error("copie des bases")
 	}
 	if st, err := os.Stat(filepath.Join(preUpdate, "api.sq3")); err != nil || st.Mode().Perm() != 0o600 {
 		t.Errorf("droits de la copie : %v %v", st, err)
-	}
-	if o := content(filepath.Join(preUpdate, "api.sq3.owner")); !strings.HasSuffix(strings.TrimSpace(o), " 640") {
-		t.Errorf("droits d'origine notés : %q", o)
 	}
 	if _, err := os.Stat(filepath.Join(preUpdate, "w3panel_9.8.6_"+arch+".deb")); err != nil {
 		t.Error("ancien paquet non gardé")
@@ -979,6 +980,16 @@ func TestRestoreDBReadsInheritedInput(t *testing.T) {
 	}
 	fn := script[start : start+strings.Index(script[start:], "\n}\n")+3]
 
+	// SEC2-04 : aucune commande de root dans le dossier de wpanel ; tout passe par as_wpanel.
+	for _, l := range strings.Split(fn, "\n") {
+		if w := strings.Fields(l); len(w) > 0 && (w[0] == "install" || w[0] == "chown" || w[0] == "chmod" || w[0] == "cp") || strings.Contains(l, ".owner") {
+			t.Errorf("restore_db agit hors de wpanel : %s", l)
+		}
+	}
+	if strings.Count(fn, "as_wpanel sh -c") != 1 || strings.Contains(script, "%U %G %a") {
+		t.Error("restore_db : écriture sous wpanel absente, ou propriétaire de la base encore noté")
+	}
+
 	run := func(t *testing.T, asWpanel string) (dir string, err error) {
 		t.Helper()
 		dir = t.TempDir()
@@ -987,8 +998,11 @@ func TestRestoreDBReadsInheritedInput(t *testing.T) {
 			t.Fatal(err)
 		}
 		for name, content := range map[string]string{
-			"state/db.sq3": "ancienne base", "state/db.sq3.owner": "wpanel wpanel 640\n",
-			"db.sq3": "base de la nouvelle version", "db.sq3-journal": "journal", "db.sq3-wal": "wal", "db.sq3-shm": "shm",
+			"state/db.sq3": "ancienne base",
+			// Propriétaire et droits notés par une version d'avant G-507 : plus jamais suivis
+			// (SEC2-04 : root posait la base avec des droits choisis par wpanel).
+			"state/db.sq3.owner": "site site 666\n",
+			"db.sq3":             "base de la nouvelle version", "db.sq3-journal": "journal", "db.sq3-wal": "wal", "db.sq3-shm": "shm",
 		} {
 			if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
 				t.Fatal(err)

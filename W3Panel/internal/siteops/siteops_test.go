@@ -674,23 +674,26 @@ func TestVhostSiteAliases(t *testing.T) {
 	}
 }
 
-// SEC-07 (audit du 3 déc. 2026) : vhost et pool de chaque site passés à « w3panel-root file
+// SEC-07 (audit du 3 déc. 2026) et SEC2-06 : vhost, tâches cron et pool de chaque site passés à « w3panel-root file
 // perm » (0640 root:wpanel) ; fichier absent sauté (ici le vhost du panneau et le pool d'un site
 // sans fichier).
 func TestApplyConfigModes(t *testing.T) {
 	f := setup(t, false)
 	pool := f.ops.PoolPath("8.3", "www.example.com")
 	os.WriteFile(pool, []byte("pool\n"), 0o644)
+	f.ops.CronDir = t.TempDir()
+	cron := filepath.Join(f.ops.CronDir, f.site.User)
+	os.WriteFile(cron, []byte("MAILTO=\"\"\n"), 0o644)
 	done, err := f.ops.ApplyConfigModes(ctx)
 	vhost := f.ops.VhostFile("www.example.com")
-	if err != nil || strings.Join(done, ",") != vhost+","+pool {
+	if err != nil || strings.Join(done, ",") != vhost+","+cron+","+pool {
 		t.Fatalf("%v %v", done, err)
 	}
 	var got []string
 	for _, c := range f.fake.Calls {
 		got = append(got, strings.Join(c.Args, " "))
 	}
-	if strings.Join(got, "|") != "file perm "+vhost+"|file perm "+pool {
+	if strings.Join(got, "|") != "file perm "+vhost+"|file perm "+cron+"|file perm "+pool {
 		t.Fatalf("appels : %v", got)
 	}
 }

@@ -129,7 +129,7 @@ func TestFileModes(t *testing.T) {
 		// Réglages PHP du site dans le pool (22 nov. 2026) : autres valeurs acceptées.
 		{"/etc/w3panel/php-fpm/8.3/shop.example.com.conf", phpfpm.Build(phpfpm.Pool{Name: "shop.example.com", Socket: phpfpm.SocketPath("example", "8.3"), User: "example", Group: "example", WebUser: "www-data",
 			Limits: phpfpm.Limits{MemoryLimit: "2G", MaxExecutionTime: "600", MaxInputTime: "-1", MaxInputVars: "50000"}}) + "\n", 0o640, 999},
-		{cronDir + "/example", okCron, 0o644, 0},
+		{cronDir + "/example", okCron, 0o640, 999},
 		{backupCron, "MAILTO=\"\"\n0 */6 * * * wpanel /usr/bin/nice -n 10 /usr/bin/ionice -c2 -n7 /usr/bin/wpanelctl remote-backup:create --delay=true 2>&1 | /usr/bin/systemd-cat -t w3panel-cron\n", 0o644, 0},
 		{logrotateDir + "/example", okLogrotate("example"), 0o644, 0},
 		{sslDir + "/www.example.com.key", okKey, 0o600, 0},

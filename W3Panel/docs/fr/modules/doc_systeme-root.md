@@ -296,7 +296,7 @@ Le groupe `w3panel-sites` n'est rempli que par `w3panel-root account add-site` e
 |---|---|---|
 | `/etc/nginx/sites-enabled/<clé>.conf`, `w3panel-panel-domain.conf` | 0640 `root:wpanel` | `checkVhost` (`vhost.go`) : au niveau du fichier seulement `server`, `map`, `upstream`, `limit_req_zone` ; journaux vers `off`, `/dev/null` ou `/var/log/w3panel/nginx/<compte d'un site>/` ; `include` limité aux `*_params` et au fichier du pare-feu applicatif du site ; certificat et clé du site seulement ; zones de cache du site seulement |
 | `/etc/w3panel/php-fpm/<version>/<clé>.conf` | 0640 `root:wpanel` | `checkPool` : le pool est rendu de nouveau par `phpfpm.Build` à partir du compte nommé et de ses réglages, puis comparé à l'octet près |
-| `/etc/cron.d/<compte>` | 0644 | `checkSiteCron` : chaque ligne lance sous le compte du fichier, seule variable `MAILTO=""` |
+| `/etc/cron.d/<compte>` | 0640, groupe `wpanel` | `checkSiteCron` : chaque ligne lance sous le compte du fichier, seule variable `MAILTO=""` |
 | `/etc/cron.d/wpanel-rclone` | 0644 | `checkBackupCron` : ligne fixe |
 | `/etc/logrotate.d/<compte>` | 0644 | `checkLogrotate` : modèle du paquet rempli pour le compte |
 | `/etc/nginx/ssl-certificates/<clé>.key[.new]`, `.crt[.new]` | 0600, 0644 | `checkPEM` : blocs PEM du type attendu seulement |

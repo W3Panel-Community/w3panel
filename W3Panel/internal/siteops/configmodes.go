@@ -5,14 +5,16 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"path/filepath"
 
+	"w3panel/internal/cronjobs"
 	"w3panel/internal/customdomain"
 	"w3panel/internal/site"
 	"w3panel/internal/system"
 )
 
-// ApplyConfigModes repose les droits des vhosts et des pools des sites, et du vhost du domaine du
-// panneau : 0640 root:wpanel (SEC-07 de l'audit du 3 déc. 2026). Les fichiers écrits avant cette
+// ApplyConfigModes repose les droits des vhosts, des pools et des tâches cron des sites, et du vhost
+// du domaine du panneau : 0640 root:wpanel (SEC-07 de l'audit du 3 déc. 2026, SEC2-06). Les fichiers écrits avant cette
 // version étaient en 0644, lisibles par tout compte du serveur ; w3panel-root ne change que le
 // mode et le groupe, jamais le contenu. Lancé par w3panel-setup à chaque mise à jour
 // (« wpanelctl config:permissions:apply »). Renvoie les fichiers traités ; un fichier absent est
@@ -31,7 +33,7 @@ func (o *Ops) ApplyConfigModes(ctx context.Context) ([]string, error) {
 			rows.Close()
 			return nil, err
 		}
-		paths = append(paths, o.VhostFile(st.FileKey()))
+		paths = append(paths, o.VhostFile(st.FileKey()), filepath.Join(o.cronDir(), st.User))
 		if version.Valid && version.String != "" {
 			paths = append(paths, o.PoolPath(version.String, st.FPMKey()))
 		}
@@ -59,4 +61,12 @@ func (o *Ops) ApplyConfigModes(ctx context.Context) ([]string, error) {
 		done = append(done, p)
 	}
 	return done, first
+}
+
+// cronDir : dossier des tâches cron des sites (Ops.CronDir pour les tests).
+func (o *Ops) cronDir() string {
+	if o.CronDir != "" {
+		return o.CronDir
+	}
+	return cronjobs.CronDir
 }

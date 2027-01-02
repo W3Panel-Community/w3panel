@@ -180,7 +180,9 @@ var fileRules = []fileRule{
 		return &target{mode: 0o644, removable: always, check: func(_ *Host, _ *accounts, c []byte) error { return checkBackupCron(c) }}
 	}),
 	rule(q(cronDir)+`/`+accountPat, func(m []string) *target {
-		return &target{mode: 0o644,
+		// 0640 root:wpanel (SEC2-06) : un site ne lit pas les commandes des autres, souvent
+		// porteuses d'une clé ; cron lit en root, le panneau relit pour cron:files:sync.
+		return &target{mode: 0o640, group: PanelGroup,
 			check: func(_ *Host, a *accounts, c []byte) error {
 				if _, err := a.site(m[1]); err != nil {
 					return err

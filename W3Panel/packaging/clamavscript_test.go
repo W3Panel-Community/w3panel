@@ -593,6 +593,10 @@ func TestClamAVScriptLMD(t *testing.T) {
 	if out, _ := e.run(t, nil, "info"); !strings.HasSuffix(out, "lmd=on\nlmd_version=2026052490478\n") {
 		t.Errorf("info : %s", out)
 	}
+	// SEC2-18 : posées sous le compte clamav (son dossier), jamais par une commande install de root.
+	if s := read(t, "libexec/w3panel-clamav"); strings.Contains(s, `install -m 0644 -o "$CLAMAV_USER"`) || strings.Count(calls, `sh -c umask 022`) != 2 {
+		t.Errorf("signatures posées hors du compte clamav :\n%s", calls)
+	}
 	// Même version : seule la version est lue.
 	e.resetCalls()
 	if out, err := e.run(t, env, "lmd", "update"); err != nil || strings.Contains(e.calls(), "sigpack") || !strings.Contains(out, "à jour") {

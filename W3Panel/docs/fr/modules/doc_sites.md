@@ -56,7 +56,7 @@ Exemple : domaine `exemple.fr`, compte `exemplefr`, PHP 8.3. `<clé>` est le nom
 | Porte d'une application | `/run/w3panel-app/exemplefr.sock` ; socket de l'application `/home/exemplefr/run/app.sock` ; port du mode port dans `/etc/w3panel/app-ports/exemplefr` | root:www-data 0660 | systemd (§3) |
 | Redis du site (option) | `/etc/w3panel/redis/exemplefr.conf`, socket `/run/w3panel-redis/exemplefr/redis.sock` | — | `siteredis` |
 | Cache de pages (option) | `~/.wpanel-cache/controller.php` et `settings.json` ; zone `/var/cache/nginx/w3panel/<clé>/` ; `/etc/nginx/conf.d/w3panel-cache.conf` | compte du site 750/640 ; `www-data` 700 ; root 600 | `pagecache` |
-| Tâches cron | `/etc/cron.d/exemplefr` | root 0644 | `cronjobs` |
+| Tâches cron | `/etc/cron.d/exemplefr` | root:wpanel 0640 | `cronjobs` |
 | Clés SSH du compte | `/etc/ssh/w3panel-keys/exemplefr` (`siteusers.SiteKeysFile`) | root | `siteusers` |
 | Verrou du site | `/var/lib/w3panel/site-locks/exemplefr.lock` | dossier root:wpanel 0770 | `sitelock` |
 
@@ -359,7 +359,7 @@ site passe directement aux noms du compte. Erreurs : `ErrAccountExists` (compte 
 | `poolsync.go` | `SyncPools` | `php:pools:sync` : chaque pool remis au modèle, sous le verrou de son site ; pools orphelins signalés ; site occupé : pool laissé tel quel et erreur à la fin |
 | `resolvers.go` | `ParseResolvers`, `NameServers`, `SyncReverseProxies` | serveurs DNS pour un proxy inverse vers un nom d'hôte |
 | `permissions.go` | `ResetPermissions`, `ValidMode`, `Within` | `system:permissions:reset` (CLI) et action `reset-permissions` de `POST /sites/{site}/actions` (API), sous le verrou du site ; mode absent : règle de la création (`system.SiteModes`, exécutables gardés) ; `.ssh` et `.gnupg` gardent leurs modes |
-| `configmodes.go` | `ApplyConfigModes` | `config:permissions:apply` : vhosts et pools remis en 0640 root:wpanel |
+| `configmodes.go` | `ApplyConfigModes` | `config:permissions:apply` : vhosts, pools et tâches cron remis en 0640 root:wpanel |
 
 **Vhost.** `ApplyVhost` rend le modèle (`vhost.Render`) puis refuse avant toute écriture :
 `ErrWAFNeedsSettings` (pare-feu actif mais `{{settings}}` absent), `ErrLoginLimitNeedsSettings` (même chose pour la
@@ -651,7 +651,8 @@ Un site sans ligne dans `w3panel_site_login` garde son compte refusé par sshd. 
 
 ### 2.14 `internal/cronjobs` : tâches cron d'un site
 
-**Rôle.** Tâches de `cron_job`, recopiées dans `/etc/cron.d/<compte>` (root 0644).
+**Rôle.** Tâches de `cron_job`, recopiées dans `/etc/cron.d/<compte>` (root:wpanel 0640 : un site ne lit pas
+les commandes des autres, souvent porteuses d'une clé ; le client voit les siennes dans le panneau).
 
 **Fonctionnement.** `Service.Add`, `Update`, `Delete` valident (`Validate` : cinq champs de planification et
 commande), puis `change` : sous le verrou du site, transaction en base, **puis** réécriture du fichier depuis la base

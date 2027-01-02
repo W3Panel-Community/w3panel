@@ -182,7 +182,7 @@ cd /home/exshop && wpanelctl db:export --databaseName=exshopdb --file=backups/ex
 | `site:app:socket:sync` | root | — | sites Node.js et Python basculés vers le socket Unix |
 | `site:redis:sync` | root | — | unité systemd propre à chaque Redis de site |
 | `php:pools:sync` | root | — | pools PHP-FPM des sites réécrits, déplacés, orphelins retirés |
-| `config:permissions:apply` | root | — | vhosts et pools en 0640 `root:wpanel` |
+| `config:permissions:apply` | root | — | vhosts, pools et tâches cron des sites en 0640 `root:wpanel` |
 | `cache:zones:sync` | root | — | zones du cache de pages et jetons de purge réécrits depuis la base |
 | `cache:controllers:update` (ancien nom `varnish-cache:controllers:update`) | root | — | contrôleurs du cache de pages des sites remplacés par ceux du paquet |
 | `cache:purge` (ancien nom `varnish-cache:purge`) | user | `--purge` (obl.) | purge du cache du site PHP de l'appelant : `all` ou adresses du site |

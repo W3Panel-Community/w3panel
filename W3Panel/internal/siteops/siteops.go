@@ -51,6 +51,8 @@ type Ops struct {
 	// PasswdFile remplace /etc/passwd pour savoir si le compte d'un site existe encore à la
 	// suppression (tests) ; vide : /etc/passwd.
 	PasswdFile string
+	// CronDir remplace /etc/cron.d pour reposer les droits des tâches cron (tests).
+	CronDir string
 }
 
 // quicListenRe : directive « listen … quic » (vhost servi en HTTP/3).

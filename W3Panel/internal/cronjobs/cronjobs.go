@@ -208,9 +208,11 @@ func (s *Service) change(ctx context.Context, st *site.Site, f func(tx *sql.Tx, 
 // (la passe de nuit cron:files:sync le fera).
 var ErrFileNotWritten = errors.New("cron job saved, but the cron file of the site could not be written; it will be rewritten tonight")
 
-// writeFile écrit /etc/cron.d/<compte> depuis la liste des tâches.
+// writeFile écrit /etc/cron.d/<compte> depuis la liste des tâches, en 0640 root:wpanel : les
+// commandes portent souvent une clé (adresse de tâche), que tout compte du serveur lisait en
+// 0644 (SEC2-06). cron lit le fichier en root.
 func (s *Service) writeFile(ctx context.Context, user string, jobs []Job) error {
-	return system.WriteFile(ctx, s.Run, system.File{Path: CronDir + "/" + user, Content: []byte(Content(user, jobs)), Mode: "644", Owner: "root", Group: "root", As: system.AsRoot})
+	return system.WriteFile(ctx, s.Run, system.File{Path: CronDir + "/" + user, Content: []byte(Content(user, jobs)), Mode: "640", Owner: "root", Group: "wpanel", As: system.AsRoot})
 }
 
 // ReadFile lit un fichier cron (os.ReadFile ; remplacé par les essais).

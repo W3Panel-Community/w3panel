@@ -115,14 +115,23 @@ nothing_to_do() {
 # un compte SSH nommé comme l'utilisateur de la base d'un autre site lisait cette base. La ligne
 # « local all postgres peer » reste (administration par runuser -u postgres). Le panneau, les
 # exports et les imports passent par TCP avec mot de passe : rien d'autre ne change. Ancien
-# fichier gardé à côté (.w3panel-avant). Rend 0 si un fichier a changé.
+# fichier gardé à côté (.w3panel-avant). Copie et modification sous le compte postgres, à qui le
+# dossier appartient : root y suivait un lien posé d'avance (SEC2-17). Fichier que ce compte ne
+# peut pas modifier (rendu à root par l'administrateur) : signalé, laissé tel quel. Rend 0 si un
+# fichier a changé, 1 si rien n'a changé ; hba_failed dit si un fichier a été laissé.
+as_postgres() { if [[ -n $R ]]; then "$@"; else runuser -u postgres -- "$@"; fi; }
+hba_failed=
 harden_hba() {
   local f changed=1
   for f in "$R"/etc/postgresql/*/*/pg_hba.conf; do
     [[ -f $f ]] || continue
     grep -Eq '^[[:space:]]*local[[:space:]]+all[[:space:]]+all[[:space:]]+peer([[:space:]]|$)' "$f" || continue
-    cp -p "$f" "$f.w3panel-avant"
-    sed -E -i 's/^([[:space:]]*local[[:space:]]+all[[:space:]]+all[[:space:]]+)peer([[:space:]].*)?$/\1scram-sha-256/' "$f"
+    if ! { as_postgres cp -p -- "$f" "$f.w3panel-avant" &&
+      as_postgres sed -E -i 's/^([[:space:]]*local[[:space:]]+all[[:space:]]+all[[:space:]]+)peer([[:space:]].*)?$/\1scram-sha-256/' "$f"; }; then
+      echo "pg_hba.conf : $f non modifié (écriture refusée au compte postgres)" >&2
+      hba_failed=1
+      continue
+    fi
     echo "pg_hba.conf : authentification peer fermée pour les rôles autres que postgres ($f)"
     changed=0
   done
@@ -134,6 +143,7 @@ hba)
   if harden_hba; then
     systemctl reload postgresql || fail "rechargement de postgresql impossible"
   fi
+  [[ -z $hba_failed ]] || exit 1
   exit 0
   ;;
 

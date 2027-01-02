@@ -296,7 +296,7 @@ The `w3panel-sites` group is filled only by `w3panel-root account add-site` and 
 |---|---|---|
 | `/etc/nginx/sites-enabled/<key>.conf`, `w3panel-panel-domain.conf` | 0640 `root:wpanel` | `checkVhost` (`vhost.go`): at file level only `server`, `map`, `upstream`, `limit_req_zone`; logs to `off`, `/dev/null` or `/var/log/w3panel/nginx/<site account>/`; `include` limited to `*_params` and to the site's application firewall file; the site's certificate and key only; the site's cache zones only |
 | `/etc/w3panel/php-fpm/<version>/<key>.conf` | 0640 `root:wpanel` | `checkPool`: the pool is rendered again by `phpfpm.Build` from the named account and its settings, then compared byte for byte |
-| `/etc/cron.d/<account>` | 0644 | `checkSiteCron`: each line runs under the file's account, the only variable is `MAILTO=""` |
+| `/etc/cron.d/<account>` | 0640, group `wpanel` | `checkSiteCron`: each line runs under the file's account, the only variable is `MAILTO=""` |
 | `/etc/cron.d/wpanel-rclone` | 0644 | `checkBackupCron`: fixed line |
 | `/etc/logrotate.d/<account>` | 0644 | `checkLogrotate`: package template filled in for the account |
 | `/etc/nginx/ssl-certificates/<key>.key[.new]`, `.crt[.new]` | 0600, 0644 | `checkPEM`: PEM blocks of the expected type only |

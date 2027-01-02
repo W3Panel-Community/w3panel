@@ -326,6 +326,27 @@ local   replication     all                                     peer
 	if out, err := e.run(t, nil, "hba"); err != nil || strings.Count(e.calls(), "systemctl reload postgresql") != 1 {
 		t.Fatalf("seconde passe : %v %s", err, out)
 	}
+	// SEC2-17 : copie et modification sous le compte postgres, à qui le dossier appartient.
+	script := read(t, "libexec/w3panel-postgresql")
+	for _, want := range []string{`as_postgres() { if [[ -n $R ]]; then "$@"; else runuser -u postgres -- "$@"; fi; }`,
+		`as_postgres cp -p -- "$f" "$f.w3panel-avant"`, `as_postgres sed -E -i `} {
+		if !strings.Contains(script, want) {
+			t.Errorf("harden_hba : %q absent", want)
+		}
+	}
+	// Fichier que le compte postgres ne peut pas modifier : signalé, code 1, laissé tel quel.
+	if os.Getuid() != 0 {
+		kept := newPGEnv(t)
+		dir := filepath.Dir(filepath.Join(kept.root, hba))
+		os.MkdirAll(dir, 0o755)
+		os.WriteFile(filepath.Join(kept.root, hba), []byte(debian), 0o640)
+		os.Chmod(dir, 0o555)
+		out, err := kept.run(t, nil, "hba")
+		os.Chmod(dir, 0o755)
+		if err == nil || !strings.Contains(out, "non modifié") || kept.file(hba) != debian || strings.Contains(kept.calls(), "systemctl reload") {
+			t.Errorf("fichier non modifiable : %v %s", err, out)
+		}
+	}
 	// Sans PostgreSQL local : rien, code 0.
 	bare := newPGEnv(t)
 	if out, err := bare.run(t, nil, "hba"); err != nil || strings.Contains(bare.calls(), "systemctl") {

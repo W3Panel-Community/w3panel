@@ -503,7 +503,7 @@ Sequence (`update_with_rollback` in `packaging/release-site/install`):
    Exceeded: abort without changing anything.
 4. **Copy**: `rm -rf /var/lib/w3panel/pre-update`, then old package and consistent copies of the panel and
    API databases (`w3panel db snapshot` from the **new** package, as `wpanel`, `VACUUM INTO`, services running), with the
-   original owner and mode of each database (`<database>.owner`) and the version (`VERSION`).
+   version (`VERSION`).
 5. **Critical phase**: `INT`, `TERM`, `HUP` and `PIPE` ignored, output duplicated to `/var/log/w3panel-update.log`.
    `apt-get install --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold` of the
    package, with if needed `proftpd-mod-crypto`, `libnginx-mod-http-cache-purge`, `php<v>-sqlite3` (Adminer's PHP) and
@@ -511,7 +511,7 @@ Sequence (`update_with_rollback` in `packaging/release-site/install`):
    `healthy` for the new version.
 6. **Success**: the distribution's Composer installed if missing (outside the transaction, a failure is only a warning).
 7. **Failure**: `systemctl stop w3panel w3panel-api w3paneld`, databases put back (`-journal`, `-wal`,
-   `-shm` files removed, written as `wpanel`), old package reinstalled with `--allow-downgrades`, `healthy` for
+   `-shm` files removed, always written as `wpanel`, at 0640: root never writes in its folder), old package reinstalled with `--allow-downgrades`, `healthy` for
    the old version. Exit with code 1 in every case: "update cancelled: W3Panel X restored" or "incomplete
    rollback" (copies left in `/var/lib/w3panel/pre-update`, services restarted). Any unexpected
    exit during the critical phase restarts the panel's services.
@@ -522,7 +522,7 @@ the rollback (L239, [limits-and-findings.md](../development/limits-and-findings.
 
 ### Migrations
 
-`w3panel db migrate` applies the migrations of `internal/store/sql/` not yet applied (additions only; 0049
+`w3panel db migrate` applies the migrations of `internal/store/sql/` not yet applied (additions only; 0051
 is the latest to date) then those of the enabled modules. The panel refuses to start if a migration is still
 pending or if the schema differs in a blocking way (`internal/app/app.go`, `store.Pending`, `store.Check`). Details:
 `../data/data-model.md`.
