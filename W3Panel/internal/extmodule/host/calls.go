@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"mime"
 	"net"
@@ -223,10 +224,13 @@ func (c *call) createSite() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(v) > 0 {
+	refused := func(v sitecreate.Violations) error {
 		e := refuse(http.StatusUnprocessableEntity, codeInvalid, "the site cannot be created")
 		e.fields = h.siteFields(j.locale, v)
-		return nil, e
+		return e
+	}
+	if len(v) > 0 {
+		return nil, refused(v)
 	}
 	// Ligne écrite avant : un arrêt brutal du panneau pendant la création ne laisse pas un site
 	// que rien ne rattache à la tâche.
@@ -242,10 +246,18 @@ func (c *call) createSite() (any, error) {
 	}
 	id, err := cr.Create(ctx, req)
 	if err != nil {
-		// Ligne gardée si le site existe malgré l'erreur : la fin de la tâche le retirera.
-		if _, derr := h.DB.ExecContext(keep, `DELETE FROM w3panel_extmodule_site WHERE id = ? AND NOT EXISTS (SELECT 1 FROM site WHERE domain_name = ? AND user = ?)`,
-			row, req.DomainName, req.SiteUser); derr != nil {
+		// Create ne rend jamais d'erreur une fois le site enregistré : un site de ce nom est celui
+		// d'une autre création, passée pendant l'attente du verrou. La ligne est effacée sans
+		// condition : gardée, la fin de la tâche supprimerait ce site (ARC2-136).
+		if _, derr := h.DB.ExecContext(keep, `DELETE FROM w3panel_extmodule_site WHERE id = ?`, row); derr != nil {
 			h.Log.Error("module externe : site non créé", "tâche", j.id, "erreur", derr)
+		}
+		if errors.Is(err, sitecreate.ErrTaken) {
+			v, verr := cr.Validate(keep, req) // champs pris, pour le formulaire du module
+			if verr != nil {
+				v = nil
+			}
+			return nil, refused(v)
 		}
 		return nil, err
 	}

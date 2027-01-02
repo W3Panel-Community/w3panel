@@ -164,7 +164,7 @@ Les arguments d'un script PHP se lisent dans la liste des processus et dans le j
 
 Tout appel marqué « tâche » au §8 de [doc_modules-externes.md](doc_modules-externes.md#8-permissions) porte `W3P-Job-Id`.
 
-Erreurs : `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["…"]}}}`. `fields` n'est donné que pour un site refusé (422) : messages traduits dans la langue de l'utilisateur, à remettre tels quels dans `errors`. Au-delà de 60 appels par seconde, le module reçoit 429.
+Erreurs : `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["…"]}}}`. `fields` n'est donné que pour un site refusé (422) : messages traduits dans la langue de l'utilisateur, à remettre tels quels dans `errors`. `POST /v1/sites` peut répondre ce 422 même après un `POST /v1/sites/check` sans erreur : le domaine ou le compte vient d'être pris par une autre création. Au-delà de 60 appels par seconde, le module reçoit 429.
 
 ## 6. Tâches
 

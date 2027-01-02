@@ -164,7 +164,7 @@ The arguments of a PHP script can be read in the process list and in the `sudo` 
 
 Every call marked "job" in §8 of [external-modules.md](external-modules.md#8-permissions) carries `W3P-Job-Id`.
 
-Errors: `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["…"]}}}`. `fields` is only given for a refused site (422): messages translated into the user's language, to put back as they are in `errors`. Beyond 60 calls per second, the module gets 429.
+Errors: `{"error":{"code":"INVALID","message":"…","fields":{"domainName":["…"]}}}`. `fields` is only given for a refused site (422): messages translated into the user's language, to put back as they are in `errors`. `POST /v1/sites` may answer this 422 even after a `POST /v1/sites/check` without error: the domain or the account has just been taken by another creation. Beyond 60 calls per second, the module gets 429.
 
 ## 6. Jobs
 

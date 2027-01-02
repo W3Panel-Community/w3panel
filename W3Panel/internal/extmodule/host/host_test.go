@@ -39,6 +39,7 @@ type world struct {
 	peer   atomic.Value // Peer de la prochaine connexion
 	now    atomic.Int64
 	dead   atomic.Bool
+	lock   string // verrou des créations
 	// delErr : la suppression d'un site échoue ; deleted : sites supprimés.
 	delErr  atomic.Bool
 	deleted atomic.Int32
@@ -57,6 +58,7 @@ func setup(t *testing.T) *world {
 	}
 	w := &world{t: t, socket: filepath.Join(t.TempDir(), "s")}
 	w.now.Store(time.Now().Unix())
+	w.lock = filepath.Join(t.TempDir(), "create.lock")
 	now := func() time.Time { return time.Unix(w.now.Load(), 0).UTC() }
 	w.peer.Store(Peer{"demo", 100})
 
@@ -88,7 +90,7 @@ func setup(t *testing.T) *world {
 	w.Host = &Host{DB: db, Cipher: cipher, Tasks: lifecycle.New(), Now: now, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), HTTP: FetchClient(),
 		Modules: &extmanage.Manager{DB: db, Now: now, FSRoot: root},
 		Creator: func() *sitecreate.Creator {
-			return &sitecreate.Creator{Ops: ops, ResourcesDir: res, KeyBits: 1024, LookupUser: func(string) bool { return false }, SystemFileDirs: []string{t.TempDir()}}
+			return &sitecreate.Creator{Ops: ops, ResourcesDir: res, KeyBits: 1024, LockFile: w.lock, LookupUser: func(string) bool { return false }, SystemFileDirs: []string{t.TempDir()}}
 		},
 		DeleteSite: func(ctx context.Context, s *site.Site) error {
 			if w.delErr.Load() {
@@ -400,6 +402,53 @@ func TestJobFailedUndone(t *testing.T) {
 	}
 	if w.count(`SELECT COUNT(*) FROM site`) != 1 || w.count(`SELECT COUNT(*) FROM site WHERE domain_name = 'www.demo.test'`) != 1 || w.count(`SELECT COUNT(*) FROM w3panel_extmodule_site`) != 1 {
 		t.Error("mauvais site retiré")
+	}
+}
+
+// Même site demandé deux fois (ARC2-136) : pendant que la création du module attend le verrou, une
+// autre le crée. Celle du module est refusée avec les champs pris, et l'échec de sa tâche ne
+// retire pas le site de l'autre.
+func TestSiteTakenWhileWaiting(t *testing.T) {
+	w := setup(t)
+	job := w.open(1)
+	unlock, err := system.LockFile(context.Background(), w.lock, true, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type answer struct {
+		status int
+		out    map[string]any
+	}
+	got := make(chan answer, 1)
+	go func() {
+		st, out := w.call("POST", "/v1/sites", newSite, "W3P-Job-Id: "+job)
+		got <- answer{st, out}
+	}()
+	for end := time.Now().Add(10 * time.Second); w.count(`SELECT COUNT(*) FROM w3panel_extmodule_site`) == 0; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("création jamais commencée")
+		}
+	}
+	// L'autre création, qui tient le verrou.
+	cr := w.Creator()
+	cr.LockFile = ""
+	if _, err := cr.Create(context.Background(), &sitecreate.Request{Type: site.TypePHP, DomainName: "www.demo.test", SiteUser: "demosite", PHPVersion: "8.3", Application: "Generic"}); err != nil {
+		t.Fatal(err)
+	}
+	unlock()
+	a := <-got
+	e, _ := a.out["error"].(map[string]any)
+	f, _ := e["fields"].(map[string]any)
+	if a.status != 422 || code(a.out) != codeInvalid || f["domainName"] == nil || f["siteUser"] == nil {
+		t.Errorf("site pris : %d %v", a.status, a.out)
+	}
+	if n := w.count(`SELECT COUNT(*) FROM w3panel_extmodule_site`); n != 0 {
+		t.Errorf("%d inscription gardée", n)
+	}
+	w.call("POST", "/v1/jobs/"+job+"/finish", `{"error":{"code":"X","text":"Raté"}}`)
+	w.waitState(job, StateFailed)
+	if w.count(`SELECT COUNT(*) FROM site WHERE domain_name = 'www.demo.test'`) != 1 || w.deleted.Load() != 0 {
+		t.Error("le site de l'autre création a été retiré")
 	}
 }
 
