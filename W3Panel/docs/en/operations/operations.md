@@ -2,7 +2,7 @@
 
 **English** · [Français](../../fr/exploitation/doc_exploitation.md)
 
-State of the code as of Jan. 2, 2027 (version 0.64.2). This document is for whoever runs a W3Panel server: where to read the logs, what is monitored, how to check the panel's health, routine maintenance and the most frequent failures, with the actual commands and messages of the code. Installation and updates are in [../installation/installation.md](../installation/installation.md); the databases in [../data/data-model.md](../data/data-model.md); the `wpanelctl` commands in [../api/cli.md](../api/cli.md).
+State of the code as of Jan. 2, 2027 (version 0.64.3). This document is for whoever runs a W3Panel server: where to read the logs, what is monitored, how to check the panel's health, routine maintenance and the most frequent failures, with the actual commands and messages of the code. Installation and updates are in [../installation/installation.md](../installation/installation.md); the databases in [../data/data-model.md](../data/data-model.md); the `wpanelctl` commands in [../api/cli.md](../api/cli.md).
 
 Contents:
 
