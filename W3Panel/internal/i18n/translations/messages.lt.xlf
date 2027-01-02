@@ -9272,8 +9272,8 @@
                 <target>Eilutė</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>Klaidos</target>
+                <source>Advanced logs</source>
+                <target>Išplėstiniai registrai</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10586,6 +10586,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>Kitų adresų ir talpyklos nustatyti nepavyko: kol kas svetainė siunčia užklausas pirmuoju adresu, be talpyklos.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>Grupė %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>Numatytoji grupė</target>
             </trans-unit>
         </body>
     </file>

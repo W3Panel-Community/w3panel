@@ -9271,8 +9271,8 @@
                 <target>სტრიქონი</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>შეცდომები</target>
+                <source>Advanced logs</source>
+                <target>გაფართოებული ლოგები</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10585,6 +10585,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>სხვა მისამართების და ქეშის დაყენება ვერ მოხერხდა: ამჟამად საიტი მოთხოვნებს პირველ მისამართზე აგზავნის, ქეშის გარეშე.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>ჯგუფი %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>ნაგულისხმევი ჯგუფი</target>
             </trans-unit>
         </body>
     </file>

@@ -1,5 +1,5 @@
 {#- Les deux vues de l'onglet Logs d'un site : view = files (fichiers, accès compris) ou events. -#}
 <nav class="flex gap-2" aria-label="{{ t("Logs") }}">
-  <a class="btn btn-sm {% if view == 'events' %}btn-secondary{% else %}btn-ghost{% endif %}" href="/site/{{ site.domainName }}/logs/events"{% if view == 'events' %} aria-current="page"{% endif %}>{{ t("Errors") }}</a>
+  <a class="btn btn-sm {% if view == 'events' %}btn-secondary{% else %}btn-ghost{% endif %}" href="/site/{{ site.domainName }}/logs/events"{% if view == 'events' %} aria-current="page"{% endif %}>{{ t("Advanced logs") }}</a>
   <a class="btn btn-sm {% if view == 'files' %}btn-secondary{% else %}btn-ghost{% endif %}" href="/site/{{ site.domainName }}/logs"{% if view == 'files' %} aria-current="page"{% endif %}>{{ t("Log files") }}</a>
 </nav>

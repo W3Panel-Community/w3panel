@@ -9275,8 +9275,8 @@
                 <target>Linie</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>Erori</target>
+                <source>Advanced logs</source>
+                <target>Log-uri avansate</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10589,6 +10589,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>Celelalte adrese și memoria cache nu au putut fi configurate: deocamdată, site-ul își trimite cererile la prima adresă, fără cache.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>Grupul %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>Grupul implicit</target>
             </trans-unit>
         </body>
     </file>

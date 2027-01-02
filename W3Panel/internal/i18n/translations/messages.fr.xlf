@@ -9439,8 +9439,8 @@
                 <target>Ligne</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>Erreurs</target>
+                <source>Advanced logs</source>
+                <target>Journaux avancés</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10753,6 +10753,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>Les autres adresses et le cache n'ont pas pu être réglés : pour l'instant, le site envoie ses requêtes à la première adresse, sans cache.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>Groupe %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>Groupe par défaut</target>
             </trans-unit>
         </body>
     </file>

@@ -9271,8 +9271,8 @@
                 <target>Ред</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>Грешки</target>
+                <source>Advanced logs</source>
+                <target>Разширени логове</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10585,6 +10585,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>Другите адреси и кешът не можаха да бъдат настроени: засега сайтът изпраща заявките си към първия адрес, без кеш.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>Група %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>Група по подразбиране</target>
             </trans-unit>
         </body>
     </file>

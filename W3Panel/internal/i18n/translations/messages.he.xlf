@@ -9271,8 +9271,8 @@
                 <target>שורה</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>שגיאות</target>
+                <source>Advanced logs</source>
+                <target>לוגים מתקדמים</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10585,6 +10585,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>לא ניתן היה להגדיר את הכתובות האחרות ואת המטמון: בשלב זה האתר שולח את הבקשות שלו לכתובת הראשונה, ללא מטמון.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>קבוצה %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>קבוצת ברירת המחדל</target>
             </trans-unit>
         </body>
     </file>

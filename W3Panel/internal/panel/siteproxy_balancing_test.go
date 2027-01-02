@@ -3,8 +3,10 @@ package panel
 import (
 	"context"
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -48,8 +50,8 @@ func TestBackendForms(t *testing.T) {
 	// ouvert (G-494) : le bouton d'ajout est le seul, et la méthode ne se propose qu'à plusieurs.
 	_, page := b.get(admin, tab)
 	for want, ok := range map[string]bool{"data-rproxy-backend-form": false, "data-rproxy-group-form": false, `data-rproxy-backend="192.0.2.10:8080"`: true, `/balancing/backend/delete"`: false,
-		`href="` + tab + `?group=g1#backend-form" data-rproxy-add-backend`: true, `href="` + tab + `?add=group#group-form" data-rproxy-add-group`: true,
-		"data-rproxy-change-method": false, "data-rproxy-held-by-name": false, `href="` + tab + `?backend=g1%7C192.0.2.10%3A8080#backend-form"`: true} {
+		`href="` + tab + `?group=g1" data-dialog-load="backend-form" data-rproxy-add-backend`: true, `href="` + tab + `?add=group" data-dialog-load="group-form" data-rproxy-add-group`: true,
+		"data-rproxy-change-method": false, "data-rproxy-held-by-name": false, `href="` + tab + `?backend=g1%7C192.0.2.10%3A8080"`: true} {
 		if strings.Contains(page, want) != ok {
 			t.Errorf("onglet, un backend : %q présent = %v", want, !ok)
 		}
@@ -107,8 +109,8 @@ func TestBackendForms(t *testing.T) {
 	// La carte montre chaque backend, sa limite, ses boutons ; le formulaire s'ouvre sur un backend.
 	_, page = b.get(admin, tab)
 	card := groupCard(t, page, "g1")
-	for _, want := range []string{`href="` + tab + `?edit=g1#group-form" data-rproxy-change-method`, `data-rproxy-backend="192.0.2.12:8080"`, "data-rproxy-max-conns", `/balancing/backend/delete"`, `name="key" value="192.0.2.12:8080"`,
-		`data-rproxy-backend="[2001:db8::12]:8080"`, `?backend=g1%7C%5B2001%3Adb8%3A%3A12%5D%3A8080#backend-form"`, `data-rproxy-state="idle"`} {
+	for _, want := range []string{`href="` + tab + `?edit=g1" data-dialog-load="group-form" data-rproxy-change-method`, `data-rproxy-backend="192.0.2.12:8080"`, "data-rproxy-max-conns", `/balancing/backend/delete"`, `name="key" value="192.0.2.12:8080"`,
+		`data-rproxy-backend="[2001:db8::12]:8080"`, `?backend=g1%7C%5B2001%3Adb8%3A%3A12%5D%3A8080"`, `data-rproxy-state="idle"`} {
 		if !strings.Contains(card, want) {
 			t.Errorf("carte du groupe : %q absent", want)
 		}
@@ -437,7 +439,7 @@ func TestBackendHeldByName(t *testing.T) {
 	admin := b.login("admin")
 	open := tab + "?backend=g1%7Capp1.example.net%3A3000"
 	_, page := b.get(admin, tab)
-	for want, ok := range map[string]bool{"data-rproxy-held-by-name": true, `href="` + open + `#backend-form"`: true, "data-rproxy-add-backend": false} {
+	for want, ok := range map[string]bool{"data-rproxy-held-by-name": true, `href="` + open + `" data-dialog-load="backend-form"`: true, "data-rproxy-add-backend": false} {
 		if strings.Contains(page, want) != ok {
 			t.Errorf("backend donné par un nom : %q présent = %v", want, !ok)
 		}
@@ -468,7 +470,89 @@ func TestBackendHeldByName(t *testing.T) {
 	if got := proxyGroupName(fr, &g); got != "«Default»" {
 		t.Errorf("groupe par défaut : %q", got)
 	}
-	if g.Name = "Shop"; proxyGroupName(fr, &g) != "Shop" {
-		t.Errorf("groupe nommé par l'utilisateur : %q", proxyGroupName(fr, &g))
+	if got := proxyGroupTitle(fr, &g); got != "«Default group»" {
+		t.Errorf("titre du groupe par défaut : %q", got)
+	}
+	if g.Name = "Shop"; proxyGroupName(fr, &g) != "Shop" || proxyGroupTitle(fr, &g) != "«Group Shop»" {
+		t.Errorf("groupe nommé par l'utilisateur : %q, titre %q", proxyGroupName(fr, &g), proxyGroupTitle(fr, &g))
+	}
+}
+
+// G-498 : les formulaires d'une règle, d'un groupe et d'un backend sont des fenêtres. Chaque bouton
+// de la liste nomme la fenêtre qu'il ouvre ; la page du bouton la contient, ouverte au chargement,
+// et la liste reste derrière avec ses boutons. Un refus se lit dans la fenêtre, avec la saisie, et
+// nulle part ailleurs ; celui d'un retrait, qui n'a pas de fenêtre, en haut de l'onglet.
+func TestProxyFormsAreDialogs(t *testing.T) {
+	b := proxySetup(t)
+	const domain = "www.example.test"
+	const base = "/site/" + domain + "/reverse-proxy/"
+	b.taken(domain, "exwww01", "http://192.0.2.10:8080")
+	admin := b.login("admin")
+	code, body := b.send(admin, domain, "balancing", "", group("API", "http", "192.0.2.20", 9000))
+	b.saved("groupe", code, body, domain, "balancing")
+	code, body = b.send(admin, domain, "balancing", "/backend", backend("g1", "", "192.0.2.11", 8080))
+	b.saved("backend", code, body, domain, "balancing")
+
+	_, page := b.get(admin, base+"balancing")
+	if strings.Contains(page, `<dialog id="backend-form"`) || strings.Contains(page, `<dialog id="group-form"`) {
+		t.Error("liste des groupes : une fenêtre est déjà là")
+	}
+	for id, want := range map[string]string{"g1": `<h2 class="card-title">Default group</h2>`, "g2": `<h2 class="card-title">Group API</h2>`} {
+		if !strings.Contains(groupCard(t, page, id), want) {
+			t.Errorf("titre de la carte de %s : %q absent", id, want)
+		}
+	}
+	link := regexp.MustCompile(`<a [^>]*data-dialog-load="[^"]+"[^>]*>`)
+	part := regexp.MustCompile(`href="([^"]+)".*data-dialog-load="([^"]+)"`)
+	for tab, least := range map[string]int{"balancing": 9, "routing": 2} {
+		_, page = b.get(admin, base+tab)
+		links := link.FindAllString(page, -1)
+		if len(links) < least {
+			t.Errorf("%s : %d boutons ouvrent une fenêtre", tab, len(links))
+		}
+		for _, l := range links {
+			m := part.FindStringSubmatch(l)
+			if m == nil {
+				t.Errorf("bouton sans adresse : %s", l)
+				continue
+			}
+			_, opened := b.get(admin, html.UnescapeString(m[1]))
+			d := dialogPart(t, opened, m[2])
+			if !strings.Contains(d, "data-dialog-show") || !strings.Contains(d, `aria-labelledby="`+m[2]+`-title"`) || !strings.Contains(d, `id="`+m[2]+`-title"`) ||
+				strings.Count(d, "data-dialog-close") != 2 || strings.Contains(opened, "data-rproxy-failure") {
+				t.Errorf("%s : fenêtre %s incomplète", m[1], m[2])
+			}
+			if got := len(link.FindAllString(opened, -1)); got != len(links) {
+				t.Errorf("%s : %d boutons derrière la fenêtre au lieu de %d", m[1], got, len(links))
+			}
+		}
+	}
+
+	for name, tc := range map[string]struct {
+		tab, action string
+		form        url.Values
+		dialog      string
+		held        string
+	}{
+		"règle":         {"routing", "", rule("", "/a b", "g1", proxyconf.PresetHTTP), "rule-form", `value="/a b"`},
+		"groupe":        {"balancing", "", group("a{b", "http", "192.0.2.50", 80), "group-form", `value="a{b"`},
+		"backend":       {"balancing", "/backend", backend("g1", "", "192.0.2.40", 70000), "backend-form", `value="70000"`},
+		"retrait":       {"balancing", "/backend/delete", url.Values{"group": {"g1"}, "key": {"192.0.2.99:1"}}, "", ""},
+		"règle retirée": {"routing", "/delete", url.Values{"key": {"|/nope"}}, "", ""},
+	} {
+		code, body := b.send(admin, domain, tc.tab, tc.action, tc.form)
+		if code != http.StatusUnprocessableEntity || strings.Count(body, "data-rproxy-failure") != 1 {
+			t.Errorf("%s : %d, %d messages de refus", name, code, strings.Count(body, "data-rproxy-failure"))
+			continue
+		}
+		if tc.dialog == "" {
+			for _, id := range []string{"rule-form", "group-form", "backend-form"} {
+				if strings.Contains(body, `<dialog id="`+id+`"`) {
+					t.Errorf("%s refusé : fenêtre %s ouverte", name, id)
+				}
+			}
+		} else if d := dialogPart(t, body, tc.dialog); !strings.Contains(d, "data-dialog-show") || !strings.Contains(d, "data-rproxy-failure") || !strings.Contains(d, tc.held) {
+			t.Errorf("%s : fenêtre fermée, ou sans le refus et la saisie", name)
+		}
 	}
 }

@@ -1,7 +1,7 @@
 // Tests des comportements transverses (npm test).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appendToList, autoSubmits, fetchHtmlInto, generatePassword, hashValue, passwordLength, progressLabel, siteNavCookie, siteNavFit, siteNavShown, themeCookie, applyDisableUnless, showWhenVisible, needsPassphrase, filterRows, checkColumn, busyButton, markBusy, clearBusy, fileTooLarge } from './behaviors.js';
+import { appendToList, autoSubmits, fetchHtmlInto, generatePassword, hashValue, passwordLength, progressLabel, siteNavCookie, siteNavFit, siteNavShown, themeCookie, applyDisableUnless, showWhenVisible, needsPassphrase, filterRows, checkColumn, busyButton, markBusy, clearBusy, fileTooLarge, loadDialog } from './behaviors.js';
 
 test('mot de passe : longueur, alphabet sans caractères ambigus', () => {
   for (const n of [1, 20, 64]) {
@@ -277,4 +277,48 @@ test('envoi (G-393) : indicateur à la place de l\'icône, retiré au retour arr
   assert.ok(!button.classes.has('pointer-events-none'));
   assert.ok(!icon.classes.has('hidden'));
   assert.equal(button.children.length, 2);
+});
+
+// G-498 : fenêtre prise dans la page du lien. Le DOM est factice : la page lue est l'objet rendu par
+// DOMParser.
+function dialogBench({ status = 200, found = true, network = true } = {}) {
+  const log = [];
+  const link = fakeEl('A', { href: '/p?add=rule' }, [fakeEl('svg')]);
+  link.href = '/p?add=rule';
+  link.dataset.dialogLoad = 'rule-form';
+  const old = { remove: () => log.push('ancienne retirée') };
+  const fresh = { id: 'rule-form', showModal: () => log.push('ouverte') };
+  const win = {
+    fetch: async (url, opts) => {
+      log.push(`lu ${url} ${opts.credentials}`);
+      if (!network) throw new Error('réseau');
+      return { ok: status === 200, text: async () => '<html>' };
+    },
+    DOMParser: class { parseFromString() { return { getElementById: (id) => (found && id === 'rule-form' ? fresh : null) }; } },
+    location: { assign: (url) => log.push(`suivi ${url}`) },
+  };
+  const doc = {
+    defaultView: win, createElement: (t) => fakeEl(t), importNode: (n) => n,
+    getElementById: (id) => (id === 'rule-form' ? old : null),
+    body: { append: (d) => log.push(`ajoutée ${d.id}`) },
+  };
+  return { link, doc, log };
+}
+
+test('fenêtre chargée (G-498) : prise dans la page du lien, remplace l\'ancienne, ouverte', async () => {
+  const { link, doc, log } = dialogBench();
+  const wait = loadDialog(link, doc);
+  assert.equal(link.attrs['aria-busy'], 'true');
+  await loadDialog(link, doc); // second clic pendant la lecture : ignoré
+  await wait;
+  assert.deepEqual(log, ['lu /p?add=rule same-origin', 'ancienne retirée', 'ajoutée rule-form', 'ouverte']);
+  assert.equal(link.attrs['aria-busy'], undefined);
+});
+
+test('fenêtre chargée (G-498) : page sans la fenêtre, en erreur ou illisible, le lien est suivi', async () => {
+  for (const bench of [dialogBench({ found: false }), dialogBench({ status: 500 }), dialogBench({ network: false })]) {
+    await loadDialog(bench.link, bench.doc);
+    assert.deepEqual(bench.log, ['lu /p?add=rule same-origin', 'suivi /p?add=rule']);
+    assert.equal(bench.link.attrs['aria-busy'], undefined);
+  }
 });

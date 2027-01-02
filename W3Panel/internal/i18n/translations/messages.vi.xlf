@@ -9271,8 +9271,8 @@
                 <target>Dòng</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>Lỗi</target>
+                <source>Advanced logs</source>
+                <target>Nhật ký nâng cao</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10585,6 +10585,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>Không thể thiết lập các địa chỉ khác và bộ nhớ đệm: hiện tại, trang web gửi yêu cầu đến địa chỉ đầu tiên, không có bộ nhớ đệm.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>Nhóm %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>Nhóm mặc định</target>
             </trans-unit>
         </body>
     </file>

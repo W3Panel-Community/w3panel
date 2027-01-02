@@ -9315,8 +9315,8 @@
                 <target>行</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>错误</target>
+                <source>Advanced logs</source>
+                <target>高级日志</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10629,6 +10629,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>无法设置其他地址和缓存：目前，网站将请求发送到第一个地址，不使用缓存。</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>组 %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>默认组</target>
             </trans-unit>
         </body>
     </file>

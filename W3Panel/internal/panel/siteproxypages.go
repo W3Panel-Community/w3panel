@@ -156,7 +156,7 @@ type proxyPage struct {
 	cachePurge    string
 	cacheStats    proxyconf.CacheStats
 	cacheDefault  int
-	// failure : refus du dernier envoi, montré au-dessus du formulaire.
+	// failure : refus du dernier envoi, montré dans la fenêtre du formulaire, sinon en haut de l'onglet.
 	failure string
 }
 
@@ -440,6 +440,14 @@ func proxyGroupName(tr func(string) string, g *proxyconf.Group) string {
 	return g.Name
 }
 
+// proxyGroupTitle : titre de la carte d'un groupe (G-498), « Group » puis son nom.
+func proxyGroupTitle(tr func(string) string, g *proxyconf.Group) string {
+	if g.ID == proxyconf.DefaultGroup && g.Name == proxyconf.DefaultGroupName {
+		return tr("Default group")
+	}
+	return strings.ReplaceAll(tr("Group %name%"), "%name%", g.Name)
+}
+
 // proxyHeldByName : le seul backend du groupe est donné par un nom d'hôte. Le groupe n'en accepte
 // pas un second tant que ce nom n'est pas remplacé par une adresse IP
 // (proxyconf.MsgNameInBalancedGroup).
@@ -465,7 +473,7 @@ func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]an
 		backends := []any{}
 		for i, b := range g.Backends {
 			row := map[string]any{"key": b.Address(), "address": b.Address(), "byName": b.IsName(), "weight": strconv.Itoa(b.Weight), "role": tr(proxyRoleLabels[b.Role]),
-				"maxConns": "", "editUrl": proxyTabURL(s.DomainName, "balancing") + "?backend=" + url.QueryEscape(g.ID+"|"+b.Address()) + "#backend-form"}
+				"maxConns": "", "editUrl": proxyTabURL(s.DomainName, "balancing") + "?backend=" + url.QueryEscape(g.ID+"|"+b.Address())}
 			if b.MaxConns > 0 {
 				row["maxConns"] = strconv.Itoa(b.MaxConns)
 			}
@@ -482,13 +490,13 @@ func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]an
 			}
 			backends = append(backends, row)
 		}
-		groups = append(groups, map[string]any{"id": g.ID, "name": proxyGroupName(tr, g), "scheme": g.Scheme, "method": tr(proxyMethodLabels[g.Method]), "backends": backends,
+		groups = append(groups, map[string]any{"id": g.ID, "name": proxyGroupName(tr, g), "title": proxyGroupTitle(tr, g), "scheme": g.Scheme, "method": tr(proxyMethodLabels[g.Method]), "backends": backends,
 			"rules": strconv.Itoa(used[g.ID]), "used": used[g.ID] > 0, "balanced": g.Balanced(), "single": len(g.Backends) == 1,
 			"full": len(g.Backends) >= proxyconf.MaxBackends, "heldByName": proxyHeldByName(g), "count": strconv.Itoa(len(g.Backends)),
-			"heldUrl":     proxyTabURL(s.DomainName, "balancing") + "?backend=" + url.QueryEscape(g.ID+"|"+g.Backends[0].Address()) + "#backend-form",
+			"heldUrl":     proxyTabURL(s.DomainName, "balancing") + "?backend=" + url.QueryEscape(g.ID+"|"+g.Backends[0].Address()),
 			"unavailable": strconv.Itoa(gs.Unavailable), "unavailableRecent": gs.UnavailableRecent, "lastUnavailable": proxyAge(tr, d.observedAt.Sub(gs.LastUnavailable)),
-			"editUrl": proxyTabURL(s.DomainName, "balancing") + "?edit=" + g.ID + "#group-form",
-			"addUrl":  proxyTabURL(s.DomainName, "balancing") + "?group=" + g.ID + "#backend-form"})
+			"editUrl": proxyTabURL(s.DomainName, "balancing") + "?edit=" + g.ID,
+			"addUrl":  proxyTabURL(s.DomainName, "balancing") + "?group=" + g.ID})
 	}
 	rules := []any{}
 	for i := range c.Rules {
@@ -501,11 +509,11 @@ func proxyView(tr func(string) string, s *site.Site, d *proxyPage) map[string]an
 			"timeout": strconv.Itoa(proxyconf.PresetTimeout[ru.Preset]), "rewrite": ru.Rewrite.Mode, "rewriteTo": ru.Rewrite.To, "host": ru.Host,
 			"headers": strconv.Itoa(len(ru.Headers)), "hasHeaders": len(ru.Headers) > 0, "isDefault": ru.Domain == "" && ru.Path == "/",
 			"stale":   ru.Domain != "" && !served[ru.Domain],
-			"editUrl": proxyTabURL(s.DomainName, "routing") + "?edit=" + proxyRuleKeyQuery(ru) + "#rule-form"})
+			"editUrl": proxyTabURL(s.DomainName, "routing") + "?edit=" + proxyRuleKeyQuery(ru)})
 	}
 	data := map[string]any{"simple": d.mode == proxyconf.ModeSimple, "groups": groups, "rules": rules, "canEdit": d.canEdit, "csrfId": siteProxyToken, "failure": d.failure,
 		"routingUrl": proxyTabURL(s.DomainName, "routing"), "balancingUrl": proxyTabURL(s.DomainName, "balancing"),
-		"addRuleUrl": proxyTabURL(s.DomainName, "routing") + "?add=rule#rule-form", "addGroupUrl": proxyTabURL(s.DomainName, "balancing") + "?add=group#group-form",
+		"addRuleUrl": proxyTabURL(s.DomainName, "routing") + "?add=rule", "addGroupUrl": proxyTabURL(s.DomainName, "balancing") + "?add=group",
 		"rulesFull": len(c.Rules) >= proxyconf.MaxRules, "groupsFull": len(c.Groups) >= proxyconf.MaxGroups,
 		"maxRules": strconv.Itoa(proxyconf.MaxRules), "maxGroups": strconv.Itoa(proxyconf.MaxGroups), "maxHeaders": strconv.Itoa(proxyconf.MaxHeaders),
 		"maxBackends": strconv.Itoa(proxyconf.MaxBackends), "maxWeight": strconv.Itoa(proxyconf.MaxWeight), "maxConnections": strconv.Itoa(proxyconf.MaxConnections),

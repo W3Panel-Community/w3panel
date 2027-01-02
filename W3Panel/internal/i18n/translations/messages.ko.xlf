@@ -9271,8 +9271,8 @@
                 <target>줄</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>오류</target>
+                <source>Advanced logs</source>
+                <target>고급 로그</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10585,6 +10585,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>다른 주소와 캐시를 설정하지 못했습니다. 현재 사이트는 캐시 없이 첫 번째 주소로 요청을 보냅니다.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>그룹 %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>기본 그룹</target>
             </trans-unit>
         </body>
     </file>

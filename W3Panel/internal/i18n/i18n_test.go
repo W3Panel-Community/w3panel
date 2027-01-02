@@ -964,7 +964,7 @@ func TestDotFilesRightToLeftG456(t *testing.T) {
 // catalogue ; la traduction peut être identique à l'anglais (« Live », « Service »).
 func TestLogLabelsTranslated(t *testing.T) {
 	label := regexp.MustCompile(`\bt\("([^"]+)"`)
-	labels := []string{"Errors", "Log files", "Log events", "Open Logs", "Notify administrators of", "Show in Logs",
+	labels := []string{"Advanced logs", "Log files", "Log events", "Open Logs", "Notify administrators of", "Show in Logs",
 		"Critical events", "Critical events and repeated errors", "Last hour", "Last 7 days", "All levels", "Error and above"}
 	b, err := os.ReadFile("../../web/templates/UI/log-viewer.html.twig")
 	if err != nil {

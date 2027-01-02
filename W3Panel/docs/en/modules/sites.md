@@ -405,7 +405,7 @@ A reverse proxy has no files and no application of its own (G-478). Its pages ar
 | SSH / FTP tab | hidden, unless it has a key, a password or an account | same |
 | Redis card | hidden, unless Redis is enabled | `settingsForms`, `internal/panel/sitesettings.go` |
 | Custom actions card | hidden, unless it has an action | same |
-| logs | nginx only, in "Log files" and "Errors" | `sitelogs.ServicesOf`, `logview.readers` |
+| logs | nginx only, in "Log files" and "Advanced logs" | `sitelogs.ServicesOf`, `logview.readers` |
 | Antivirus section of the Protection tab (G-479) | hidden, unless it has a detection or an exclusion | `antivirusUnused`, `internal/panel/reverseproxy.go` |
 | Git, Console and Staging modules | no tab for this type | `Tab.Types` |
 
@@ -677,7 +677,7 @@ the site account** (`ls`, reading of the last lines; a compressed log that is to
 Allowed line counts: `LineChoices` (10 to 10,000). `ParseAccess`, `ParseNginxError`, `ParsePHPFPM` split the
 formats for display. Any other value returns `ErrInvalid`.
 
-This package serves the "Log files" view of the Logs tab (`/site/{domainName}/logs`). The "Errors" view
+This package serves the "Log files" view of the Logs tab (`/site/{domainName}/logs`). The "Advanced logs" view
 (`/site/{domainName}/logs/events`) goes through `internal/logview`: [logs.md](logs.md).
 
 ### 2.17 `internal/filemanager`: file manager

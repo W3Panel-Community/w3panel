@@ -9271,8 +9271,8 @@
                 <target>บรรทัด</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>ข้อผิดพลาด</target>
+                <source>Advanced logs</source>
+                <target>บันทึกขั้นสูง</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10585,6 +10585,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>ตั้งค่าที่อยู่อื่นและแคชไม่สำเร็จ: ขณะนี้เว็บไซต์ส่งคำขอไปยังที่อยู่แรกโดยไม่มีแคช</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>กลุ่ม %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>กลุ่มเริ่มต้น</target>
             </trans-unit>
         </body>
     </file>

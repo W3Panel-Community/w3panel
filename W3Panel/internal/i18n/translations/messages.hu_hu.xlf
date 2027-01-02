@@ -9279,8 +9279,8 @@
                 <target>Sor</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>Hibák</target>
+                <source>Advanced logs</source>
+                <target>Speciális logok</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10593,6 +10593,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>A többi címet és a gyorsítótárat nem sikerült beállítani: a webhely egyelőre az első címre küldi a kéréseit, gyorsítótár nélkül.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>%name% csoport</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>Alapértelmezett csoport</target>
             </trans-unit>
         </body>
     </file>

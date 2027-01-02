@@ -403,7 +403,7 @@ Un proxy inverse n'a ni fichiers ni application à lui (G-478). Ses pages sont r
 | onglet SSH / FTP | caché, sauf s'il a une clé, un mot de passe ou un compte | idem |
 | carte Redis | cachée, sauf si Redis est activé | `settingsForms`, `internal/panel/sitesettings.go` |
 | carte Custom actions | cachée, sauf s'il a une action | idem |
-| journaux | nginx seulement, dans « Log files » et « Errors » | `sitelogs.ServicesOf`, `logview.readers` |
+| journaux | nginx seulement, dans « Log files » et « Advanced logs » | `sitelogs.ServicesOf`, `logview.readers` |
 | rubrique Antivirus de l'onglet Protection (G-479) | cachée, sauf s'il a une détection ou une exclusion | `antivirusUnused`, `internal/panel/reverseproxy.go` |
 | modules Git, Console et Staging | pas d'onglet pour ce type | `Tab.Types` |
 
@@ -679,7 +679,7 @@ décompressé rend `ErrTooLarge`). Services : `nginx` (`/var/log/w3panel/nginx/<
 (`/home/<compte>/logs/php`). Nombres de lignes admis : `LineChoices` (10 à 10 000). `ParseAccess`,
 `ParseNginxError`, `ParsePHPFPM` découpent les formats pour l'affichage. Toute autre valeur rend `ErrInvalid`.
 
-Ce paquet sert la vue « Log files » de l'onglet Logs (`/site/{domainName}/logs`). La vue « Errors »
+Ce paquet sert la vue « Log files » de l'onglet Logs (`/site/{domainName}/logs`). La vue « Advanced logs »
 (`/site/{domainName}/logs/events`) passe par `internal/logview` : [doc_journaux.md](doc_journaux.md).
 
 ### 2.17 `internal/filemanager` : gestionnaire de fichiers

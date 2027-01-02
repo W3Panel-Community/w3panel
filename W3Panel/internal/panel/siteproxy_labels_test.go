@@ -120,7 +120,7 @@ func TestReverseProxyLabelsAreTranslated(t *testing.T) {
 			}
 		}
 		// G-491 : un texte récrit laisse derrière lui sa traduction, que plus rien ne montre.
-		for s := range catalogUnits(t, l.Code, "w3panel-g485-", "w3panel-g491-", "w3panel-g494-", "w3panel-g495-") {
+		for s := range catalogUnits(t, l.Code, "w3panel-g485-", "w3panel-g491-", "w3panel-g494-", "w3panel-g495-", "w3panel-g498-") {
 			if labels[s] == "" && !strings.Contains(modulesPage, `"`+s+`"`) {
 				t.Errorf("%s : traduction d'un texte qui n'est plus montré : %q", l.Code, s)
 			}
@@ -151,7 +151,7 @@ func TestReverseProxyTemplatesTranslateLiteralsOnly(t *testing.T) {
 func templateFiles(t *testing.T) []string {
 	t.Helper()
 	files, err := filepath.Glob("../../web/templates/Frontend/Site/ReverseProxy/*.twig")
-	if err != nil || len(files) != 5 {
+	if err != nil || len(files) != 6 {
 		t.Fatalf("gabarits des onglets : %v, %v", files, err)
 	}
 	return files

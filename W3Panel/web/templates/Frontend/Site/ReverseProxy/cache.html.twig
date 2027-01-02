@@ -11,7 +11,7 @@
 {% from 'UI/ui.html.twig' import icon %}
 <div class="space-y-6" data-rproxy="cache">
 {% include "Frontend/Site/ReverseProxy/notice.html.twig" %}
-{% if failure %}<div class="alert alert-danger" role="alert" data-rproxy-failure>{{ icon('warning', 'mt-0.5 size-5 shrink-0') }}<div class="break-words">{{ failure }}</div></div>{% endif %}
+{% include "Frontend/Site/ReverseProxy/failure.html.twig" %}
 <div class="space-y-1.5 text-sm text-gray-600 dark:text-gray-400">
   <p>{{ t("The cache keeps responses of the backends and serves them again without reaching a backend. It is disabled by default. Enabled, it keeps only what a cache rule names.") }}</p>
   <p data-rproxy-cache-never>{{ t("Never kept: a request other than GET and HEAD, a request that carries an Authorization header or a session cookie, a response that sets a cookie, and what a routing rule in SSE or gRPC preset serves.") }}</p>

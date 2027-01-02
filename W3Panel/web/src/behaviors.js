@@ -31,6 +31,9 @@
 //                                     sans JavaScript, il mène à la page équivalente) ; dans une
 //                                     fenêtre, [data-dialog-close] ou [data-bs-dismiss="modal"] la ferme
 //   dialog[data-dialog-show]          fenêtre ouverte au chargement (saisie refusée réaffichée)
+//   a[data-dialog-load="id"]          fenêtre <dialog id> prise dans la page du lien et ouverte ici,
+//                                     sans quitter la page (G-498) ; page sans cette fenêtre,
+//                                     illisible, ou clic vers un autre onglet : le lien est suivi
 //   input[data-domain-name]           saisie de confirmation : le bouton d'envoi du formulaire
 //                                     n'est actif que si la valeur est exactement le domaine
 //   data-mirror="id"                  affiche en direct la valeur du champ #id
@@ -278,6 +281,34 @@ function confirmDialog(doc) {
   };
 }
 
+// loadDialog : ouvre la fenêtre data-dialog-load du lien, telle que le serveur la rend dans la page
+// du lien (G-498). Une fenêtre par groupe, par backend et par règle serait trop lourde à écrire dans
+// la liste. Elle remplace celle du même nom : la saisie abandonnée ne revient pas. Sans fenêtre dans
+// la réponse (session finie, élément retiré depuis, limite atteinte, panne) : le lien est suivi, et
+// la page dit ce qu'il en est.
+export async function loadDialog(link, doc) {
+  if (link.dataset.busy === '1') return;
+  const win = doc.defaultView;
+  const id = link.dataset.dialogLoad;
+  markBusy(link, doc);
+  let found = null;
+  try {
+    const resp = await win.fetch(link.href, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+    if (resp.ok) found = new win.DOMParser().parseFromString(await resp.text(), 'text/html').getElementById(id);
+  } catch {
+    found = null;
+  }
+  clearBusy(link);
+  if (!found) {
+    win.location.assign(link.href);
+    return;
+  }
+  const dialog = doc.importNode(found, true);
+  doc.getElementById(id)?.remove();
+  doc.body.append(dialog);
+  dialog.showModal();
+}
+
 // fetchHtmlInto : remplit box avec le fragment HTML du JSON de data-fetch-html (errorMessage,
 // sinon le champ data-fetch-key, « html » par défaut). X-Requested-With est exigé par le serveur
 // (sans lui, il répond [] : le catalogue des sauvegardes et les instantanés restaient en
@@ -497,6 +528,13 @@ export function installBehaviors(doc) {
         ev.preventDefault();
         dialog.showModal();
       }
+      return;
+    }
+    const loader = el.closest('a[data-dialog-load]');
+    if (loader) {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+      ev.preventDefault();
+      loadDialog(loader, doc);
       return;
     }
     const closer = el.closest('dialog [data-dialog-close], dialog [data-bs-dismiss="modal"]');

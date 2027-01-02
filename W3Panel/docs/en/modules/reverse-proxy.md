@@ -88,7 +88,7 @@ Everything else is unchanged: associated domains, certificates, protection (basi
 
 ## 5. Rules (Routing tab)
 
-A rule says: for this domain and this path, send the requests to this group. The tab shows the table of the rules (domain, path, group, preset) and, for an administrator or a site manager, the form of a rule.
+A rule says: for this domain and this path, send the requests to this group. The tab shows the table of the rules (domain, path, group, preset) and, for an administrator or a site manager, the buttons **Add a rule** and **Edit**: each opens the form of the rule in a dialog.
 
 A proxy has 1 to 20 rules. Two rules never have the same domain and the same path.
 
@@ -170,7 +170,7 @@ Each submission of the form goes through the same path as the conversion: the wh
 
 A group gathers the backends that provide the same service; the rules send to a group. A proxy has 1 to 10 groups, a group 1 to 20 backends.
 
-The tab shows one card per group: protocol, method, number of rules, then the table of its backends (address, weight, role, observed state). An administrator or a site manager also finds there the buttons **Add a backend**, one per group, and **Add a group**: each opens its form. The group of a converted site is named `Default` in the document; the tab shows this name translated.
+The tab shows one card per group: protocol, method, number of rules, then the table of its backends (address, weight, role, observed state). An administrator or a site manager also finds there the buttons **Add a backend**, one per group, and **Add a group**: each opens its form in a dialog, like the edit buttons. The title of a card is "Group" followed by the name of the group. The group of a converted site is named `Default` in the document; its card has the title "Default group", translated.
 
 ### 6.1 The group
 
@@ -667,7 +667,7 @@ The check of the vhosts by root accepts `proxy_cache` only when followed by `off
 | `internal/panel/siteproxynew.go` | fields of the creation (other addresses, cache): `proxyNewConfig` builds the document from them and checks it before the creation, `proxyNewApply` then saves it through `siteproxy.Save` |
 | `internal/proxyconf/accesslog.go` | reader of the access log |
 | `internal/proxyconf/status.go` | `Observe`: state of the backends taken from the access log |
-| `web/templates/Frontend/Site/ReverseProxy/` | `routing`, `balancing`, `cache`, `manual` (manual vhost), `notice` (notices) templates |
+| `web/templates/Frontend/Site/ReverseProxy/` | `routing`, `balancing`, `cache`, `manual` (manual vhost), `notice` (notices), `failure` (refusal) templates |
 
 **Generated vhost.** `siteops.UpdateVhostTemplate` and `siteops.UpdateReverseProxyURL` refuse a site that has a document (`site.Repo.ProxyConfigured`), under the lock of the site. To change the address, the panel goes through `siteproxy.SetAddress`: document rewritten (`WithAddress`) for a configured site with a single backend, `UpdateReverseProxyURL` for the other states, refusal (`MsgSeveral`) for several backends. Sending the same address again changes nothing.
 

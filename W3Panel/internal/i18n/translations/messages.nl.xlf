@@ -9271,8 +9271,8 @@
                 <target>Regel</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>Fouten</target>
+                <source>Advanced logs</source>
+                <target>Geavanceerde logs</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10585,6 +10585,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>De andere adressen en de cache konden niet worden ingesteld: voorlopig stuurt de site zijn verzoeken naar het eerste adres, zonder cache.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>Groep %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>Standaardgroep</target>
             </trans-unit>
         </body>
     </file>

@@ -31,7 +31,7 @@ func TestRoutingForms(t *testing.T) {
 	// L'onglet s'ouvre sans formulaire : un bouton mène à l'ajout (G-494).
 	const routing = "/site/" + domain + "/reverse-proxy/routing"
 	_, page := b.get(admin, routing)
-	if strings.Contains(page, "data-rproxy-rule-form") || !strings.Contains(page, `href="`+routing+`?add=rule#rule-form" data-rproxy-add-rule`) {
+	if strings.Contains(page, "data-rproxy-rule-form") || !strings.Contains(page, `href="`+routing+`?add=rule" data-dialog-load="rule-form" data-rproxy-add-rule`) {
 		t.Error("onglet au départ : formulaire d'ajout ouvert, ou bouton d'ajout absent")
 	}
 	if _, page = b.get(admin, routing+"?edit=%7C/nope"); strings.Contains(page, "data-rproxy-rule-form") {
@@ -393,7 +393,7 @@ func TestGroupForms(t *testing.T) {
 	if !strings.Contains(page, `data-rproxy-group="g2"`) || !strings.Contains(page, "backend.example.com:8443") || strings.Contains(page, "data-rproxy-group-form") {
 		t.Error("onglet Load Balancing : groupe absent, ou formulaire ouvert")
 	}
-	if _, add := b.get(admin, "/site/"+domain+"/reverse-proxy/balancing?add=group"); !strings.Contains(add, `data-rproxy-group-form="add"`) || strings.Contains(add, "data-rproxy-add-group") {
+	if _, add := b.get(admin, "/site/"+domain+"/reverse-proxy/balancing?add=group"); !strings.Contains(add, `data-rproxy-group-form="add"`) {
 		t.Error("ajout d'un groupe : formulaire absent")
 	}
 	// Un groupe cité par une règle n'a pas de bouton de retrait, et son retrait est refusé.

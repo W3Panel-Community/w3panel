@@ -67,7 +67,7 @@ func TestReverseProxyPages(t *testing.T) {
 		t.Error("journaux d'un reverse proxy")
 	}
 	if _, body = e.get(t, base+"logs/events"); strings.Contains(body, `value="php"`) || !strings.Contains(body, `value="nginx"`) {
-		t.Error("services de la vue Errors")
+		t.Error("services de la vue Advanced logs")
 	}
 
 	// G-479 : pas de rubrique Antivirus dans l'onglet Protection, sauf sur sa propre page. (La

@@ -88,7 +88,7 @@ Le reste est inchangé : domaines associés, certificats, protection (basic auth
 
 ## 5. Règles (onglet Routing)
 
-Une règle dit : pour ce domaine et ce chemin, envoyer les requêtes vers ce groupe. L'onglet montre le tableau des règles (domaine, chemin, groupe, préréglage) et, pour un administrateur ou un gestionnaire de sites, le formulaire d'une règle.
+Une règle dit : pour ce domaine et ce chemin, envoyer les requêtes vers ce groupe. L'onglet montre le tableau des règles (domaine, chemin, groupe, préréglage) et, pour un administrateur ou un gestionnaire de sites, les boutons **Add a rule** et **Edit** : chacun ouvre le formulaire de la règle dans une fenêtre.
 
 Un proxy a de 1 à 20 règles. Deux règles n'ont jamais le même domaine et le même chemin.
 
@@ -170,7 +170,7 @@ Chaque envoi du formulaire passe par le même chemin que la conversion : le docu
 
 Un groupe rassemble les backends qui rendent le même service ; les règles envoient vers un groupe. Un proxy a de 1 à 10 groupes, un groupe de 1 à 20 backends.
 
-L'onglet montre une carte par groupe : protocole, méthode, nombre de règles, puis le tableau de ses backends (adresse, poids, rôle, état observé). Un administrateur ou un gestionnaire de sites y trouve aussi les boutons **Add a backend**, un par groupe, et **Add a group** : chacun ouvre son formulaire. Le groupe d'un site converti s'appelle `Default` dans le document ; l'onglet montre ce nom traduit.
+L'onglet montre une carte par groupe : protocole, méthode, nombre de règles, puis le tableau de ses backends (adresse, poids, rôle, état observé). Un administrateur ou un gestionnaire de sites y trouve aussi les boutons **Add a backend**, un par groupe, et **Add a group** : chacun ouvre son formulaire dans une fenêtre, comme les boutons de modification. Le titre d'une carte est « Group » suivi du nom du groupe. Le groupe d'un site converti s'appelle `Default` dans le document ; sa carte porte le titre « Default group », traduit.
 
 ### 6.1 Le groupe
 
@@ -667,7 +667,7 @@ Le contrôle des vhosts par root n'accepte `proxy_cache` que suivi de `off` ou d
 | `internal/panel/siteproxynew.go` | champs de la création (autres adresses, cache) : `proxyNewConfig` en tire le document et le contrôle avant la création, `proxyNewApply` l'enregistre ensuite par `siteproxy.Save` |
 | `internal/proxyconf/accesslog.go` | lecteur du journal d'accès |
 | `internal/proxyconf/status.go` | `Observe` : état des backends tiré du journal d'accès |
-| `web/templates/Frontend/Site/ReverseProxy/` | gabarits `routing`, `balancing`, `cache`, `manual` (vhost manuel), `notice` (mentions) |
+| `web/templates/Frontend/Site/ReverseProxy/` | gabarits `routing`, `balancing`, `cache`, `manual` (vhost manuel), `notice` (mentions), `failure` (refus) |
 
 **Vhost généré.** `siteops.UpdateVhostTemplate` et `siteops.UpdateReverseProxyURL` refusent un site qui a un document (`site.Repo.ProxyConfigured`), sous le verrou du site. Pour changer l'adresse, le panneau passe par `siteproxy.SetAddress` : document récrit (`WithAddress`) pour un site configuré à un seul backend, `UpdateReverseProxyURL` pour les autres états, refus (`MsgSeveral`) pour plusieurs backends. La même adresse renvoyée ne change rien.
 

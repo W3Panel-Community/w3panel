@@ -9276,8 +9276,8 @@
                 <target>Zeile</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-034">
-                <source>Errors</source>
-                <target>Fehler</target>
+                <source>Advanced logs</source>
+                <target>Erweiterte Logs</target>
             </trans-unit>
             <trans-unit id="w3panel-g474-035">
                 <source>Log files</source>
@@ -10590,6 +10590,14 @@
             <trans-unit id="w3panel-g495-007">
                 <source>The other addresses and the cache could not be set: for now, the site sends its requests to the first address, without cache.</source>
                 <target>Die weiteren Adressen und der Cache konnten nicht eingestellt werden: Vorerst sendet die Site ihre Anfragen an die erste Adresse, ohne Cache.</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-001">
+                <source>Group %name%</source>
+                <target>Gruppe %name%</target>
+            </trans-unit>
+            <trans-unit id="w3panel-g498-002">
+                <source>Default group</source>
+                <target>Standardgruppe</target>
             </trans-unit>
         </body>
     </file>
