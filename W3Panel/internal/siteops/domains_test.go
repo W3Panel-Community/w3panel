@@ -2,6 +2,10 @@ package siteops
 
 import (
 	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -9,6 +13,7 @@ import (
 	"w3panel/internal/sitedomain"
 	"w3panel/internal/system"
 	"w3panel/internal/validate"
+	"w3panel/internal/vhost"
 )
 
 // aliasNames : alias du site en base, « nom » ou « nom>301 ».
@@ -98,8 +103,8 @@ func TestAliasAddUpdateDelete(t *testing.T) {
 	}
 }
 
-// G-345 : saisies refusées sans rien appliquer : nom vide ou invalide, nom déjà servi (forme
-// redirigée du site lui-même, autre site), joker sans ACME-DNS, plafond, vhost sans
+// G-345 : saisies refusées sans rien appliquer : nom vide ou invalide, nom déjà servi (autre
+// site), joker sans ACME-DNS, plafond, vhost sans
 // {{server_name}}. Avec ACME-DNS, le joker passe.
 func TestAliasRefused(t *testing.T) {
 	f := setup(t, false)
@@ -110,7 +115,6 @@ func TestAliasRefused(t *testing.T) {
 	for raw, want := range map[string]string{
 		"":               validate.MsgNotBlank,
 		"pas un domaine": validate.MsgNotValid,
-		"example.com":    MsgAliasExists,
 		"www.other.test": MsgAliasExists,
 		"*.example.net":  MsgAliasWildcard,
 		"*.co.uk":        validate.MsgNotValid,
@@ -243,8 +247,144 @@ func TestMakePrimary(t *testing.T) {
 	if old, err := f.ops.MakePrimary(ctx, f.site, "www.example.com"); err != nil || old != "shop.example.net" {
 		t.Fatalf("retour : %q %v", old, err)
 	}
-	if got := aliasNames(t, f); got != "old.example.org>301 shop.example.net>301" {
+	if got := aliasNames(t, f); got != "example.com>301 old.example.org>301 shop.example.net>301" {
 		t.Fatalf("base après retour : %q", got)
+	}
+}
+
+// ARC2-040 : site créé avec le vrai bloc de redirection (noms écrits en toutes lettres), puis
+// domaine nu rendu principal : sa forme www reste servie, redirigée, qu'elle ait été associée ou
+// non ; elle ne compte pas dans la limite ; retirée, elle peut être remise. Chaque nom n'est
+// servi que par un bloc, à l'aller comme au retour.
+func TestMakePrimaryOtherForm(t *testing.T) {
+	redirect, err := os.ReadFile("../../resources/nginx/vhost_template/redirect")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, had := range []bool{false, true} {
+		f := setup(t, false)
+		text := vhost.RenderNames(string(redirect)+tpl, &vhost.Site{DomainName: "www.example.com", Subdomain: "www", RegistrableDomain: "example.com"})
+		f.ops.DB.Exec(`UPDATE site SET names_by_account = 1, fpm_by_account = 1, vhost_template = ?`, text)
+		f.site = reload(t, f)
+		names := func(what string, once ...string) {
+			t.Helper()
+			var w string
+			for _, c := range f.fake.Calls {
+				if len(c.Stdin) > 0 && strings.Contains(string(c.Stdin), "server_name") {
+					w = string(c.Stdin)
+				}
+			}
+			served := map[string]int{}
+			for _, m := range regexp.MustCompile(`(?m)^\s*server_name ([^;]*);`).FindAllStringSubmatch(w, -1) {
+				for _, n := range strings.Fields(m[1]) {
+					served[n]++
+				}
+			}
+			for _, n := range once {
+				if served[n] != 1 {
+					t.Errorf("%s (www associé avant : %v) : %s servi %d fois\n%s", what, had, n, served[n], w)
+				}
+			}
+		}
+		if got := RedirectedForm(f.site); !slices.Equal(got, []string{"example.com"}) {
+			t.Fatalf("forme redirigée à la création : %v", got)
+		}
+		add := []string{"example.org"}
+		for i := range 8 {
+			add = append(add, fmt.Sprintf("d%d.example.net", i))
+		}
+		if had {
+			add = append(add, "www.example.org")
+		}
+		for _, n := range add {
+			if _, err := f.ops.AddAlias(ctx, f.site, n, false); err != nil {
+				t.Fatal(err)
+			}
+		}
+		f.fake.Calls = nil
+		if _, err := f.ops.MakePrimary(ctx, f.site, "example.org"); err != nil {
+			t.Fatal(err)
+		}
+		names("aller", "example.org", "www.example.org", "www.example.com", "example.com", "d0.example.net")
+		if got := aliasNames(t, f); !strings.Contains(got, "www.example.org>301") || !strings.Contains(got, "www.example.com>301") || strings.Contains(got, " example.com") {
+			t.Fatalf("domaines associés : %q", got)
+		}
+		if got := RedirectedForm(f.site); got != nil {
+			t.Fatalf("forme redirigée, déjà associée : %v", got)
+		}
+		list, _ := f.ops.Aliases(ctx, f.site)
+		if len(list) != 10 || sitedomain.Count("example.org", list) != 9 {
+			t.Fatalf("%d domaines associés, %d comptés", len(list), sitedomain.Count("example.org", list))
+		}
+		if _, err := f.ops.AddAlias(ctx, f.site, "last.example.net", false); err != nil {
+			t.Fatalf("dixième : %v", err)
+		}
+		if _, err := f.ops.AddAlias(ctx, f.site, "over.example.net", false); aliasMsg(err) != MsgAliasLimit {
+			t.Fatalf("onzième : %v", err)
+		}
+		// Retirée, puis remise par l'utilisateur ; le domaine principal lui-même reste refusé.
+		if err := f.ops.DeleteAlias(ctx, f.site, "last.example.net"); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.ops.DeleteAlias(ctx, f.site, "www.example.org"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.ops.AddAlias(ctx, f.site, "www.example.org", true); err != nil {
+			t.Fatalf("forme www remise : %v", err)
+		}
+		for _, n := range []string{"example.org", "www.example.org"} {
+			if _, err := f.ops.AddAlias(ctx, f.site, n, true); aliasMsg(err) != MsgAliasExists {
+				t.Errorf("%s ajouté une seconde fois : %v", n, err)
+			}
+		}
+		// Retour au domaine d'origine : sa forme sans www est dans le vhost, pas dans la liste.
+		if _, err := f.ops.UpdateAlias(ctx, f.site, "www.example.com", "www.example.com", false); err != nil {
+			t.Fatal(err)
+		}
+		f.fake.Calls = nil
+		if _, err := f.ops.MakePrimary(ctx, f.site, "www.example.com"); err != nil {
+			t.Fatal(err)
+		}
+		names("retour", "example.org", "www.example.org", "www.example.com", "example.com", "d0.example.net")
+		// Puis d'une forme à l'autre du même domaine.
+		if _, err := f.ops.UpdateAlias(ctx, f.site, "example.org", "example.org", false); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.ops.MakePrimary(ctx, f.site, "example.org"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.ops.UpdateAlias(ctx, f.site, "www.example.org", "www.example.org", false); err != nil {
+			t.Fatal(err)
+		}
+		f.fake.Calls = nil
+		if _, err := f.ops.MakePrimary(ctx, f.site, "www.example.org"); err != nil {
+			t.Fatalf("d'une forme à l'autre : %v", err)
+		}
+		names("autre forme", "example.org", "www.example.org", "www.example.com", "example.com", "d0.example.net")
+	}
+}
+
+// Nom cherché dans les directives server_name : seul, parmi d'autres, à la ligne, jamais une partie
+// d'un autre.
+func TestServesName(t *testing.T) {
+	for text, want := range map[string]bool{
+		"server_name example.com;": true, "server_name\texample.com ;": true, "server_name a.org example.com b.org;": true,
+		"server_name a.org\n    example.com;": true, "server_name www.example.com;": false, "server_name example.com.au;": false,
+		"server_name a.org; # example.com;": false, "return 301 https://example.com;": false, "server_name example-com;": false,
+	} {
+		if servesName(text, "example.com") != want {
+			t.Errorf("%q : %v attendu", text, want)
+		}
+	}
+}
+
+// Forme www ou sans www du domaine principal déjà servie par le vhost : toujours refusée.
+func TestOwnFormServed(t *testing.T) {
+	f := setup(t, false)
+	f.ops.DB.Exec(`UPDATE site SET vhost_template = ?`, "server {\n  server_name example.com;\n}\n"+tpl)
+	f.site = reload(t, f)
+	if _, err := f.ops.AddAlias(ctx, f.site, "example.com", true); aliasMsg(err) != MsgAliasExists {
+		t.Fatalf("forme déjà servie ajoutée : %v", err)
 	}
 }
 

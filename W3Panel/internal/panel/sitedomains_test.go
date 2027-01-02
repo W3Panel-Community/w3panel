@@ -48,6 +48,15 @@ func TestSiteDomainsCard(t *testing.T) {
 	e.p.DB.Exec(`INSERT INTO user_sites (user_id, site_id) VALUES (?, ?)`, bobID, siteID)
 	e.login(t, "admin", "admin123!")
 
+	// Vhost sans bloc de redirection : la carte n'annonce pas une forme que rien ne sert (G-501).
+	if _, page := e.get(t, "/site/www.example.test/settings"); strings.Contains(page, ">example.test<") {
+		t.Error("forme sans www annoncée redirigée alors que le vhost ne la sert pas")
+	}
+	e.p.DB.Exec(`UPDATE site SET vhost_template = 'server { {{server_name}} {{root}} }
+server {
+  server_name example.test;
+  return 301 https://www.example.test$request_uri;
+}' WHERE id = ?`, siteID)
 	_, body := e.get(t, "/site/www.example.test/settings")
 	for _, want := range []string{`id="domains"`, "www.example.test", "Primary domain", ">example.test<", "Redirected to the primary domain", "0 / 10"} {
 		if !strings.Contains(body, want) {

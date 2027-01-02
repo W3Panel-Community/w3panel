@@ -79,6 +79,18 @@ func Implicit(domain string) []string {
 	return out
 }
 
+// Count : domaines associés qui comptent dans la limite MaxAliases : tous, sauf la forme redirigée
+// du domaine principal (elle l'accompagne, associée ou non).
+func Count(domain string, list []Alias) int {
+	n, other := len(list), otherForm(domain)
+	for _, a := range list {
+		if a.Name == other {
+			n--
+		}
+	}
+	return n
+}
+
 // otherForm : forme redirigée d'un nom (« www.<x> » pour un domaine nu, le domaine nu pour
 // « www.<x> ») ; vide pour un autre sous-domaine ou un nom inconnu.
 func otherForm(name string) string {
@@ -112,10 +124,12 @@ type Conflict struct {
 
 // Scope : qui demande le nom. SiteID : site qui le recevra (0 : site pas encore créé) ; ses
 // propres jokers et noms ne comptent pas pour la couverture, mais un doublon exact reste un
-// conflit. IgnorePanel : contrôle du domaine du panneau lui-même.
+// conflit. IgnorePanel : contrôle du domaine du panneau lui-même. OwnForm : la forme redirigée du
+// domaine principal de SiteID ne compte pas comme prise (son vhost ne la sert pas, ARC2-040).
 type Scope struct {
 	SiteID      int64
 	IgnorePanel bool
+	OwnForm     bool
 }
 
 // Check : conflit éventuel pour un nom valide (Valid) ; nil si le nom est libre.
@@ -215,7 +229,7 @@ func checkExact(ctx context.Context, q Querier, name string, sc Scope) (*Conflic
 			return &Conflict{Name: name, Panel: true}, nil
 		}
 	}
-	if id, d, err := owner(ctx, q, name); err != nil || id != 0 {
+	if id, d, err := owner(ctx, q, name); err != nil || (id != 0 && !(sc.OwnForm && id == sc.SiteID && d != name)) {
 		return conflict(name, id, d, err)
 	}
 	if id, d, err := aliasOwner(ctx, q, name); err != nil || id != 0 {

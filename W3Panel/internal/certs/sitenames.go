@@ -7,9 +7,10 @@ package certs
 //   - Renouvellement : noms du certificat en place, plus les noms actuels du site (un alias
 //     ajouté depuis est couvert ; un nom ajouté à la main à l'émission est gardé). Un alias
 //     retiré disparaît du certificat par la réémission qui suit son retrait (AliasesChanged).
-//   - Un nom qui n'est ni le domaine principal ni sa forme redirigée et qui échoue au défi est
-//     écarté : le certificat est émis pour les autres noms et une alerte nomme ceux écartés
-//     (décision 4 du plan) ; le principal n'expire jamais à cause d'un alias.
+//   - Un nom autre que le domaine principal qui échoue au défi est écarté, sa forme redirigée
+//     (www ou sans www) comprise (ARC2-039) : le certificat est émis pour les autres noms et une
+//     alerte nomme ceux écartés (décision 4 du plan) ; le principal n'expire jamais à cause d'un
+//     autre nom.
 //   - AliasesChanged : après un ajout, une modification ou un retrait d'alias, le certificat
 //     actif suit les noms du site (décision 5) : auto-signé refait, Let's Encrypt réémis
 //     (ACME-DNS si un joker est en jeu ou si le certificat en vient), importé ou DNS-01
@@ -25,6 +26,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
 
@@ -74,14 +76,13 @@ func (m *Manager) renewNames(ctx context.Context, s *site.Site, cur *Stored) ([]
 	return appendNew(Domains(cur.Cert.CertPEM), names...), nil
 }
 
-// principalNames : noms qu'un renouvellement n'écarte jamais (domaine principal et forme
-// redirigée).
-func principalNames(domain string) map[string]bool {
-	out := map[string]bool{}
-	for _, n := range DefaultDomains(domain) {
-		out[n] = true
+// mandatoryNames : nom qu'un renouvellement de cur n'écarte jamais, le domaine principal ; s'il
+// n'est déjà pas couvert, aucun nom n'est obligatoire : le certificat continue de servir les siens.
+func mandatoryNames(domain string, cur *Stored) []string {
+	if !Covers(Domains(cur.Cert.CertPEM), domain) {
+		return nil
 	}
-	return out
+	return []string{domain}
 }
 
 // hasWildcard : un des noms est un joker.
@@ -103,9 +104,9 @@ func failed(ve ValidationError, name string) bool {
 	return sitedomain.IsWildcard(name) && ok
 }
 
-// obtainKeeping : obtain pour names ; si la validation n'échoue que pour des noms hors de
-// principal, nouvel essai sans eux. Rend le certificat et les noms écartés.
-func obtainKeeping(names []string, principal map[string]bool, obtain func([]string) (Cert, error)) (Cert, []string, error) {
+// obtainKeeping : obtain pour names ; si la validation n'échoue que pour d'autres noms que
+// mandatory, nouvel essai sans eux. Rend le certificat et les noms écartés.
+func obtainKeeping(names []string, mandatory []string, obtain func([]string) (Cert, error)) (Cert, []string, error) {
 	c, err := obtain(names)
 	var ve ValidationError
 	if err == nil || !errors.As(err, &ve) {
@@ -117,7 +118,7 @@ func obtainKeeping(names []string, principal map[string]bool, obtain func([]stri
 			keep = append(keep, n)
 			continue
 		}
-		if principal[n] {
+		if slices.Contains(mandatory, n) {
 			return Cert{}, nil, err
 		}
 		dropped = append(dropped, n)
@@ -153,22 +154,23 @@ func (m *Manager) notifyDropped(ctx context.Context, domain string, dropped []st
 	return err
 }
 
-// obtainHTTP : HTTP-01 avec écart des alias en échec (jokers écartés d'avance).
-func (m *Manager) obtainHTTP(ctx context.Context, s *site.Site, names []string, dryRun bool) (Cert, []string, error) {
+// obtainHTTP : HTTP-01 avec écart des noms en échec (jokers écartés d'avance) ; mandatory :
+// noms jamais écartés (mandatoryNames).
+func (m *Manager) obtainHTTP(ctx context.Context, s *site.Site, names, mandatory []string, dryRun bool) (Cert, []string, error) {
 	keep, wild := splitWildcards(names)
-	c, dropped, err := obtainKeeping(keep, principalNames(s.DomainName), func(n []string) (Cert, error) { return m.obtain(ctx, s, n, dryRun) })
+	c, dropped, err := obtainKeeping(keep, mandatory, func(n []string) (Cert, error) { return m.obtain(ctx, s, n, dryRun) })
 	return c, append(wild, dropped...), err
 }
 
-// issueAutoDNSKeeping : ACME-DNS avec écart des alias en échec, installation (en place si
-// renewID), alerte pour les noms écartés.
-func (m *Manager) issueAutoDNSKeeping(ctx context.Context, s *site.Site, names []string, renewID int64) (string, error) {
+// issueAutoDNSKeeping : ACME-DNS avec écart des noms en échec (sauf mandatory),
+// installation (en place si renewID), alerte pour les noms écartés.
+func (m *Manager) issueAutoDNSKeeping(ctx context.Context, s *site.Site, names, mandatory []string, renewID int64) (string, error) {
 	if m.AutoDNS == nil {
 		return "", ErrNoAutoDNS
 	}
 	unlock := lockSite(s.DomainName)
 	defer unlock()
-	c, dropped, err := obtainKeeping(names, principalNames(s.DomainName), func(n []string) (Cert, error) { return m.obtainAutoDNS(ctx, s.ID, n) })
+	c, dropped, err := obtainKeeping(names, mandatory, func(n []string) (Cert, error) { return m.obtainAutoDNS(ctx, s.ID, n) })
 	if err != nil {
 		return "", err
 	}
@@ -231,12 +233,12 @@ func (m *Manager) AliasesChanged(ctx context.Context, s *site.Site) (string, err
 		if m.AutoDNS == nil {
 			return "", m.notifyReissue(ctx, s.DomainName, ErrNoAutoDNS)
 		}
-		if _, err := m.issueAutoDNSKeeping(ctx, s, names, cur.ID); err != nil {
+		if _, err := m.issueAutoDNSKeeping(ctx, s, names, []string{s.DomainName}, cur.ID); err != nil {
 			return "", m.notifyReissue(ctx, s.DomainName, err)
 		}
 		return AliasCertIssued, nil
 	}
-	c, dropped, err := m.obtainHTTP(ctx, s, names, true)
+	c, dropped, err := m.obtainHTTP(ctx, s, names, []string{s.DomainName}, true)
 	if err != nil {
 		return "", m.notifyReissue(ctx, s.DomainName, err)
 	}

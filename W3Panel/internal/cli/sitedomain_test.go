@@ -16,7 +16,7 @@ import (
 func TestSiteDomainCommands(t *testing.T) {
 	h := newHarness(t)
 	h.certSite(t)
-	h.db.Exec(`UPDATE site SET vhost_template = 'server { {{server_name}} {{root}} }'`)
+	h.db.Exec(`UPDATE site SET vhost_template = 'server { server_name example.com; } server { {{server_name}} {{root}} }'`)
 	h.db.Exec(`INSERT INTO site (created_at, updated_at, type, domain_name, root_directory, user, page_speed_enabled, vhost_template, allow_traffic_from_cloudflare_only, varnish_cache)
 		VALUES ('2024-01-01 00:00:00', '2024-01-01 00:00:00', 'static', 'other.test', '', 'other', 0, '', 0, 0)`)
 	fake := &system.Fake{}

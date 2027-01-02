@@ -23,7 +23,7 @@
     racine ; chacun peut être redirigé en 301 vers le domaine principal. Formulaires propres
     (POST /site/<domaine>/domains), mêmes droits que la page Certificates. -#}
 <section class="card" id="domains" data-site-domains>
-  <div class="card-header"><h2 class="card-title">{{ t("Domains") }}</h2><span class="badge badge-gray">{{ domains.aliases|length }} / {{ domains.max }}</span></div>
+  <div class="card-header"><h2 class="card-title">{{ t("Domains") }}</h2><span class="badge badge-gray">{{ domains.count }} / {{ domains.max }}</span></div>
   <div class="card-body space-y-4">
     <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("Associated domains are served by this site, with the same root directory and settings. Point their DNS to this server, then issue a certificate that covers them in Certificates.") }}</p>
     <ul class="divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800" data-site-domains-list>

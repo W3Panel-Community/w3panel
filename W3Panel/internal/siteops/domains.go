@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 
 	"w3panel/internal/site"
 	"w3panel/internal/sitedomain"
@@ -150,15 +151,17 @@ func (o *Ops) changeAlias(ctx context.Context, s *site.Site, old, raw string, re
 			return "", aliasErr(MsgAliasUnknown)
 		}
 	}
-	if len(next) >= sitedomain.MaxAliases {
+	if sitedomain.Count(s.DomainName, next) >= sitedomain.MaxAliases {
 		return "", &AliasError{Msg: MsgAliasLimit, Params: map[string]string{"%limit%": fmt.Sprint(sitedomain.MaxAliases)}}
 	}
 	if !vhost.HasServerName(s.VhostTemplate, s.DomainName) {
 		return "", aliasErr(MsgAliasServerName)
 	}
-	// Le nom remplacé ne compte pas comme un conflit avec lui-même.
+	// Le nom remplacé ne compte pas comme un conflit avec lui-même ; la forme www ou sans www du
+	// domaine principal peut être ajoutée si le vhost ne la sert pas.
+	scope := sitedomain.Scope{SiteID: s.ID, OwnForm: !servesOther(s.VhostTemplate, name)}
 	if name != old {
-		c, err := sitedomain.Check(ctx, o.DB, name, sitedomain.Scope{SiteID: s.ID})
+		c, err := sitedomain.Check(ctx, o.DB, name, scope)
 		if err != nil {
 			return "", err
 		}
@@ -174,7 +177,7 @@ func (o *Ops) changeAlias(ctx context.Context, s *site.Site, old, raw string, re
 			}
 		}
 		if name != old {
-			c, err := sitedomain.Check(ctx, tx, name, sitedomain.Scope{SiteID: s.ID})
+			c, err := sitedomain.Check(ctx, tx, name, scope)
 			if err != nil {
 				return err
 			}
@@ -243,8 +246,8 @@ func setAliases(vs *vhost.Site, list []sitedomain.Alias, template string) {
 // MakePrimary : le domaine associé raw devient le domaine principal du site
 // (todo_identifiant-site.md, lot P1, G-361). L'ancien principal, avec sa forme www ou sans www,
 // devient domaine associé redirigé en 301 vers lui (décision 2) ; la forme www ou sans www du
-// nouveau, si elle était un domaine associé du site, est retirée de la liste (elle lui est
-// propre). Aucun fichier n'est renommé : ils portent le nom du compte (G-358), et le dossier
+// nouveau aussi, si le vhost enregistré ne la sert pas déjà (ARC2-040 : le bloc de redirection
+// écrit à la création ne porte que les noms du domaine d'origine). Aucun fichier n'est renommé : ils portent le nom du compte (G-358), et le dossier
 // racine reste le même (décision 6). Rend l'ancien domaine principal.
 func (o *Ops) MakePrimary(ctx context.Context, s *site.Site, raw string) (string, error) {
 	name := sitedomain.Normalize(raw)
@@ -278,15 +281,17 @@ func (o *Ops) MakePrimary(ctx context.Context, s *site.Site, raw string) (string
 		return "", aliasErr(MsgAliasServerName)
 	}
 	old := s.DomainName
-	drop := sitedomain.Implicit(name) // nouveau principal et sa forme www ou sans www
-	// Ancien principal et sa forme www ou sans www : redirigés ; la forme n'est ajoutée que si le
-	// vhost enregistré ne la sert pas déjà en toutes lettres (elle serait servie deux fois).
+	// Redirigés vers le nouveau principal : l'ancien, puis les formes www ou sans www des deux.
+	// Une forme n'est ajoutée que si le vhost enregistré ne la sert pas déjà en toutes lettres
+	// (elle serait servie deux fois).
+	own := sitedomain.Implicit(name)[1:]
 	add := []string{old}
-	for _, n := range sitedomain.Implicit(old)[1:] {
-		if !servesName(s.VhostTemplate, n) {
+	for _, n := range append(sitedomain.Implicit(old)[1:], own...) {
+		if n != name && !slices.Contains(add, n) && !servesOther(s.VhostTemplate, n) {
 			add = append(add, n)
 		}
 	}
+	drop := append([]string{name}, append(slices.Clone(own), add...)...) // lignes retirées ou remplacées
 	next := []sitedomain.Alias{}
 	for _, a := range current {
 		if !slices.Contains(drop, a.Name) {
@@ -296,14 +301,14 @@ func (o *Ops) MakePrimary(ctx context.Context, s *site.Site, raw string) (string
 	for _, n := range add {
 		next = append(next, sitedomain.Alias{Name: n, Redirect: true})
 	}
-	if len(next) > sitedomain.MaxAliases {
+	if sitedomain.Count(name, next) > sitedomain.MaxAliases {
 		return "", &AliasError{Msg: MsgAliasLimit, Params: map[string]string{"%limit%": fmt.Sprint(sitedomain.MaxAliases)}}
 	}
 	// La forme www ou sans www du nouveau principal ne doit être à aucun autre site (déjà domaine
-	// associé de ce site : elle quitte la liste, pas de conflit).
+	// associé de ce site, ou son ancien principal : pas de conflit).
 	var check []string
-	for _, n := range drop[1:] {
-		if !slices.ContainsFunc(current, func(a sitedomain.Alias) bool { return a.Name == n }) {
+	for _, n := range own {
+		if n != old && !slices.ContainsFunc(current, func(a sitedomain.Alias) bool { return a.Name == n }) {
 			check = append(check, n)
 		}
 	}
@@ -407,8 +412,26 @@ func (o *Ops) fpmToAccount(ctx context.Context, s *site.Site) error {
 	return nil
 }
 
+// servesOther : le vhost enregistré sert name, forme www ou sans www d'un domaine principal : en
+// toutes lettres, ou par le jeton {{redirect_server_name}} d'un vhost écrit à la main.
+func servesOther(template, name string) bool {
+	return strings.Contains(template, "{{redirect_server_name}}") || servesName(template, name)
+}
+
+// RedirectedForm : forme www ou sans www du domaine principal que le vhost du site redirige
+// lui-même (vide : aucune, ou c'est un domaine associé).
+func RedirectedForm(s *site.Site) []string {
+	var out []string
+	for _, n := range sitedomain.Implicit(s.DomainName)[1:] {
+		if servesOther(s.VhostTemplate, n) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 // servesName : le vhost enregistré cite name dans une directive server_name (nom entier, pas
 // une partie d'un autre : « example.com » n'est pas dans « server_name www.example.com; »).
 func servesName(template, name string) bool {
-	return regexp.MustCompile(`(?m)server_name[ \t][^;]*?(^|[ \t])` + regexp.QuoteMeta(name) + `([ \t]|;)`).MatchString(template)
+	return regexp.MustCompile(`server_name(\s[^;]*)?\s` + regexp.QuoteMeta(name) + `[\s;]`).MatchString(template)
 }

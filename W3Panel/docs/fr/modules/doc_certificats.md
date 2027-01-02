@@ -253,9 +253,13 @@ jours et une fois expiré). W3Panel ne les renouvelle jamais.
 
 - `SiteDomains(ctx, q, s, httpOnly)` : `DefaultDomains` du domaine principal, puis les domaines associés du site
   (`internal/sitedomain`), sans doublon ; `httpOnly` retire les jokers.
-- `obtainKeeping` : si la validation n'échoue que pour des noms autres que le domaine principal et sa forme
-  redirigée, nouvel essai sans eux ; les noms écartés font l'objet d'une notification d'avertissement
-  (`notifyDropped`). Un échec du domaine principal fait échouer l'émission.
+- `obtainKeeping` : si la validation n'échoue que pour des noms autres que le domaine principal, nouvel essai
+  sans eux ; les noms écartés font l'objet d'une notification d'avertissement (`notifyDropped`) et sont redemandés
+  au renouvellement suivant ou au prochain changement de domaines. La forme avec ou sans `www` est écartée comme
+  un autre nom : elle n'empêche plus le renouvellement. Un échec du domaine principal fait échouer l'émission
+  (`mandatoryNames`), sauf au renouvellement d'un certificat qui ne le couvrait déjà pas. En DNS-01 manuel,
+  `renewDNS` garde aussi l'autre forme si le certificat la contient : un enregistrement TXT la valide même si elle
+  ne pointe pas vers le serveur.
 - `AliasesChanged(ctx, s)` : appelé en arrière-plan par le panneau (`internal/panel/sitedomains.go`), l'API
   (`services.AliasCerts`) et `wpanelctl site:domain:*` après un changement de domaines associés. Auto-signé : refait
   par `SelfSignedCert` (RSA, 365 jours). Let's Encrypt HTTP-01 : réémis (essai à blanc compris) si les noms ont

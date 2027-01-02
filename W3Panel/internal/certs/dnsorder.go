@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -275,7 +276,15 @@ func (m *Manager) renewDNS(ctx context.Context, domain string, cur *Stored, days
 	for _, d := range domains {
 		wildcard = wildcard || IsWildcard(d)
 	}
-	if !wildcard && m.renew(ctx, domain, cur) == nil {
+	// Le principal et sa forme redirigée, s'ils sont dans le certificat, ne sont pas écartés ici :
+	// les TXT permettent de les garder même sans HTTP.
+	var keep []string
+	for _, d := range DefaultDomains(domain) {
+		if slices.Contains(domains, d) {
+			keep = append(keep, d)
+		}
+	}
+	if !wildcard && m.renew(ctx, domain, cur, keep) == nil {
 		return res, m.CancelDNSOrder(ctx, s)
 	}
 	o, err := m.DNSOrder(ctx, s)

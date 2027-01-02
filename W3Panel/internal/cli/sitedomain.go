@@ -82,7 +82,7 @@ func siteDomainList(ctx context.Context, e *Env, in *Input) int {
 		return e.Error(err.Error())
 	}
 	e.Println(fmt.Sprintf("%s (primary domain)", st.DomainName))
-	for _, n := range sitedomain.Implicit(st.DomainName)[1:] {
+	for _, n := range siteops.RedirectedForm(st) {
 		e.Println(fmt.Sprintf("%s (redirected to the primary domain)", n))
 	}
 	for _, a := range list {
@@ -92,7 +92,7 @@ func siteDomainList(ctx context.Context, e *Env, in *Input) int {
 		}
 		e.Println(fmt.Sprintf("%s (%s)", a.Name, what))
 	}
-	e.Println(fmt.Sprintf("<info>%d of %d associated domain(s).</info>", len(list), sitedomain.MaxAliases))
+	e.Println(fmt.Sprintf("<info>%d of %d associated domain(s).</info>", sitedomain.Count(st.DomainName, list), sitedomain.MaxAliases))
 	return 0
 }
 

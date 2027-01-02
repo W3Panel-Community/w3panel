@@ -799,7 +799,7 @@ func (m *Manager) renewOne(ctx context.Context, uid, domain, challenge string) (
 	if days > HTTPRenewDaysBeforeExpiration {
 		return nil, false, nil
 	}
-	r := RenewResult{Domain: domain, Err: m.renew(ctx, domain, cur)}
+	r := RenewResult{Domain: domain, Err: m.renew(ctx, domain, cur, mandatoryNames(domain, cur))}
 	if r.Err != nil {
 		subject := fmt.Sprintf("Let's Encrypt Certificate renew failed: %s.", domain)
 		if _, nerr := notify.Add(ctx, m.DB, notify.SeverityCritical, subject, r.Err.Error(), m.now()); nerr != nil {
@@ -910,15 +910,15 @@ func (m *Manager) RenewSite(ctx context.Context, s *site.Site) error {
 		if err != nil {
 			return err
 		}
-		_, err = m.issueAutoDNSKeeping(ctx, s, names, cur.ID)
+		_, err = m.issueAutoDNSKeeping(ctx, s, names, mandatoryNames(s.DomainName, cur), cur.ID)
 		return err
 	}
-	return m.renew(ctx, s.DomainName, cur)
+	return m.renew(ctx, s.DomainName, cur, mandatoryNames(s.DomainName, cur))
 }
 
 // renew renouvelle en place (même ligne, même uid) le certificat Let's Encrypt cur du
-// domaine, pour les mêmes noms et sans essai à blanc.
-func (m *Manager) renew(ctx context.Context, domain string, cur *Stored) error {
+// domaine, pour les mêmes noms et sans essai à blanc ; mandatory : noms jamais écartés.
+func (m *Manager) renew(ctx context.Context, domain string, cur *Stored, mandatory []string) error {
 	s, err := site.Repo{DB: m.DB}.ByDomain(ctx, domain)
 	if err != nil {
 		return err
@@ -929,12 +929,12 @@ func (m *Manager) renew(ctx context.Context, domain string, cur *Stored) error {
 	if len(Domains(cur.Cert.CertPEM)) == 0 {
 		return errors.New("aucun domaine dans le certificat actuel")
 	}
-	// Noms du certificat et du site (G-346) ; un alias en échec est écarté avec une alerte.
+	// Noms du certificat et du site (G-346) ; un nom en échec, hors de mandatory, est écarté avec une alerte.
 	domains, err := m.renewNames(ctx, s, cur)
 	if err != nil {
 		return err
 	}
-	c, dropped, err := m.obtainHTTP(ctx, s, domains, false)
+	c, dropped, err := m.obtainHTTP(ctx, s, domains, mandatory, false)
 	if err != nil {
 		return err
 	}

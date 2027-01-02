@@ -56,10 +56,10 @@ func TestSiteDomainsAndCovers(t *testing.T) {
 	}
 }
 
-// G-346 : un échec de validation sur un nom qui n'est pas principal l'écarte (joker reconnu sous
-// son domaine de base) ; un échec sur un nom principal fait échouer l'émission.
+// G-346 : un échec de validation sur un nom qui n'est pas obligatoire l'écarte (joker reconnu sous
+// son domaine de base) ; un échec sur le nom obligatoire fait échouer l'émission.
 func TestObtainKeeping(t *testing.T) {
-	principal := principalNames("www.example.com")
+	principal := []string{"www.example.com"}
 	var calls []string
 	obtain := func(n []string) (Cert, error) {
 		calls = append(calls, strings.Join(n, ","))
@@ -157,6 +157,48 @@ func TestAliasesChangedLetsEncrypt(t *testing.T) {
 	}
 	if f.count(t, `SELECT COUNT(*) FROM notification WHERE subject = 'Certificate of www.example.com not updated after a change of its domains.'`) != 1 {
 		t.Fatal("notification du joker absente")
+	}
+}
+
+// ARC2-039 : la forme redirigée (ici sans www) qui ne pointe pas vers le serveur est écartée avec
+// une alerte ; le certificat suit les autres noms, au renouvellement comme après un changement
+// d'alias, qu'elle soit déjà dans le certificat ou non.
+func TestOtherFormOptional(t *testing.T) {
+	for _, had := range []string{"www.example.com", "example.com,www.example.com"} {
+		f := setup(t)
+		acmeSetup(t, f, map[string]string{"example.com": "connection refused"})
+		key, crt := f.ca.pair(t, strings.Split(had, ","), f.now.AddDate(0, 0, 3))
+		f.m.add(ctx, f.site, site.CertLetsEncrypt, Cert{KeyPEM: key, CertPEM: crt}, false)
+		f.site = f.reload(t, "www.example.com")
+		res, err := f.m.RenewAll(ctx)
+		if err != nil || len(res) != 1 || res[0].Err != nil {
+			t.Fatalf("%s : %+v %v", had, res, err)
+		}
+		if got := f.activeNames(t); got != "www.example.com" {
+			t.Fatalf("%s : noms renouvelés : %s", had, got)
+		}
+		if f.count(t, `SELECT COUNT(*) FROM certificate WHERE certificate = ?`, crt) != 0 {
+			t.Fatalf("%s : certificat pas remplacé", had)
+		}
+		if f.count(t, `SELECT COUNT(*) FROM notification WHERE subject LIKE 'Certificate of www.example.com issued without%' AND message LIKE '%certificate: example.com.%'`) != 1 {
+			t.Fatalf("%s : alerte absente", had)
+		}
+		f.addAlias(t, "good.example.net", false)
+		if res, err := f.m.AliasesChanged(ctx, f.site); err != nil || res != AliasCertIssued || f.activeNames(t) != "www.example.com,good.example.net" {
+			t.Fatalf("%s : après un alias : %q %v %s", had, res, err, f.activeNames(t))
+		}
+	}
+}
+
+// Certificat qui ne couvre pas le domaine principal (émis pour d'autres noms) : renouvelé pour
+// ses noms même si le principal échoue ; couvert, le principal reste obligatoire.
+func TestMandatoryNames(t *testing.T) {
+	f := setup(t)
+	for names, want := range map[string]string{"www.example.com": "www.example.com", "example.com": "", "*.example.com": "www.example.com"} {
+		_, crt := f.ca.pair(t, []string{names}, f.now.AddDate(0, 0, 3))
+		if got := strings.Join(mandatoryNames("www.example.com", &Stored{Cert: Cert{CertPEM: crt}}), ","); got != want {
+			t.Errorf("%s : %q", names, got)
+		}
 	}
 }
 

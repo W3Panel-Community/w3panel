@@ -165,8 +165,8 @@ func (m *Manager) renewAutoDNS(ctx context.Context, domain string, cur *Stored, 
 	} else if domains, err := m.renewNames(ctx, s, cur); err != nil {
 		res.Err = err
 	} else {
-		// Noms du certificat et du site (G-346) ; un alias en échec est écarté avec une alerte.
-		_, res.Err = m.issueAutoDNSKeeping(ctx, s, domains, cur.ID)
+		// Noms du certificat et du site (G-346) ; un nom autre que le principal, en échec, est écarté avec une alerte.
+		_, res.Err = m.issueAutoDNSKeeping(ctx, s, domains, mandatoryNames(s.DomainName, cur), cur.ID)
 	}
 	if res.Err == nil {
 		return res, nil

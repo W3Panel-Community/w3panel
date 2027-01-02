@@ -350,7 +350,7 @@ site passe directement aux noms du compte. Erreurs : `ErrAccountExists` (compte 
 | `more.go` | `ValidateReverseProxyURL`, `ValidateReverseProxyURLForClient`, `UpdateReverseProxyURL`, `ValidateAppPort`, `PortInUse`, `UpdateNodejs`, `UpdatePython`, `NvmScript` | proxy inverse et applications |
 | `phpnodejs.go` | `UpdatePHPNodejs`, `PHPNvmScript` | Node.js installé par nvm pour les outils d'un site PHP |
 | `appsocket.go` | `AppUpstream`, `EnableAppGate`, `EnableAppProxy`, `DisableAppProxy`, `EnsureAppRunDir`, `SyncAppSockets` | portes des applications |
-| `domains.go` | `Aliases`, `AddAlias`, `UpdateAlias`, `DeleteAlias`, `MakePrimary`, `WildcardsAllowed` | domaines associés |
+| `domains.go` | `Aliases`, `AddAlias`, `UpdateAlias`, `DeleteAlias`, `MakePrimary`, `RedirectedForm`, `WildcardsAllowed` | domaines associés |
 | `suspend.go` | `Suspend`, `Reactivate` | suspension |
 | `delete.go` | `DeleteSite`, `DeleteHook`, `CleanupError` | suppression |
 | `limits.go` | `DefaultLimits`, `SiteLimits`, `SetSiteLimits`, `ResetSiteLimits`, `SetDefaultLimits`, `SiteLimitsList`, `ApplyUserLimits`, `ClearUserLimits`, `ApplyDiskQuota`, `ApplyDiskQuotas` | ressources par site |
@@ -464,10 +464,15 @@ domaine nu pour `www.<d>`), et ses alias (`w3panel_site_domain`, `MaxAliases` = 
 Un nom n'appartient qu'à un site et jamais au domaine du panneau. Un joker est refusé si sa base ou un nom sous elle
 appartient à un autre site ; un nom exact est refusé si le joker d'un autre site le couvre.
 
+**Changement de domaine principal.** Le vhost garde son bloc de redirection d'origine : l'autre forme (avec ou sans
+`www`) du nouveau domaine n'y est donc pas. `MakePrimary` l'ajoute comme domaine associé redirigé, sauf si le vhost
+la sert déjà. Elle apparaît dans la liste, peut être retirée puis remise, et ne compte pas parmi les dix (`Count`).
+
 | Élément | Description |
 |---|---|
 | `Normalize`, `Valid(name, wildcard)`, `IsWildcard` | forme du nom (même motif que la création ; joker seulement si permis) |
-| `Check(ctx, q, name, Scope)`, `CheckAll` | `*Conflict{Name, Panel, SiteID, Site}` ou `nil` ; `Scope{SiteID, IgnorePanel}` |
+| `Check(ctx, q, name, Scope)`, `CheckAll` | `*Conflict{Name, Panel, SiteID, Site}` ou `nil` ; `Scope{SiteID, IgnorePanel, OwnForm}` (`OwnForm` : accepter l'autre forme du domaine principal du site) |
+| `Count(domain, list)` | nombre d'alias comptés dans la limite, sans l'autre forme du domaine principal |
 | `Aliases(ctx, q, siteID)` | `[]Alias{Name, Redirect}` |
 | `Querier` | `*sql.DB`, `*store.DB` ou `*sql.Tx` : le contrôle est refait dans la transaction d'écriture |
 

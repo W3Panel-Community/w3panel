@@ -253,9 +253,12 @@ days and once expired). W3Panel never renews them.
 
 - `SiteDomains(ctx, q, s, httpOnly)`: `DefaultDomains` of the primary domain, then the site's associated domains
   (`internal/sitedomain`), without duplicates; `httpOnly` removes the wildcards.
-- `obtainKeeping`: if validation only fails for names other than the primary domain and its redirected
-  form, new attempt without them; the dropped names are reported in a warning notification
-  (`notifyDropped`). A failure of the primary domain makes the issuance fail.
+- `obtainKeeping`: if validation only fails for names other than the primary domain, new attempt without them;
+  the dropped names are reported in a warning notification (`notifyDropped`) and requested again at the next
+  renewal or at the next change of domains. The form with or without `www` is dropped like any other name: it no
+  longer prevents the renewal. A failure of the primary domain makes the issuance fail (`mandatoryNames`), except
+  when renewing a certificate that already did not cover it. In manual DNS-01, `renewDNS` also keeps the other form
+  if the certificate contains it: a TXT record validates it even if it does not point to the server.
 - `AliasesChanged(ctx, s)`: called in the background by the panel (`internal/panel/sitedomains.go`), the API
   (`services.AliasCerts`) and `wpanelctl site:domain:*` after a change of associated domains. Self-signed: redone
   by `SelfSignedCert` (RSA, 365 days). Let's Encrypt HTTP-01: re-issued (dry run included) if the names have

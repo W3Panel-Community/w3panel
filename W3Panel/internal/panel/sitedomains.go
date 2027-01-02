@@ -37,7 +37,6 @@ func (p *Panel) domainsCard(r *http.Request, s *site.Site) (map[string]any, erro
 	if err != nil {
 		return nil, err
 	}
-	implicit := sitedomain.Implicit(s.DomainName)
 	// Noms du site que le certificat actif ne couvre pas (G-346) : ajout récent en cours de
 	// réémission, alias écarté, certificat importé ou DNS-01 manuel.
 	var uncovered []string
@@ -57,10 +56,11 @@ func (p *Panel) domainsCard(r *http.Request, s *site.Site) (map[string]any, erro
 	}
 	return map[string]any{
 		"primary":    s.DomainName,
-		"redirected": implicit[1:],
+		"redirected": siteops.RedirectedForm(s),
 		"aliases":    list,
+		"count":      sitedomain.Count(s.DomainName, aliases),
 		"max":        sitedomain.MaxAliases,
-		"full":       len(aliases) >= sitedomain.MaxAliases,
+		"full":       sitedomain.Count(s.DomainName, aliases) >= sitedomain.MaxAliases,
 		"wildcards":  wild,
 		"serverName": vhost.HasServerName(s.VhostTemplate, s.DomainName),
 		"action":     "/site/" + s.DomainName + "/domains",
